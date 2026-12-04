@@ -40,7 +40,7 @@ return [
             'conseils.voir', 'conseils.tenir', 'conseils.programmer', 'conseils.valider',
             'calendrier.voir', 'calendrier.gerer', 'inscriptions.valider_serie', 'bourses.voir', 'bourses.exporter',
             'coges.voir', 'coges.valider', 'coges.parametrer', 'reunions.voir', 'reunions.valider',
-            'clubs.voir', 'activites.valider',
+            'clubs.voir', 'activites.valider', 'stock.voir', 'stock.exporter', 'inventaires.valider',
         ],
         // Menu du cahier des charges (§3, décision du client du 02/12/2026) ; ses autres écrans
         // (paramètres, utilisateurs, sauvegardes, journal, classes) restent dans « Aussi ».
@@ -76,7 +76,7 @@ return [
         'depenses.voir', 'depenses.creer', 'rapports.finances', 'exports.finances',
         // Paie des vacataires (ENS-04).
         'heures.voir', 'heures.exporter',
-        'bourses.voir', 'bourses.gerer', 'bourses.exporter', 'coges.voir',
+        'bourses.voir', 'bourses.gerer', 'bourses.exporter', 'coges.voir', 'stock.voir', 'stock.exporter',
     ],
         // Menu du cahier des charges (§3) ; les heures des enseignants (L6) passent dans « Aussi ».
         'menu' => ['accueil', 'eleves', 'frais', 'caisse', 'impayes', 'depenses', 'rapports'],
@@ -103,6 +103,10 @@ return [
     // ETB-01 : trésorier du COGES, attribué dans les établissements publics qui activent le COGES.
     'tresorier_coges' => ['libelle' => 'Trésorier du COGES', 'permissions' => ['coges.voir', 'coges.gerer'],
         'menu' => ['accueil', 'coges'],
+    ],
+    // GES-01 à GES-05 : magasinier (stock, remise des tenues, inventaires).
+    'magasinier' => ['libelle' => 'Magasinier', 'permissions' => ['stock.voir', 'stock.gerer', 'stock.exporter'],
+        'menu' => ['accueil', 'stock'],
     ],
     'parent' => ['libelle' => 'Parent', 'permissions' => []],
     'eleve' => ['libelle' => 'Élève', 'permissions' => []],

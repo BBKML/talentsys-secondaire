@@ -7,6 +7,7 @@ use App\Domaine\Finances\Services\Depenses;
 use App\Domaine\Finances\Services\Echeanciers;
 use App\Domaine\Finances\Services\Encaissements;
 use App\Domaine\Finances\Services\Remises;
+use App\Domaine\Gestion\Services\Stock;
 use App\Domaine\Socle\Contrats\TraitementDemande;
 use App\Domaine\VieScolaire\Services\Sanctions;
 
@@ -23,6 +24,7 @@ enum TypeDemande: string
     case Echeancier = 'echeancier';
     case Sanction = 'sanction';
     case ChangementSerie = 'changement_serie';
+    case Inventaire = 'inventaire';
 
     public function libelle(): string
     {
@@ -33,6 +35,7 @@ enum TypeDemande: string
             self::Echeancier => 'Échéancier personnalisé',
             self::Sanction => 'Exclusion',
             self::ChangementSerie => 'Changement de série',
+            self::Inventaire => 'Écarts d’inventaire',
         };
     }
 
@@ -46,6 +49,7 @@ enum TypeDemande: string
             self::Echeancier => 'echeanciers.valider',
             self::Sanction => 'sanctions.valider',
             self::ChangementSerie => 'inscriptions.valider_serie',
+            self::Inventaire => 'inventaires.valider',
         };
     }
 
@@ -59,6 +63,7 @@ enum TypeDemande: string
             self::Echeancier => Echeanciers::class,
             self::Sanction => Sanctions::class,
             self::ChangementSerie => Mouvements::class,
+            self::Inventaire => Stock::class,
         };
     }
 }

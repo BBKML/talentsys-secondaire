@@ -54,6 +54,10 @@ use App\Domaine\Finances\Modeles\Relance;
 use App\Domaine\Finances\Modeles\Remise;
 use App\Domaine\Finances\Modeles\SessionCaisse;
 use App\Domaine\Finances\Modeles\TypeFrais;
+use App\Domaine\Gestion\Modeles\Article;
+use App\Domaine\Gestion\Modeles\Inventaire;
+use App\Domaine\Gestion\Modeles\Magasin;
+use App\Domaine\Gestion\Modeles\MouvementStock;
 use App\Domaine\Pedagogie\Modeles\Affectation;
 use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Pedagogie\Modeles\Matiere;
@@ -170,6 +174,10 @@ class AppServiceProvider extends ServiceProvider
             'reunion' => Reunion::class,
             'club' => Club::class,
             'activite' => Activite::class,
+            'magasin' => Magasin::class,
+            'article' => Article::class,
+            'mouvement_stock' => MouvementStock::class,
+            'inventaire' => Inventaire::class,
             'bourse' => Bourse::class,
             'parcours_anterieur' => ParcoursAnterieur::class,
             'mouvement_classe' => MouvementClasse::class,

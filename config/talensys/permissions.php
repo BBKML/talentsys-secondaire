@@ -155,5 +155,10 @@ return [
     'clubs.gerer' => ['module' => 'clubs', 'libelle' => 'Gérer tous les clubs et toutes les activités'],
     'clubs.encadrer' => ['module' => 'clubs', 'libelle' => 'Gérer les clubs qu’on encadre et leurs activités'],
     'activites.valider' => ['module' => 'clubs', 'libelle' => 'Valider une activité scolaire'],
+    // GES-01, 02, 03, 05 : stock (magasinier), inventaires validés par le directeur.
+    'stock.voir' => ['module' => 'stock', 'libelle' => 'Consulter le stock'],
+    'stock.gerer' => ['module' => 'stock', 'libelle' => 'Tenir le stock : entrées, sorties, remises de tenues, inventaires'],
+    'stock.exporter' => ['module' => 'stock', 'libelle' => 'Exporter le stock'],
+    'inventaires.valider' => ['module' => 'stock', 'libelle' => 'Valider les écarts d’inventaire'],
     'audit.voir' => ['module' => 'audit', 'libelle' => "Consulter le journal d'audit"],
 ];

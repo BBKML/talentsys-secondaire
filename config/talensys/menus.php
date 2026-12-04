@@ -53,6 +53,8 @@ return [
     ['cle' => 'reunions', 'libelle' => 'Réunions', 'route' => 'reunions', 'icone' => 'calendrier', 'permission' => 'reunions.voir'],
     // ETB-03, ETB-04 : clubs et activités scolaires.
     ['cle' => 'clubs', 'libelle' => 'Clubs et activités', 'route' => 'clubs', 'icone' => 'eleves', 'permission' => 'clubs.voir'],
+    // GES-01 à GES-05 : stock et inventaires.
+    ['cle' => 'stock', 'libelle' => 'Stock', 'route' => 'stock', 'icone' => 'classes', 'permission' => 'stock.voir'],
     ['cle' => 'frais', 'libelle' => 'Frais scolaires', 'route' => 'frais', 'icone' => 'frais', 'permission' => 'tarifs.modifier'],
     ['cle' => 'caisse', 'libelle' => 'Caisse', 'route' => 'caisse', 'icone' => 'frais', 'permission' => 'caisse.gerer'],
     ['cle' => 'impayes', 'libelle' => 'Impayés', 'route' => 'impayes', 'icone' => 'alerte', 'permission' => 'impayes.voir'],
