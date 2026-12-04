@@ -2,8 +2,13 @@
 
 namespace App\Livewire\Parametres;
 
+use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Eleves\Modeles\RoleEleve;
+use App\Domaine\Eleves\Services\RolesClasse;
+use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Services\EntiteCourante;
 use App\Domaine\Socle\Services\Parametres;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -42,6 +47,11 @@ class VieScolaire extends Component
     public string $risqueRetards = '';
 
     public string $risqueSanctions = '';
+
+    /** ELV-15 : nouveau rôle d'élève (catalogue commun au groupe). */
+    public string $nouveauRole = '';
+
+    public bool $nouveauRoleUnique = true;
 
     public function mount(Parametres $parametres, EntiteCourante $entite): void
     {
@@ -115,9 +125,36 @@ class VieScolaire extends Component
         $this->dispatch('notifier', message: 'Paramètres de la vie scolaire enregistrés.');
     }
 
+    public function ajouterRole(RolesClasse $roles): void
+    {
+        $this->authorize('vie-scolaire.parametrer');
+        $utilisateur = Auth::user();
+        abort_unless($utilisateur instanceof User, 403);
+
+        try {
+            $role = $roles->creerRole($this->nouveauRole, $this->nouveauRoleUnique, $utilisateur);
+        } catch (RegleMetierException $erreur) {
+            $this->addError('nouveauRole', $erreur->getMessage());
+
+            return;
+        }
+
+        $this->reset('nouveauRole', 'nouveauRoleUnique');
+        $this->dispatch('notifier', message: "Rôle « {$role->libelle} » ajouté.");
+    }
+
+    public function basculerRole(int $id, RolesClasse $roles): void
+    {
+        $this->authorize('vie-scolaire.parametrer');
+        $utilisateur = Auth::user();
+        abort_unless($utilisateur instanceof User, 403);
+        $roles->basculerRole(RoleEleve::query()->findOrFail($id), $utilisateur);
+    }
+
     public function render()
     {
         return view('livewire.parametres.vie-scolaire', [
+            'rolesEleve' => RoleEleve::query()->orderBy('ordre')->orderBy('libelle')->get(),
             'nomsJours' => ['1' => 'Lundi', '2' => 'Mardi', '3' => 'Mercredi', '4' => 'Jeudi', '5' => 'Vendredi', '6' => 'Samedi'],
         ]);
     }

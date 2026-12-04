@@ -19,6 +19,8 @@ use App\Domaine\Eleves\Modeles\ParcoursAnterieur;
 use App\Domaine\Eleves\Modeles\PieceFournie;
 use App\Domaine\Eleves\Modeles\PieceRequise;
 use App\Domaine\Eleves\Modeles\Responsabilite;
+use App\Domaine\Eleves\Modeles\RoleClasse;
+use App\Domaine\Eleves\Modeles\RoleEleve;
 use App\Domaine\Eleves\Modeles\Tuteur;
 use App\Domaine\EmploisDuTemps\Modeles\CoursPlanifie;
 use App\Domaine\EmploisDuTemps\Modeles\Creneau;
@@ -153,6 +155,8 @@ class AppServiceProvider extends ServiceProvider
             'inscription' => Inscription::class,
             'piece_requise' => PieceRequise::class,
             'piece_fournie' => PieceFournie::class,
+            'role_classe' => RoleClasse::class,
+            'role_eleve' => RoleEleve::class,
             'parcours_anterieur' => ParcoursAnterieur::class,
             'mouvement_classe' => MouvementClasse::class,
             'document_delivre' => DocumentDelivre::class,

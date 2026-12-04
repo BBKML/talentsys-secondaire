@@ -32,6 +32,7 @@ use App\Livewire\Classes\Affectations;
 use App\Livewire\Classes\ListeClasses;
 use App\Livewire\Classes\ListePersonnel;
 use App\Livewire\Classes\Programme;
+use App\Livewire\Classes\RolesDeClasse;
 use App\Livewire\Communication\Annonces as AnnoncesFamilles;
 use App\Livewire\Communication\ComptesPortail;
 use App\Livewire\Communication\Courriers as CourriersFamilles;
@@ -254,6 +255,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/documents/{document}', DocumentEleveController::class)->name('documents.pdf')->whereNumber('document')->middleware('can:eleves.voir');
 
             Route::livewire('/classes', ListeClasses::class)->name('classes')->middleware('can:classes.voir');
+            Route::livewire('/responsables-de-classe', RolesDeClasse::class)->name('roles-classe')->middleware('can:roles-classe.gerer');
             Route::livewire('/classes/programme', Programme::class)->name('classes.programme')->middleware('can:classes.voir');
             Route::livewire('/classes/affectations', Affectations::class)->name('classes.affectations')->middleware('can:classes.voir');
             Route::livewire('/classes/personnel', ListePersonnel::class)->name('classes.personnel')->middleware('can:personnel.voir');

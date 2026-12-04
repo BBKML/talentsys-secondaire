@@ -65,6 +65,7 @@ return [
     'inscriptions.creer' => ['module' => 'inscriptions', 'libelle' => 'Inscrire un élève'],
     'inscriptions.modifier' => ['module' => 'inscriptions', 'libelle' => 'Corriger une inscription, cocher les pièces du dossier'],
     'inscriptions.changer_serie' => ['module' => 'inscriptions', 'libelle' => 'Demander le changement de série d’un élève'],
+    'roles-classe.gerer' => ['module' => 'eleves', 'libelle' => 'Désigner le chef de classe, le sous-chef et les autres responsables (ses classes)'],
     'inscriptions.valider_serie' => ['module' => 'accueil', 'libelle' => 'Valider ou refuser un changement de série'],
 
     'documents.delivrer' => ['module' => 'documents', 'libelle' => 'Délivrer un document (certificat, attestation, carte, carnet) et consulter le registre'],

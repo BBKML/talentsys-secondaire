@@ -51,7 +51,7 @@ return [
         'notes.suivre', 'notes.corriger', 'periodes.verrouiller', 'conseils.gerer', 'bulletins.imprimer', 'resultats.voir', 'absences.voir', 'sanctions.voir', 'annonces.publier',
         'emplois-du-temps.voir', 'emplois-du-temps.gerer', 'cahier-textes.voir', 'cahier-textes.viser', 'progressions.modifier',
         'heures.voir', 'heures.confirmer', 'heures.exporter', 'absences-personnel.gerer', 'conseils.voir', 'conseils.tenir', 'conseils.programmer',
-        'calendrier.voir', 'calendrier.gerer', 'inscriptions.changer_serie',
+        'calendrier.voir', 'calendrier.gerer', 'inscriptions.changer_serie', 'roles-classe.gerer',
     ],
         // Menu du cahier des charges (§3) : emplois du temps et cahiers de textes (L6) ; les élèves
         // (aussi par la recherche), la vie scolaire, la discipline et le personnel passent dans « Aussi ».
@@ -81,7 +81,7 @@ return [
         'eleves.voir', 'finances.voir', 'encaissements.creer', 'encaissements.annuler', 'caisse.gerer',
         'impayes.voir', 'impayes.relancer', 'depenses.voir', 'depenses.creer', 'rapports.finances', 'exports.finances',
     ]],
-    'surveillant' => ['libelle' => 'Surveillant général', 'permissions' => ['eleves.voir', 'eleves.voir_sante', 'appels.faire', 'absences.voir', 'absences.gerer', 'infirmerie.voir', 'mots-parents.creer', 'sanctions.voir', 'sanctions.prononcer', 'absences-personnel.gerer', 'conseils.voir', 'conseils.contribuer'],
+    'surveillant' => ['libelle' => 'Surveillant général', 'permissions' => ['eleves.voir', 'eleves.voir_sante', 'appels.faire', 'absences.voir', 'absences.gerer', 'infirmerie.voir', 'mots-parents.creer', 'sanctions.voir', 'sanctions.prononcer', 'absences-personnel.gerer', 'conseils.voir', 'conseils.contribuer', 'roles-classe.gerer'],
         // Menu fixé : « Mes conseils » (trois fois par an, la convocation y mène) passe dans « Aussi ».
         'menu' => ['accueil', 'eleves', 'appel', 'vie-scolaire', 'discipline', 'absences-enseignants', 'conseils-classe'],
     ],
@@ -90,7 +90,7 @@ return [
         // que trois fois par an : il passe dans « Aussi », la convocation et les rappels y mènent.
         'menu' => ['accueil', 'appel', 'discipline-propositions', 'notes', 'mon-emploi-du-temps', 'cahier-textes'],
     ],
-    'professeur_principal' => ['libelle' => 'Professeur principal', 'permissions' => ['notes.saisir', 'conseils.apprecier', 'conseils.contribuer', 'appels.faire', 'mots-parents.creer', 'sanctions.proposer', 'emplois-du-temps.mien', 'cahier-textes.remplir', 'progressions.modifier'],
+    'professeur_principal' => ['libelle' => 'Professeur principal', 'permissions' => ['notes.saisir', 'conseils.apprecier', 'roles-classe.gerer', 'conseils.contribuer', 'appels.faire', 'mots-parents.creer', 'sanctions.proposer', 'emplois-du-temps.mien', 'cahier-textes.remplir', 'progressions.modifier'],
         'menu' => ['accueil', 'appel', 'discipline-propositions', 'notes', 'ma-classe', 'mon-emploi-du-temps', 'cahier-textes'],
     ],
     'infirmier' => ['libelle' => 'Infirmier ou infirmière', 'permissions' => ['eleves.voir', 'eleves.voir_sante', 'infirmerie.voir', 'infirmerie.gerer', 'mots-parents.creer'],

@@ -24,6 +24,8 @@ return [
     ['cle' => 'notes', 'libelle' => 'Notes', 'route' => 'notes', 'icone' => 'livre', 'permission' => 'notes.saisir'],
     ['cle' => 'suivi-notes', 'libelle' => 'Suivi des notes', 'route' => 'suivi-notes', 'icone' => 'rapports', 'permission' => 'notes.suivre'],
     ['cle' => 'mes-conseils', 'libelle' => 'Mes conseils', 'route' => 'mes-conseils', 'icone' => 'valider', 'permission' => 'conseils.contribuer'],
+    // ELV-15 : chef de classe et sous-chef (censeur, professeur principal, éducateur).
+    ['cle' => 'roles-classe', 'libelle' => 'Responsables de classe', 'route' => 'roles-classe', 'icone' => 'classes', 'permission' => 'roles-classe.gerer'],
     ['cle' => 'ma-classe', 'libelle' => 'Ma classe', 'route' => 'ma-classe', 'icone' => 'classes', 'permission' => 'conseils.apprecier'],
     // Une seule entrée « Emplois du temps » : la direction consulte, l'enseignant voit le sien.
     ['cle' => 'emplois-du-temps', 'libelle' => 'Emplois du temps', 'route' => 'emplois-du-temps', 'icone' => 'calendrier', 'permission' => 'emplois-du-temps.voir'],

@@ -23,6 +23,7 @@ use App\Domaine\Eleves\Services\Inscriptions;
 use App\Domaine\Eleves\Services\Mouvements;
 use App\Domaine\Eleves\Services\Parcours;
 use App\Domaine\Eleves\Services\Responsables;
+use App\Domaine\Eleves\Services\RolesClasse;
 use App\Domaine\Evaluations\Modeles\Bulletin;
 use App\Domaine\Evaluations\Services\Bulletins;
 use App\Domaine\Finances\Services\ComptesEleves;
@@ -613,6 +614,7 @@ class FicheEleve extends Component
             'historique' => Inscription::query()->with(['classe', 'anneeScolaire', 'mouvements.origine', 'mouvements.destination'])->where('eleve_id', $eleve->id)->orderByDesc('annee_scolaire_id')->get(),
             'classesPossibles' => $classesPossibles,
             'parcours' => $this->section === 'historique' ? app(Parcours::class)->lignes($eleve) : [],
+            'rolesEleve' => $inscription ? app(RolesClasse::class)->rolesDe($inscription) : [],
             'serieEnAttente' => $inscription ? app(Mouvements::class)->serieEnAttente($inscription) : null,
             'typesDepart' => TypeDepart::saisissables(),
             'documents' => DocumentDelivre::query()->with('auteur')->where('eleve_id', $eleve->id)->orderByDesc('delivre_le')->orderByDesc('id')->get(),

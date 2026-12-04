@@ -8,7 +8,7 @@
             @foreach ($inscriptions as $inscription)
                 <tr>
                     <td class="nombre">{{ $loop->iteration }}</td>
-                    <td>{{ $inscription->eleve->nom }} {{ $inscription->eleve->prenoms }}@if ($inscription->redoublant) <span class="discret">(R)</span>@endif</td>
+                    <td>{{ $inscription->eleve->nom }} {{ $inscription->eleve->prenoms }}@if ($inscription->redoublant) <span class="discret">(R)</span>@endif @if (isset($roles[$inscription->id]))<span class="discret">· {{ $roles[$inscription->id] }}</span>@endif</td>
                     <td class="centre">{{ $inscription->eleve->sexe }}</td>
                     <td>{{ $inscription->eleve->date_naissance->format('d/m/Y') }}</td>
                     <td>{{ $inscription->eleve->matricule }}</td>

@@ -4,6 +4,7 @@ namespace App\Domaine\Evaluations\Services;
 
 use App\Domaine\Communication\Notifications\NotificationInterne;
 use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Eleves\Services\RolesClasse;
 use App\Domaine\Evaluations\Enums\Distinction;
 use App\Domaine\Evaluations\Enums\QualiteMembre;
 use App\Domaine\Evaluations\Enums\Sanction;
@@ -17,6 +18,7 @@ use App\Domaine\Socle\Documents\Pdf;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Services\JournalAudit;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -322,6 +324,9 @@ final class ProcesVerbaux
             'entete' => array_values((array) config('talensys.general.entete_documents')),
             'logo' => $this->image($entite->logo_chemin),
             'presents' => $membres->where('present', true)->values(),
+            // ELV-15 : responsables de la classe à la date du conseil.
+            'responsablesClasse' => app(RolesClasse::class)->enCours($conseil->classe, $conseil->date_prevue?->startOfDay() ?? CarbonImmutable::today())
+                ->map(fn ($m) => ['role' => $m->role->libelle, 'eleve' => $m->inscription->eleve->nomComplet()])->values()->all(),
             'absents' => $membres->where('present', false)->values(),
             'president' => $this->president($conseil),
             'secretaire' => $membres->first(fn (MembreConseil $m) => $m->qualite === QualiteMembre::Secretaire && $m->present),

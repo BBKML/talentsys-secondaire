@@ -115,6 +115,10 @@
         </table>
     @endif
 
+    @if ($responsablesClasse !== [])
+        <p class="texte">Responsables de la classe : @foreach ($responsablesClasse as $r){{ $r['role'] }} : <strong>{{ $r['eleve'] }}</strong>@if (! $loop->last) · @endif @endforeach</p>
+    @endif
+
     <h2>Résultats de la classe</h2>
     <table class="cadre">
         <tr>

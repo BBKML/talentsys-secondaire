@@ -101,7 +101,7 @@
                 @endif
                 @if ($inscription)
                     <dl class="grid grid-cols-[minmax(0,180px)_minmax(0,1fr)] gap-x-4 gap-y-2.5 px-5 pt-1 pb-5 text-[15px]">
-                        <dt class="text-texte-2">Classe</dt><dd class="font-semibold">{{ $inscription->classe->nom }}</dd>
+                        <dt class="text-texte-2">Classe</dt><dd class="font-semibold">{{ $inscription->classe->nom }}@if ($rolesEleve) <span class="font-normal text-texte-2">· {{ implode(', ', $rolesEleve) }}</span>@endif</dd>
                         <dt class="text-texte-2">N° d'inscription</dt><dd class="tabular-nums">{{ $inscription->numero }} · le {{ $inscription->date_inscription->format('d/m/Y') }}</dd>
                         <dt class="text-texte-2">Type</dt><dd>{{ $inscription->type->libelle() }}</dd>
                         <dt class="text-texte-2">Statut</dt><dd>{{ $inscription->statut_affectation->libelle() }}@if ($inscription->ref_decision_affectation) · décision {{ $inscription->ref_decision_affectation }}@endif</dd>

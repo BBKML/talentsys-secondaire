@@ -22,7 +22,7 @@ final class ListesClasse
 {
     public const MODELES = ['alphabetique' => 'Liste alphabétique', 'appel' => "Liste d'appel", 'notes' => 'Fiche de notes vierge'];
 
-    public function __construct(private readonly Pdf $pdf) {}
+    public function __construct(private readonly Pdf $pdf, private readonly RolesClasse $roles) {}
 
     /** @return Collection<int, Inscription> */
     public function eleves(Classe $classe, ?CarbonImmutable $le = null): Collection
@@ -47,7 +47,19 @@ final class ListesClasse
             'annee' => $classe->anneeScolaire,
             'entite' => Entite::query()->findOrFail($classe->entite_id),
             'inscriptions' => $this->eleves($classe),
+            'roles' => $this->rolesParInscription($classe),
         ], $modele === 'alphabetique' ? 'portrait' : 'landscape');
+    }
+
+    /**
+     * Rôles en cours dans la classe (ELV-15), par inscription : « Chef de classe ».
+     *
+     * @return array<int, string>
+     */
+    private function rolesParInscription(Classe $classe): array
+    {
+        return $this->roles->enCours($classe)->groupBy('inscription_id')
+            ->map(fn ($mandats) => $mandats->map(fn ($m) => $m->role->libelle)->implode(', '))->all();
     }
 
     /** Export Excel : une ligne par élève présent, avec son contact prioritaire. */
@@ -57,9 +69,10 @@ final class ListesClasse
         $feuille = $classeur->getActiveSheet();
         $feuille->setTitle(mb_substr(str_replace(['/', '\\', '?', '*', '[', ']', ':'], '-', $classe->nom), 0, 31));
 
-        $entetes = ['N°', 'Matricule', 'Nom', 'Prénoms', 'Sexe', 'Date de naissance', 'Lieu de naissance', 'Statut', 'Régime', 'Redoublant', 'Contact prioritaire', 'Téléphone'];
+        $entetes = ['N°', 'Matricule', 'Nom', 'Prénoms', 'Sexe', 'Date de naissance', 'Lieu de naissance', 'Statut', 'Régime', 'Redoublant', 'Contact prioritaire', 'Téléphone', 'Rôle dans la classe'];
         $feuille->fromArray($entetes, null, 'A1');
-        $feuille->getStyle('A1:L1')->getFont()->setBold(true);
+        $feuille->getStyle('A1:M1')->getFont()->setBold(true);
+        $roles = $this->rolesParInscription($classe);
 
         foreach ($this->eleves($classe) as $rang => $inscription) {
             $eleve = $inscription->eleve;
@@ -68,11 +81,11 @@ final class ListesClasse
                 $rang + 1, $eleve->matricule, $eleve->nom, $eleve->prenoms, $eleve->sexe,
                 $eleve->date_naissance->format('d/m/Y'), $eleve->lieu_naissance, $inscription->statut_affectation->libelle(),
                 $inscription->regime->libelle(), $inscription->redoublant ? 'Oui' : 'Non',
-                $contact?->nomComplet(), Telephone::formater($contact?->telephone),
+                $contact?->nomComplet(), Telephone::formater($contact?->telephone), $roles[$inscription->id] ?? null,
             ], null, 'A'.($rang + 2), true);
         }
 
-        foreach (range('A', 'L') as $colonne) {
+        foreach (range('A', 'M') as $colonne) {
             $feuille->getColumnDimension($colonne)->setAutoSize(true);
         }
         $feuille->freezePane('A2');
