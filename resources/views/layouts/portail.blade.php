@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-    <title>@yield('titre') · Portail des parents</title>
+    <title>@yield('titre') · {{ auth()->user()?->eleve_id ? 'Portail élève' : 'Portail des parents' }}</title>
     {{-- CA-POR-02 : la feuille de style seule, sans JavaScript ni police externe. --}}
     @vite('resources/css/app.css')
 </head>
@@ -20,7 +20,7 @@
 @endif
 <header class="border-b border-trait bg-white">
     <div class="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">
-        <a href="{{ route('portail') }}" class="text-[17px] font-bold text-texte no-underline">TalentSys · Parents</a>
+        <a href="{{ route('portail') }}" class="text-[17px] font-bold text-texte no-underline">TalentSys · {{ auth()->user()?->eleve_id ? 'Élèves' : 'Parents' }}</a>
         <form method="POST" action="{{ route('deconnexion') }}">
             @csrf
             <button type="submit" class="min-h-11 px-2 text-[15px] font-medium text-encre-700">Se déconnecter</button>

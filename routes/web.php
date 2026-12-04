@@ -32,7 +32,9 @@ use App\Livewire\Classes\ListeClasses;
 use App\Livewire\Classes\ListePersonnel;
 use App\Livewire\Classes\Programme;
 use App\Livewire\Communication\Annonces as AnnoncesFamilles;
+use App\Livewire\Communication\ComptesPortail;
 use App\Livewire\Communication\Courriers as CourriersFamilles;
+use App\Livewire\Comptes\Activation;
 use App\Livewire\Comptes\ChangerMotDePasse;
 use App\Livewire\Comptes\Connexion;
 use App\Livewire\Comptes\DeuxFacteurs;
@@ -100,6 +102,10 @@ Route::get('/verification/recu/{encaissement}', VerificationRecuController::clas
     ->whereNumber('encaissement')->middleware(['signed', 'throttle:30,1']);
 Route::get('/verification/bulletin/{jeton}', VerificationBulletinController::class)->name('bulletins.verification')
     ->where('jeton', '[A-Za-z0-9]{32}')->middleware('throttle:30,1');
+
+// Lien d'activation envoyé par e-mail (POR-03) : sans connexion, débit limité.
+Route::livewire('/activation/{jeton}', Activation::class)->name('activation')
+    ->where('jeton', '[A-Za-z0-9]{48}')->middleware('throttle:30,1');
 
 Route::middleware('guest')->group(function () {
     Route::livewire('/connexion', Connexion::class)->name('connexion');
@@ -210,6 +216,8 @@ Route::middleware('auth')->group(function () {
             Route::livewire('/annonces', AnnoncesFamilles::class)->name('annonces')->middleware('can:annonces.publier');
             // Calendrier de l'année (SOC-15).
             Route::livewire('/calendrier', CalendrierAnnee::class)->name('calendrier')->middleware('can:calendrier.voir');
+            // SOC-07, POR-02 : comptes du portail (parents en masse, élèves par classe).
+            Route::livewire('/comptes-portail', ComptesPortail::class)->name('comptes-portail')->middleware('can:portail.ouvrir');
             Route::livewire('/courriers', CourriersFamilles::class)->name('courriers')->middleware('can:courriers.imprimer');
             Route::get('/discipline/sanctions/{sanction}/courrier', [DisciplineController::class, 'courrier'])->name('discipline.courrier')
                 ->whereNumber('sanction')->middleware('can:sanctions.voir');

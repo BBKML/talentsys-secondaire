@@ -5,6 +5,7 @@ namespace App\Domaine\Portail\Services;
 use App\Domaine\CahierTextes\Services\CahierTextes;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Comptes\Services\Comptes;
+use App\Domaine\Eleves\Enums\EtatInscription;
 use App\Domaine\Eleves\Modeles\Eleve;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Eleves\Modeles\Responsabilite;
@@ -31,6 +32,7 @@ use Illuminate\Support\Collection;
  * notes des évaluations terminées, bulletins publiés, assiduité, sanctions et, pour un
  * responsable financier seulement, le compte (RG-POR-01). Jamais la santé (RG-POR-02).
  * Un élève qui n'est pas le sien est « introuvable » (CA-POR-01).
+ * L'élève lui-même (POR-02) ne voit que ses notes, bulletins, emploi du temps et devoirs.
  */
 final class Portail
 {
@@ -51,7 +53,7 @@ final class Portail
      */
     public function parentAffiche(User $connecte, ?int $tuteurApercu): ?User
     {
-        if (($connecte->tuteur_id ?? null) !== null) {
+        if (($connecte->tuteur_id ?? null) !== null || ($connecte->eleve_id ?? null) !== null) {
             return $connecte;
         }
         if ($tuteurApercu === null || ! $this->comptesUtilisateurs->estSuperAdministrateur($connecte)) {
@@ -69,6 +71,11 @@ final class Portail
      */
     public function entites(User $parent): array
     {
+        if ($this->estEleve($parent)) {
+            return $this->entiteCourante->sansCloisonnement(fn () => Inscription::query()->where('eleve_id', $parent->eleve_id)
+                ->where('etat', EtatInscription::Active)->distinct()->pluck('entite_id')->map(fn ($id) => (int) $id)->values()->all());
+        }
+
         return $this->entiteCourante->sansCloisonnement(fn () => Inscription::query()
             ->whereIn('eleve_id', $this->responsabilites($parent)->pluck('eleve_id'))
             ->distinct()->pluck('entite_id')->map(fn ($id) => (int) $id)->values()->all());
@@ -81,6 +88,13 @@ final class Portail
      */
     public function enfants(User $parent): array
     {
+        if ($this->estEleve($parent)) {
+            // POR-02 : l'élève inscrit voit sa propre fiche, sans les finances.
+            $inscription = Inscription::query()->with(['classe.niveau', 'anneeScolaire', 'eleve'])->where('eleve_id', $parent->eleve_id)
+                ->where('etat', EtatInscription::Active)->orderByDesc('annee_scolaire_id')->first();
+
+            return $inscription === null ? [] : [['eleve' => $inscription->eleve, 'inscription' => $inscription, 'financier' => false]];
+        }
         $enfants = [];
         foreach ($this->responsabilites($parent)->load('eleve') as $responsabilite) {
             $inscription = Inscription::query()->with(['classe.niveau', 'anneeScolaire'])->where('eleve_id', $responsabilite->eleve_id)
@@ -134,9 +148,24 @@ final class Portail
      * @param  array{eleve: Eleve, inscription: Inscription, financier: bool}  $enfant
      * @return array<string, mixed>
      */
-    public function detail(array $enfant): array
+    public function detail(array $enfant, bool $pourEleve = false): array
     {
         $inscription = $enfant['inscription'];
+        if ($pourEleve) {
+            // POR-02 : notes publiées, bulletins, emploi du temps et devoirs ; ni assiduité, ni
+            // discipline, ni carnet, ni paiements, ni santé.
+            return [
+                'notes' => $this->notes($inscription),
+                'bulletins' => $this->bulletins($inscription),
+                'conseils' => [],
+                'absences' => collect(),
+                'sanctions' => collect(),
+                'finances' => null,
+                'emploiDuTemps' => $this->emploiDuTemps($inscription),
+                'devoirs' => $this->cahier->devoirs(collect([$inscription])),
+                'motsParents' => collect(),
+            ];
+        }
 
         return [
             'notes' => $this->notes($inscription),
@@ -234,6 +263,12 @@ final class Portail
     {
         return Bulletin::query()->with('periode')->where('inscription_id', $inscription->id)->where('statut', StatutBulletin::Valide)
             ->whereNotNull('publie_le')->orderByDesc('publie_le')->get()->toBase();
+    }
+
+    /** Compte du portail élève (POR-02). */
+    public function estEleve(User $compte): bool
+    {
+        return ($compte->eleve_id ?? null) !== null;
     }
 
     /** @return \Illuminate\Database\Eloquent\Collection<int, Responsabilite> */

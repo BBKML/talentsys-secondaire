@@ -38,7 +38,7 @@ return [
     'communication.voir' => ['module' => 'parametres', 'libelle' => 'Voir les modèles de messages et le journal des envois'],
     'communication.modifier' => ['module' => 'parametres', 'libelle' => 'Modifier le texte des modèles de messages'],
     // L7 — Portail et annonces (POR-03, POR-04, POR-05).
-    'portail.ouvrir' => ['module' => 'portail', 'libelle' => 'Ouvrir ou fermer l’accès d’un parent au portail et lui renvoyer son code'],
+    'portail.ouvrir' => ['module' => 'portail', 'libelle' => 'Ouvrir ou fermer le portail d’un parent ou d’un élève, renvoyer son lien ou son code'],
     'annonces.publier' => ['module' => 'portail', 'libelle' => 'Publier et retirer des annonces aux familles (portail et e-mail)'],
     'courriers.imprimer' => ['module' => 'portail', 'libelle' => 'Imprimer les courriers des familles sans adresse e-mail (D21)'],
     'communication.parametrer' => ['module' => 'parametres', 'libelle' => 'Régler l’envoi des messages aux familles'],

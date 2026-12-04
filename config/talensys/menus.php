@@ -40,6 +40,8 @@ return [
     // D21 : familles sans adresse e-mail et courriers à imprimer (secrétariat).
     // SOC-15 : calendrier de l'année, tenu par le directeur et le censeur.
     ['cle' => 'calendrier', 'libelle' => 'Calendrier', 'route' => 'calendrier', 'icone' => 'calendrier', 'permission' => 'calendrier.voir'],
+    // SOC-07, POR-02 : comptes du portail, parents et élèves (secrétariat).
+    ['cle' => 'comptes-portail', 'libelle' => 'Comptes du portail', 'route' => 'comptes-portail', 'icone' => 'eleves', 'permission' => 'portail.ouvrir'],
     ['cle' => 'courriers', 'libelle' => 'Courriers aux familles', 'route' => 'courriers', 'icone' => 'journal', 'permission' => 'courriers.imprimer'],
     ['cle' => 'frais', 'libelle' => 'Frais scolaires', 'route' => 'frais', 'icone' => 'frais', 'permission' => 'tarifs.modifier'],
     ['cle' => 'caisse', 'libelle' => 'Caisse', 'route' => 'caisse', 'icone' => 'frais', 'permission' => 'caisse.gerer'],

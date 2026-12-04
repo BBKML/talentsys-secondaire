@@ -18,7 +18,7 @@ class Accueil extends Component
     {
         // Un parent n'a pas d'écran de travail : il va directement au portail (POR-01).
         $utilisateur = Auth::user();
-        if ($utilisateur instanceof User && $utilisateur->estParentSeulement()) {
+        if ($utilisateur instanceof User && ($utilisateur->estParentSeulement() || $utilisateur->estEleveSeulement())) {
             $this->redirectRoute('portail');
         }
     }

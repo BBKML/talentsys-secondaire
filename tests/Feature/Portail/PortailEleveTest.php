@@ -1,0 +1,114 @@
+<?php
+
+namespace Tests\Feature\Portail;
+
+use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Comptes\Services\Connexion;
+use App\Domaine\Eleves\Modeles\Eleve;
+use App\Domaine\Evaluations\Services\Evaluations;
+use App\Domaine\Evaluations\Services\Notes;
+use App\Domaine\Portail\Services\AccesEleves;
+use App\Domaine\Socle\Exceptions\RegleMetierException;
+use App\Livewire\Communication\ComptesPortail;
+use Illuminate\Support\Facades\Auth;
+use Livewire\Livewire;
+use Spatie\Permission\PermissionRegistrar;
+use Tests\Feature\Evaluations\EvaluationsTestCase;
+
+/**
+ * L7-c (v1.1) : portail élève (POR-02). L'élève se connecte avec son matricule et le code remis
+ * sur la liste de sa classe (décision du client du 04/12/2026) ; il ne voit que ses notes
+ * publiées, ses bulletins, son emploi du temps et ses devoirs (RG-POR-01, RG-POR-02).
+ */
+class PortailEleveTest extends EvaluationsTestCase
+{
+    /** @return list<array{eleve: Eleve, code: string}> */
+    private function ouvrirClasse(): array
+    {
+        $codes = app(AccesEleves::class)->ouvrirClasse($this->sixieme1, $this->secretaire)['codes'];
+        app(PermissionRegistrar::class)->setPermissionsTeamId($this->entite->id);
+
+        return $codes;
+    }
+
+    private function compte(int $eleveId): User
+    {
+        return User::query()->where('eleve_id', $eleveId)->firstOrFail();
+    }
+
+    public function test_por_02_l_eleve_se_connecte_avec_son_matricule_et_ne_voit_que_sa_scolarite(): void
+    {
+        $this->eleves[0]->eleve->update(['sante' => 'Asthme sévère']);
+        $evaluation = $this->evaluation();
+        app(Notes::class)->saisir($evaluation, $this->eleves[0], '14', $this->professeur);
+        app(Notes::class)->saisir($evaluation, $this->eleves[1], '7', $this->professeur);
+        app(Evaluations::class)->terminer($evaluation, $this->professeur);
+
+        $codes = $this->ouvrirClasse();
+        $this->assertCount(3, $codes);
+        $marc = collect($codes)->first(fn (array $l) => $l['eleve']->id === $this->eleves[0]->eleve_id);
+        $connexion = app(Connexion::class);
+        $this->assertTrue($connexion->tenter(mb_strtolower($marc['eleve']->matricule), $marc['code'], null, null)['reussie'], 'Connexion par le matricule.');
+        $this->assertTrue(Auth::user()->doit_changer_mdp, 'Le code provisoire est à changer à la première connexion.');
+        Auth::logout();
+
+        $compte = $this->compte($this->eleves[0]->eleve_id);
+        $this->assertTrue($compte->estEleveSeulement());
+        $compte->forceFill(['doit_changer_mdp' => false])->save();
+        $this->connecter($compte, $this->entite);
+
+        $this->get(route('accueil'))->assertRedirect(route('portail'));
+        $this->get(route('portail'))->assertRedirect(route('portail.enfant', $this->eleves[0]->eleve_id));
+        $this->get(route('portail.enfant', $this->eleves[0]->eleve_id))->assertOk()
+            ->assertSee('Notes')->assertSee('14')->assertSee('Bulletins')
+            ->assertDontSee('Tous mes enfants')->assertDontSee('Assiduité')->assertDontSee('Paiements')
+            ->assertDontSee('Reste à payer')->assertDontSee('Asthme')->assertSee('Portail élève');
+        $this->get(route('portail.enfant', $this->eleves[1]->eleve_id))->assertNotFound();
+        $this->get(route('eleves'))->assertForbidden();
+    }
+
+    public function test_por_02_codes_par_classe_nouveau_code_et_fermeture(): void
+    {
+        $codes = $this->ouvrirClasse();
+        $acces = app(AccesEleves::class);
+        $this->assertSame(['codes' => [], 'deja' => 3], $acces->ouvrirClasse($this->sixieme1, $this->secretaire), 'Les comptes ouverts ne reçoivent pas de nouveau code.');
+
+        $eleve = $codes[0]['eleve'];
+        $nouveau = $acces->nouveauCode($eleve, $this->secretaire);
+        $connexion = app(Connexion::class);
+        $this->assertFalse($connexion->tenter($eleve->matricule, $codes[0]['code'], null, null)['reussie'], 'L’ancien code ne fonctionne plus.');
+        $this->assertTrue($connexion->tenter($eleve->matricule, $nouveau, null, null)['reussie']);
+        Auth::logout();
+
+        $acces->fermer($eleve, $this->secretaire);
+        $this->assertFalse($this->compte($eleve->id)->actif);
+        $resultat = $connexion->tenter($eleve->matricule, $nouveau, null, null);
+        $this->assertFalse($resultat['reussie']);
+        $this->assertStringContainsString('désactivé', $resultat['message']);
+
+        // L'enseignant n'ouvre pas le portail.
+        $this->expectException(RegleMetierException::class);
+        $acces->ouvrirClasse($this->sixieme2, $this->professeur);
+    }
+
+    public function test_por_02_l_ecran_imprime_les_codes_de_la_classe(): void
+    {
+        $this->connecter($this->secretaire, $this->entite);
+        $matricule = $this->eleves[0]->eleve->matricule;
+
+        $ecran = Livewire::test(ComptesPortail::class)
+            ->set('onglet', 'eleves')
+            ->assertSee('Choisissez une classe')
+            ->set('classe', $this->sixieme1->id)
+            ->assertSee($matricule)
+            ->assertSee('Ouvrir et imprimer les codes')
+            ->call('ouvrirEleves')
+            ->assertFileDownloaded('codes-portail-6e-1.pdf')
+            ->assertDontSee('Ouvrir et imprimer les codes');
+        $this->assertSame(3, User::query()->whereNotNull('eleve_id')->where('actif', true)->count());
+
+        $ecran->call('nouveauCodeEleve', $this->eleves[0]->eleve_id)
+            ->assertSee('son nouveau code')
+            ->assertSee('matricule '.$matricule);
+    }
+}

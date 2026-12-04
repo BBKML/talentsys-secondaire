@@ -150,7 +150,7 @@
             @if ($codePortail)
                 <div class="px-5 pt-3">
                     <x-ui.alerte ton="attention">
-                        Le code n’a pas pu partir par {{ $canalFamilles }}. Remettez à {{ $codePortail['nom'] }} son code provisoire : <strong class="font-mono text-[17px] tracking-wider">{{ $codePortail['code'] }}</strong>. Il le changera à la première connexion.
+                        Aucun message n’a pu partir. Remettez à {{ $codePortail['nom'] }} son identifiant ({{ $codePortail['identifiant'] }}) et son code provisoire : <strong class="font-mono text-[17px] tracking-wider">{{ $codePortail['code'] }}</strong>. Il le changera à la première connexion.
                         <x-ui.bouton variante="discret" class="ml-2 h-8 px-2.5" wire:click="oublierCodePortail">C’est fait</x-ui.bouton>
                     </x-ui.alerte>
                 </div>
@@ -190,9 +190,13 @@
                                     @if ($superAdministrateur)
                                         <x-ui.bouton variante="discret" class="h-8 px-2.5" :href="route('portail.apercu', $responsabilite->tuteur_id)">Voir son portail</x-ui.bouton>
                                     @endif
-                                    <x-ui.confirmation titre="Envoyer un nouveau code ?" confirmer="Envoyer le code" action="renvoyerCodePortail({{ $responsabilite->id }})">
-                                        <x-slot:declencheur><x-ui.bouton variante="discret" class="h-8 px-2.5">Renvoyer le code</x-ui.bouton></x-slot:declencheur>
-                                        Un nouveau code de connexion part par {{ $canalFamilles }} à {{ $fiche->nomComplet() }} ; l’ancien ne fonctionnera plus.
+                                    <x-ui.confirmation :titre="$fiche->email ? 'Envoyer un nouveau lien ?' : 'Donner un nouveau code ?'" :confirmer="$fiche->email ? 'Envoyer le lien' : 'Afficher le code'" action="renvoyerCodePortail({{ $responsabilite->id }})">
+                                        <x-slot:declencheur><x-ui.bouton variante="discret" class="h-8 px-2.5">{{ $fiche->email ? 'Renvoyer le lien' : 'Nouveau code' }}</x-ui.bouton></x-slot:declencheur>
+                                        @if ($fiche->email)
+                                            Un nouveau lien d’activation part par e-mail à {{ $fiche->email }} ; {{ $fiche->nomComplet() }} y choisira un nouveau mot de passe. L’ancien lien ne fonctionnera plus.
+                                        @else
+                                            Un nouveau code provisoire s’affichera ici, à remettre à {{ $fiche->nomComplet() }} ; l’ancien ne fonctionnera plus.
+                                        @endif
                                     </x-ui.confirmation>
                                     <x-ui.confirmation titre="Fermer l’accès au portail ?" confirmer="Fermer l’accès" action="fermerPortail({{ $responsabilite->id }})" variante="danger">
                                         <x-slot:declencheur><x-ui.bouton variante="discret" class="h-8 px-2.5">Fermer le portail</x-ui.bouton></x-slot:declencheur>
@@ -201,7 +205,7 @@
                                 @else
                                     <x-ui.confirmation titre="Ouvrir l’accès au portail ?" confirmer="Ouvrir l’accès" action="ouvrirPortail({{ $responsabilite->id }})">
                                         <x-slot:declencheur><x-ui.bouton variante="discret" class="h-8 px-2.5">Ouvrir le portail</x-ui.bouton></x-slot:declencheur>
-                                        {{ $fiche->nomComplet() }} pourra suivre {{ $eleve->prenoms }} (notes, bulletins, absences{{ $responsabilite->responsable_financier ? ', paiements' : '' }}). Son identifiant est son numéro ({{ Telephone::formater($fiche->telephone) }}) ; le code de connexion part par {{ $canalFamilles }}{{ $canalFamilles === 'e-mail' ? ($fiche->email ? ' à '.$fiche->email : ', mais sa fiche n’a pas d’adresse : le code s’affichera ici') : '' }}.
+                                        {{ $fiche->nomComplet() }} pourra suivre {{ $eleve->prenoms }} (notes, bulletins, absences{{ $responsabilite->responsable_financier ? ', paiements' : '' }}). @if ($fiche->email)Un lien d’activation part par e-mail à {{ $fiche->email }} : il y choisira son mot de passe, puis se connectera avec cette adresse ou son numéro.@else Sa fiche n’a pas d’adresse e-mail : un code provisoire s’affichera ici, à lui remettre. Son identifiant sera son numéro ({{ Telephone::formater($fiche->telephone) }}).@endif
                                     </x-ui.confirmation>
                                 @endif
                             @endcan

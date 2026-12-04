@@ -4,6 +4,7 @@ namespace App\Domaine\Comptes\Services;
 
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Comptes\Support\Telephone;
+use App\Domaine\Eleves\Modeles\Eleve;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -64,8 +65,11 @@ final class Connexion
         }
 
         $telephone = Telephone::normaliser($identifiant);
+        $compte = $telephone !== null && Telephone::estValide($telephone) ? User::query()->where('telephone', $telephone)->first() : null;
 
-        return $telephone === null ? null : User::query()->where('telephone', $telephone)->first();
+        // POR-02 : l'élève se connecte avec son matricule.
+        return $compte ?? User::query()->whereNotNull('eleve_id')
+            ->whereIn('eleve_id', Eleve::query()->where('matricule', mb_strtoupper($identifiant))->select('id'))->first();
     }
 
     /** @return array{reussie: bool, message: string} */

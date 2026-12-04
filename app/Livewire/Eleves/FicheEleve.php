@@ -48,7 +48,7 @@ class FicheEleve extends Component
 {
     public int $eleveId;
 
-    /** @var array{nom: string, code: string}|null code provisoire à remettre quand le message n'est pas parti */
+    /** @var array{nom: string, code: string, identifiant: string}|null code provisoire à remettre quand aucun message n'est parti */
     public ?array $codePortail = null;
 
     #[Url(except: 'scolarite')]
@@ -192,7 +192,10 @@ class FicheEleve extends Component
         $this->codePortail = null;
     }
 
-    /** POR-01 : ouvre l'accès du responsable au portail ; le code provisoire part par e-mail. */
+    /**
+     * POR-03 : ouvre l'accès du responsable au portail. Avec une adresse e-mail, un lien
+     * d'activation part ; sans adresse (D21), le code provisoire s'affiche ici.
+     */
     public function ouvrirPortail(int $id, AccesPortail $acces): void
     {
         $this->authorize('portail.ouvrir');
@@ -204,28 +207,38 @@ class FicheEleve extends Component
 
             return;
         }
-        if ($resultat['code'] !== null && ! $resultat['envoye']) {
-            // Sans message parti, le code reste affiché pour être remis au parent en main propre.
-            $this->codePortail = ['nom' => $responsabilite->tuteur->nomComplet(), 'code' => $resultat['code']];
+        if ($resultat['code'] !== null) {
+            // Aucun message parti : le code reste affiché pour être remis au parent en main propre.
+            $this->codePortail = ['nom' => $responsabilite->tuteur->nomComplet(), 'code' => $resultat['code'], 'identifiant' => $resultat['compte']->identifiantAffiche()];
         }
         $this->dispatch('notifier', message: match (true) {
-            $resultat['code'] === null => 'Accès ouvert : ce responsable utilise déjà son compte, il verra '.$responsabilite->eleve->prenoms.' sur le portail.',
-            $resultat['envoye'] => 'Accès ouvert : le code de connexion part par '.$this->canalFamilles().'. Identifiant : '.Telephone::formater((string) $resultat['compte']->telephone).'.',
-            default => 'Accès ouvert. Le code n’a pas pu partir : remettez au parent le code affiché.',
+            ! $resultat['nouveau'] => 'Accès ouvert : ce responsable utilise déjà son compte, il verra '.$responsabilite->eleve->prenoms.' sur le portail.',
+            $resultat['lien'] => 'Accès ouvert : un lien d’activation part par e-mail à '.$responsabilite->tuteur->email.' ; il est valable 72 heures.',
+            $resultat['code'] === null => 'Accès ouvert : le code de connexion part par '.$this->canalFamilles().'.',
+            default => 'Accès ouvert. Aucun message n’a pu partir : remettez au parent le code affiché.',
         });
     }
 
     public function renvoyerCodePortail(int $id, AccesPortail $acces): void
     {
         $this->authorize('portail.ouvrir');
+        $responsabilite = $this->responsabilite($id);
         try {
-            $parti = $acces->renvoyerCode($this->responsabilite($id), $this->auteur());
+            $resultat = $acces->renvoyerCode($responsabilite, $this->auteur());
         } catch (RegleMetierException $erreur) {
             $this->dispatch('notifier', ton: 'erreur', message: $erreur->getMessage());
 
             return;
         }
-        $this->dispatch('notifier', ton: $parti ? 'succes' : 'erreur', message: $parti ? 'Nouveau code envoyé par '.$this->canalFamilles().' ; l’ancien ne fonctionne plus.' : 'Le code n’a pas pu partir : vérifiez l’adresse e-mail ou le numéro du responsable.');
+        if ($resultat['code'] !== null) {
+            $compte = $acces->compte($responsabilite->tuteur);
+            $this->codePortail = ['nom' => $responsabilite->tuteur->nomComplet(), 'code' => $resultat['code'], 'identifiant' => (string) $compte?->identifiantAffiche()];
+        }
+        $this->dispatch('notifier', message: match (true) {
+            $resultat['lien'] => 'Nouveau lien d’activation envoyé par e-mail ; l’ancien ne fonctionne plus.',
+            $resultat['code'] === null => 'Nouveau code envoyé par '.$this->canalFamilles().' ; l’ancien ne fonctionne plus.',
+            default => 'Aucun message n’a pu partir : remettez au parent le nouveau code affiché.',
+        });
     }
 
     private function canalFamilles(): string

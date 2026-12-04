@@ -9,6 +9,7 @@ use App\Domaine\Communication\Modeles\ModeleMessage;
 use App\Domaine\Communication\Sms\PasserelleSms;
 use App\Domaine\Communication\Sms\PiloteHttp;
 use App\Domaine\Communication\Sms\PiloteJournal;
+use App\Domaine\Comptes\Modeles\JetonActivation;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Eleves\Modeles\DocumentDelivre;
 use App\Domaine\Eleves\Modeles\Eleve;
@@ -126,6 +127,7 @@ class AppServiceProvider extends ServiceProvider
         // Noms courts et stables dans le journal d'audit et les tables de rôles.
         Relation::enforceMorphMap([
             'utilisateur' => User::class,
+            'jeton_activation' => JetonActivation::class,
             'entite' => Entite::class,
             'annee_scolaire' => AnneeScolaire::class,
             'jour_calendrier' => JourCalendrier::class,

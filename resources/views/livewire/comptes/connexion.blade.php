@@ -8,6 +8,10 @@
         <x-ui.alerte ton="erreur">{{ session('message_connexion') }}</x-ui.alerte>
     @endif
 
+    @if (session('succes_connexion'))
+        <x-ui.alerte ton="succes">{{ session('succes_connexion') }}</x-ui.alerte>
+    @endif
+
     @error('connexion')
         <x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>
     @enderror

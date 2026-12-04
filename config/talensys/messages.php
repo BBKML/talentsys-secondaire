@@ -106,6 +106,23 @@ Votre présence est importante.
 
 {etablissement}',
     ],
+    // POR-03 : lien d'activation (le parent choisit son mot de passe).
+    'activation_portail' => [
+        'libelle' => 'Lien d’activation du portail des parents',
+        'canal' => 'email',
+        'sujet' => 'Activez votre accès au portail des parents',
+        'variables' => ['nom', 'lien', 'identifiant', 'heures', 'etablissement'],
+        'contenu' => 'Bonjour {nom},
+
+Votre accès au portail des parents est ouvert. Pour choisir votre mot de passe, ouvrez ce lien :
+{lien}
+
+Ce lien sert une seule fois et reste valable {heures} heures.
+Ensuite, connectez-vous avec {identifiant}.
+
+{etablissement}',
+    ],
+    // Sans adresse e-mail : code remis en main propre, ou par SMS si la passerelle est réactivée.
     'code_portail' => [
         'libelle' => 'Code d’accès au portail des parents',
         'canal' => 'email',

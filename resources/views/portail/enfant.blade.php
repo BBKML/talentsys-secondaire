@@ -2,7 +2,7 @@
 @section('titre', $eleve->prenoms.' '.$eleve->nom)
 @section('contenu')
     <div class="flex flex-col gap-1">
-        <a href="{{ route('portail') }}" class="text-[15px] text-encre-700">← Tous mes enfants</a>
+        @unless ($pourEleve)<a href="{{ route('portail') }}" class="text-[15px] text-encre-700">← Tous mes enfants</a>@endunless
         <h1 class="text-[24px] leading-8 font-semibold">{{ $eleve->prenoms }} {{ $eleve->nom }}</h1>
         <p class="text-[15px] text-texte-2">{{ $inscription->classe->nom }} · {{ $inscription->anneeScolaire->libelle }} · matricule {{ $eleve->matricule }}</p>
     </div>
@@ -13,7 +13,7 @@
         <a href="#bulletins" class="rounded-full border border-trait bg-white px-3 py-2">Bulletins</a>
         @if ($conseils !== [])<a href="#conseil-classe" class="rounded-full border border-trait bg-white px-3 py-2">Conseil de classe</a>@endif
         @if ($emploiDuTemps)<a href="#emploi-du-temps" class="rounded-full border border-trait bg-white px-3 py-2">Emploi du temps</a>@endif
-        <a href="#assiduite" class="rounded-full border border-trait bg-white px-3 py-2">Assiduité</a>
+        @unless ($pourEleve)<a href="#assiduite" class="rounded-full border border-trait bg-white px-3 py-2">Assiduité</a>@endunless
         @if ($sanctions->isNotEmpty())<a href="#discipline" class="rounded-full border border-trait bg-white px-3 py-2">Discipline</a>@endif
         @if ($finances)<a href="#paiements" class="rounded-full border border-trait bg-white px-3 py-2">Paiements</a>@endif
         @if ($motsParents->isNotEmpty())<a href="#carnet" class="rounded-full border border-trait bg-white px-3 py-2">Carnet</a>@endif
@@ -97,6 +97,7 @@
         </section>
     @endif
 
+    @unless ($pourEleve)
     <section id="assiduite" class="flex flex-col gap-2 rounded-xl border border-trait bg-white p-4">
         <h2 class="text-[18px] font-semibold">Assiduité</h2>
         @if ($absences->isEmpty())
@@ -115,6 +116,7 @@
             <p class="text-sm text-texte-2">Pour justifier une absence, adressez-vous à la vie scolaire avec un justificatif.</p>
         @endif
     </section>
+    @endunless
 
     @if ($sanctions->isNotEmpty())
         <section id="discipline" class="flex flex-col gap-2 rounded-xl border border-trait bg-white p-4">

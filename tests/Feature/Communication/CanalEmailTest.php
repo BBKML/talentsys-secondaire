@@ -92,14 +92,13 @@ class CanalEmailTest extends EvaluationsTestCase
         $this->assertSame('Réunion des parents', $this->messages()->last()->sujet);
 
         $ouvert = app(AccesPortail::class)->ouvrir($this->responsabilite(0), $this->secretaire);
-        $this->assertTrue($ouvert['envoye']);
-        $code = $this->messages()->last();
-        $this->assertSame(['email', 'pere.adou@exemple.com', 'Votre accès au portail des parents'], [$code->canal, $code->destinataire, $code->sujet]);
-        $this->assertStringContainsString((string) $ouvert['code'], $code->contenu);
+        $this->assertTrue($ouvert['lien']);
+        $lien = $this->messages()->last();
+        $this->assertSame(['email', 'pere.adou@exemple.com', 'Activez votre accès au portail des parents'], [$lien->canal, $lien->destinataire, $lien->sujet]);
 
-        // Sans adresse : le code n'est pas parti, l'écran l'affichera.
+        // D21 : sans adresse, aucun message ; le code provisoire s'affiche pour être remis en main propre.
         $sansAdresse = app(AccesPortail::class)->ouvrir($this->responsabilite(1), $this->secretaire);
-        $this->assertFalse($sansAdresse['envoye']);
+        $this->assertFalse($sansAdresse['lien']);
         $this->assertNotNull($sansAdresse['code']);
         $this->assertSame(0, $this->messages()->where('canal', 'sms')->count());
     }

@@ -3,6 +3,7 @@
 namespace App\Domaine\Comptes\Modeles;
 
 use App\Domaine\Comptes\Support\Telephone;
+use App\Domaine\Eleves\Modeles\Eleve;
 use App\Domaine\Eleves\Modeles\Tuteur;
 use App\Domaine\Pedagogie\Modeles\Personnel;
 use App\Domaine\Socle\Concerns\Journalise;
@@ -36,6 +37,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property array<string, mixed>|null $preferences
  * @property int|null $personnel_id
  * @property int|null $tuteur_id
+ * @property int|null $eleve_id
  * @property string|null $deux_facteurs_secret
  * @property list<string>|null $deux_facteurs_codes
  * @property CarbonImmutable|null $deux_facteurs_active_le
@@ -102,6 +104,18 @@ class User extends Authenticatable
     public function estParentSeulement(): bool
     {
         return ($this->tuteur_id ?? null) !== null && $this->attributions()->flatten()->diff(['parent'])->isEmpty();
+    }
+
+    /** @return BelongsTo<Eleve, $this> */
+    public function eleve(): BelongsTo
+    {
+        return $this->belongsTo(Eleve::class);
+    }
+
+    /** Compte du portail élève (POR-02) : relié à sa fiche, sans autre rôle que « eleve ». */
+    public function estEleveSeulement(): bool
+    {
+        return ($this->eleve_id ?? null) !== null && $this->attributions()->flatten()->diff(['eleve'])->isEmpty();
     }
 
     /** @return BelongsToMany<Entite, $this> */

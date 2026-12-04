@@ -15,15 +15,19 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Portail des parents (POR-01, P-PAR-1) : pages légères, sans JavaScript, pensées pour
+ * Portail des parents (POR-01, P-PAR-1) et des élèves (POR-02) : pages légères, sans JavaScript, pensées pour
  * un smartphone en 3G (CA-POR-02). Lecture seule : rien ne s'y modifie.
  */
 class PortailController extends Controller
 {
-    public function accueil(Request $requete, Portail $portail, Annonces $annonces): View
+    public function accueil(Request $requete, Portail $portail, Annonces $annonces): View|RedirectResponse
     {
         $parent = $this->parent($requete);
         $enfants = $portail->enfants($parent);
+        if ($portail->estEleve($parent) && $enfants !== []) {
+            // POR-02 : l'élève va directement à sa page.
+            return redirect()->route('portail.enfant', $enfants[0]['eleve']->id);
+        }
 
         return view('portail.accueil', [
             'parent' => $parent,
@@ -37,9 +41,12 @@ class PortailController extends Controller
         $parent = $this->parent($requete);
         $enfant = $portail->enfant($parent, $eleve);
 
-        return view('portail.enfant', $enfant + $portail->detail($enfant) + [
+        $pourEleve = $portail->estEleve($parent);
+
+        return view('portail.enfant', $enfant + $portail->detail($enfant, $pourEleve) + [
             'parent' => $parent,
-            'annonces' => $annonces->pour(collect([$enfant['inscription']]), 20),
+            'pourEleve' => $pourEleve,
+            'annonces' => $pourEleve ? collect() : $annonces->pour(collect([$enfant['inscription']]), 20),
         ]);
     }
 

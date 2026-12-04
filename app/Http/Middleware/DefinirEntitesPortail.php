@@ -36,7 +36,7 @@ class DefinirEntitesPortail
             Auth::logout();
             $requete->session()->invalidate();
 
-            return redirect()->route('connexion')->with('message_connexion', 'L’accès au portail n’est ouvert pour aucun enfant. Adressez-vous au secrétariat.');
+            return redirect()->route('connexion')->with('message_connexion', $parent->eleve_id !== null ? 'Votre accès au portail est fermé. Adressez-vous au secrétariat.' : 'L’accès au portail n’est ouvert pour aucun enfant. Adressez-vous au secrétariat.');
         }
         $this->entiteCourante->definir($entites);
         $requete->attributes->set('parent_portail', $parent);

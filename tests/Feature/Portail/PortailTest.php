@@ -19,7 +19,6 @@ use App\Livewire\Eleves\FicheEleve;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\Feature\Evaluations\EvaluationsTestCase;
@@ -62,25 +61,25 @@ class PortailTest extends EvaluationsTestCase
         return app(EntiteCourante::class)->sansCloisonnement(fn () => MessageSortant::query()->orderBy('id')->get()->toBase());
     }
 
-    public function test_l_ouverture_cree_le_compte_et_envoie_le_code_par_email(): void
+    public function test_por_03_l_ouverture_cree_le_compte_et_envoie_un_lien_d_activation(): void
     {
         $responsabilite = $this->responsabilite($this->eleves[0]);
         $resultat = app(AccesPortail::class)->ouvrir($responsabilite, $this->secretaire);
 
         $compte = $resultat['compte']->fresh();
         $this->assertSame($responsabilite->tuteur_id, $compte->tuteur_id);
-        $this->assertNotNull($resultat['code']);
-        $this->assertTrue($resultat['envoye']);
-        $this->assertTrue(Hash::check($resultat['code'], $compte->password));
+        $this->assertSame('parent0@exemple.ci', $compte->email, 'Identifiant : l’adresse e-mail ou le numéro.');
+        $this->assertTrue($resultat['nouveau']);
+        $this->assertTrue($resultat['lien']);
+        $this->assertNull($resultat['code']);
         $this->assertTrue($compte->estParentSeulement());
         $this->assertTrue($responsabilite->fresh()->acces_portail);
         $message = $this->messages()->sole();
-        $this->assertStringContainsString($resultat['code'], $message->contenu);
-        $this->assertStringContainsString('/portail', $message->contenu);
+        $this->assertSame('Activez votre accès au portail des parents', $message->sujet);
+        $this->assertStringContainsString('/activation/', $message->contenu);
 
-        // Renvoyer le code : un nouveau code remplace l'ancien.
-        $this->assertTrue(app(AccesPortail::class)->renvoyerCode($responsabilite->fresh(), $this->secretaire));
-        $this->assertFalse(Hash::check($resultat['code'], $compte->fresh()->password));
+        // Renvoyer : un nouveau lien remplace l'ancien.
+        $this->assertSame(['lien' => true, 'code' => null], app(AccesPortail::class)->renvoyerCode($responsabilite->fresh(), $this->secretaire));
         $this->assertCount(2, $this->messages());
 
         // L'enseignant n'ouvre pas d'accès.
@@ -201,10 +200,10 @@ class PortailTest extends EvaluationsTestCase
         $this->assertFalse($responsabilite->fresh()->acces_portail);
         $this->assertFalse($parent->fresh()->actif);
 
-        // Rouvert : le compte revit avec un nouveau code.
+        // Rouvert : le compte revit et un nouveau lien d'activation part.
         $resultat = app(AccesPortail::class)->ouvrir($responsabilite->fresh(), $this->secretaire);
         $this->assertTrue($resultat['compte']->fresh()->actif);
-        $this->assertNotNull($resultat['code']);
+        $this->assertTrue($resultat['lien']);
     }
 
     public function test_un_compte_du_personnel_n_entre_pas_au_portail(): void
@@ -270,7 +269,7 @@ class PortailTest extends EvaluationsTestCase
         // Le code du portail est retenu aussi : il s'affiche pour être remis en main propre.
         $resultat = app(AccesPortail::class)->ouvrir($this->responsabilite($this->eleves[0]), $this->secretaire);
         $this->assertNotNull($resultat['code']);
-        $this->assertFalse($resultat['envoye']);
+        $this->assertFalse($resultat['lien']);
     }
 
     public function test_les_ecrans_annonces_et_fiche_eleve(): void
