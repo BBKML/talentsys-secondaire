@@ -1,0 +1,241 @@
+<?php
+
+use App\Http\Controllers\BulletinsController;
+use App\Http\Controllers\ChoisirEntiteController;
+use App\Http\Controllers\DeconnexionController;
+use App\Http\Controllers\DisciplineController;
+use App\Http\Controllers\DocumentEleveController;
+use App\Http\Controllers\EmploiDuTempsController;
+use App\Http\Controllers\HeuresEnseignantsController;
+use App\Http\Controllers\ImageEntiteController;
+use App\Http\Controllers\ListeClasseController;
+use App\Http\Controllers\ModeleImportController;
+use App\Http\Controllers\PhotoEleveController;
+use App\Http\Controllers\PieceDepenseController;
+use App\Http\Controllers\PortailController;
+use App\Http\Controllers\RapportFinancierController;
+use App\Http\Controllers\RecuEncaissementController;
+use App\Http\Controllers\ReleveCompteController;
+use App\Http\Controllers\ReleveNotesController;
+use App\Http\Controllers\ResultatsController;
+use App\Http\Controllers\VerificationBulletinController;
+use App\Http\Controllers\VerificationDocumentController;
+use App\Http\Controllers\VerificationRecuController;
+use App\Http\Controllers\VieScolaireController;
+use App\Livewire\Accueil;
+use App\Livewire\Audit\Journal;
+use App\Livewire\CahierTextes\MonCahier;
+use App\Livewire\CahierTextes\Suivi as SuiviCahiersTextes;
+use App\Livewire\Classes\Affectations;
+use App\Livewire\Classes\ListeClasses;
+use App\Livewire\Classes\ListePersonnel;
+use App\Livewire\Classes\Programme;
+use App\Livewire\Communication\Annonces as AnnoncesFamilles;
+use App\Livewire\Comptes\ChangerMotDePasse;
+use App\Livewire\Comptes\Connexion;
+use App\Livewire\Comptes\DeuxFacteurs;
+use App\Livewire\Documents\RegistreDocuments;
+use App\Livewire\Eleves\FicheEleve;
+use App\Livewire\Eleves\ListeEleves;
+use App\Livewire\EmploisDuTemps\Grille as GrilleEmploisDuTemps;
+use App\Livewire\Enseignants\Heures as HeuresEnseignants;
+use App\Livewire\Evaluations\AppreciationsMatiere;
+use App\Livewire\Evaluations\ConseilDeClasse;
+use App\Livewire\Evaluations\Conseils;
+use App\Livewire\Evaluations\Examens;
+use App\Livewire\Evaluations\MaClasse;
+use App\Livewire\Evaluations\MesConseils;
+use App\Livewire\Evaluations\MesNotes;
+use App\Livewire\Evaluations\PreparationConseil;
+use App\Livewire\Evaluations\ResultatsOfficiels;
+use App\Livewire\Evaluations\SaisieNotes;
+use App\Livewire\Evaluations\SeanceConseil;
+use App\Livewire\Evaluations\SuiviNotes;
+use App\Livewire\Finances\Caisse;
+use App\Livewire\Finances\Depenses;
+use App\Livewire\Finances\EcartsGrille;
+use App\Livewire\Finances\GrillesTarifaires;
+use App\Livewire\Finances\Impayes;
+use App\Livewire\Finances\PlansPaiement;
+use App\Livewire\Finances\Rapports;
+use App\Livewire\Finances\TypesEtModes;
+use App\Livewire\Finances\Validations;
+use App\Livewire\Inscriptions\Import;
+use App\Livewire\Inscriptions\ListeInscriptions;
+use App\Livewire\Inscriptions\NouvelleInscription;
+use App\Livewire\Inscriptions\Reinscriptions;
+use App\Livewire\Parametres\Annees;
+use App\Livewire\Parametres\Communication;
+use App\Livewire\Parametres\DoubleAuthentification as PolitiqueDoubleAuthentification;
+use App\Livewire\Parametres\Etablissement;
+use App\Livewire\Parametres\Evaluations as ParametresEvaluations;
+use App\Livewire\Parametres\Finances as ParametresFinances;
+use App\Livewire\Parametres\Matieres;
+use App\Livewire\Parametres\NiveauxSeries;
+use App\Livewire\Parametres\PiecesDossier;
+use App\Livewire\Parametres\Salles;
+use App\Livewire\Parametres\VieScolaire as ParametresVieScolaire;
+use App\Livewire\Sauvegardes\ListeSauvegardes;
+use App\Livewire\Utilisateurs\ListeUtilisateurs;
+use App\Livewire\VieScolaire\Discipline;
+use App\Livewire\VieScolaire\FaireAppel;
+use App\Livewire\VieScolaire\VueDuJour;
+use Illuminate\Support\Facades\Route;
+
+/*
+| Chaque écran vérifie la permission de sa route (middleware « can ») ; les
+| actions sensibles la revérifient dans le composant. La cohérence entre ces
+| clés et config/talensys/permissions.php est testée (RegistrePermissionsTest).
+*/
+
+// Vérification publique d'un document par son QR (ELV-11) : sans connexion, débit limité.
+Route::get('/verification/{jeton}', VerificationDocumentController::class)->name('verification')
+    ->where('jeton', '[A-Za-z0-9]{32}')->middleware('throttle:30,1');
+Route::get('/verification/recu/{encaissement}', VerificationRecuController::class)->name('encaissements.verification')
+    ->whereNumber('encaissement')->middleware(['signed', 'throttle:30,1']);
+Route::get('/verification/bulletin/{jeton}', VerificationBulletinController::class)->name('bulletins.verification')
+    ->where('jeton', '[A-Za-z0-9]{32}')->middleware('throttle:30,1');
+
+Route::middleware('guest')->group(function () {
+    Route::livewire('/connexion', Connexion::class)->name('connexion');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::post('/deconnexion', DeconnexionController::class)->name('deconnexion');
+
+    Route::middleware('compte')->group(function () {
+        // Portail des parents (L7) : pages légères, hors du menu du personnel.
+        Route::middleware('portail')->group(function () {
+            Route::get('/portail', [PortailController::class, 'accueil'])->name('portail');
+            Route::get('/portail/enfants/{eleve}', [PortailController::class, 'enfant'])->name('portail.enfant')->whereNumber('eleve');
+            Route::get('/portail/bulletins/{bulletin}', [PortailController::class, 'bulletin'])->name('portail.bulletin')->whereNumber('bulletin');
+            Route::post('/portail/apercu/quitter', [PortailController::class, 'quitterApercu'])->name('portail.quitter-apercu');
+        });
+
+        Route::livewire('/mot-de-passe', ChangerMotDePasse::class)->name('mot-de-passe');
+        Route::livewire('/securite/deux-facteurs', DeuxFacteurs::class)->name('securite.deux-facteurs');
+
+        Route::middleware(['deuxfacteurs', 'entite'])->group(function () {
+            Route::post('/entite', ChoisirEntiteController::class)->name('entite.choisir');
+
+            Route::livewire('/', Accueil::class)->name('accueil');
+
+            Route::livewire('/parametres', Etablissement::class)->name('parametres')->middleware('can:parametres.voir');
+            Route::livewire('/parametres/securite', PolitiqueDoubleAuthentification::class)->name('parametres.securite')->middleware('can:securite.parametrer');
+            Route::get('/parametres/entites/{entite}/{quoi}', ImageEntiteController::class)->name('entites.image')->whereNumber('entite')->middleware('can:parametres.voir');
+            Route::livewire('/parametres/annees', Annees::class)->name('parametres.annees')->middleware('can:parametres.voir');
+            Route::livewire('/parametres/niveaux', NiveauxSeries::class)->name('parametres.niveaux')->middleware('can:parametres.voir');
+            Route::livewire('/parametres/matieres', Matieres::class)->name('parametres.matieres')->middleware('can:parametres.voir');
+            Route::livewire('/parametres/salles', Salles::class)->name('parametres.salles')->middleware('can:parametres.voir');
+            Route::livewire('/parametres/pieces', PiecesDossier::class)->name('parametres.pieces')->middleware('can:parametres.voir');
+            Route::livewire('/parametres/communication', Communication::class)->name('parametres.communication')->middleware('can:communication.voir');
+            Route::livewire('/parametres/finances', ParametresFinances::class)->name('parametres.finances')->middleware('can:finances.parametrer');
+            Route::livewire('/parametres/evaluations', ParametresEvaluations::class)->name('parametres.evaluations')->middleware('can:evaluations.parametrer');
+            Route::livewire('/parametres/vie-scolaire', ParametresVieScolaire::class)->name('parametres.vie-scolaire')->middleware('can:vie-scolaire.parametrer');
+
+            Route::livewire('/eleves', ListeEleves::class)->name('eleves')->middleware('can:eleves.voir');
+            Route::livewire('/emplois-du-temps', GrilleEmploisDuTemps::class)->name('emplois-du-temps');
+            Route::get('/emplois-du-temps/{emploi}/{vue}/{id}', [EmploiDuTempsController::class, 'pdf'])->name('emplois-du-temps.pdf')
+                ->whereNumber(['emploi', 'id'])->whereIn('vue', ['classe', 'enseignant', 'salle']);
+            Route::livewire('/cahier-textes', MonCahier::class)->name('cahier-textes')->middleware('can:cahier-textes.remplir');
+            Route::livewire('/cahiers-textes', SuiviCahiersTextes::class)->name('cahiers-textes')->middleware('can:cahier-textes.voir');
+            Route::livewire('/heures-enseignants', HeuresEnseignants::class)->name('heures-enseignants');
+            Route::get('/heures-enseignants/export', [HeuresEnseignantsController::class, 'exporter'])->name('heures-enseignants.export')->middleware('can:heures.exporter');
+            Route::get('/portail/apercu/{tuteur}', [PortailController::class, 'apercu'])->name('portail.apercu')->whereNumber('tuteur');
+            Route::livewire('/eleves/{eleve}', FicheEleve::class)->name('eleves.fiche')->whereNumber('eleve')->middleware('can:eleves.voir');
+            Route::get('/eleves/{eleve}/photo', PhotoEleveController::class)->name('eleves.photo')->whereNumber('eleve')->middleware('can:eleves.voir');
+            Route::get('/classes/{classe}/liste/{modele}', [ListeClasseController::class, 'pdf'])->name('classes.liste')->whereNumber('classe')->middleware('can:eleves.voir');
+            Route::get('/classes/{classe}/export', [ListeClasseController::class, 'excel'])->name('classes.export')->whereNumber('classe')->middleware('can:eleves.exporter');
+
+            Route::livewire('/inscriptions', ListeInscriptions::class)->name('inscriptions')->middleware('can:inscriptions.creer');
+            Route::livewire('/inscriptions/nouvelle', NouvelleInscription::class)->name('inscriptions.nouvelle')->middleware('can:inscriptions.creer');
+            Route::livewire('/inscriptions/reinscriptions', Reinscriptions::class)->name('inscriptions.reinscriptions')->middleware('can:inscriptions.creer');
+            Route::livewire('/inscriptions/import', Import::class)->name('inscriptions.import')->middleware('can:inscriptions.creer');
+            Route::get('/inscriptions/import/modele', ModeleImportController::class)->name('inscriptions.import.modele')->middleware('can:inscriptions.creer');
+
+            Route::livewire('/documents', RegistreDocuments::class)->name('documents')->middleware('can:documents.delivrer');
+
+            Route::livewire('/frais', GrillesTarifaires::class)->name('frais')->middleware('can:tarifs.modifier');
+            Route::livewire('/frais/plans', PlansPaiement::class)->name('frais.plans')->middleware('can:tarifs.modifier');
+            Route::livewire('/frais/ecarts', EcartsGrille::class)->name('frais.ecarts')->middleware('can:obligations.modifier');
+            Route::livewire('/frais/types', TypesEtModes::class)->name('frais.types')->middleware('can:tarifs.modifier');
+            Route::livewire('/validations', Validations::class)->name('validations')->middleware('can:validations.voir');
+
+            Route::livewire('/notes', MesNotes::class)->name('notes')->middleware('can:notes.saisir');
+            Route::livewire('/notes/evaluations/{evaluation}', SaisieNotes::class)->name('notes.saisie')->whereNumber('evaluation')->middleware('can:notes.saisir');
+            Route::livewire('/suivi-notes', SuiviNotes::class)->name('suivi-notes')->middleware('can:notes.suivre');
+            Route::livewire('/suivi-notes/evaluations/{evaluation}', SaisieNotes::class)->name('suivi-notes.correction')->whereNumber('evaluation')->middleware('can:notes.corriger');
+            // Relevé de notes d'une matière (PDF) : par l'enseignant de la matière, ou depuis le suivi du censeur.
+            Route::get('/notes/releve/{classe}/{matiere}/{periode}', ReleveNotesController::class)->name('notes.releve')
+                ->whereNumber(['classe', 'matiere', 'periode'])->middleware('can:notes.saisir');
+            Route::get('/suivi-notes/releve/{classe}/{matiere}/{periode}', ReleveNotesController::class)->name('suivi-notes.releve')
+                ->whereNumber(['classe', 'matiere', 'periode'])->middleware('can:notes.suivre');
+            Route::livewire('/notes/appreciations/{classe}/{matiere}/{periode}', AppreciationsMatiere::class)->name('notes.appreciations')
+                ->whereNumber(['classe', 'matiere', 'periode'])->middleware('can:notes.saisir');
+            // Conseil de classe et bulletins (L4-b).
+            Route::livewire('/conseils', Conseils::class)->name('conseils');
+            Route::livewire('/conseils/{periode}/{classe}', ConseilDeClasse::class)->name('conseils.classe')
+                ->whereNumber(['periode', 'classe'])->middleware('can:conseils.gerer');
+            Route::livewire('/conseils/{conseil}/preparation', PreparationConseil::class)->name('conseils.preparation')->whereNumber('conseil');
+            Route::livewire('/conseils/{conseil}/seance', SeanceConseil::class)->name('conseils.seance')->whereNumber('conseil');
+            Route::livewire('/mes-conseils', MesConseils::class)->name('mes-conseils')->middleware('can:conseils.contribuer');
+            // Droits vérifiés par le contrôleur : direction, secrétariat, secrétaire de séance.
+            Route::get('/conseils/{conseil}/proces-verbal', [BulletinsController::class, 'procesVerbal'])->name('conseils.pv')->whereNumber('conseil');
+            Route::get('/conseils/{conseil}/fiches/{inscription?}', [BulletinsController::class, 'fichesDecision'])->name('conseils.fiches')
+                ->whereNumber(['conseil', 'inscription']);
+            Route::get('/bulletins/conseils/{conseil}', [BulletinsController::class, 'classe'])->name('bulletins.classe')
+                ->whereNumber('conseil')->middleware('can:bulletins.imprimer');
+            Route::get('/bulletins/{bulletin}', [BulletinsController::class, 'eleve'])->name('bulletins.pdf')
+                ->whereNumber('bulletin')->middleware('can:bulletins.imprimer');
+            // Vie scolaire (L5).
+            Route::livewire('/appel', FaireAppel::class)->name('appel')->middleware('can:appels.faire');
+            Route::livewire('/vie-scolaire', VueDuJour::class)->name('vie-scolaire')->middleware('can:absences.voir');
+            Route::get('/vie-scolaire/billets/{absence}', [VieScolaireController::class, 'billet'])->name('vie-scolaire.billet')
+                ->whereNumber('absence')->middleware('can:absences.gerer');
+            Route::get('/vie-scolaire/justificatifs/{absence}', [VieScolaireController::class, 'justificatif'])->name('vie-scolaire.justificatif')
+                ->whereNumber('absence')->middleware('can:absences.voir');
+            // Discipline (L5-b) : la vie scolaire y consulte, l'enseignant y propose (droits vérifiés à l'écran).
+            Route::livewire('/discipline', Discipline::class)->name('discipline');
+            // Annonces aux familles (L7, POR-04).
+            Route::livewire('/annonces', AnnoncesFamilles::class)->name('annonces')->middleware('can:annonces.publier');
+            Route::get('/discipline/sanctions/{sanction}/courrier', [DisciplineController::class, 'courrier'])->name('discipline.courrier')
+                ->whereNumber('sanction')->middleware('can:sanctions.voir');
+            Route::get('/discipline/conseils/{conseil}/convocation', [DisciplineController::class, 'convocation'])->name('discipline.convocation')
+                ->whereNumber('conseil')->middleware('can:sanctions.voir');
+            Route::get('/discipline/conseils/{conseil}/proces-verbal', [DisciplineController::class, 'procesVerbal'])->name('discipline.proces-verbal')
+                ->whereNumber('conseil')->middleware('can:sanctions.voir');
+            // Fin d'année et résultats officiels (L4-c).
+            Route::livewire('/conseils/examens', Examens::class)->name('conseils.examens')->middleware('can:conseils.gerer');
+            Route::livewire('/ma-classe', MaClasse::class)->name('ma-classe')->middleware('can:conseils.apprecier');
+            Route::livewire('/resultats', ResultatsOfficiels::class)->name('resultats')->middleware('can:resultats.voir');
+            // {periode} : identifiant de la période, ou « annee » pour les résultats annuels ; niveau en paramètre facultatif.
+            Route::get('/resultats/tableau-honneur/{periode}', [ResultatsController::class, 'tableauHonneur'])->name('resultats.tableau-honneur')
+                ->where('periode', '[0-9]+|annee')->middleware('can:resultats.voir');
+            Route::get('/resultats/palmares/{periode}', [ResultatsController::class, 'palmares'])->name('resultats.palmares')
+                ->where('periode', '[0-9]+|annee')->middleware('can:resultats.voir');
+            Route::get('/resultats/recapitulatif/{conseil}', [ResultatsController::class, 'recapitulatif'])->name('resultats.recapitulatif')
+                ->whereNumber('conseil')->middleware('can:resultats.voir');
+            Route::livewire('/caisse', Caisse::class)->name('caisse')->middleware('can:caisse.gerer');
+            Route::livewire('/impayes', Impayes::class)->name('impayes')->middleware('can:impayes.voir');
+            Route::livewire('/depenses', Depenses::class)->name('depenses')->middleware('can:depenses.voir');
+            Route::livewire('/rapports', Rapports::class)->name('rapports')->middleware('can:rapports.finances');
+            Route::get('/rapports/imprimer', [RapportFinancierController::class, 'imprimer'])->name('rapports.imprimer')->middleware('can:rapports.finances');
+            Route::get('/rapports/export', [RapportFinancierController::class, 'exporter'])->name('rapports.export')->middleware('can:exports.finances');
+            Route::get('/inscriptions/{inscription}/releve', ReleveCompteController::class)->name('finances.releve')->whereNumber('inscription')->middleware('can:finances.voir');
+            Route::get('/depenses/{depense}/piece', PieceDepenseController::class)->name('depenses.piece')
+                ->whereNumber('depense')->middleware('can:depenses.voir');
+            Route::get('/encaissements/{encaissement}/recu', RecuEncaissementController::class)->name('encaissements.recu')
+                ->whereNumber('encaissement')->middleware('can:finances.voir');
+            Route::get('/documents/{document}', DocumentEleveController::class)->name('documents.pdf')->whereNumber('document')->middleware('can:eleves.voir');
+
+            Route::livewire('/classes', ListeClasses::class)->name('classes')->middleware('can:classes.voir');
+            Route::livewire('/classes/programme', Programme::class)->name('classes.programme')->middleware('can:classes.voir');
+            Route::livewire('/classes/affectations', Affectations::class)->name('classes.affectations')->middleware('can:classes.voir');
+            Route::livewire('/classes/personnel', ListePersonnel::class)->name('classes.personnel')->middleware('can:personnel.voir');
+
+            Route::livewire('/utilisateurs', ListeUtilisateurs::class)->name('utilisateurs')->middleware('can:utilisateurs.voir');
+            Route::livewire('/sauvegardes', ListeSauvegardes::class)->name('sauvegardes')->middleware('can:sauvegardes.voir');
+            Route::livewire('/journal', Journal::class)->name('audit')->middleware('can:audit.voir');
+        });
+    });
+});

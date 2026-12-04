@@ -1,0 +1,242 @@
+<?php
+
+namespace App\Domaine\Portail\Services;
+
+use App\Domaine\CahierTextes\Services\CahierTextes;
+use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Comptes\Services\Comptes;
+use App\Domaine\Eleves\Modeles\Eleve;
+use App\Domaine\Eleves\Modeles\Inscription;
+use App\Domaine\Eleves\Modeles\Responsabilite;
+use App\Domaine\Eleves\Modeles\Tuteur;
+use App\Domaine\EmploisDuTemps\Modeles\CoursPlanifie;
+use App\Domaine\EmploisDuTemps\Services\EmploisDuTemps;
+use App\Domaine\Evaluations\Enums\EtatEvaluation;
+use App\Domaine\Evaluations\Enums\StatutBulletin;
+use App\Domaine\Evaluations\Modeles\Bulletin;
+use App\Domaine\Evaluations\Modeles\MesureEleveConseil;
+use App\Domaine\Evaluations\Modeles\Note;
+use App\Domaine\Finances\Services\ComptesEleves;
+use App\Domaine\Socle\Services\EntiteCourante;
+use App\Domaine\VieScolaire\Enums\StatutSanction;
+use App\Domaine\VieScolaire\Enums\TypeAbsence;
+use App\Domaine\VieScolaire\Modeles\Absence;
+use App\Domaine\VieScolaire\Modeles\Sanction;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
+
+/**
+ * Ce que voit un parent (POR-01, P-PAR-1) : ses enfants dont l'accès est ouvert, leurs
+ * notes des évaluations terminées, bulletins publiés, assiduité, sanctions et, pour un
+ * responsable financier seulement, le compte (RG-POR-01). Jamais la santé (RG-POR-02).
+ * Un élève qui n'est pas le sien est « introuvable » (CA-POR-01).
+ */
+final class Portail
+{
+    public function __construct(
+        private readonly ComptesEleves $comptes,
+        private readonly EntiteCourante $entiteCourante,
+        private readonly Comptes $comptesUtilisateurs,
+        private readonly EmploisDuTemps $emplois,
+        private readonly CahierTextes $cahier,
+    ) {}
+
+    /** Clé de session de l'aperçu du super administrateur : l'identifiant du responsable affiché. */
+    public const APERCU = 'portail_apercu_tuteur';
+
+    /**
+     * Le parent dont on affiche le portail : le compte connecté, ou, pour le super administrateur
+     * en aperçu, un compte transitoire (jamais enregistré) relié au responsable choisi.
+     */
+    public function parentAffiche(User $connecte, ?int $tuteurApercu): ?User
+    {
+        if (($connecte->tuteur_id ?? null) !== null) {
+            return $connecte;
+        }
+        if ($tuteurApercu === null || ! $this->comptesUtilisateurs->estSuperAdministrateur($connecte)) {
+            return null;
+        }
+        $tuteur = Tuteur::query()->find($tuteurApercu);
+
+        return $tuteur === null ? null : (new User)->forceFill(['id' => 0, 'tuteur_id' => $tuteur->id, 'nom' => $tuteur->nom, 'prenoms' => $tuteur->prenoms]);
+    }
+
+    /**
+     * Entités où sont inscrits ses enfants : le portail les lit toutes, en lecture seule.
+     *
+     * @return list<int>
+     */
+    public function entites(User $parent): array
+    {
+        return $this->entiteCourante->sansCloisonnement(fn () => Inscription::query()
+            ->whereIn('eleve_id', $this->responsabilites($parent)->pluck('eleve_id'))
+            ->distinct()->pluck('entite_id')->map(fn ($id) => (int) $id)->values()->all());
+    }
+
+    /**
+     * Ses enfants, chacun avec son inscription la plus récente.
+     *
+     * @return list<array{eleve: Eleve, inscription: Inscription, financier: bool}>
+     */
+    public function enfants(User $parent): array
+    {
+        $enfants = [];
+        foreach ($this->responsabilites($parent)->load('eleve') as $responsabilite) {
+            $inscription = Inscription::query()->with(['classe.niveau', 'anneeScolaire'])->where('eleve_id', $responsabilite->eleve_id)
+                ->orderByDesc('annee_scolaire_id')->first();
+            if ($inscription !== null) {
+                $enfants[] = ['eleve' => $responsabilite->eleve, 'inscription' => $inscription, 'financier' => $responsabilite->responsable_financier];
+            }
+        }
+        usort($enfants, fn ($a, $b) => $a['eleve']->prenoms <=> $b['eleve']->prenoms);
+
+        return $enfants;
+    }
+
+    /**
+     * CA-POR-01 : l'enfant de ce parent, sinon « introuvable » (404).
+     *
+     * @return array{eleve: Eleve, inscription: Inscription, financier: bool}
+     */
+    public function enfant(User $parent, int $eleveId): array
+    {
+        foreach ($this->enfants($parent) as $enfant) {
+            if ($enfant['eleve']->id === $eleveId) {
+                return $enfant;
+            }
+        }
+        abort(404);
+    }
+
+    /**
+     * Carte de l'accueil (P-PAR-1) : dernières notes, absences récentes, montant à payer, bulletins.
+     *
+     * @param  array{eleve: Eleve, inscription: Inscription, financier: bool}  $enfant
+     * @return array<string, mixed>
+     */
+    public function carte(array $enfant): array
+    {
+        $inscription = $enfant['inscription'];
+
+        return [
+            'notes' => $this->notes($inscription)->take(3),
+            'absences' => Absence::query()->where('inscription_id', $inscription->id)->where('type', TypeAbsence::Absence)
+                ->where('date_absence', '>=', CarbonImmutable::today()->subDays(30)->toDateString())->count(),
+            'finances' => $enfant['financier'] ? $this->comptes->situation($inscription) : null,
+            'bulletins' => $this->bulletins($inscription)->count(),
+        ];
+    }
+
+    /**
+     * Le détail d'un enfant.
+     *
+     * @param  array{eleve: Eleve, inscription: Inscription, financier: bool}  $enfant
+     * @return array<string, mixed>
+     */
+    public function detail(array $enfant): array
+    {
+        $inscription = $enfant['inscription'];
+
+        return [
+            'notes' => $this->notes($inscription),
+            'bulletins' => $this->bulletins($inscription),
+            'conseils' => $this->decisionsConseil($inscription),
+            'absences' => Absence::query()->with(['motif', 'appel'])->where('inscription_id', $inscription->id)
+                ->orderByDesc('date_absence')->orderBy('demi_journee')->limit(60)->get(),
+            'sanctions' => Sanction::query()->with(['type', 'motifDisciplinaire'])->where('inscription_id', $inscription->id)
+                ->where('statut', StatutSanction::Prononcee)->orderByDesc('date_faits')->get(),
+            // RG-POR-01 : le compte n'apparaît qu'aux responsables financiers.
+            'finances' => $enfant['financier'] ? $this->comptes->situation($inscription) : null,
+            'emploiDuTemps' => $this->emploiDuTemps($inscription),
+            // ENS-02 : le travail à faire inscrit au cahier de textes de sa classe.
+            'devoirs' => $this->cahier->devoirs(collect([$inscription])),
+        ];
+    }
+
+    /**
+     * POR-01 : l'emploi du temps publié de sa classe, jour par jour (semaine en cours si A/B).
+     *
+     * @return array<string, list<CoursPlanifie>>|null
+     */
+    private function emploiDuTemps(Inscription $inscription): ?array
+    {
+        $aujourdhui = CarbonImmutable::today();
+        $emploi = $this->emplois->publieLe($inscription->entite_id, $aujourdhui);
+        if ($emploi === null) {
+            return null;
+        }
+        $semaine = $emploi->semaineDe($aujourdhui);
+        $jours = [];
+        foreach ($this->emplois->grille($emploi, 'classe', $inscription->classe_id)
+            ->filter(fn (CoursPlanifie $c) => $c->semaine === null || $c->semaine === $semaine)
+            ->sortBy(fn (CoursPlanifie $c) => [$c->jour, $c->creneau->heure_debut]) as $cours) {
+            $jours[$cours->libelleJour()][] = $cours;
+        }
+
+        return $jours;
+    }
+
+    /**
+     * Décisions du conseil de classe, une fois le bulletin de la période publié : distinction,
+     * sanction de travail ou de conduite, appréciation générale, mesures « visibles des parents »
+     * avec leur recommandation. Jamais l'observation confidentielle ni une mesure interne.
+     *
+     * @return list<array{periode: string, distinction: ?string, sanctions: list<string>, appreciation: ?string, mesures: list<array{libelle: string, recommandation: ?string}>}>
+     */
+    private function decisionsConseil(Inscription $inscription): array
+    {
+        $bulletins = Bulletin::query()->with('periode')->where('inscription_id', $inscription->id)->where('statut', StatutBulletin::Valide)
+            ->whereNotNull('publie_le')->whereNotNull('periode_id')->whereNotNull('conseil_classe_id')->get()
+            ->sortBy(fn (Bulletin $b) => $b->periode->ordre ?? 0);
+        $mesures = MesureEleveConseil::query()->with('mesure')->where('inscription_id', $inscription->id)->where('visible_parents', true)
+            ->whereIn('conseil_classe_id', $bulletins->pluck('conseil_classe_id'))->orderBy('id')->get()->groupBy('conseil_classe_id');
+
+        return $bulletins->map(function (Bulletin $b) use ($mesures) {
+            $c = $b->donnees['contenu'] ?? [];
+
+            return [
+                'periode' => $b->periode->libelle ?? '',
+                'distinction' => $c['distinction'] ?? null,
+                'sanctions' => array_values(array_filter([$c['sanction_travail'] ?? null, $c['sanction_conduite'] ?? null])),
+                'appreciation' => $c['appreciation'] ?? null,
+                'mesures' => $mesures->get($b->conseil_classe_id, collect())
+                    ->map(fn (MesureEleveConseil $m) => ['libelle' => $m->mesure->libelle, 'recommandation' => $m->recommandation])->values()->all(),
+            ];
+        })->values()->all();
+    }
+
+    /** Un bulletin publié d'un de ses enfants, sinon « introuvable ». */
+    public function bulletin(User $parent, int $bulletinId): Bulletin
+    {
+        $bulletin = Bulletin::query()->with(['inscription', 'periode'])->where('statut', StatutBulletin::Valide)->whereNotNull('publie_le')->find($bulletinId);
+        abort_if($bulletin === null, 404);
+        $this->enfant($parent, $bulletin->inscription->eleve_id);
+
+        return $bulletin;
+    }
+
+    /**
+     * Notes des évaluations terminées (« publiées »), les plus récentes d'abord.
+     *
+     * @return Collection<int, Note>
+     */
+    public function notes(Inscription $inscription): Collection
+    {
+        return Note::query()->with(['evaluation.matiere', 'evaluation.type', 'evaluation.periode'])->where('inscription_id', $inscription->id)
+            ->whereHas('evaluation', fn ($q) => $q->where('etat', EtatEvaluation::Terminee))
+            ->get()->sortByDesc(fn (Note $n) => $n->evaluation->date_evaluation->toDateString().'|'.$n->id)->values()->toBase();
+    }
+
+    /** @return Collection<int, Bulletin> */
+    private function bulletins(Inscription $inscription): Collection
+    {
+        return Bulletin::query()->with('periode')->where('inscription_id', $inscription->id)->where('statut', StatutBulletin::Valide)
+            ->whereNotNull('publie_le')->orderByDesc('publie_le')->get()->toBase();
+    }
+
+    /** @return \Illuminate\Database\Eloquent\Collection<int, Responsabilite> */
+    private function responsabilites(User $parent): \Illuminate\Database\Eloquent\Collection
+    {
+        return Responsabilite::query()->where('tuteur_id', $parent->tuteur_id ?? 0)->where('acces_portail', true)->get();
+    }
+}

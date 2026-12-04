@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <title>@yield('titre')</title>
+    <style>
+        @font-face { font-family: 'Source Sans 3'; font-weight: 400; src: url('{{ $police('SourceSans3-Regular.ttf') }}') format('truetype'); }
+        @font-face { font-family: 'Source Sans 3'; font-weight: 600; src: url('{{ $police('SourceSans3-Semibold.ttf') }}') format('truetype'); }
+        @font-face { font-family: 'Source Sans 3'; font-weight: 700; src: url('{{ $police('SourceSans3-Bold.ttf') }}') format('truetype'); }
+        @page { margin: 18mm 14mm 16mm 14mm; }
+        body { font-family: 'Source Sans 3', sans-serif; font-size: 10.5pt; color: #16202e; }
+        .entete { border-bottom: 1.5pt solid #2552a8; padding-bottom: 6pt; margin-bottom: 10pt; }
+        .entete td { vertical-align: bottom; }
+        .etablissement { font-size: 12pt; font-weight: 700; }
+        .discret { color: #4d5868; }
+        h1 { font-size: 15pt; font-weight: 700; margin: 0; }
+        table.liste { width: 100%; border-collapse: collapse; }
+        table.liste th { background: #eef3fb; font-weight: 600; text-align: left; padding: 4pt 5pt; border: 0.5pt solid #b9ccef; font-size: 9.5pt; }
+        table.liste td { padding: 3.5pt 5pt; border: 0.5pt solid #cdd2da; }
+        table.liste tr:nth-child(even) td { background: #f6f7f9; }
+        .nombre { text-align: right; }
+        .centre { text-align: center; }
+        .pied { position: fixed; bottom: -10mm; left: 0; right: 0; font-size: 8.5pt; color: #6b7587; }
+    </style>
+</head>
+<body>
+    <div class="pied">
+        {{ $entite->nom }} · édité le {{ now()->format('d/m/Y à H:i') }}
+    </div>
+    <table class="entete" style="width: 100%;"><tr>
+        <td>
+            <div class="etablissement">{{ $entite->nom }}</div>
+            <div class="discret">Année scolaire {{ $annee->libelle }}</div>
+        </td>
+        <td style="text-align: right;"><h1>@yield('titre')</h1></td>
+    </tr></table>
+    @yield('contenu')
+</body>
+</html>

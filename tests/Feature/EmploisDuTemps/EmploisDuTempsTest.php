@@ -1,0 +1,217 @@
+<?php
+
+namespace Tests\Feature\EmploisDuTemps;
+
+use App\Domaine\EmploisDuTemps\Modeles\CoursPlanifie;
+use App\Domaine\EmploisDuTemps\Modeles\Creneau;
+use App\Domaine\EmploisDuTemps\Modeles\EmploiDuTemps;
+use App\Domaine\EmploisDuTemps\Services\EmploisDuTemps;
+use App\Domaine\Pedagogie\Modeles\Matiere;
+use App\Domaine\Pedagogie\Modeles\Niveau;
+use App\Domaine\Pedagogie\Modeles\Option;
+use App\Domaine\Pedagogie\Modeles\Salle;
+use App\Domaine\Pedagogie\Services\Affectations;
+use App\Domaine\Pedagogie\Services\Personnels;
+use App\Domaine\Pedagogie\Services\Programmes;
+use App\Domaine\Portail\Services\AccesPortail;
+use App\Domaine\Socle\Exceptions\RegleMetierException;
+use App\Domaine\Socle\Services\Parametres;
+use App\Domaine\VieScolaire\Modeles\Appel;
+use App\Livewire\EmploisDuTemps\Grille;
+use App\Livewire\VieScolaire\FaireAppel;
+use Carbon\CarbonImmutable;
+use Livewire\Livewire;
+use Spatie\Permission\PermissionRegistrar;
+use Tests\Feature\Evaluations\EvaluationsTestCase;
+
+/**
+ * L6-a : emplois du temps (ENS-01), conflits (RG-ENS-02, CA-ENS-01), appel par séance (P-ENS-2)
+ * et portail. Lundi 7 septembre 2026 : Mme Kouassi enseigne les maths et l'espagnol en 6e 1,
+ * M. Bamba les maths en 6e 2.
+ */
+class EmploisDuTempsTest extends EvaluationsTestCase
+{
+    private EmploisDuTemps $service;
+
+    private EmploiDuTemps $emploi;
+
+    /** @var list<Creneau> */
+    private array $creneaux;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->service = app(EmploisDuTemps::class);
+        $this->service->creneauxHabituels($this->entite->id, $this->censeur);
+        $this->creneaux = Creneau::query()->orderBy('heure_debut')->get()->all();
+        $this->emploi = $this->service->creer(['libelle' => 'Emploi du temps 2026-2027', 'valide_du' => '2026-09-07'], $this->entite->id, $this->censeur);
+    }
+
+    private function refus(callable $action, string $message): void
+    {
+        try {
+            $action();
+            $this->fail("Refus attendu : $message");
+        } catch (RegleMetierException $erreur) {
+            $this->assertStringContainsString($message, $erreur->getMessage());
+        }
+    }
+
+    /** @param  array<string, mixed>  $plus */
+    private function placer(int $classeId, int $matiereId, int $jour, int $creneau, array $plus = []): CoursPlanifie
+    {
+        return $this->service->placer($this->emploi, $plus + ['classe_id' => $classeId, 'matiere_id' => $matiereId, 'jour' => $jour, 'creneau_id' => $this->creneaux[$creneau]->id], $this->censeur);
+    }
+
+    public function test_les_creneaux_habituels_et_leurs_regles(): void
+    {
+        $this->assertCount(8, $this->creneaux);
+        $this->assertSame(['07:30', '08:25', 55], [$this->creneaux[0]->debut(), $this->creneaux[0]->fin(), $this->creneaux[0]->minutes()]);
+        $this->refus(fn () => $this->service->enregistrerCreneau(['heure_debut' => '08:00', 'heure_fin' => '09:00'], $this->entite->id, $this->censeur), 'chevauche');
+        $this->refus(fn () => $this->service->enregistrerCreneau(['heure_debut' => '18:00', 'heure_fin' => '17:30'], $this->entite->id, $this->censeur), 'heure de fin');
+        $this->refus(fn () => $this->service->creneauxHabituels($this->entite->id, $this->censeur), 'existent déjà');
+        $this->refus(fn () => $this->service->enregistrerCreneau(['heure_debut' => '17:15', 'heure_fin' => '18:10'], $this->entite->id, $this->professeur), 'Votre rôle');
+
+        $this->placer($this->sixieme1->id, $this->maths->id, 1, 0);
+        $this->refus(fn () => $this->service->supprimerCreneau($this->creneaux[0], $this->censeur), 'Des cours sont placés');
+    }
+
+    public function test_le_cours_prend_l_enseignant_de_l_affectation(): void
+    {
+        $cours = $this->placer($this->sixieme1->id, $this->maths->id, 1, 0);
+
+        $this->assertSame($this->kouassi->id, $cours->personnel_id);
+        $this->refus(fn () => $this->placer($this->sixieme1->id, Matiere::query()->where('code', 'ALL')->value('id'), 1, 1), 'Aucun enseignant n’est affecté');
+        $this->refus(fn () => $this->placer($this->sixieme1->id, $this->maths->id, 7, 1), 'jour');
+    }
+
+    public function test_ca_ens_01_rg_ens_02_les_conflits_sont_refuses_et_annonces(): void
+    {
+        $salle = Salle::query()->create(['entite_id' => $this->entite->id, 'nom' => 'B12']);
+        $this->placer($this->sixieme1->id, $this->maths->id, 1, 0, ['salle_id' => $salle->id]);
+
+        // Enseignant : Mme Kouassi ne peut pas avoir l'espagnol en même temps ailleurs… ni la classe deux cours.
+        $conflits = $this->service->apercuConflits($this->emploi, ['classe_id' => $this->sixieme1->id, 'matiere_id' => $this->espagnol->id, 'jour' => 1, 'creneau_id' => $this->creneaux[0]->id]);
+        $this->assertCount(2, $conflits);
+        $this->assertStringContainsString('a déjà cours en 6e 1 (Maths) le lundi de 07 h 30 – 08 h 25.', $conflits[0]);
+        $this->assertSame('6e 1 a déjà Mathématiques le lundi de 07 h 30 – 08 h 25.', $conflits[1]);
+        $this->refus(fn () => $this->placer($this->sixieme1->id, $this->espagnol->id, 1, 0), 'a déjà cours en 6e 1');
+
+        // Salle : la 6e 2 ne peut pas aller en B12 au même moment ; sans salle, c'est possible.
+        $this->refus(fn () => $this->placer($this->sixieme2->id, $this->maths->id, 1, 0, ['salle_id' => $salle->id]), 'La salle B12 est déjà occupée');
+        $this->placer($this->sixieme2->id, $this->maths->id, 1, 0);
+
+        // Un autre jour, aucun conflit ; déplacer un cours sur lui-même non plus.
+        $cours = $this->placer($this->sixieme1->id, $this->espagnol->id, 2, 0);
+        $this->service->placer($this->emploi, ['classe_id' => $this->sixieme1->id, 'matiere_id' => $this->espagnol->id, 'jour' => 2, 'creneau_id' => $this->creneaux[0]->id, 'salle_id' => $salle->id], $this->censeur, $cours);
+        $this->assertSame($salle->id, $cours->fresh()->salle_id);
+    }
+
+    public function test_rg_ens_02_deux_options_differentes_en_meme_temps(): void
+    {
+        $allemand = Matiere::query()->where('code', 'ALL')->firstOrFail();
+        $sixieme = Niveau::query()->where('code', '6e')->firstOrFail();
+        app(Programmes::class)->definirCoefficient($this->annee, $allemand, $sixieme, null, '2');
+        app(Programmes::class)->definirOption($this->annee, $allemand, Option::query()->where('code', 'LV2-ALL')->firstOrFail());
+        $kone = app(Personnels::class)->creer(['nom' => 'Koné', 'prenoms' => 'Ali', 'telephone' => '0102020204', 'sexe' => 'M', 'fonction' => 'enseignant', 'statut_contrat' => 'permanent', 'charge_statutaire' => '18'], [$allemand->id]);
+        app(Affectations::class)->affecter($this->sixieme1, $allemand, $kone);
+        app(PermissionRegistrar::class)->setPermissionsTeamId($this->entite->id);
+
+        $this->placer($this->sixieme1->id, $this->espagnol->id, 3, 2);
+        $this->placer($this->sixieme1->id, $allemand->id, 3, 2);
+        $this->assertSame(2, CoursPlanifie::query()->where('jour', 3)->count());
+        // Mais pas les maths en même temps que l'espagnol.
+        $this->refus(fn () => $this->placer($this->sixieme1->id, $this->maths->id, 3, 2), 'a déjà cours');
+    }
+
+    public function test_semaines_a_et_b(): void
+    {
+        $this->service->modifier($this->emploi, ['libelle' => 'EDT', 'valide_du' => '2026-09-07', 'alternance' => true], $this->censeur);
+        $this->emploi->refresh();
+        $this->placer($this->sixieme1->id, $this->maths->id, 1, 0, ['semaine' => 'A']);
+        // Même enseignant, même créneau, semaine B : pas de conflit.
+        $this->placer($this->sixieme1->id, $this->espagnol->id, 1, 0, ['semaine' => 'B']);
+        $this->refus(fn () => $this->placer($this->sixieme1->id, $this->maths->id, 1, 0), 'a déjà cours');
+
+        $this->assertSame('A', $this->emploi->semaineDe(CarbonImmutable::parse('2026-09-09')));
+        $this->assertSame('B', $this->emploi->semaineDe(CarbonImmutable::parse('2026-09-14')));
+        $this->assertSame('A', $this->emploi->semaineDe(CarbonImmutable::parse('2026-09-21')));
+        $this->assertSame(['Mathématiques', 'Espagnol'], collect($this->service->bilan($this->emploi, $this->sixieme1))->pluck('matiere')->all());
+        $this->assertSame([0.5, 0.5], collect($this->service->bilan($this->emploi, $this->sixieme1))->pluck('placees')->all());
+    }
+
+    public function test_publication_et_versions_datees(): void
+    {
+        $this->refus(fn () => $this->service->publier($this->emploi, $this->censeur), 'au moins un cours');
+        $this->placer($this->sixieme1->id, $this->maths->id, 1, 0);
+        $this->service->publier($this->emploi, $this->censeur);
+        $this->refus(fn () => $this->service->supprimer($this->emploi, $this->censeur), 'publié ne se supprime pas');
+
+        $suivante = $this->service->creer(['libelle' => 'Deuxième trimestre', 'valide_du' => '2027-01-04'], $this->entite->id, $this->censeur, $this->emploi->load('cours'));
+        $this->assertSame(1, $suivante->cours()->count());
+        $this->refus(fn () => $this->service->publier($suivante, $this->censeur), 'La période recouvre');
+        $this->service->modifier($this->emploi, ['libelle' => $this->emploi->libelle, 'valide_du' => '2026-09-07', 'valide_au' => '2027-01-03'], $this->censeur);
+        $this->service->publier($suivante, $this->censeur);
+
+        $this->assertSame($this->emploi->id, $this->service->publieLe($this->entite->id, CarbonImmutable::parse('2026-12-15'))?->id);
+        $this->assertSame($suivante->id, $this->service->publieLe($this->entite->id, CarbonImmutable::parse('2027-02-01'))?->id);
+    }
+
+    public function test_p_ens_2_l_appel_propose_la_seance_en_cours(): void
+    {
+        app(Parametres::class)->definir('vie_scolaire.mode_appel', 'seance', $this->entite->id);
+        $this->placer($this->sixieme1->id, $this->maths->id, 1, 0);
+        $this->placer($this->sixieme1->id, $this->espagnol->id, 1, 1);
+        // Brouillon : l'appel ne le voit pas.
+        $this->assertCount(0, $this->service->seancesDuJour($this->kouassi->id, CarbonImmutable::today()));
+        $this->service->publier($this->emploi, $this->censeur);
+        $this->assertCount(2, $this->service->seancesDuJour($this->kouassi->id, CarbonImmutable::today()));
+
+        $this->travelTo(CarbonImmutable::parse('2026-09-07 08:40'));
+        $this->connecter($this->professeur, $this->entite);
+        Livewire::test(FaireAppel::class)
+            ->assertSee('Vos séances d’aujourd’hui')
+            ->assertSet('classe', $this->sixieme1->id)
+            ->assertSet('creneau', '08:25')
+            ->call('ouvrir')->assertHasNoErrors();
+
+        $appel = Appel::query()->sole();
+        $this->assertSame(['08:25:00', 55, $this->espagnol->id], [$appel->heure_debut, $appel->minutes, $appel->matiere_id]);
+    }
+
+    public function test_ecrans_impression_et_portail(): void
+    {
+        $this->placer($this->sixieme1->id, $this->maths->id, 1, 0);
+
+        $this->connecter($this->censeur, $this->entite);
+        $this->get(route('emplois-du-temps'))->assertOk()->assertSee('Brouillon')->assertSee('Maths');
+        Livewire::test(Grille::class)
+            ->call('case', 2, $this->creneaux[3]->id)
+            ->assertSet('panneau', 'cours')
+            ->set('cours.matiere_id', $this->maths->id)
+            ->call('placer')->assertHasNoErrors()
+            ->call('case', 1, $this->creneaux[0]->id)
+            ->set('cours.matiere_id', $this->espagnol->id)
+            ->assertSee('Conflit : ce cours ne peut pas être placé ici.')
+            ->call('placer')->assertHasErrors('cours');
+        $this->assertSame(2, CoursPlanifie::query()->count());
+        $this->get(route('emplois-du-temps.pdf', ['emploi' => $this->emploi->id, 'vue' => 'classe', 'id' => $this->sixieme1->id]))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+
+        // L'enseignant : rien tant que c'est un brouillon, puis le sien seulement.
+        $this->connecter($this->professeur, $this->entite);
+        $this->get(route('emplois-du-temps'))->assertOk()->assertSee('Aucun emploi du temps publié');
+        $this->service->publier($this->emploi, $this->censeur);
+        $this->get(route('emplois-du-temps'))->assertOk()->assertSee('Mon emploi du temps')->assertSee('Maths')->assertDontSee('Par salle');
+        $this->get(route('emplois-du-temps.pdf', ['emploi' => $this->emploi->id, 'vue' => 'enseignant', 'id' => $this->kouassi->id]))->assertOk();
+        $this->get(route('emplois-du-temps.pdf', ['emploi' => $this->emploi->id, 'vue' => 'enseignant', 'id' => $this->bamba->id]))->assertForbidden();
+        $this->get(route('emplois-du-temps.pdf', ['emploi' => $this->emploi->id, 'vue' => 'classe', 'id' => $this->sixieme1->id]))->assertForbidden();
+        Livewire::test(Grille::class)->call('case', 2, $this->creneaux[4]->id)->assertForbidden();
+
+        // Le parent voit l'emploi du temps de la classe de son enfant.
+        $responsabilite = $this->eleves[0]->eleve->responsabilites()->firstOrFail();
+        $parent = app(AccesPortail::class)->ouvrir($responsabilite, $this->secretaire)['compte'];
+        $parent->forceFill(['doit_changer_mdp' => false])->save();
+        $this->connecter($parent->fresh(), $this->entite);
+        $this->get(route('portail.enfant', $this->eleves[0]->eleve_id))->assertOk()->assertSee('Emploi du temps')->assertSee('Mathématiques');
+    }
+}

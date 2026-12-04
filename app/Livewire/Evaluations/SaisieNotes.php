@@ -1,0 +1,163 @@
+<?php
+
+namespace App\Livewire\Evaluations;
+
+use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Eleves\Modeles\Inscription;
+use App\Domaine\Evaluations\Enums\EtatNote;
+use App\Domaine\Evaluations\Modeles\Evaluation;
+use App\Domaine\Evaluations\Modeles\Note;
+use App\Domaine\Evaluations\Services\Evaluations;
+use App\Domaine\Evaluations\Services\Notes;
+use App\Domaine\Evaluations\Services\Verrouillages;
+use App\Domaine\Socle\Exceptions\RegleMetierException;
+use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
+use Livewire\Component;
+
+/**
+ * Grille de saisie d'une évaluation (P-ENS-1) : une note par élève, enregistrée dès
+ * qu'on quitte la case (Entrée = élève suivant), a = absent, d = dispensé ; une colonne
+ * copiée depuis Excel se colle en une fois. Les notes non envoyées (coupure réseau)
+ * sont gardées par le navigateur et renvoyées seules (CA-EVA-01).
+ * Le censeur y corrige avec un motif (route « suivi-notes.correction », RG-EVA-02).
+ */
+class SaisieNotes extends Component
+{
+    #[Locked]
+    public int $evaluationId;
+
+    /** Motif d'une correction par le censeur. */
+    public string $motif = '';
+
+    public string $nouveauBareme = '';
+
+    public function mount(int $evaluation, Evaluations $evaluations): void
+    {
+        $objet = Evaluation::query()->with('classe')->findOrFail($evaluation);
+        $auteur = $this->auteur();
+        $enseigne = $evaluations->noteCommeEnseignant($auteur, $objet->classe, $objet->matiere_id, $objet->date_evaluation);
+        if (! $enseigne && ! $auteur->can('notes.corriger')) {
+            abort(403);
+        }
+        $this->evaluationId = $objet->id;
+    }
+
+    /**
+     * Enregistre une case ; la réponse dit à la grille ce qu'il faut afficher.
+     *
+     * @return array{ok: bool, affichage?: string, message?: string}
+     */
+    public function enregistrerNote(int $inscriptionId, string $saisie, Notes $notes): array
+    {
+        $inscription = Inscription::query()->find($inscriptionId);
+        if ($inscription === null) {
+            return ['ok' => false, 'message' => 'Élève introuvable.'];
+        }
+
+        try {
+            $note = $notes->saisir($this->evaluation(), $inscription, $saisie, $this->auteur(), $this->correction() ? $this->motif : null);
+        } catch (RegleMetierException $erreur) {
+            return ['ok' => false, 'message' => $erreur->getMessage()];
+        }
+
+        return ['ok' => true, 'affichage' => $note?->affichage() ?? ''];
+    }
+
+    /** EVA-03 : « aj » pour les absents justifiés à l'appel du jour de l'évaluation. */
+    public function reporterAbsences(Notes $notes): void
+    {
+        try {
+            $nombre = $notes->reporterAbsencesJustifiees($this->evaluation(), $this->auteur());
+        } catch (RegleMetierException $erreur) {
+            $this->addError('evaluation', $erreur->getMessage());
+
+            return;
+        }
+        $this->dispatch('notifier', message: "$nombre absent(s) justifié(s) noté(s) « aj ». Rechargez la grille pour les voir.");
+        $this->redirectRoute($this->correction() ? 'suivi-notes.correction' : 'notes.saisie', ['evaluation' => $this->evaluationId], navigate: true);
+    }
+
+    public function terminer(Evaluations $evaluations): void
+    {
+        $this->executer(fn () => $evaluations->terminer($this->evaluation(), $this->auteur()), 'Saisie terminée : les notes restent modifiables jusqu’au verrouillage de la période.');
+    }
+
+    public function changerBareme(Evaluations $evaluations): void
+    {
+        $this->executer(fn () => $evaluations->changerBareme($this->evaluation(), $this->nouveauBareme, $this->auteur()), 'Barème corrigé ; les notes saisies sont gardées telles quelles.');
+        $this->nouveauBareme = '';
+    }
+
+    public function supprimer(Evaluations $evaluations): void
+    {
+        $classeEtMatiere = $this->evaluation()->classe_id.'-'.$this->evaluation()->matiere_id;
+        try {
+            $evaluations->supprimer($this->evaluation(), $this->auteur());
+        } catch (RegleMetierException $erreur) {
+            $this->addError('evaluation', $erreur->getMessage());
+
+            return;
+        }
+        $this->redirectRoute($this->correction() ? 'suivi-notes' : 'notes', $this->correction() ? [] : ['cours' => $classeEtMatiere], navigate: true);
+    }
+
+    private function executer(callable $action, string $succes): void
+    {
+        try {
+            $action();
+        } catch (RegleMetierException $erreur) {
+            $this->addError('evaluation', $erreur->getMessage());
+
+            return;
+        }
+        $this->resetErrorBag();
+        $this->dispatch('notifier', message: $succes);
+    }
+
+    /** Le censeur qui n'enseigne pas la matière corrige : motif obligatoire (pas le super administrateur). */
+    private function correction(): bool
+    {
+        $evaluation = $this->evaluation();
+
+        return ! app(Evaluations::class)->noteCommeEnseignant($this->auteur(), $evaluation->classe, $evaluation->matiere_id, $evaluation->date_evaluation);
+    }
+
+    private function evaluation(): Evaluation
+    {
+        return Evaluation::query()->with(['classe', 'periode', 'matiere', 'type', 'enseignant'])->findOrFail($this->evaluationId);
+    }
+
+    private function auteur(): User
+    {
+        $utilisateur = Auth::user();
+        if (! $utilisateur instanceof User) {
+            abort(403);
+        }
+
+        return $utilisateur;
+    }
+
+    public function render(Evaluations $evaluations, Verrouillages $verrouillages)
+    {
+        $evaluation = $this->evaluation();
+        $eleves = $evaluations->eleves($evaluation);
+        $notes = Note::query()->where('evaluation_id', $evaluation->id)->get()->keyBy('inscription_id');
+        $notees = $notes->filter(fn (Note $n) => $n->etat === EtatNote::Notee)->pluck('valeur')->map(fn ($v) => (string) $v);
+
+        return view('livewire.evaluations.saisie', [
+            'evaluation' => $evaluation,
+            'eleves' => $eleves,
+            'notes' => $notes,
+            'verrouillee' => $verrouillages->estVerrouillee($evaluation->periode, $evaluation->classe),
+            'correction' => $this->correction(),
+            'absentsJustifies' => count(app(Notes::class)->absentsJustifies($evaluation)),
+            'stats' => [
+                'moyenne' => $notees->isEmpty() ? null : bcdiv($notees->reduce(fn ($t, $v) => bcadd($t, $v, 2), '0'), (string) $notees->count(), 2),
+                'min' => $notees->isEmpty() ? null : $notees->reduce(fn ($m, $v) => $m === null || bccomp($v, $m, 2) < 0 ? $v : $m),
+                'max' => $notees->isEmpty() ? null : $notees->reduce(fn ($m, $v) => $m === null || bccomp($v, $m, 2) > 0 ? $v : $m),
+                'manquantes' => $eleves->reject(fn (Inscription $i) => $notes->has($i->id))->count(),
+            ],
+        ])->title('Notes · '.$evaluation->classe->nom.' · '.$evaluation->matiere->libelle);
+    }
+}

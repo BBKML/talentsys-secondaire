@@ -1,0 +1,376 @@
+// Livewire 4 et son Alpine.js sont intégrés au bundle : nos composants Alpine sont
+// enregistrés avant le démarrage, sans dépendre de l'ordre de chargement des scripts.
+import { Livewire, Alpine } from '../../vendor/livewire/livewire/dist/livewire.esm'
+
+window.Alpine = Alpine
+
+{
+    // Notifications : en bas à gauche, 6 secondes (design system, « Notifications »).
+    window.Alpine.data('notifications', (initiales = []) => ({
+        liste: [],
+        init() {
+            initiales.forEach((n) => this.ajouter(n))
+        },
+        ajouter(notification) {
+            const id = Date.now() + Math.random()
+            this.liste.push({ id, ton: 'succes', ...notification })
+            setTimeout(() => this.retirer(id), 6000)
+        },
+        retirer(id) {
+            this.liste = this.liste.filter((n) => n.id !== id)
+        },
+    }))
+
+    // Grilles de saisie (programme, plus tard notes) : Entrée passe à la ligne suivante, même colonne.
+    window.Alpine.data('grille', () => ({
+        suivante(evenement) {
+            const champ = evenement.target
+            const suivant = this.$root.querySelector(
+                `[data-ligne="${Number(champ.dataset.ligne) + 1}"][data-colonne="${champ.dataset.colonne}"]:not(:disabled)`,
+            )
+            if (suivant) {
+                suivant.focus()
+                suivant.select()
+            } else {
+                champ.blur()
+            }
+        },
+    }))
+
+    // Saisie des notes (P-ENS-1, CA-EVA-01) : chaque note part dès qu'on quitte la case, dans
+    // l'ordre de saisie. Sans réseau, elle reste en file sur ce poste (localStorage) et repart
+    // seule au retour de la connexion ; une colonne copiée depuis Excel se colle en une fois.
+    window.Alpine.data('grilleNotes', (evaluationId) => ({
+        cle: `talensys-notes-${evaluationId}`,
+        etats: {},
+        messages: {},
+        attente: {},
+        file: Promise.resolve(),
+        minuteur: null,
+        init() {
+            try {
+                this.attente = JSON.parse(localStorage.getItem(this.cle) || '{}')
+            } catch (e) {
+                this.attente = {}
+            }
+            Object.entries(this.attente).forEach(([id, valeur]) => {
+                this.etats[id] = 'attente'
+                const champ = this.champ(id)
+                if (champ) champ.value = valeur
+            })
+            this.renvoyerSiReseau = () => this.renvoyer()
+            window.addEventListener('online', this.renvoyerSiReseau)
+            this.minuteur = setInterval(() => this.renvoyer(), 15000)
+            this.renvoyer()
+        },
+        destroy() {
+            clearInterval(this.minuteur)
+            window.removeEventListener('online', this.renvoyerSiReseau)
+        },
+        get nbAttente() {
+            return Object.keys(this.attente).length
+        },
+        champ(id) {
+            return this.$root.querySelector(`[data-inscription="${id}"]`)
+        },
+        memoriser() {
+            localStorage.setItem(this.cle, JSON.stringify(this.attente))
+        },
+        enregistrer(id, valeur) {
+            this.etats[id] = 'envoi'
+            delete this.messages[id]
+            this.file = this.file.then(() => this.$wire.enregistrerNote(Number(id), valeur).then((reponse) => {
+                delete this.attente[id]
+                this.memoriser()
+                if (reponse && reponse.ok) {
+                    this.etats[id] = 'ok'
+                    const champ = this.champ(id)
+                    if (champ && document.activeElement !== champ) {
+                        champ.value = reponse.affichage
+                        champ.dataset.initiale = reponse.affichage
+                    }
+                } else {
+                    this.etats[id] = 'erreur'
+                    this.messages[id] = reponse ? reponse.message : 'Note refusée.'
+                }
+            }).catch(() => {
+                // Réseau coupé ou session expirée : la note attend sur ce poste.
+                this.attente[id] = valeur
+                this.memoriser()
+                this.etats[id] = 'attente'
+            }))
+            return this.file
+        },
+        renvoyer() {
+            if (!navigator.onLine) return
+            Object.entries(this.attente).forEach(([id, valeur]) => {
+                if (this.etats[id] !== 'envoi') this.enregistrer(id, valeur)
+            })
+        },
+        quitter(evenement) {
+            const champ = evenement.target
+            if (champ.dataset.initiale !== champ.value) {
+                champ.dataset.initiale = champ.value
+                this.enregistrer(champ.dataset.inscription, champ.value)
+            }
+        },
+        suivante(evenement) {
+            this.quitter(evenement)
+            const champ = evenement.target
+            const suivant = this.$root.querySelector(`[data-ligne="${Number(champ.dataset.ligne) + 1}"]:not(:disabled)`)
+            if (suivant) {
+                suivant.focus()
+                suivant.select()
+            } else {
+                champ.blur()
+            }
+        },
+        coller(evenement) {
+            const texte = (evenement.clipboardData || window.clipboardData).getData('text')
+            const valeurs = texte.replace(/\r/g, '').split('\n').map((ligne) => ligne.split('\t')[0].trim())
+            if (valeurs.length > 1 && valeurs[valeurs.length - 1] === '') valeurs.pop()
+            if (valeurs.length <= 1) return
+            evenement.preventDefault()
+            const depart = Number(evenement.target.dataset.ligne)
+            valeurs.forEach((valeur, i) => {
+                const champ = this.$root.querySelector(`[data-ligne="${depart + i}"]`)
+                if (!champ || champ.disabled) return
+                champ.value = valeur
+                champ.dataset.initiale = valeur
+                this.enregistrer(champ.dataset.inscription, valeur)
+            })
+        },
+    }))
+
+    // Photo d'élève (ELV-02) : fichier ou webcam, cadrage par glisser et zoom, envoi en 480 × 600.
+    window.Alpine.data('photoEleve', () => ({
+        image: null,
+        echelle: 1,
+        min: 1,
+        x: 0,
+        y: 0,
+        glisse: null,
+        flux: null,
+        camera: false,
+        erreur: '',
+        charger(fichier) {
+            if (!fichier) return
+            if (fichier.size > 8 * 1024 * 1024) {
+                this.erreur = 'Photo trop lourde : 8 Mo au plus.'
+                return
+            }
+            this.ouvrir(URL.createObjectURL(fichier))
+        },
+        ouvrir(adresse) {
+            const image = new Image()
+            image.onload = () => {
+                this.image = image
+                this.erreur = ''
+                this.$nextTick(() => {
+                    const toile = this.$refs.toile
+                    this.min = Math.max(toile.width / image.width, toile.height / image.height)
+                    this.echelle = this.min
+                    this.x = (toile.width - image.width * this.echelle) / 2
+                    this.y = (toile.height - image.height * this.echelle) / 2
+                    this.dessiner()
+                })
+            }
+            image.onerror = () => (this.erreur = 'Cette image ne peut pas être lue : choisissez une photo JPEG, PNG ou WebP.')
+            image.src = adresse
+        },
+        dessiner() {
+            const toile = this.$refs.toile
+            const contexte = toile.getContext('2d')
+            contexte.fillStyle = '#ffffff'
+            contexte.fillRect(0, 0, toile.width, toile.height)
+            if (this.image) {
+                contexte.drawImage(this.image, this.x, this.y, this.image.width * this.echelle, this.image.height * this.echelle)
+            }
+        },
+        borner() {
+            const toile = this.$refs.toile
+            this.x = Math.min(0, Math.max(toile.width - this.image.width * this.echelle, this.x))
+            this.y = Math.min(0, Math.max(toile.height - this.image.height * this.echelle, this.y))
+        },
+        zoomer(valeur) {
+            if (!this.image) return
+            const toile = this.$refs.toile
+            const ratio = valeur / this.echelle
+            this.x = toile.width / 2 - (toile.width / 2 - this.x) * ratio
+            this.y = toile.height / 2 - (toile.height / 2 - this.y) * ratio
+            this.echelle = valeur
+            this.borner()
+            this.dessiner()
+        },
+        debut(evenement) {
+            if (!this.image) return
+            evenement.target.setPointerCapture(evenement.pointerId)
+            this.glisse = { x: evenement.clientX, y: evenement.clientY }
+        },
+        deplacer(evenement) {
+            if (!this.glisse) return
+            // La toile fait 480 px mais s'affiche sur 240 px : les déplacements sont mis à l'échelle.
+            const facteur = this.$refs.toile.width / this.$refs.toile.getBoundingClientRect().width
+            this.x += (evenement.clientX - this.glisse.x) * facteur
+            this.y += (evenement.clientY - this.glisse.y) * facteur
+            this.glisse = { x: evenement.clientX, y: evenement.clientY }
+            this.borner()
+            this.dessiner()
+        },
+        fin() {
+            this.glisse = null
+        },
+        async demarrerCamera() {
+            if (!navigator.mediaDevices?.getUserMedia) {
+                this.erreur = "La webcam n'est utilisable qu'en HTTPS ou sur le poste serveur : choisissez un fichier."
+                return
+            }
+            try {
+                this.flux = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } })
+                this.camera = true
+                this.erreur = ''
+                this.$nextTick(() => {
+                    this.$refs.video.srcObject = this.flux
+                    this.$refs.video.play()
+                })
+            } catch {
+                this.erreur = "La webcam n'est pas accessible : autorisez-la dans le navigateur, ou choisissez un fichier."
+            }
+        },
+        capturer() {
+            const video = this.$refs.video
+            const toile = document.createElement('canvas')
+            toile.width = video.videoWidth
+            toile.height = video.videoHeight
+            toile.getContext('2d').drawImage(video, 0, 0)
+            this.arreterCamera()
+            this.ouvrir(toile.toDataURL('image/jpeg', 0.92))
+        },
+        arreterCamera() {
+            this.flux?.getTracks().forEach((piste) => piste.stop())
+            this.flux = null
+            this.camera = false
+        },
+        async enregistrer() {
+            if (!this.image) {
+                this.erreur = "Choisissez d'abord une photo."
+                return
+            }
+            await this.$wire.enregistrerPhoto(this.$refs.toile.toDataURL('image/jpeg', 0.9))
+        },
+        destroy() {
+            this.arreterCamera()
+        },
+    }))
+
+    // Appel (P-ENS-2) : tous présents par défaut ; un toucher fait passer à absent, puis en
+    // retard, puis présent. Tout part en une seule requête à la validation (CA-VIE-01).
+    window.Alpine.data('appel', (initial) => ({
+        etats: initial.etats,
+        minutes: initial.minutes,
+        envoi: false,
+        basculer(id) {
+            const suivant = { present: 'absent', absent: 'retard', retard: 'present' }
+            this.etats[id] = suivant[this.etats[id]] ?? 'absent'
+            if (this.etats[id] === 'retard' && !this.minutes[id]) this.minutes[id] = 10
+        },
+        compte(etat) {
+            return Object.values(this.etats).filter((e) => e === etat).length
+        },
+        async valider() {
+            if (this.envoi) return
+            this.envoi = true
+            const saisies = {}
+            for (const [id, statut] of Object.entries(this.etats)) saisies[id] = { statut, minutes: this.minutes[id] ?? null }
+            try {
+                await this.$wire.valider(saisies)
+            } finally {
+                this.envoi = false
+            }
+        },
+    }))
+
+    // Lecture du QR de la carte scolaire avec l'appareil photo (VIE-10), sans bibliothèque :
+    // l'API BarcodeDetector du navigateur (Chrome sur Android). Sinon, on cherche par le nom.
+    window.Alpine.data('lecteurQr', () => ({
+        disponible: 'BarcodeDetector' in window && !!navigator.mediaDevices,
+        actif: false,
+        flux: null,
+        minuterie: null,
+        async demarrer() {
+            if (!this.disponible) return
+            try {
+                this.flux = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+            } catch {
+                this.$dispatch('notifier', { ton: 'erreur', message: 'La caméra n’est pas accessible : cherchez l’élève par son nom.' })
+                return
+            }
+            this.actif = true
+            await this.$nextTick()
+            const video = this.$refs.video
+            video.srcObject = this.flux
+            await video.play()
+            const detecteur = new window.BarcodeDetector({ formats: ['qr_code'] })
+            const lire = async () => {
+                if (!this.actif) return
+                try {
+                    const codes = await detecteur.detect(video)
+                    if (codes.length > 0) {
+                        const valeur = codes[0].rawValue
+                        this.arreter()
+                        this.$wire.scanner(valeur)
+                        return
+                    }
+                } catch {
+                    // Image illisible : on réessaie.
+                }
+                this.minuterie = setTimeout(lire, 250)
+            }
+            lire()
+        },
+        arreter() {
+            this.actif = false
+            clearTimeout(this.minuterie)
+            this.flux?.getTracks().forEach((piste) => piste.stop())
+            this.flux = null
+        },
+        destroy() {
+            this.arreter()
+        },
+    }))
+
+    // Copie d'un mot de passe temporaire, avec repli sur la sélection du texte.
+    window.Alpine.data('copiable', () => ({
+        copie: false,
+        async copier(texte, element) {
+            try {
+                await navigator.clipboard.writeText(texte)
+                this.copie = true
+                setTimeout(() => (this.copie = false), 2000)
+            } catch {
+                const plage = document.createRange()
+                plage.selectNodeContents(element)
+                window.getSelection().removeAllRanges()
+                window.getSelection().addRange(plage)
+            }
+        },
+    }))
+}
+
+// Session expirée (419) : message en français à la place du message anglais de Livewire.
+{
+    let dejaSignale = false
+    Livewire.interceptRequest(({ onError }) => {
+        onError(({ response, preventDefault }) => {
+            if (response.status !== 419) return
+            preventDefault()
+            if (dejaSignale) return
+            dejaSignale = true
+            if (window.confirm('Votre session a expiré après une longue inactivité.\nRecharger la page pour continuer ?')) {
+                window.location.reload()
+            }
+        })
+    })
+}
+
+Livewire.start()

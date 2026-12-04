@@ -1,0 +1,108 @@
+<div class="flex flex-col gap-6">
+    <x-ui.en-tete titre="Inscriptions">
+        <x-slot:actions>
+            @if ($annees->isNotEmpty())
+                <label for="annee-reinscriptions" class="sr-only">Réinscrire pour l'année</label>
+                <select id="annee-reinscriptions" wire:model.live="anneeId" class="h-10 rounded-[6px] border border-trait-fort bg-white px-3 text-[15px] tabular-nums">
+                    @foreach ($annees as $choixAnnee)
+                        <option value="{{ $choixAnnee->id }}">Pour {{ $choixAnnee->libelle }} · {{ mb_strtolower($choixAnnee->etat->libelle()) }}</option>
+                    @endforeach
+                </select>
+            @endif
+        </x-slot:actions>
+    </x-ui.en-tete>
+
+    <x-inscriptions.onglets :annee="$cible?->id" />
+
+    @if (! $cible || ! $source)
+        <x-ui.panneau>
+            <x-ui.etat-vide titre="Aucun élève à réinscrire" texte="Les réinscriptions reprennent les élèves de l'année précédente. Choisissez l'année que vous préparez : ses classes doivent exister (Classes › Reprendre la structure)." />
+        </x-ui.panneau>
+    @else
+        <div class="flex flex-wrap items-center gap-4">
+            <label for="classe-source" class="text-[15px] text-texte-2">Élèves de {{ $source->libelle }} en</label>
+            <select id="classe-source" wire:model.live="classeSource" class="h-10 rounded-[6px] border border-trait-fort bg-white px-3 text-[15px]">
+                @foreach ($classesSource as $choixClasse)
+                    <option value="{{ $choixClasse->id }}">{{ $choixClasse->nom }}</option>
+                @endforeach
+            </select>
+            <span class="text-sm text-texte-2">La décision du conseil de classe sera proposée ici avec le lot Évaluations ; en attendant, indiquez les redoublants.</span>
+        </div>
+
+        @foreach ($erreurs as $erreur)
+            <x-ui.alerte ton="erreur">{{ $erreur }}</x-ui.alerte>
+        @endforeach
+
+        <x-ui.panneau>
+            @if ($lignes->isEmpty())
+                <x-ui.etat-vide titre="Aucun élève dans cette classe" texte="Choisissez une autre classe." />
+            @else
+                <div class="overflow-x-auto">
+                    <table class="tableau">
+                        <thead><tr><th class="w-12"><span class="sr-only">Réinscrire</span></th><th>Élève</th><th>Décision</th><th>Classe en {{ $cible->libelle }}</th><th>État</th></tr></thead>
+                        <tbody>
+                            @foreach ($lignes as $ligne)
+                                @php
+                                    $id = $ligne['source']->id;
+                                    $redouble = $choix[$id]['redouble'] ?? false;
+                                    $niveauVise = $redouble ? $ligne['source']->classe->niveau : $ligne['niveauAdmis'];
+                                    $possibles = $niveauVise ? $classesCible->where('niveau_id', $niveauVise->id) : collect();
+                                @endphp
+                                <tr wire:key="reinscription-{{ $id }}" @class(['text-texte-2' => $ligne['deja']])>
+                                    <td>
+                                        @unless ($ligne['deja'] || ! $niveauVise)
+                                            <input type="checkbox" wire:model.live="choix.{{ $id }}.coche" class="size-[18px] accent-encre-600" aria-label="Réinscrire {{ $ligne['source']->eleve->prenoms }}">
+                                        @endunless
+                                    </td>
+                                    <td>
+                                        <span class="font-semibold">{{ $ligne['source']->eleve->nom }} {{ $ligne['source']->eleve->prenoms }}</span>
+                                        <span class="block text-sm text-texte-2">{{ $ligne['source']->classe->nom }}</span>
+                                    </td>
+                                    <td>
+                                        @unless ($ligne['deja'])
+                                            <button type="button" wire:click="basculerDecision({{ $id }})" class="inline-flex h-8 items-center rounded-full border px-3 text-sm font-semibold {{ $redouble ? 'border-attention bg-attention-fond text-attention' : 'border-trait-fort text-texte' }}">
+                                                {{ $redouble ? 'Redouble' : ($ligne['niveauAdmis'] ? 'Admis en '.$ligne['niveauAdmis']->code : 'Fin de scolarité') }}
+                                            </button>
+                                        @endunless
+                                        @if ($ligne['decision'])
+                                            <span class="mt-1 block text-sm {{ in_array($ligne['decision']->value, ['exclu', 'reoriente'], true) ? 'font-semibold text-erreur' : 'text-texte-2' }}">Conseil : {{ $ligne['decision']->court() }}</span>
+                                        @endif
+                                    </td>
+                                    <td>
+                                        @if (! $ligne['deja'] && $niveauVise)
+                                            <label for="classe-{{ $id }}" class="sr-only">Classe de {{ $ligne['source']->eleve->prenoms }}</label>
+                                            <select id="classe-{{ $id }}" wire:model.live="choix.{{ $id }}.classe" class="h-9 w-full min-w-[160px] rounded-[6px] border border-trait-fort bg-white px-2 text-sm">
+                                                <option value="">Choisir la classe</option>
+                                                @foreach ($possibles as $possible)
+                                                    <option value="{{ $possible->id }}">{{ $possible->nom }} · {{ $effectifs->get($possible->id, 0) }}/{{ $possible->capacite }}</option>
+                                                @endforeach
+                                            </select>
+                                            @if ($possibles->isEmpty())
+                                                <span class="mt-1 block text-sm text-attention">Aucune classe de {{ $niveauVise->code }} en {{ $cible->libelle }}.</span>
+                                            @endif
+                                        @endif
+                                    </td>
+                                    <td class="text-sm">
+                                        @if ($ligne['deja'])
+                                            <x-ui.etiquette ton="succes">Réinscrit en {{ $ligne['deja']->classe?->nom ?? 'autre établissement' }}</x-ui.etiquette>
+                                        @elseif (! $niveauVise)
+                                            <x-ui.etiquette>Sortant</x-ui.etiquette>
+                                        @elseif (! ($choix[$id]['classe'] ?? null))
+                                            <x-ui.etiquette ton="attention">Classe à choisir</x-ui.etiquette>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-3 border-t border-trait px-5 py-4">
+                    <span class="text-sm text-texte-2">Même statut et même régime que l'an dernier ; les pièces déjà fournies restent acquises.</span>
+                    <x-ui.bouton wire:click="reinscrire" chargement="reinscrire" :disabled="$aReinscrire === 0">
+                        {{ $aReinscrire > 1 ? 'Réinscrire les '.$aReinscrire.' élèves cochés' : 'Réinscrire l’élève coché' }}
+                    </x-ui.bouton>
+                </div>
+            @endif
+        </x-ui.panneau>
+    @endif
+</div>

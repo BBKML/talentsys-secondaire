@@ -1,0 +1,266 @@
+<?php
+
+namespace Tests\Feature\Portail;
+
+use App\Domaine\Communication\Modeles\MessageSortant;
+use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Comptes\Support\Telephone;
+use App\Domaine\Eleves\Modeles\Inscription;
+use App\Domaine\Eleves\Modeles\Responsabilite;
+use App\Domaine\Portail\Modeles\Annonce;
+use App\Domaine\Portail\Services\AccesPortail;
+use App\Domaine\Portail\Services\Annonces;
+use App\Domaine\Socle\Exceptions\RegleMetierException;
+use App\Domaine\Socle\Services\EntiteCourante;
+use App\Domaine\Socle\Services\Parametres;
+use App\Livewire\Communication\Annonces as EcranAnnonces;
+use App\Livewire\Eleves\FicheEleve;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Livewire\Livewire;
+use Spatie\Permission\PermissionRegistrar;
+use Tests\Feature\Evaluations\EvaluationsTestCase;
+
+/**
+ * L7 : portail des parents (POR-01, CA-POR-01, RG-POR-01, RG-POR-02), ouverture des accès
+ * par SMS, annonces aux familles (POR-04) et plafond mensuel de SMS (POR-05).
+ */
+class PortailTest extends EvaluationsTestCase
+{
+    private function responsabilite(Inscription $inscription, ?string $telephone = null): Responsabilite
+    {
+        return Responsabilite::query()->with('tuteur')->where('eleve_id', $inscription->eleve_id)
+            ->when($telephone, fn ($q) => $q->whereHas('tuteur', fn ($t) => $t->where('telephone', Telephone::normaliser($telephone))))
+            ->firstOrFail();
+    }
+
+    /** Ouvre l'accès et rend le compte du parent, prêt à se connecter. */
+    private function ouvrir(Responsabilite $responsabilite): User
+    {
+        $compte = app(AccesPortail::class)->ouvrir($responsabilite, $this->secretaire)['compte'];
+        $compte->forceFill(['doit_changer_mdp' => false])->save();
+        app(PermissionRegistrar::class)->setPermissionsTeamId($this->entite->id);
+
+        return $compte->fresh();
+    }
+
+    /** @return Collection<int, MessageSortant> */
+    private function sms(): Collection
+    {
+        return app(EntiteCourante::class)->sansCloisonnement(fn () => MessageSortant::query()->orderBy('id')->get()->toBase());
+    }
+
+    public function test_l_ouverture_cree_le_compte_et_envoie_le_code_par_sms(): void
+    {
+        $responsabilite = $this->responsabilite($this->eleves[0]);
+        $resultat = app(AccesPortail::class)->ouvrir($responsabilite, $this->secretaire);
+
+        $compte = $resultat['compte']->fresh();
+        $this->assertSame($responsabilite->tuteur_id, $compte->tuteur_id);
+        $this->assertNotNull($resultat['code']);
+        $this->assertTrue($resultat['sms']);
+        $this->assertTrue(Hash::check($resultat['code'], $compte->password));
+        $this->assertTrue($compte->estParentSeulement());
+        $this->assertTrue($responsabilite->fresh()->acces_portail);
+        $message = $this->sms()->sole();
+        $this->assertStringContainsString($resultat['code'], $message->contenu);
+        $this->assertStringContainsString('/portail', $message->contenu);
+
+        // Renvoyer le code : un nouveau code remplace l'ancien.
+        $this->assertTrue(app(AccesPortail::class)->renvoyerCode($responsabilite->fresh(), $this->secretaire));
+        $this->assertFalse(Hash::check($resultat['code'], $compte->fresh()->password));
+        $this->assertCount(2, $this->sms());
+
+        // L'enseignant n'ouvre pas d'accès.
+        $this->expectException(RegleMetierException::class);
+        app(AccesPortail::class)->ouvrir($this->responsabilite($this->eleves[1]), $this->professeur);
+    }
+
+    public function test_ca_por_01_le_parent_voit_ses_deux_enfants_et_aucun_autre(): void
+    {
+        // Un frère de Marc ADOU en 6e 2, même père (même téléphone).
+        $frere = $this->inscrire(['identite' => ['nom' => 'Adou', 'prenoms' => 'Paul', 'sexe' => 'M', 'date_naissance' => '2013-06-06'], 'responsables' => [['telephone' => '0701010101']]], $this->sixieme2);
+        $this->assertSame($this->responsabilite($this->eleves[0])->tuteur_id, $this->responsabilite($frere)->tuteur_id);
+
+        $parent = $this->ouvrir($this->responsabilite($this->eleves[0]));
+        // Second enfant : le compte existe, aucun nouveau code.
+        $second = app(AccesPortail::class)->ouvrir($this->responsabilite($frere), $this->secretaire);
+        $this->assertNull($second['code']);
+        $this->assertSame($parent->id, $second['compte']->id);
+        $this->assertCount(1, $this->sms());
+
+        $this->connecter($parent, $this->entite);
+        $this->get(route('accueil'))->assertRedirect(route('portail'));
+        $this->get(route('portail'))->assertOk()->assertSee('Marc')->assertSee('Paul')->assertDontSee('Ines');
+        $this->get(route('portail.enfant', $frere->eleve_id))->assertOk()->assertSee('6e 2');
+        $this->get(route('portail.enfant', $this->eleves[1]->eleve_id))->assertNotFound();
+        $this->get(route('portail.bulletin', 999999))->assertNotFound();
+
+        // Les écrans du personnel lui restent fermés.
+        $this->get(route('eleves'))->assertForbidden();
+        $this->get(route('annonces'))->assertForbidden();
+    }
+
+    public function test_rg_por_01_et_02_paiements_au_seul_responsable_financier_et_jamais_la_sante(): void
+    {
+        $inscription = $this->inscrire([
+            'identite' => ['nom' => 'Diallo', 'prenoms' => 'Fanta', 'date_naissance' => '2014-04-04', 'sante' => 'Asthme sévère'],
+            'responsables' => [['telephone' => '0701010104'], ['telephone' => '0705050505', 'nom' => 'Diallo', 'prenoms' => 'Rose', 'lien' => 'mere']],
+        ]);
+        $pere = $this->ouvrir($this->responsabilite($inscription, '0701010104'));
+        $mere = $this->ouvrir($this->responsabilite($inscription, '0705050505'));
+        $this->assertTrue($this->responsabilite($inscription, '0701010104')->responsable_financier);
+        $this->assertFalse($this->responsabilite($inscription, '0705050505')->responsable_financier);
+
+        $this->connecter($pere, $this->entite);
+        $this->get(route('portail.enfant', $inscription->eleve_id))->assertOk()->assertSee('Reste à payer')->assertDontSee('Asthme');
+        Auth::logout();
+
+        $this->connecter($mere, $this->entite);
+        $this->get(route('portail.enfant', $inscription->eleve_id))->assertOk()->assertSee('Fanta')->assertDontSee('Reste à payer')->assertDontSee('Asthme');
+        $this->get(route('portail'))->assertOk()->assertDontSee('Reste à payer');
+    }
+
+    public function test_fermer_le_dernier_acces_desactive_le_compte(): void
+    {
+        $responsabilite = $this->responsabilite($this->eleves[0]);
+        $parent = $this->ouvrir($responsabilite);
+
+        app(AccesPortail::class)->fermer($responsabilite->fresh(), $this->secretaire);
+
+        $this->assertFalse($responsabilite->fresh()->acces_portail);
+        $this->assertFalse($parent->fresh()->actif);
+
+        // Rouvert : le compte revit avec un nouveau code.
+        $resultat = app(AccesPortail::class)->ouvrir($responsabilite->fresh(), $this->secretaire);
+        $this->assertTrue($resultat['compte']->fresh()->actif);
+        $this->assertNotNull($resultat['code']);
+    }
+
+    public function test_un_compte_du_personnel_n_entre_pas_au_portail(): void
+    {
+        $this->connecter($this->secretaire, $this->entite);
+        $this->get(route('portail'))->assertForbidden();
+        $this->get(route('accueil'))->assertOk();
+    }
+
+    public function test_les_annonces_ciblent_et_un_sms_par_numero(): void
+    {
+        // Frère de Marc en 6e 1 : même numéro, un seul SMS.
+        $this->inscrire(['identite' => ['nom' => 'Adou', 'prenoms' => 'Paul', 'sexe' => 'M', 'date_naissance' => '2013-06-06'], 'responsables' => [['telephone' => '0701010101']]]);
+        $eleve6e2 = $this->inscrire(['identite' => ['nom' => 'Ehui', 'prenoms' => 'Luc', 'sexe' => 'M', 'date_naissance' => '2014-07-07'], 'responsables' => [['telephone' => '0701010109']]], $this->sixieme2);
+        $annonces = app(Annonces::class);
+
+        $donnees = ['titre' => 'Réunion des parents', 'contenu' => 'Réunion samedi à 9 h en salle polyvalente.', 'cible' => Annonce::CLASSE, 'classe_id' => $this->sixieme1->id, 'par_sms' => true];
+        $this->assertCount(3, $annonces->numeros($donnees, $this->entite->id));
+        $classe = $annonces->publier($donnees, $this->entite->id, $this->secretaire);
+        $this->assertSame(3, $classe->sms_envoyes);
+        $this->assertCount(3, $this->sms());
+        $this->assertStringContainsString('Réunion samedi', $this->sms()->first()->contenu);
+
+        $tous = $annonces->publier(['titre' => 'Fermeture', 'contenu' => 'L’établissement est fermé lundi.', 'cible' => Annonce::NIVEAU, 'niveau_id' => $this->sixieme1->niveau_id], $this->entite->id, $this->secretaire);
+        $this->assertSame(0, $tous->sms_envoyes);
+        $this->assertCount(3, $this->sms());
+
+        $this->assertSame(['Fermeture', 'Réunion des parents'], $annonces->pour(collect([$this->eleves[0]->fresh()]))->pluck('titre')->all());
+        $this->assertSame(['Fermeture'], $annonces->pour(collect([$eleve6e2->fresh()]))->pluck('titre')->all());
+
+        $annonces->retirer($classe, $this->secretaire);
+        $this->assertSame(['Fermeture'], $annonces->pour(collect([$this->eleves[0]->fresh()]))->pluck('titre')->all());
+
+        // Sur le portail du parent.
+        $parent = $this->ouvrir($this->responsabilite($eleve6e2));
+        $this->connecter($parent, $this->entite);
+        $this->get(route('portail'))->assertSee('Fermeture')->assertDontSee('Réunion des parents');
+
+        // Une classe est obligatoire ; l'enseignant ne publie pas.
+        try {
+            $annonces->publier(['cible' => Annonce::CLASSE] + $donnees, $this->entite->id, $this->professeur);
+            $this->fail('Refus attendu');
+        } catch (RegleMetierException $erreur) {
+            $this->assertStringContainsString('Votre rôle', $erreur->getMessage());
+        }
+    }
+
+    public function test_por_05_le_plafond_mensuel_retient_les_sms(): void
+    {
+        app(Parametres::class)->definir('communication.plafond_sms_mensuel', 2, $this->entite->id);
+
+        $annonce = app(Annonces::class)->publier(['titre' => 'Rappel', 'contenu' => 'Les cours reprennent lundi.', 'cible' => Annonce::ETABLISSEMENT, 'par_sms' => true], $this->entite->id, $this->secretaire);
+
+        $this->assertSame(2, $annonce->sms_envoyes);
+        $sms = $this->sms();
+        $this->assertCount(3, $sms);
+        $this->assertSame(MessageSortant::PLAFOND, $sms->last()->statut);
+        $this->assertStringContainsString('Plafond', (string) $sms->last()->derniere_erreur);
+
+        // Le code du portail est retenu aussi : il s'affiche pour être remis en main propre.
+        $resultat = app(AccesPortail::class)->ouvrir($this->responsabilite($this->eleves[0]), $this->secretaire);
+        $this->assertNotNull($resultat['code']);
+        $this->assertFalse($resultat['sms']);
+    }
+
+    public function test_les_ecrans_annonces_et_fiche_eleve(): void
+    {
+        $this->connecter($this->secretaire, $this->entite);
+        $this->get(route('annonces'))->assertOk()->assertSee('Publier une annonce');
+
+        Livewire::test(EcranAnnonces::class)
+            ->call('ouvrir')
+            ->set('annonce.titre', 'Sortie')
+            ->set('annonce.contenu', 'Sortie au musée vendredi.')
+            ->set('annonce.cible', Annonce::CLASSE)
+            ->call('publier')->assertHasErrors('annonce')
+            ->set('annonce.classe_id', $this->sixieme1->id)
+            ->set('annonce.par_sms', true)
+            ->assertSee('3 numéro(s)')
+            ->call('publier')->assertHasNoErrors()->assertSet('panneau', null)
+            ->assertSee('Sortie');
+
+        $responsabilite = $this->responsabilite($this->eleves[1]);
+        Livewire::test(FicheEleve::class, ['eleve' => $this->eleves[1]->eleve_id])
+            ->set('section', 'responsables')
+            ->assertSee('Ouvrir le portail')
+            ->call('ouvrirPortail', $responsabilite->id)
+            ->assertSee('Fermer le portail')
+            ->assertSet('codePortail', null);
+        $this->assertTrue($responsabilite->fresh()->acces_portail);
+
+        // Sans la permission : refusé.
+        $this->connecter($this->professeur, $this->entite);
+        $this->get(route('annonces'))->assertForbidden();
+        $this->connecter($this->censeur, $this->entite);
+        Livewire::test(FicheEleve::class, ['eleve' => $this->eleves[1]->eleve_id])->call('fermerPortail', $responsabilite->id)->assertForbidden();
+        $this->assertTrue($responsabilite->fresh()->acces_portail);
+    }
+
+    public function test_le_super_administrateur_voit_le_portail_d_un_parent_en_apercu(): void
+    {
+        $responsabilite = $this->responsabilite($this->eleves[0]);
+        $this->ouvrir($responsabilite);
+        $superAdministrateur = $this->creerUtilisateur($this->entite, 'super_administrateur', ['doit_changer_mdp' => false]);
+
+        $this->connecter($this->secretaire, $this->entite);
+        $this->get(route('portail.apercu', $responsabilite->tuteur_id))->assertForbidden();
+
+        $this->connecter($superAdministrateur, $this->entite);
+        Livewire::test(FicheEleve::class, ['eleve' => $this->eleves[0]->eleve_id])->set('section', 'responsables')->assertSee('Voir son portail');
+        $this->get(route('portail'))->assertForbidden();
+        $this->get(route('portail.apercu', $responsabilite->tuteur_id))->assertRedirect(route('portail'));
+        $this->get(route('portail'))->assertOk()->assertSee('Aperçu du super administrateur')->assertSee('Marc')->assertDontSee('Ines');
+        $this->get(route('portail.enfant', $this->eleves[0]->eleve_id))->assertOk()->assertSee('Reste à payer');
+        $this->get(route('portail.enfant', $this->eleves[1]->eleve_id))->assertNotFound();
+
+        $this->post(route('portail.quitter-apercu'))->assertRedirect(route('accueil'));
+        $this->get(route('portail'))->assertForbidden();
+    }
+
+    public function test_le_super_administrateur_ouvre_ma_classe_pour_toute_classe(): void
+    {
+        $superAdministrateur = $this->creerUtilisateur($this->entite, 'super_administrateur', ['doit_changer_mdp' => false]);
+        $this->connecter($superAdministrateur, $this->entite);
+
+        $this->get(route('ma-classe'))->assertOk()->assertSee('6e 1')->assertSee('6e 2');
+    }
+}

@@ -1,0 +1,76 @@
+<?php
+
+namespace App\Domaine\Communication\Jobs;
+
+use App\Domaine\Communication\Modeles\MessageSortant;
+use App\Domaine\Communication\Sms\PasserelleSms;
+use App\Domaine\Socle\Services\EntiteCourante;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Support\Facades\Mail;
+use Throwable;
+
+/** Envoi d'un message tracé ; 5 tentatives espacées, puis abandon signalé dans le journal. */
+class EnvoyerMessage implements ShouldQueue
+{
+    use Dispatchable;
+    use Queueable;
+
+    public int $tries = 5;
+
+    /** @var list<int> secondes entre deux tentatives : 1 min, 5 min, 15 min, 1 h */
+    public array $backoff = [60, 300, 900, 3600];
+
+    public function __construct(public readonly int $messageId) {}
+
+    public function handle(PasserelleSms $passerelle, EntiteCourante $entiteCourante): void
+    {
+        // Tâche de fond : aucune entité n'est active, le message porte la sienne.
+        $entiteCourante->sansCloisonnement(fn () => $this->traiter($passerelle));
+    }
+
+    private function traiter(PasserelleSms $passerelle): void
+    {
+        $message = MessageSortant::query()->find($this->messageId);
+
+        if ($message === null || $message->statut === MessageSortant::ENVOYE) {
+            return;
+        }
+
+        $message->increment('tentatives');
+
+        // Seul le fournisseur SMS renvoie une référence ; l'e-mail n'en a pas.
+        $reference = null;
+
+        try {
+            if ($message->canal === 'sms') {
+                $reference = $passerelle->envoyer($message->destinataire, $message->contenu);
+            } else {
+                $this->envoyerEmail($message);
+            }
+        } catch (Throwable $erreur) {
+            $message->update(['statut' => MessageSortant::ECHEC, 'derniere_erreur' => mb_substr($erreur->getMessage(), 0, 2000)]);
+
+            throw $erreur;
+        }
+
+        $message->update([
+            'statut' => MessageSortant::ENVOYE,
+            'ref_fournisseur' => $reference,
+            'derniere_erreur' => null,
+            'envoye_le' => now(),
+        ]);
+    }
+
+    public function failed(?Throwable $erreur): void
+    {
+        app(EntiteCourante::class)->sansCloisonnement(fn () => MessageSortant::query()->whereKey($this->messageId)
+            ->update(['statut' => MessageSortant::ABANDONNE, 'derniere_erreur' => $erreur ? mb_substr($erreur->getMessage(), 0, 2000) : null]));
+    }
+
+    private function envoyerEmail(MessageSortant $message): void
+    {
+        Mail::raw($message->contenu, fn ($courriel) => $courriel->to($message->destinataire)->subject((string) $message->sujet));
+    }
+}

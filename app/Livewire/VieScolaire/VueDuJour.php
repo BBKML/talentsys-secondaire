@@ -1,0 +1,187 @@
+<?php
+
+namespace App\Livewire\VieScolaire;
+
+use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Eleves\Modeles\Inscription;
+use App\Domaine\Socle\Exceptions\RegleMetierException;
+use App\Domaine\Socle\Modeles\AnneeScolaire;
+use App\Domaine\Socle\Services\EntiteCourante;
+use App\Domaine\VieScolaire\Modeles\MotifAbsence;
+use App\Domaine\VieScolaire\Services\Absences;
+use App\Domaine\VieScolaire\Services\AssiduiteJour;
+use App\Domaine\VieScolaire\Services\NotificationsAbsences;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
+use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
+use Throwable;
+
+/**
+ * Vie scolaire, vue du jour (P-SUR-1, P-SUR-2, VIE-04) : retards à l'entrée (carte
+ * scolaire ou nom), absents par classe avec le numéro du parent, appels non faits,
+ * justificatifs en attente, SMS aux parents. En lecture pour la direction et le secrétariat.
+ */
+#[Title('Vie scolaire')]
+class VueDuJour extends Component
+{
+    use WithFileUploads;
+
+    #[Url(except: '')]
+    public string $date = '';
+
+    public string $recherche = '';
+
+    /** Dernier retard enregistré : son billet d'entrée. */
+    public ?int $dernierRetard = null;
+
+    /** null ou « justifier » */
+    public ?string $panneau = null;
+
+    /** @var list<int> */
+    public array $aJustifier = [];
+
+    /** @var array{motif?: mixed, commentaire?: string} */
+    public array $justification = [];
+
+    public ?TemporaryUploadedFile $justificatif = null;
+
+    public function mount(): void
+    {
+        $this->authorize('absences.voir');
+        if ($this->date === '') {
+            $this->date = CarbonImmutable::today()->toDateString();
+        }
+        // Depuis la fiche élève (P-SUR-3) : les absences cochées à justifier.
+        $ids = array_filter(array_map('intval', explode(',', (string) request()->query('justifier', ''))));
+        if ($ids !== [] && Auth::user()?->can('absences.gerer')) {
+            $this->ouvrirJustification(array_values($ids));
+        }
+    }
+
+    public function retard(int $inscriptionId, Absences $absences): void
+    {
+        $this->authorize('absences.gerer');
+        $this->executer(fn () => $absences->retardEntree(Inscription::query()->findOrFail($inscriptionId), CarbonImmutable::now(), $this->auteur()));
+    }
+
+    /** VIE-10 : contenu du QR lu sur la carte scolaire. */
+    public function scanner(string $contenu, Absences $absences): void
+    {
+        $this->authorize('absences.gerer');
+        $this->executer(fn () => $absences->retardEntree($absences->eleveParCarte($contenu), CarbonImmutable::now(), $this->auteur()));
+    }
+
+    /** @param  list<int>  $ids */
+    public function ouvrirJustification(array $ids): void
+    {
+        $this->authorize('absences.gerer');
+        $this->resetErrorBag();
+        // Les identifiants arrivent du navigateur : on les ramène à des entiers.
+        $this->aJustifier = array_map('intval', $ids);
+        $this->justification = ['motif' => MotifAbsence::query()->where('actif', true)->orderBy('libelle')->value('id'), 'commentaire' => ''];
+        $this->justificatif = null;
+        $this->panneau = 'justifier';
+    }
+
+    public function justifier(Absences $absences): void
+    {
+        $this->authorize('absences.gerer');
+        $this->validate(
+            ['justificatif' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120']],
+            ['justificatif.mimes' => 'Joignez une photo JPG, PNG ou un PDF.', 'justificatif.max' => 'Le justificatif ne doit pas dépasser 5 Mo.'],
+        );
+        try {
+            $chemin = $this->justificatif?->store('vie-scolaire/justificatifs', 'local');
+            $nombre = $absences->justifier($this->aJustifier, (int) ($this->justification['motif'] ?? 0), $this->justification['commentaire'] ?? null,
+                is_string($chemin) ? $chemin : null, $this->auteur());
+        } catch (RegleMetierException $erreur) {
+            $this->addError('justification', $erreur->getMessage());
+
+            return;
+        }
+        $this->panneau = null;
+        $this->dispatch('notifier', message: "$nombre absence(s) ou retard(s) justifié(s).");
+    }
+
+    public function prevenir(int $inscriptionId, NotificationsAbsences $notifications, EntiteCourante $entite): void
+    {
+        $this->authorize('absences.gerer');
+        $this->compteRendu($notifications->notifier($entite->pourSaisie(), $this->jour(), [$inscriptionId]));
+    }
+
+    public function prevenirTous(NotificationsAbsences $notifications, EntiteCourante $entite): void
+    {
+        $this->authorize('absences.gerer');
+        $this->compteRendu($notifications->notifier($entite->pourSaisie(), $this->jour()));
+    }
+
+    public function fermerPanneau(): void
+    {
+        $this->panneau = null;
+    }
+
+    /** @param  array{envoyes: int, deja: int, sans_contact: list<string>}  $resultat */
+    private function compteRendu(array $resultat): void
+    {
+        $this->dispatch('notifier', ton: $resultat['sans_contact'] === [] ? 'succes' : 'attention', message: $resultat['envoyes'].' message(s) mis en envoi'
+            .($resultat['deja'] > 0 ? ', '.$resultat['deja'].' parent(s) déjà prévenu(s) aujourd’hui' : '')
+            .($resultat['sans_contact'] !== [] ? '. Sans adresse ni numéro joignable : '.implode(', ', $resultat['sans_contact']) : '').'.');
+    }
+
+    private function executer(callable $action): void
+    {
+        try {
+            $absence = $action();
+        } catch (RegleMetierException $erreur) {
+            $this->dispatch('notifier', ton: 'erreur', message: $erreur->getMessage());
+
+            return;
+        }
+        $this->dernierRetard = $absence->id;
+        $this->recherche = '';
+        $this->dispatch('notifier', message: 'Retard de '.$absence->minutes.' min enregistré.');
+    }
+
+    private function jour(): CarbonImmutable
+    {
+        try {
+            return CarbonImmutable::createFromFormat('!Y-m-d', $this->date) ?: CarbonImmutable::today();
+        } catch (Throwable) {
+            return CarbonImmutable::today();
+        }
+    }
+
+    private function auteur(): User
+    {
+        $utilisateur = Auth::user();
+        if (! $utilisateur instanceof User) {
+            abort(403);
+        }
+
+        return $utilisateur;
+    }
+
+    public function render(AssiduiteJour $assiduite, EntiteCourante $entite)
+    {
+        $annee = AnneeScolaire::active();
+        $terme = trim($this->recherche);
+        $gestion = $this->auteur()->can('absences.gerer');
+
+        return view('livewire.vie-scolaire.vue-du-jour', [
+            'annee' => $annee,
+            'vue' => $annee ? $assiduite->vue($annee, $this->jour(), $entite->pourSaisie()) : null,
+            'gestion' => $gestion,
+            'trouves' => $gestion && mb_strlen($terme) >= 2 && $annee
+                ? Inscription::query()->actives()->with(['eleve', 'classe'])->where('annee_scolaire_id', $annee->id)
+                    ->whereHas('eleve', fn ($q) => $q->where('nom', 'like', "%$terme%")->orWhere('prenoms', 'like', "%$terme%")->orWhere('matricule', 'like', "%$terme%"))
+                    ->limit(8)->get()
+                : collect(),
+            'motifs' => MotifAbsence::query()->where('actif', true)->orderBy('libelle')->get(),
+            'aujourdhui' => $this->jour()->isToday(),
+        ]);
+    }
+}

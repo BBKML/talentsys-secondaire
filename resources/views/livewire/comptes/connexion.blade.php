@@ -1,0 +1,22 @@
+<div class="flex flex-col gap-6">
+    <div class="flex flex-col gap-1">
+        <h1 class="text-[28px] leading-9 font-semibold">Connexion</h1>
+        <p class="text-texte-2">Avec votre numéro de téléphone ou votre adresse e-mail.</p>
+    </div>
+
+    @if (session('message_connexion'))
+        <x-ui.alerte ton="erreur">{{ session('message_connexion') }}</x-ui.alerte>
+    @endif
+
+    @error('connexion')
+        <x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>
+    @enderror
+
+    <form wire:submit="seConnecter" class="flex flex-col gap-5 rounded-[10px] border border-trait bg-white p-6">
+        <x-ui.champ libelle="Téléphone ou e-mail" nom="identifiant" wire:model="identifiant" autocomplete="username" autofocus placeholder="07 07 12 34 56" />
+        <x-ui.champ libelle="Mot de passe" nom="motDePasse" type="password" wire:model="motDePasse" autocomplete="current-password" />
+        <x-ui.bouton type="submit" chargement="seConnecter" class="h-11">Se connecter</x-ui.bouton>
+    </form>
+
+    <p class="text-sm text-texte-2">Mot de passe oublié ? L'administrateur de l'établissement vous donnera un mot de passe temporaire.</p>
+</div>

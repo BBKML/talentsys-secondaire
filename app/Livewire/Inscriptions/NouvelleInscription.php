@@ -1,0 +1,312 @@
+<?php
+
+namespace App\Livewire\Inscriptions;
+
+use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Eleves\Enums\LienParente;
+use App\Domaine\Eleves\Enums\Regime;
+use App\Domaine\Eleves\Enums\StatutAffectation;
+use App\Domaine\Eleves\Enums\TypeDocument;
+use App\Domaine\Eleves\Enums\TypeInscription;
+use App\Domaine\Eleves\Modeles\Eleve;
+use App\Domaine\Eleves\Modeles\Inscription;
+use App\Domaine\Eleves\Services\DocumentsEleves;
+use App\Domaine\Eleves\Services\Eleves;
+use App\Domaine\Eleves\Services\Inscriptions;
+use App\Domaine\Eleves\Services\RechercheEleves;
+use App\Domaine\Eleves\Services\Responsables;
+use App\Domaine\Finances\Services\Obligations;
+use App\Domaine\Pedagogie\Modeles\Niveau;
+use App\Domaine\Pedagogie\Modeles\Serie;
+use App\Domaine\Socle\Exceptions\RegleMetierException;
+use App\Domaine\Socle\Services\EntiteCourante;
+use App\Livewire\Concerns\ChoisitUneAnnee;
+use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Title;
+use Livewire\Component;
+
+/**
+ * Inscrire un élève (P-SEC-1, CA-ELV-01) : une seule page, l'élève, son
+ * responsable, sa scolarité, puis « Inscrire ». Ce qui peut l'être est proposé.
+ */
+#[Title('Inscrire un élève')]
+class NouvelleInscription extends Component
+{
+    use ChoisitUneAnnee;
+
+    /** Élève déjà connu choisi (réinscription, homonyme reconnu, passage dans le groupe). */
+    public ?int $eleveId = null;
+
+    public string $nom = '';
+
+    public string $prenoms = '';
+
+    public string $sexe = '';
+
+    public string $dateNaissance = '';
+
+    public string $lieuNaissance = '';
+
+    public string $nationalite = '';
+
+    public string $matriculeNational = '';
+
+    public string $quartier = '';
+
+    /** Homonyme écarté : l'utilisateur confirme qu'il s'agit d'une autre personne (RG-ELV-02). */
+    public bool $autrePersonne = false;
+
+    /** @var list<array{telephone: string, nom: string, prenoms: string, lien: string, responsable_financier: bool}> */
+    public array $responsables = [];
+
+    public string $type = 'nouvelle';
+
+    public ?int $niveauId = null;
+
+    public ?int $serieId = null;
+
+    public ?int $classeId = null;
+
+    public string $statut = 'non_affecte';
+
+    public string $regime = 'externe';
+
+    public bool $redoublant = false;
+
+    public string $refDecision = '';
+
+    /** @var array<string, string> groupe d'options => identifiant choisi */
+    public array $options = [];
+
+    /** Frais facultatifs choisis (type_id => coché) ; d'office ceux propres au régime. */
+    public array $fraisFacultatifs = [];
+
+    public bool $fraisModifies = false;
+
+    public ?int $inscriptionCreee = null;
+
+    /** @var list<string> */
+    public array $avertissements = [];
+
+    /** Fiche d'inscription délivrée depuis la confirmation (P-SEC-1, étape 5). */
+    public ?int $ficheImprimee = null;
+
+    public function mount(): void
+    {
+        $this->authorize('inscriptions.creer');
+        $this->nationalite = (string) config('talensys.general.nationalite');
+        $this->responsables = [$this->responsableVide()];
+    }
+
+    public function choisirEleve(int $id): void
+    {
+        $eleve = $this->eleveAccessible($id);
+        $this->eleveId = $eleve->id;
+        $this->autrePersonne = false;
+
+        // Inscrit l'an dernier dans cet établissement : c'est une réinscription.
+        $this->type = $eleve->inscriptions()->exists() ? 'reinscription' : 'nouvelle';
+    }
+
+    public function changerEleve(): void
+    {
+        $this->eleveId = null;
+        $this->type = 'nouvelle';
+    }
+
+    public function ajouterResponsable(): void
+    {
+        if (count($this->responsables) < 2) {
+            $this->responsables[] = $this->responsableVide();
+        }
+    }
+
+    public function retirerResponsable(int $index): void
+    {
+        if ($index > 0) {
+            unset($this->responsables[$index]);
+            $this->responsables = array_values($this->responsables);
+        }
+    }
+
+    public function updatedNiveauId(): void
+    {
+        $this->serieId = null;
+        $this->classeId = null;
+        $this->options = [];
+    }
+
+    public function updatedSerieId(): void
+    {
+        $this->classeId = null;
+        $this->options = [];
+    }
+
+    public function updatedClasseId(): void
+    {
+        $this->options = [];
+        $this->fraisModifies = false;
+    }
+
+    public function updatedStatut(): void
+    {
+        $this->fraisModifies = false;
+    }
+
+    public function updatedRegime(): void
+    {
+        $this->fraisModifies = false;
+    }
+
+    public function updatedFraisFacultatifs(): void
+    {
+        $this->fraisModifies = true;
+    }
+
+    public function inscrire(Inscriptions $inscriptions): void
+    {
+        $this->authorize('inscriptions.creer');
+        $this->resetErrorBag();
+
+        $donnees = [
+            'classe_id' => $this->classeId,
+            'type' => $this->type,
+            'statut_affectation' => $this->statut,
+            'regime' => $this->regime,
+            'redoublant' => $this->redoublant,
+            'ref_decision_affectation' => $this->refDecision,
+            'options' => array_values(array_filter($this->options)),
+            // FIN-04 : frais facultatifs cochés (les obligatoires s'ajoutent d'office).
+            'frais_facultatifs' => array_map('intval', array_keys(array_filter($this->fraisFacultatifs))),
+        ];
+
+        if ($this->eleveId) {
+            $donnees['eleve_id'] = $this->eleveAccessible($this->eleveId)->id;
+        } else {
+            $donnees['identite'] = [
+                'nom' => $this->nom, 'prenoms' => $this->prenoms, 'sexe' => $this->sexe, 'date_naissance' => $this->dateNaissance,
+                'lieu_naissance' => $this->lieuNaissance, 'nationalite' => $this->nationalite,
+                'matricule_national' => $this->matriculeNational, 'quartier' => $this->quartier,
+            ];
+            $donnees['autre_personne_confirmee'] = $this->autrePersonne;
+            $donnees['responsables'] = $this->responsables;
+        }
+
+        try {
+            $resultat = $inscriptions->inscrire($donnees, $this->auteur());
+        } catch (RegleMetierException $erreur) {
+            $this->addError('inscription', $erreur->getMessage());
+
+            return;
+        }
+
+        $this->inscriptionCreee = $resultat['inscription']->id;
+        $this->avertissements = $resultat['avertissements'];
+    }
+
+    public function imprimerFiche(DocumentsEleves $documents): void
+    {
+        $this->authorize('documents.delivrer');
+        $inscription = Inscription::query()->findOrFail($this->inscriptionCreee);
+
+        try {
+            $this->ficheImprimee = $documents->delivrer($inscription, TypeDocument::FicheInscription, $this->auteur())->id;
+        } catch (RegleMetierException $erreur) {
+            $this->addError('inscription', $erreur->getMessage());
+        }
+    }
+
+    /** « Inscrire un autre élève » : même année, même niveau, formulaire vidé. */
+    public function inscrireUnAutre(): void
+    {
+        $this->reset(['eleveId', 'nom', 'prenoms', 'sexe', 'dateNaissance', 'lieuNaissance', 'matriculeNational', 'quartier', 'autrePersonne', 'type', 'redoublant', 'refDecision', 'options', 'inscriptionCreee', 'avertissements', 'classeId', 'ficheImprimee']);
+        $this->nationalite = (string) config('talensys.general.nationalite');
+        $this->responsables = [$this->responsableVide()];
+        $this->resetErrorBag();
+    }
+
+    /** @return array{telephone: string, nom: string, prenoms: string, lien: string, responsable_financier: bool} */
+    private function responsableVide(): array
+    {
+        return ['telephone' => '', 'nom' => '', 'prenoms' => '', 'lien' => '', 'responsable_financier' => false];
+    }
+
+    /** Élève de l'entité, ou homonyme du groupe proposé à l'écran (passage collège → lycée). */
+    private function eleveAccessible(int $id): Eleve
+    {
+        $visible = Eleve::query()->visibles()->find($id);
+        if ($visible !== null) {
+            return $visible;
+        }
+
+        $homonyme = app(Eleves::class)->doublons($this->nom, $this->prenoms, $this->dateNaissance)->firstWhere('id', $id);
+
+        return $homonyme ?? abort(404);
+    }
+
+    private function auteur(): User
+    {
+        $auteur = Auth::user();
+        if (! $auteur instanceof User) {
+            abort(403);
+        }
+
+        return $auteur;
+    }
+
+    public function render(Inscriptions $inscriptions, Responsables $responsables, Eleves $eleves, RechercheEleves $recherche, Obligations $obligations)
+    {
+        $annee = $this->annee();
+        $niveaux = Niveau::query()->with(['series' => fn ($q) => $q->where('actif', true)])->orderBy('ordre')->get();
+        $niveau = $niveaux->firstWhere('id', $this->niveauId);
+        $serie = $this->serieId ? Serie::query()->find($this->serieId) : null;
+
+        $classes = $annee && $niveau && (! $niveau->avec_serie || $serie)
+            ? $inscriptions->classesProposees($annee, $niveau, $serie)
+            : collect();
+        // La classe la moins chargée est proposée d'office (P-SEC-1).
+        if ($classes->isNotEmpty() && ! $classes->contains('id', $this->classeId)) {
+            $this->classeId = $classes->first()->id;
+        }
+        $classe = $classes->firstWhere('id', $this->classeId);
+
+        $inscription = $this->inscriptionCreee
+            ? Inscription::query()->with(['eleve', 'classe'])->find($this->inscriptionCreee)
+            : null;
+
+        // Frais de la classe pour ce statut et ce régime (FIN-04, RG-FIN-02).
+        $statut = StatutAffectation::tryFrom($this->statut) ?? StatutAffectation::NonAffecte;
+        $regime = Regime::tryFrom($this->regime) ?? Regime::Externe;
+        $frais = $classe ? $obligations->fraisApplicables($classe, $statut, $regime) : [];
+        if (! $this->fraisModifies) {
+            $this->fraisFacultatifs = collect($frais)->reject(fn (array $f) => $f['obligatoire'])
+                ->mapWithKeys(fn (array $f) => [$f['type']->id => $f['propose']])->all();
+        }
+
+        return view('livewire.inscriptions.nouvelle', [
+            'annee' => $annee,
+            'annees' => $this->anneesProposees()->reject->estCloturee(),
+            'eleveChoisi' => $this->eleveId ? $this->eleveAccessible($this->eleveId)->load(['tuteurs', 'inscriptions.classe']) : null,
+            // Élèves connus qui ressemblent à la saisie, pour éviter un doublon (P-SEC-1, étape 1).
+            'ressemblants' => ! $this->eleveId && mb_strlen(trim($this->nom)) >= 3
+                ? tap(Eleve::query()->visibles()->with('inscriptions.classe'), fn ($q) => $recherche->filtrer($q, trim($this->nom.' '.$this->prenoms)))->orderBy('nom')->limit(5)->get()
+                : collect(),
+            'homonymes' => ! $this->eleveId ? $eleves->doublons($this->nom, $this->prenoms, $this->dateNaissance) : collect(),
+            'tuteursConnus' => collect($this->responsables)->map(fn (array $r) => $responsables->parTelephone($r['telephone'])),
+            'enfantsDe' => fn ($tuteur) => $responsables->enfants($tuteur),
+            'liens' => LienParente::cases(),
+            'types' => $this->eleveId ? TypeInscription::cases() : [TypeInscription::Nouvelle, TypeInscription::TransfertEntrant],
+            'regimes' => Regime::cases(),
+            'niveaux' => $niveaux,
+            'niveau' => $niveau,
+            'classes' => $classes,
+            'classe' => $classe,
+            'optionsProposees' => $classe ? $inscriptions->optionsProposees($classe) : collect(),
+            'inscription' => $inscription,
+            'piecesManquantes' => $inscription ? $inscriptions->pieces($inscription)->filter(fn ($l) => $l['fournie'] === null)->pluck('piece.libelle') : collect(),
+            'entite' => app(EntiteCourante::class)->principale(),
+            'frais' => $frais,
+            'tarifManquant' => $classe ? $obligations->tarifManquant($classe, $statut, $regime) : null,
+        ]);
+    }
+}

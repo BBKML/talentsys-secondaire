@@ -1,0 +1,7 @@
+@props(['titre', 'texte' => null])
+{{-- Un état vide dit quoi faire, avec un seul bouton (UX-09). --}}
+<div {{ $attributes->merge(['class' => 'flex flex-col items-center gap-3 px-6 py-10 text-center']) }}>
+    <p class="text-base font-semibold">{{ $titre }}</p>
+    @if ($texte)<p class="max-w-md text-sm text-texte-2">{{ $texte }}</p>@endif
+    {{ $slot }}
+</div>

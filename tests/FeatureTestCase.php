@@ -1,0 +1,142 @@
+<?php
+
+namespace Tests;
+
+use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Comptes\Services\CodeTemporel;
+use App\Domaine\Comptes\Services\DoubleAuthentification;
+use App\Domaine\Comptes\Services\RolesEtPermissions;
+use App\Domaine\Finances\Modeles\TypeFrais;
+use App\Domaine\Finances\Services\Tarifs;
+use App\Domaine\Pedagogie\Services\ChargeurReferentiels;
+use App\Domaine\Socle\Enums\TypeEntite;
+use App\Domaine\Socle\Enums\TypePeriode;
+use App\Domaine\Socle\Modeles\AnneeScolaire;
+use App\Domaine\Socle\Modeles\Entite;
+use App\Domaine\Socle\Services\AnneesScolaires;
+use App\Domaine\Socle\Services\EntiteCourante;
+use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Spatie\Permission\PermissionRegistrar;
+
+abstract class FeatureTestCase extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->withoutVite();
+        app(RolesEtPermissions::class)->synchroniser();
+        // Les tests des lots L3 à L7 vérifient le canal SMS ; le canal e-mail (défaut livré depuis le
+        // 03/12/2026) a ses propres tests, qui le remettent explicitement (CanalEmailTest).
+        $this->canalFamilles('sms');
+    }
+
+    /** Défaut du canal des messages aux familles (les clés des paramètres contiennent des points). */
+    protected function canalFamilles(string $canal): void
+    {
+        config(['talensys.parametres' => ['communication.canal_familles' => $canal] + config('talensys.parametres')]);
+    }
+
+    protected function creerEntite(array $valeurs = []): Entite
+    {
+        return Entite::query()->create($valeurs + [
+            'code' => 'E'.Str::upper(Str::random(5)),
+            'nom' => 'Lycée '.Str::random(6),
+            'type' => TypeEntite::LyceeGeneral,
+            'actif' => true,
+        ]);
+    }
+
+    /** @param  array<string, mixed>  $valeurs */
+    protected function creerUtilisateur(Entite $entite, array|string $roles = [], array $valeurs = []): User
+    {
+        $utilisateur = User::factory()->create($valeurs);
+        $utilisateur->entites()->attach($entite->id);
+
+        $registre = app(PermissionRegistrar::class);
+        $registre->setPermissionsTeamId($entite->id);
+        $utilisateur->assignRole((array) $roles);
+        $registre->setPermissionsTeamId(null);
+
+        return $utilisateur->unsetRelation('roles');
+    }
+
+    /**
+     * Disque « local » propre au test, effacé à la fin. Remplace Storage::fake('local') :
+     * sous Windows, le dossier factice commun à tous les tests est parfois encore verrouillé
+     * (antivirus) quand le test suivant l'efface, et l'écriture échoue sans erreur.
+     */
+    protected function stockageIsole(): string
+    {
+        $racine = storage_path('framework/testing/isole-'.Str::lower(Str::random(12)));
+        File::ensureDirectoryExists($racine);
+        Storage::set('local', Storage::build(['driver' => 'local', 'root' => $racine, 'throw' => true]));
+        $this->beforeApplicationDestroyed(fn () => File::deleteDirectory($racine));
+
+        return $racine;
+    }
+
+    /** Compte connecté, avec son entité active comme si le middleware l'avait définie. */
+    protected function connecter(User $utilisateur, Entite $entite): static
+    {
+        app(PermissionRegistrar::class)->setPermissionsTeamId($entite->id);
+        $doubleAuthentification = app(DoubleAuthentification::class);
+        if ($doubleAuthentification->estObligatoire($utilisateur) && ! $doubleAuthentification->estActive($utilisateur)) {
+            $secret = $doubleAuthentification->commencer($utilisateur);
+            $doubleAuthentification->activer($utilisateur, app(CodeTemporel::class)->code($secret, time()));
+        }
+
+        $this->actingAs($utilisateur)->withSession([
+            'entite_id' => $entite->id,
+            DoubleAuthentification::CLE_SESSION => $utilisateur->id,
+        ]);
+        app(EntiteCourante::class)->definir([$entite->id]);
+
+        return $this;
+    }
+
+    protected function nombreLignes(string $table): int
+    {
+        return DB::table($table)->count();
+    }
+
+    /** Référentiels ivoiriens (niveaux, séries, options, matières), comme après l'installation. */
+    protected function chargerReferentiels(): void
+    {
+        app(ChargeurReferentiels::class)->charger();
+    }
+
+    /**
+     * Tarifs « tous niveaux » des frais obligatoires (inscription, scolarité) :
+     * sans eux, RG-FIN-02 bloque toute inscription.
+     */
+    protected function tarifsDeBase(AnneeScolaire $annee, Entite $entite, int $inscription = 25000, int $scolarite = 150000): void
+    {
+        app(EntiteCourante::class)->pour($entite->id, function () use ($annee, $inscription, $scolarite) {
+            $tarifs = app(Tarifs::class);
+            $tarifs->enregistrer($annee, TypeFrais::query()->where('code', 'INS')->firstOrFail(), [['montant' => $inscription]]);
+            $tarifs->enregistrer($annee, TypeFrais::query()->where('code', 'SCO')->firstOrFail(), [['montant' => $scolarite]]);
+        });
+    }
+
+    /** Année scolaire créée, et activée si demandé, par le service (périodes comprises). */
+    protected function creerAnnee(string $libelle = '2026-2027', bool $activer = true): AnneeScolaire
+    {
+        $debut = (int) substr($libelle, 0, 4);
+        $annees = app(AnneesScolaires::class);
+        $annee = $annees->creer($libelle, CarbonImmutable::create($debut, 9, 7), CarbonImmutable::create($debut + 1, 7, 16), TypePeriode::Trimestre);
+
+        if ($activer) {
+            $annees->activer($annee);
+        }
+
+        return $annee->refresh();
+    }
+}

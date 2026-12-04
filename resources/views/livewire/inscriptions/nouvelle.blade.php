@@ -1,0 +1,344 @@
+@php
+    use App\Domaine\Comptes\Support\Telephone;
+    use Illuminate\Support\Str;
+    $derniereClasse = fn ($eleve) => $eleve->inscriptions->sortByDesc('annee_scolaire_id')->first()?->classe?->nom;
+@endphp
+<div class="flex flex-col gap-6">
+    <x-ui.en-tete titre="Inscrire un élève" :sous-titre="$annee ? 'Année '.$annee->libelle : null">
+        <x-slot:actions>
+            @if ($annees->count() > 1 && ! $inscription)
+                <label for="annee-inscription" class="sr-only">Année scolaire</label>
+                <select id="annee-inscription" wire:model.live="anneeId" class="h-10 rounded-[6px] border border-trait-fort bg-white px-3 text-[15px] tabular-nums">
+                    @foreach ($annees as $choix)
+                        <option value="{{ $choix->id }}">{{ $choix->libelle }} · {{ mb_strtolower($choix->etat->libelle()) }}</option>
+                    @endforeach
+                </select>
+            @endif
+        </x-slot:actions>
+    </x-ui.en-tete>
+
+    @if (! $annee)
+        <x-ui.panneau>
+            <x-ui.etat-vide titre="Aucune année ouverte aux inscriptions" texte="L'administrateur doit d'abord créer l'année scolaire et ses classes." />
+        </x-ui.panneau>
+    @elseif ($inscription)
+        {{-- Confirmation (P-SEC-1, étape 5) --}}
+        <x-ui.panneau>
+            <div class="flex flex-col gap-5 p-6">
+                <div class="flex items-start gap-4">
+                    <span class="flex size-11 shrink-0 items-center justify-center rounded-full bg-succes-fond text-succes"><x-ui.icone nom="valider" /></span>
+                    <div class="flex flex-col gap-1">
+                        <h2 class="text-xl font-semibold">{{ $inscription->eleve->prenoms }} {{ $inscription->eleve->nom }} est {{ $inscription->eleve->sexe === 'F' ? 'inscrite' : 'inscrit' }} en {{ $inscription->classe->nom }}</h2>
+                        <p class="text-[15px] text-texte-2 tabular-nums">Matricule {{ $inscription->eleve->matricule }} · inscription n° {{ $inscription->numero }}</p>
+                    </div>
+                </div>
+                @foreach ($avertissements as $avertissement)
+                    <x-ui.alerte ton="attention">{{ $avertissement }}</x-ui.alerte>
+                @endforeach
+                @if ($piecesManquantes->isNotEmpty())
+                    <x-ui.alerte ton="attention">Dossier incomplet : il manque {{ $piecesManquantes->implode(', ') }}. Cochez les pièces sur la fiche à leur réception.</x-ui.alerte>
+                @else
+                    <x-ui.alerte ton="succes">Dossier complet.</x-ui.alerte>
+                @endif
+                <div class="flex flex-wrap gap-3">
+                    <x-ui.bouton :href="route('eleves.fiche', $inscription->eleve_id)" wire:navigate>Voir la fiche</x-ui.bouton>
+                    @can('documents.delivrer')
+                        @if ($ficheImprimee)
+                            <x-ui.bouton variante="secondaire" :href="route('documents.pdf', $ficheImprimee)" target="_blank">Ouvrir la fiche d'inscription</x-ui.bouton>
+                        @else
+                            <x-ui.bouton variante="secondaire" wire:click="imprimerFiche" chargement="imprimerFiche">Imprimer la fiche d'inscription</x-ui.bouton>
+                        @endif
+                    @endcan
+                    <x-ui.bouton variante="secondaire" icone="plus" wire:click="inscrireUnAutre">Inscrire un autre élève</x-ui.bouton>
+                </div>
+            </div>
+        </x-ui.panneau>
+    @else
+        @error('inscription')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
+
+        <form id="form-inscription" wire:submit="inscrire" class="grid grid-cols-[minmax(0,1fr)_300px] items-start gap-6 max-lg:grid-cols-1">
+            <div class="flex min-w-0 flex-col gap-6">
+                {{-- 1. Élève --}}
+                <x-ui.panneau titre="Élève">
+                    <div class="flex flex-col gap-4 px-5 pt-1 pb-5">
+                        @if ($eleveChoisi)
+                            <div class="flex items-center justify-between gap-4 rounded-[8px] bg-fond px-4 py-3">
+                                <div class="flex flex-col gap-0.5">
+                                    <span class="text-[15px] font-semibold">{{ $eleveChoisi->nom }} {{ $eleveChoisi->prenoms }}</span>
+                                    <span class="text-sm text-texte-2 tabular-nums">Matricule {{ $eleveChoisi->matricule }} · né{{ $eleveChoisi->sexe === 'F' ? 'e' : '' }} le {{ $eleveChoisi->date_naissance->format('d/m/Y') }}@if ($derniereClasse($eleveChoisi)) · dernière classe : {{ $derniereClasse($eleveChoisi) }}@endif</span>
+                                </div>
+                                <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="changerEleve">Changer</x-ui.bouton>
+                            </div>
+                        @else
+                            <div class="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
+                                <x-ui.champ libelle="Nom" nom="nom" wire:model.live.debounce.400ms="nom" autocomplete="off" />
+                                <x-ui.champ libelle="Prénoms" nom="prenoms" wire:model.live.debounce.400ms="prenoms" autocomplete="off" />
+                            </div>
+
+                            @if ($ressemblants->isNotEmpty() && $homonymes->isEmpty())
+                                <div class="flex flex-col gap-2 rounded-[8px] bg-fond px-4 py-3">
+                                    <span class="text-sm font-semibold">Déjà connus : est-ce l'un d'eux ?</span>
+                                    @foreach ($ressemblants as $connu)
+                                        <div wire:key="connu-{{ $connu->id }}" class="flex items-center justify-between gap-3">
+                                            <span class="text-sm">{{ $connu->nom }} {{ $connu->prenoms }} <span class="text-texte-2 tabular-nums">· {{ $connu->date_naissance->format('d/m/Y') }} · {{ $derniereClasse($connu) }}</span></span>
+                                            <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="choisirEleve({{ $connu->id }})">Choisir</x-ui.bouton>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @endif
+
+                            <div class="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
+                                <fieldset class="flex flex-col gap-2">
+                                    <legend class="mb-1 text-sm font-semibold">Sexe</legend>
+                                    <div class="flex h-10 items-center gap-5">
+                                        <label class="flex items-center gap-2 text-[15px]"><input type="radio" value="F" wire:model="sexe" class="size-[18px] accent-encre-600"> Fille</label>
+                                        <label class="flex items-center gap-2 text-[15px]"><input type="radio" value="M" wire:model="sexe" class="size-[18px] accent-encre-600"> Garçon</label>
+                                    </div>
+                                </fieldset>
+                                <x-ui.champ libelle="Date de naissance" nom="dateNaissance" type="date" wire:model.live="dateNaissance" />
+                            </div>
+
+                            @if ($homonymes->isNotEmpty())
+                                <div class="flex flex-col gap-3 rounded-[8px] border border-attention bg-attention-fond px-4 py-3" role="alert">
+                                    <span class="text-[15px] font-semibold text-attention">Un élève porte déjà ce nom et cette date de naissance</span>
+                                    @foreach ($homonymes as $homonyme)
+                                        <div wire:key="homonyme-{{ $homonyme->id }}" class="flex items-center justify-between gap-3">
+                                            <span class="text-sm tabular-nums">Matricule {{ $homonyme->matricule }} · {{ $homonyme->lieu_naissance ?? 'lieu de naissance non renseigné' }}</span>
+                                            <x-ui.bouton variante="secondaire" class="h-8 px-2.5" wire:click="choisirEleve({{ $homonyme->id }})">C'est cet élève</x-ui.bouton>
+                                        </div>
+                                    @endforeach
+                                    <label class="flex items-center gap-2.5 text-sm">
+                                        <input type="checkbox" wire:model="autrePersonne" class="size-4 accent-encre-600">
+                                        Il s'agit d'une autre personne (ce choix est enregistré au journal)
+                                    </label>
+                                </div>
+                            @endif
+
+                            <details class="group rounded-[8px] border border-trait px-4 py-3">
+                                <summary class="cursor-pointer text-sm font-semibold text-encre-700">Plus d'informations (facultatif)</summary>
+                                <div class="mt-4 grid grid-cols-2 gap-4 max-sm:grid-cols-1">
+                                    <x-ui.champ libelle="Lieu de naissance" nom="lieuNaissance" wire:model="lieuNaissance" facultatif />
+                                    <x-ui.champ libelle="Nationalité" nom="nationalite" wire:model="nationalite" />
+                                    <x-ui.champ libelle="Matricule national" nom="matriculeNational" wire:model="matriculeNational" facultatif />
+                                    <x-ui.champ libelle="Quartier" nom="quartier" wire:model="quartier" facultatif />
+                                </div>
+                            </details>
+                        @endif
+                    </div>
+                </x-ui.panneau>
+
+                {{-- 2. Responsable --}}
+                <x-ui.panneau :titre="$eleveChoisi ? 'Responsables' : 'Responsable'">
+                    <div class="flex flex-col gap-4 px-5 pt-1 pb-5">
+                        @if ($eleveChoisi)
+                            @forelse ($eleveChoisi->tuteurs as $tuteur)
+                                <div wire:key="tuteur-{{ $tuteur->id }}" class="flex flex-col text-[15px]">
+                                    <span class="font-semibold">{{ $tuteur->nomComplet() }} <span class="font-normal text-texte-2">· {{ $tuteur->pivot->lien->libelle() }}</span></span>
+                                    <span class="text-sm text-texte-2 tabular-nums">{{ Telephone::formater($tuteur->telephone) }}</span>
+                                </div>
+                            @empty
+                                <p class="text-sm text-texte-2">Aucun responsable : ajoutez-le depuis la fiche de l'élève.</p>
+                            @endforelse
+                            <p class="text-sm text-texte-2">Les responsables se modifient depuis la fiche de l'élève.</p>
+                        @else
+                            @foreach ($responsables as $i => $responsable)
+                                @php
+                                    $connu = $tuteursConnus[$i] ?? null;
+                                    $enfants = $connu ? $enfantsDe($connu) : null;
+                                @endphp
+                                <div wire:key="responsable-{{ $i }}" class="flex flex-col gap-4 @if ($i > 0) border-t border-trait pt-4 @endif">
+                                    @if ($i > 0)
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-sm font-semibold">Second responsable</span>
+                                            <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="retirerResponsable({{ $i }})">Retirer</x-ui.bouton>
+                                        </div>
+                                    @endif
+                                    <div class="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
+                                        <x-ui.champ libelle="Téléphone" nom="responsables.{{ $i }}.telephone" wire:model.live.debounce.400ms="responsables.{{ $i }}.telephone" inputmode="tel" placeholder="07 07 12 34 56" autocomplete="off" />
+                                        <x-ui.selecteur libelle="Lien avec l'élève" nom="responsables.{{ $i }}.lien" wire:model="responsables.{{ $i }}.lien">
+                                            <option value="">Choisir</option>
+                                            @foreach ($liens as $lien)
+                                                <option value="{{ $lien->value }}">{{ $lien->libelle() }}</option>
+                                            @endforeach
+                                        </x-ui.selecteur>
+                                    </div>
+                                    @if ($connu)
+                                        <div class="flex flex-col gap-1 rounded-[8px] bg-encre-50 px-4 py-3">
+                                            <span class="text-[15px] font-semibold">{{ $connu->nomComplet() }} est déjà connu</span>
+                                            @if ($enfants['visibles']->isNotEmpty())
+                                                <span class="text-sm">Déjà {{ $enfants['visibles']->count() }} enfant{{ $enfants['visibles']->count() > 1 ? 's' : '' }} : {{ $enfants['visibles']->map(fn ($e) => $e->prenoms.' ('.($derniereClasse($e->load('inscriptions.classe')) ?? '—').')')->implode(', ') }}</span>
+                                            @endif
+                                            @if ($enfants['ailleurs'] > 0)
+                                                <span class="text-sm text-texte-2">et {{ $enfants['ailleurs'] }} dans un autre établissement du groupe</span>
+                                            @endif
+                                        </div>
+                                    @else
+                                        <div class="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
+                                            <x-ui.champ libelle="Nom" nom="responsables.{{ $i }}.nom" wire:model="responsables.{{ $i }}.nom" />
+                                            <x-ui.champ libelle="Prénoms" nom="responsables.{{ $i }}.prenoms" wire:model="responsables.{{ $i }}.prenoms" />
+                                        </div>
+                                    @endif
+                                    @if ($i > 0)
+                                        <label class="flex items-center gap-2.5 text-sm">
+                                            <input type="checkbox" wire:model="responsables.{{ $i }}.responsable_financier" class="size-4 accent-encre-600">
+                                            Responsable financier aussi
+                                        </label>
+                                    @endif
+                                </div>
+                            @endforeach
+                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                <span class="text-sm text-texte-2">Le premier responsable est le contact prioritaire et le responsable financier.</span>
+                                @if (count($responsables) < 2)
+                                    <x-ui.bouton variante="discret" icone="plus" class="h-8 px-2.5" wire:click="ajouterResponsable">Ajouter un second responsable</x-ui.bouton>
+                                @endif
+                            </div>
+                        @endif
+                    </div>
+                </x-ui.panneau>
+
+                {{-- 3. Scolarité --}}
+                <x-ui.panneau titre="Scolarité">
+                    <div class="flex flex-col gap-4 px-5 pt-1 pb-5">
+                        <fieldset class="flex flex-col gap-2">
+                            <legend class="mb-1 text-sm font-semibold">Type d'inscription</legend>
+                            <div class="flex flex-wrap gap-5">
+                                @foreach ($types as $choixType)
+                                    <label class="flex items-center gap-2 text-[15px]"><input type="radio" value="{{ $choixType->value }}" wire:model="type" class="size-[18px] accent-encre-600"> {{ $choixType->libelle() }}</label>
+                                @endforeach
+                            </div>
+                        </fieldset>
+
+                        <div class="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
+                            <x-ui.selecteur libelle="Niveau" nom="niveauId" wire:model.live="niveauId">
+                                <option value="">Choisir le niveau</option>
+                                @foreach ($niveaux as $choixNiveau)
+                                    <option value="{{ $choixNiveau->id }}">{{ $choixNiveau->code }} · {{ $choixNiveau->libelle }}</option>
+                                @endforeach
+                            </x-ui.selecteur>
+                            @if ($niveau?->avec_serie)
+                                <x-ui.selecteur libelle="Série" nom="serieId" wire:model.live="serieId">
+                                    <option value="">Choisir la série</option>
+                                    @foreach ($niveau->series as $choixSerie)
+                                        <option value="{{ $choixSerie->id }}">{{ $choixSerie->code }} · {{ $choixSerie->libelle }}</option>
+                                    @endforeach
+                                </x-ui.selecteur>
+                            @endif
+                        </div>
+
+                        @if ($niveau && (! $niveau->avec_serie || $serieId))
+                            @if ($classes->isEmpty())
+                                <x-ui.alerte ton="attention">Aucune classe de ce niveau en {{ $annee->libelle }} : elle se crée dans Classes.</x-ui.alerte>
+                            @else
+                                <fieldset class="flex flex-col gap-2">
+                                    <legend class="mb-1 text-sm font-semibold">Classe</legend>
+                                    <div class="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
+                                        @foreach ($classes as $choixClasse)
+                                            @php
+                                                $pleine = $choixClasse->effectif >= $choixClasse->capacite;
+                                            @endphp
+                                            <label wire:key="classe-{{ $choixClasse->id }}" class="flex cursor-pointer items-center justify-between gap-3 rounded-[8px] border px-3 py-2.5 text-[15px] {{ $classeId === $choixClasse->id ? 'border-encre-600 bg-encre-50' : 'border-trait-fort' }}">
+                                                <span class="flex items-center gap-2.5">
+                                                    <input type="radio" value="{{ $choixClasse->id }}" wire:model.live="classeId" class="size-[18px] accent-encre-600">
+                                                    <span class="font-semibold">{{ $choixClasse->nom }}</span>
+                                                    @if ($loop->first)<x-ui.etiquette ton="info">Proposée</x-ui.etiquette>@endif
+                                                </span>
+                                                <span class="text-sm tabular-nums {{ $pleine ? 'font-semibold text-attention' : 'text-texte-2' }}">{{ $choixClasse->effectif }} / {{ $choixClasse->capacite }}</span>
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                    @if ($classe && $classe->effectif >= $classe->capacite)
+                                        <p class="text-sm text-attention">{{ $classe->nom }} est pleine : l'inscription reste possible, la capacité sera dépassée.</p>
+                                    @endif
+                                </fieldset>
+                            @endif
+                        @endif
+
+                        <div class="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
+                            <fieldset class="flex flex-col gap-2">
+                                <legend class="mb-1 text-sm font-semibold">Statut</legend>
+                                <div class="flex h-10 items-center gap-5">
+                                    <label class="flex items-center gap-2 text-[15px]"><input type="radio" value="affecte" wire:model.live="statut" class="size-[18px] accent-encre-600"> Affecté</label>
+                                    <label class="flex items-center gap-2 text-[15px]"><input type="radio" value="non_affecte" wire:model.live="statut" class="size-[18px] accent-encre-600"> Non affecté</label>
+                                </div>
+                            </fieldset>
+                            <x-ui.selecteur libelle="Régime" nom="regime" wire:model.live="regime">
+                                @foreach ($regimes as $choixRegime)
+                                    <option value="{{ $choixRegime->value }}">{{ $choixRegime->libelle() }}</option>
+                                @endforeach
+                            </x-ui.selecteur>
+                        </div>
+                        @if ($statut === 'affecte')
+                            <x-ui.champ libelle="Référence de la décision d'affectation" nom="refDecision" wire:model="refDecision" facultatif />
+                        @endif
+
+                        @foreach ($optionsProposees as $groupe => $choixOptions)
+                            @php
+                                $cleGroupe = 'g_'.Str::slug($groupe, '_');
+                            @endphp
+                            <fieldset wire:key="options-{{ $cleGroupe }}" class="flex flex-col gap-2">
+                                <legend class="mb-1 text-sm font-semibold">{{ $groupe }}</legend>
+                                <div class="flex flex-wrap gap-5">
+                                    <label class="flex items-center gap-2 text-[15px]"><input type="radio" value="" wire:model="options.{{ $cleGroupe }}" class="size-[18px] accent-encre-600"> Aucune</label>
+                                    @foreach ($choixOptions as $option)
+                                        <label class="flex items-center gap-2 text-[15px]"><input type="radio" value="{{ $option->id }}" wire:model="options.{{ $cleGroupe }}" class="size-[18px] accent-encre-600"> {{ $option->libelle }}</label>
+                                    @endforeach
+                                </div>
+                            </fieldset>
+                        @endforeach
+
+                        <label class="flex items-center gap-2.5 text-[15px]">
+                            <input type="checkbox" wire:model="redoublant" class="size-[18px] accent-encre-600">
+                            Redoublant
+                        </label>
+                    </div>
+                </x-ui.panneau>
+            </div>
+
+            {{-- Récapitulatif : classe et frais de l'année (FIN-04). --}}
+            <aside class="sticky top-6 flex flex-col gap-4 rounded-[10px] border border-trait bg-white p-5">
+                <h2 class="text-[17px] font-semibold">Récapitulatif</h2>
+                <dl class="flex flex-col gap-2 text-[15px]">
+                    <div class="flex justify-between gap-3"><dt class="text-texte-2">Élève</dt><dd class="text-right font-medium">{{ $eleveChoisi ? $eleveChoisi->nom.' '.$eleveChoisi->prenoms : (trim($nom.' '.$prenoms) ?: '—') }}</dd></div>
+                    <div class="flex justify-between gap-3"><dt class="text-texte-2">Classe</dt><dd class="text-right font-medium">{{ $classe?->nom ?? '—' }}</dd></div>
+                    @if ($classe)
+                        <div class="flex justify-between gap-3"><dt class="text-texte-2">Effectif après</dt><dd class="text-right tabular-nums">{{ $classe->effectif + 1 }} / {{ $classe->capacite }}</dd></div>
+                    @endif
+                </dl>
+                @if ($classe)
+                    @php
+                        $choisis = collect($frais)->filter(fn ($f) => $f['obligatoire'] || ($fraisFacultatifs[$f['type']->id] ?? false));
+                        $mensuels = $choisis->filter(fn ($f) => $f['type']->periodicite->value === 'mensuelle');
+                    @endphp
+                    <div class="flex flex-col gap-2 border-t border-trait pt-3">
+                        <h3 class="text-sm font-semibold">Frais de l'année</h3>
+                        @if ($tarifManquant)
+                            <x-ui.alerte ton="erreur">{{ $tarifManquant }}</x-ui.alerte>
+                        @else
+                            @foreach ($frais as $f)
+                                <label wire:key="frais-{{ $f['type']->id }}" class="flex items-center justify-between gap-3 text-[15px]">
+                                    <span class="flex items-center gap-2">
+                                        @if ($f['obligatoire'])
+                                            <input type="checkbox" checked disabled class="size-[18px] accent-encre-600" aria-label="{{ $f['type']->libelle }} (obligatoire)">
+                                        @else
+                                            <input type="checkbox" wire:model.live="fraisFacultatifs.{{ $f['type']->id }}" class="size-[18px] accent-encre-600">
+                                        @endif
+                                        {{ $f['type']->libelle }}
+                                    </span>
+                                    <span class="tabular-nums text-texte-2">{{ \App\Domaine\Socle\Support\Montant::formater((int) $f['montant']) }}{{ $f['type']->periodicite->value === 'mensuelle' ? ' / mois' : '' }}</span>
+                                </label>
+                            @endforeach
+                            <div class="flex justify-between gap-3 border-t border-trait pt-2 text-[15px] font-semibold">
+                                <span>Total{{ $mensuels->isNotEmpty() ? ' hors mensualités' : '' }}</span>
+                                <span class="tabular-nums">{{ \App\Domaine\Socle\Support\Montant::formater((int) $choisis->reject(fn ($f) => $f['type']->periodicite->value === 'mensuelle')->sum('montant')) }}</span>
+                            </div>
+                            @if ($mensuels->isNotEmpty())
+                                <p class="text-sm text-texte-2">Plus {{ \App\Domaine\Socle\Support\Montant::formater((int) $mensuels->sum('montant')) }} par mois jusqu'à la fin de l'année.</p>
+                            @endif
+                        @endif
+                    </div>
+                @endif
+                <x-ui.bouton type="submit" form="form-inscription" chargement="inscrire" class="w-full">Inscrire</x-ui.bouton>
+            </aside>
+        </form>
+    @endif
+</div>

@@ -1,0 +1,163 @@
+<?php
+
+namespace App\Livewire\Parametres;
+
+use App\Domaine\Communication\Modeles\MessageSortant;
+use App\Domaine\Communication\Services\Messagerie;
+use App\Domaine\Communication\Services\MessagesFamilles;
+use App\Domaine\Communication\Services\ModelesMessages;
+use App\Domaine\Communication\Sms\CompteurSms;
+use App\Domaine\Communication\Sms\PasserelleSms;
+use App\Domaine\Socle\Exceptions\RegleMetierException;
+use App\Domaine\Socle\Modeles\Entite;
+use App\Domaine\Socle\Services\EntiteCourante;
+use App\Domaine\Socle\Services\Parametres;
+use Livewire\Attributes\Title;
+use Livewire\Component;
+
+#[Title('Communication')]
+class Communication extends Component
+{
+    public string $numeroTest = '';
+
+    public string $adresseTest = '';
+
+    /** Canal des messages aux familles : « email » ou « sms ». */
+    public string $canal = MessagesFamilles::EMAIL;
+
+    public ?string $modeleEdite = null;
+
+    public string $contenu = '';
+
+    /** Plafond mensuel de SMS de l'établissement ; vide ou 0 : sans plafond. */
+    public string $plafond = '';
+
+    public function mount(Parametres $parametres, EntiteCourante $entiteCourante): void
+    {
+        $this->canal = app(MessagesFamilles::class)->canal($entiteCourante->principale());
+        $valeur = $parametres->entier('communication.plafond_sms_mensuel', $entiteCourante->principale());
+        $this->plafond = $valeur > 0 ? (string) $valeur : '';
+    }
+
+    public function enregistrerCanal(Parametres $parametres, EntiteCourante $entiteCourante): void
+    {
+        $this->authorize('communication.parametrer');
+        $this->resetErrorBag();
+        if (! in_array($this->canal, [MessagesFamilles::EMAIL, MessagesFamilles::SMS], true)) {
+            $this->addError('canal', 'Choisissez l’e-mail ou le SMS.');
+
+            return;
+        }
+        $parametres->definir('communication.canal_familles', $this->canal, $entiteCourante->pourSaisie());
+        $this->dispatch('notifier', message: $this->canal === MessagesFamilles::SMS ? 'Les messages aux familles partiront désormais par SMS.' : 'Les messages aux familles partiront désormais par e-mail.');
+    }
+
+    public function envoyerTestEmail(Messagerie $messagerie, ModelesMessages $modeles, MessagesFamilles $familles, EntiteCourante $entiteCourante): void
+    {
+        $this->authorize('communication.tester');
+        $this->resetErrorBag();
+        $entiteId = $entiteCourante->principale();
+        $entite = Entite::query()->find($entiteId);
+        $variables = ['etablissement' => $entite?->sigle ?: $entite?->nom];
+
+        try {
+            $messagerie->email(trim($this->adresseTest), $familles->sujet('test', $variables), $modeles->rendre('test', $variables, $entiteId), null, $entiteId);
+        } catch (RegleMetierException $erreur) {
+            $this->addError('adresseTest', $erreur->getMessage());
+
+            return;
+        }
+
+        $this->adresseTest = '';
+        $this->dispatch('notifier', message: 'E-mail de test mis dans la file d’envoi. Son état apparaît dans le journal ci-dessous.');
+    }
+
+    public function enregistrerPlafond(Parametres $parametres, EntiteCourante $entiteCourante): void
+    {
+        $this->authorize('communication.parametrer');
+        $this->resetErrorBag();
+        $valeur = trim($this->plafond);
+        if ($valeur !== '' && (! ctype_digit($valeur) || (int) $valeur > 1000000)) {
+            $this->addError('plafond', 'Indiquez un nombre de SMS, ou laissez vide pour ne pas plafonner.');
+
+            return;
+        }
+        $parametres->definir('communication.plafond_sms_mensuel', (int) $valeur, $entiteCourante->pourSaisie());
+        $this->dispatch('notifier', message: (int) $valeur > 0 ? 'Plafond enregistré : '.$valeur.' SMS par mois.' : 'Les SMS ne sont plus plafonnés.');
+    }
+
+    public function envoyerTest(Messagerie $messagerie, ModelesMessages $modeles, EntiteCourante $entiteCourante): void
+    {
+        $this->authorize('communication.tester');
+        $entiteId = $entiteCourante->principale();
+        $entite = Entite::query()->find($entiteId);
+
+        try {
+            $messagerie->sms($this->numeroTest, $modeles->rendre('test', ['etablissement' => $entite?->sigle ?: $entite?->nom], $entiteId), null, $entiteId);
+        } catch (RegleMetierException $erreur) {
+            $this->addError('numeroTest', $erreur->getMessage());
+
+            return;
+        }
+
+        $this->numeroTest = '';
+        $this->dispatch('notifier', message: 'SMS de test mis dans la file d’envoi. Son état apparaît dans le journal ci-dessous.');
+    }
+
+    public function editer(string $cle, ModelesMessages $modeles, EntiteCourante $entiteCourante): void
+    {
+        $this->authorize('communication.modifier');
+        $this->resetErrorBag();
+        $this->modeleEdite = $cle;
+        $this->contenu = $modeles->texte($cle, $entiteCourante->principale());
+    }
+
+    public function enregistrer(ModelesMessages $modeles, EntiteCourante $entiteCourante): void
+    {
+        $this->authorize('communication.modifier');
+
+        try {
+            $modeles->personnaliser((string) $this->modeleEdite, $this->contenu, $entiteCourante->principale());
+        } catch (RegleMetierException $erreur) {
+            $this->addError('contenu', $erreur->getMessage());
+
+            return;
+        }
+
+        $this->modeleEdite = null;
+        $this->dispatch('notifier', message: 'Modèle enregistré.');
+    }
+
+    public function retablir(ModelesMessages $modeles, EntiteCourante $entiteCourante): void
+    {
+        $this->authorize('communication.modifier');
+        $modeles->retablir((string) $this->modeleEdite, $entiteCourante->principale());
+        $this->modeleEdite = null;
+        $this->dispatch('notifier', message: 'Texte d’origine rétabli.');
+    }
+
+    public function fermerPanneau(): void
+    {
+        $this->modeleEdite = null;
+    }
+
+    public function render(ModelesMessages $modeles, PasserelleSms $passerelle, CompteurSms $compteur, EntiteCourante $entiteCourante, Messagerie $messagerie)
+    {
+        $definitions = config('talensys.messages');
+        $textes = collect($definitions)->map(fn (array $definition, string $cle) => $modeles->texte($cle, $entiteCourante->principale()));
+        $simplifier = (bool) config('talensys.general.sms.simplifier');
+
+        return view('livewire.parametres.communication', [
+            'passerelle' => $passerelle->description(),
+            'pilote' => config('talensys.general.sms.pilote'),
+            'mailer' => config('mail.default'),
+            'expediteur' => config('mail.from.address'),
+            'smsDuMois' => $messagerie->smsDuMois($entiteCourante->principale()),
+            'definitions' => $definitions,
+            'textes' => $textes,
+            'messages' => MessageSortant::query()->latest('id')->limit(30)->get(),
+            'compte' => $this->modeleEdite ? $compteur->compter($simplifier ? $compteur->simplifier($this->contenu) : $this->contenu) : null,
+            'canalEdite' => $this->modeleEdite ? $definitions[$this->modeleEdite]['canal'] : null,
+        ]);
+    }
+}

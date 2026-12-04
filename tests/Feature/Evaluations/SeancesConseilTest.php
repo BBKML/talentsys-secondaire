@@ -1,0 +1,253 @@
+<?php
+
+namespace Tests\Feature\Evaluations;
+
+use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Evaluations\Enums\Distinction;
+use App\Domaine\Evaluations\Enums\QualiteMembre;
+use App\Domaine\Evaluations\Enums\Sanction;
+use App\Domaine\Evaluations\Enums\StatutConseil;
+use App\Domaine\Evaluations\Modeles\Bulletin;
+use App\Domaine\Evaluations\Modeles\ConseilClasse;
+use App\Domaine\Evaluations\Modeles\DecisionConseil;
+use App\Domaine\Evaluations\Modeles\MembreConseil;
+use App\Domaine\Evaluations\Modeles\MesureConseil;
+use App\Domaine\Evaluations\Modeles\TypeEvaluation;
+use App\Domaine\Evaluations\Services\Notes;
+use App\Domaine\Evaluations\Services\ProgrammationConseils;
+use App\Domaine\Evaluations\Services\Resultats;
+use App\Domaine\Evaluations\Services\SeancesConseil;
+use App\Domaine\Evaluations\Services\Verrouillages;
+use App\Domaine\Pedagogie\Services\Personnels;
+use App\Domaine\Socle\Exceptions\RegleMetierException;
+use App\Domaine\Socle\Modeles\Periode;
+use App\Livewire\Evaluations\SeanceConseil;
+use App\Livewire\Parametres\Evaluations as ParametresEvaluations;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use Livewire\Livewire;
+use Spatie\Permission\PermissionRegistrar;
+
+/**
+ * Conseil de classe, étape CC-3 : séance en cinq étapes, décisions explicites (rien n'est retenu
+ * d'office), mesures du catalogue, observation confidentielle, clôture qui fige les bulletins.
+ */
+class SeancesConseilTest extends EvaluationsTestCase
+{
+    private SeancesConseil $seances;
+
+    private Periode $trimestre;
+
+    private User $directeur;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seances = app(SeancesConseil::class);
+        $this->trimestre = Periode::query()->where('annee_scolaire_id', $this->annee->id)->orderBy('ordre')->firstOrFail();
+
+        $type = fn (string $code) => TypeEvaluation::query()->where('code', $code)->value('id');
+        $ie = $this->evaluation(['type_evaluation_id' => $type('IE'), 'date_evaluation' => '2026-10-05']);
+        $ds = $this->evaluation(['type_evaluation_id' => $type('DS'), 'date_evaluation' => '2026-10-12']);
+        $esp = $this->evaluation(['matiere_id' => $this->espagnol->id, 'type_evaluation_id' => $type('IE'), 'date_evaluation' => '2026-10-06']);
+        [$adou, $brou, $coulibaly] = $this->eleves;
+        $notes = app(Notes::class);
+        // Moyennes générales : Adou 13,33 (TH proposé) ; Brou 13,00 (TH proposé) ; Coulibaly 6,67 (blâme de travail proposé).
+        foreach ([[$adou, '12', '14'], [$brou, '16', '10'], [$coulibaly, '8', '6']] as [$eleve, $interro, $devoir]) {
+            $notes->saisir($ie, $eleve, $interro, $this->professeur);
+            $notes->saisir($ds, $eleve, $devoir, $this->professeur);
+        }
+        $notes->saisir($esp, $brou, '15', $this->professeur);
+
+        $personnels = app(Personnels::class);
+        $base = ['sexe' => 'M', 'statut_contrat' => 'permanent'];
+        $proviseur = $personnels->creer(['nom' => 'Yao', 'prenoms' => 'Konan', 'telephone' => '0102030401', 'fonction' => 'direction'] + $base, []);
+        $secretaire = $personnels->creer(['nom' => 'Diallo', 'prenoms' => 'Fanta', 'telephone' => '0102030402', 'fonction' => 'administratif', 'sexe' => 'F'] + $base, []);
+        $this->sixieme1->forceFill(['professeur_principal_id' => $this->kouassi->id])->save();
+        $this->directeur = $this->creerUtilisateur($this->entite, 'directeur', ['personnel_id' => $proviseur->id, 'doit_changer_mdp' => false]);
+        app(PermissionRegistrar::class)->setPermissionsTeamId($this->entite->id);
+
+        $this->travelTo(CarbonImmutable::parse('2026-11-20 08:00'));
+        $programmation = app(ProgrammationConseils::class);
+        $programmation->programmer($this->trimestre, $this->sixieme1, ['date' => '2026-12-10', 'heure' => '15:00', 'lieu' => 'Salle des professeurs'], $this->censeur);
+        $programmation->composerParDefaut($this->conseil(), $this->censeur);
+        $programmation->ajouterMembre($this->conseil(), ['qualite' => 'secretaire', 'personnel_id' => $secretaire->id], $this->censeur);
+        $programmation->convoquer($this->conseil(), $this->censeur);
+        $this->travelTo(CarbonImmutable::parse('2026-12-10 15:05'));
+    }
+
+    private function conseil(): ConseilClasse
+    {
+        return ConseilClasse::query()->where('periode_id', $this->trimestre->id)->where('classe_id', $this->sixieme1->id)->firstOrFail();
+    }
+
+    private function membre(QualiteMembre $qualite): MembreConseil
+    {
+        return MembreConseil::query()->where('conseil_classe_id', $this->conseil()->id)->where('qualite', $qualite)->firstOrFail();
+    }
+
+    private function toutPointer(bool $president = true): void
+    {
+        foreach (MembreConseil::query()->where('conseil_classe_id', $this->conseil()->id)->get() as $membre) {
+            $this->seances->pointer($membre, $membre->qualite !== QualiteMembre::President || $president, $membre->qualite === QualiteMembre::President && ! $president ? 'En mission' : null, $this->censeur);
+        }
+    }
+
+    private function ouvrir(): void
+    {
+        $this->toutPointer();
+        $this->seances->ouvrir($this->conseil(), $this->directeur);
+    }
+
+    private function refus(callable $action, string $message): void
+    {
+        try {
+            $action();
+            $this->fail("Refus attendu : $message");
+        } catch (RegleMetierException $erreur) {
+            $this->assertStringContainsString($message, $erreur->getMessage());
+        }
+    }
+
+    public function test_ouverture_presences_president_et_secretaire(): void
+    {
+        $this->refus(fn () => $this->seances->ouvrir($this->conseil(), $this->directeur), 'Pointez d’abord');
+        $this->refus(fn () => $this->seances->ouvrir($this->conseil(), $this->professeur), 'chef d’établissement et son adjoint');
+
+        // Sans le chef d'établissement ni son adjoint, le conseil ne siège pas.
+        $this->toutPointer(president: false);
+        $this->assertSame('En mission', $this->membre(QualiteMembre::President)->motif_absence);
+        $this->refus(fn () => $this->seances->ouvrir($this->conseil(), $this->directeur), 'ne siège qu’en présence');
+
+        $this->seances->pointer($this->membre(QualiteMembre::President), true, null, $this->censeur);
+        $this->seances->pointer($this->membre(QualiteMembre::Secretaire), false, 'Malade', $this->censeur);
+        $this->refus(fn () => $this->seances->ouvrir($this->conseil(), $this->directeur), 'secrétaire de séance présent');
+
+        $this->seances->pointer($this->membre(QualiteMembre::Secretaire), true, null, $this->censeur);
+        $this->seances->ouvrir($this->conseil(), $this->directeur);
+        $conseil = $this->conseil();
+        $this->assertSame([StatutConseil::EnCours, 2, '2026-12-10 15:05'], [$conseil->statut, $conseil->etape, $conseil->seance_ouverte_le->format('Y-m-d H:i')]);
+        $this->assertNotNull($this->membre(QualiteMembre::Secretaire)->emarge_le);
+        $this->assertNull($this->membre(QualiteMembre::Secretaire)->motif_absence);
+        // En séance, les notes restent modifiables : la période n'est verrouillée qu'à la clôture.
+        $this->assertFalse(app(Verrouillages::class)->estVerrouillee($this->trimestre, $this->sixieme1));
+    }
+
+    public function test_rien_n_est_retenu_d_office(): void
+    {
+        [$adou, $brou, $coulibaly] = $this->eleves;
+        $this->refus(fn () => $this->seances->decider($this->conseil(), $adou, 'distinction', 'felicitations', $this->directeur), 'Ouvrez d’abord la séance');
+        $this->ouvrir();
+
+        $lignes = collect(app(Resultats::class)->classe($this->sixieme1, $this->trimestre)['eleves'])->keyBy(fn ($l) => $l['inscription']->id);
+        $this->assertSame([Distinction::TableauHonneur, Distinction::Aucune, false], [$lignes[$adou->id]['distinction_proposee'], $lignes[$adou->id]['distinction'], $lignes[$adou->id]['distinction_decidee']]);
+        $this->assertSame([Sanction::Blame, Sanction::Aucune], [$lignes[$coulibaly->id]['sanction_travail_proposee'], $lignes[$coulibaly->id]['sanction_travail']]);
+
+        // Le conseil décide autrement que le barème, élève par élève…
+        $this->seances->decider($this->conseil(), $adou, 'distinction', 'felicitations', $this->directeur);
+        $this->seances->retenirPropositions($this->conseil(), $coulibaly, $this->directeur);
+        $decision = DecisionConseil::query()->where('inscription_id', $coulibaly->id)->sole();
+        $this->assertSame([Distinction::Aucune, Sanction::Blame, $this->directeur->id], [$decision->distinction, $decision->sanction_travail, $decision->decide_par]);
+        $this->assertNotNull($decision->examine_le);
+        // … ou retient le barème pour le reste de la classe (tracé au journal).
+        $this->assertSame(3, $this->seances->retenirPropositions($this->conseil(), null, $this->directeur), 'Adou : travail ; Brou : distinction et travail.');
+        $this->assertSame(Distinction::Felicitations, DecisionConseil::query()->where('inscription_id', $adou->id)->sole()->distinction, 'Un choix explicite n’est pas écrasé.');
+        $this->assertSame(Distinction::TableauHonneur, DecisionConseil::query()->where('inscription_id', $brou->id)->sole()->distinction);
+        $this->assertNull(DecisionConseil::query()->where('inscription_id', $brou->id)->sole()->examine_le, 'Retenir pour la classe ne vaut pas examen.');
+        $this->assertTrue(DB::table('journal_audit')->where('action', 'propositions')->exists());
+        $this->refus(fn () => $this->seances->retenirPropositions($this->conseil(), null, $this->directeur), 'déjà décidées');
+
+        // Pas d'exclusion en conseil de classe ; le secrétaire ne décide pas.
+        $this->refus(fn () => $this->seances->decider($this->conseil(), $brou, 'sanction_conduite', 'exclusion', $this->directeur), 'Sanction inconnue');
+        $this->refus(fn () => $this->seances->decider($this->conseil(), $brou, 'distinction', 'aucune', $this->secretaire), 'chef d’établissement et son adjoint');
+    }
+
+    public function test_mesures_et_observation_confidentielle(): void
+    {
+        $coulibaly = $this->eleves[2];
+        $this->ouvrir();
+        $soutien = MesureConseil::query()->where('code', 'soutien')->sole();
+        $social = MesureConseil::query()->where('code', 'service_social')->sole();
+
+        $ligne = $this->seances->ajouterMesure($this->conseil(), $coulibaly, ['mesure_conseil_id' => $soutien->id, 'motif' => 'Lacunes en calcul', 'recommandation' => 'Cours de soutien le mercredi'], $this->directeur);
+        $this->assertTrue($ligne->visible_parents);
+        $this->assertFalse($this->seances->ajouterMesure($this->conseil(), $coulibaly, ['mesure_conseil_id' => $social->id], $this->directeur)->visible_parents, 'Le service social reste interne.');
+        $this->refus(fn () => $this->seances->ajouterMesure($this->conseil(), $coulibaly, ['mesure_conseil_id' => $soutien->id], $this->directeur), 'déjà décidée');
+        $this->refus(fn () => $this->seances->ajouterMesure($this->conseil(), $coulibaly, ['mesure_conseil_id' => 0], $this->directeur), 'catalogue');
+
+        $this->seances->decider($this->conseil(), $coulibaly, 'observation_conseil', 'Situation familiale difficile (décès du père).', $this->directeur);
+        $this->seances->rediger($this->conseil(), ['bilan_general' => 'Classe moyenne, géométrie en difficulté.', 'recommandations' => 'Renforcer les exercices.'], $this->secretaire);
+        $this->refus(fn () => $this->seances->rediger($this->conseil(), ['statut' => 'valide'], $this->secretaire), 'Rubrique inconnue');
+        $this->assertSame('Classe moyenne, géométrie en difficulté.', $this->conseil()->bilan_general);
+
+        // Clôture : chaque élève doit avoir été examiné.
+        $this->refus(fn () => $this->seances->cloturer($this->conseil(), $this->directeur), '2 élève(s) pas encore examiné(s) : ADOU Marc, BROU Ines');
+        $this->seances->examiner($this->conseil(), $this->eleves[0], $this->directeur);
+        $this->seances->examiner($this->conseil(), $this->eleves[1], $this->directeur);
+        $this->assertSame(3, $this->seances->bilan($this->conseil())['non_decidees']);
+        $compte = $this->seances->cloturer($this->conseil(), $this->directeur);
+
+        $conseil = $this->conseil();
+        $this->assertSame([StatutConseil::Termine, 3], [$conseil->statut, $compte['nouveaux']]);
+        $this->assertNotNull($conseil->seance_close_le);
+        $this->assertTrue(app(Verrouillages::class)->estVerrouillee($this->trimestre, $this->sixieme1));
+        // Aucune mention d'office : Adou avait le tableau d'honneur proposé, le conseil n'a rien retenu.
+        $bulletin = Bulletin::query()->where('inscription_id', $this->eleves[0]->id)->sole();
+        $this->assertNull($bulletin->donnees['contenu']['distinction']);
+        $this->assertNull(Bulletin::query()->where('inscription_id', $coulibaly->id)->sole()->donnees['contenu']['sanction_travail']);
+        // L'observation confidentielle n'entre pas dans le bulletin.
+        $this->assertStringNotContainsString('décès', json_encode(Bulletin::query()->pluck('donnees')->all(), JSON_UNESCAPED_UNICODE));
+
+        $this->refus(fn () => $this->seances->ajouterMesure($this->conseil(), $coulibaly, ['mesure_conseil_id' => $soutien->id], $this->directeur), 'séance est close');
+        $this->refus(fn () => $this->seances->pointer($this->membre(QualiteMembre::Secretaire), false, null, $this->censeur), 'séance est close');
+    }
+
+    public function test_catalogue_des_mesures_configurable(): void
+    {
+        $this->assertSame(10, MesureConseil::query()->count(), 'Catalogue ivoirien préchargé.');
+        $mesure = $this->seances->enregistrerMesureCatalogue(null, ['libelle' => 'Tutorat par un élève de Terminale', 'categorie' => 'accompagnement', 'visible_parents' => true]);
+        $this->assertSame('tutorat_par_un_eleve_de', $mesure->code);
+        $this->refus(fn () => $this->seances->enregistrerMesureCatalogue(null, ['libelle' => 'Compliments', 'categorie' => 'positive']), 'déjà ce libellé');
+        $this->refus(fn () => $this->seances->enregistrerMesureCatalogue(null, ['libelle' => 'Autre', 'categorie' => 'exclusion']), 'famille');
+        $this->seances->enregistrerMesureCatalogue($mesure, ['libelle' => 'Tutorat', 'categorie' => 'accompagnement', 'actif' => false]);
+        $this->assertFalse($this->seances->catalogue()->contains('id', $mesure->id), 'Une mesure désactivée ne se propose plus.');
+
+        $admin = $this->creerUtilisateur($this->entite, 'administrateur', ['doit_changer_mdp' => false]);
+        $this->connecter($admin, $this->entite);
+        $this->get(route('parametres.evaluations'))->assertOk()->assertSee('Mesures du conseil de classe')->assertSee('Signalement au service social');
+        Livewire::test(ParametresEvaluations::class)->call('editerMesure')
+            ->set('mesure.libelle', 'Félicitations orales du chef d’établissement')->set('mesure.categorie', 'positive')
+            ->call('enregistrerMesure')->assertHasNoErrors()->assertSee('Félicitations orales du chef d’établissement');
+    }
+
+    public function test_ecran_de_seance_et_droits(): void
+    {
+        $this->connecter($this->professeur, $this->entite);
+        $this->get(route('conseils.seance', $this->conseil()->id))->assertForbidden();
+
+        // Le secrétariat pointe et rédige, sans ouvrir ni décider.
+        $this->connecter($this->secretaire, $this->entite);
+        $this->get(route('conseils.seance', $this->conseil()->id))->assertOk()->assertSee('Présences et émargement')->assertDontSee('Ouvrir la séance');
+
+        $this->connecter($this->directeur, $this->entite);
+        $this->toutPointer();
+        $composant = Livewire::test(SeanceConseil::class, ['conseil' => $this->conseil()->id])
+            ->assertSee('YAO Konan')->assertSee('Ouvrir la séance')
+            ->call('ouvrir')->assertSet('etape', 2)->assertSee('Analyse des résultats et difficultés générales')
+            ->call('aller', 3)->assertSee('Retenir toutes les propositions')
+            ->call('choisirEleve', $this->eleves[2]->id)->assertSee('Proposition du barème : Aucune · Blâme de travail')
+            ->call('decider', 'sanction_travail', 'avertissement')
+            ->set('mesure.mesure_conseil_id', (string) MesureConseil::query()->where('code', 'rencontre_parents')->value('id'))
+            ->set('mesure.motif', 'Résultats en baisse')->call('ajouterMesure')->assertHasNoErrors()->assertSee('Rencontre avec les parents')
+            ->call('examineSuivant')->assertSet('eleveId', null);
+        foreach ([$this->eleves[0], $this->eleves[1]] as $eleve) {
+            $composant->call('choisirEleve', $eleve->id)->call('examineSuivant');
+        }
+        $composant->call('aller', 4)->set('textes.points_forts', 'Classe disciplinée.')->call('enregistrerTextes')
+            ->call('aller', 5)->assertSee('3 élève(s) examiné(s) sur 3')->call('cloturer')->assertHasNoErrors()->assertSee('Séance close le');
+
+        $this->assertSame('Classe disciplinée.', $this->conseil()->points_forts);
+        $this->assertSame(StatutConseil::Termine, $this->conseil()->statut);
+        $this->get(route('conseils'))->assertSee('Terminé');
+    }
+}

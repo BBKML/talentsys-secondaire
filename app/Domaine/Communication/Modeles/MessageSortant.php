@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Domaine\Communication\Modeles;
+
+use App\Domaine\Socle\Concerns\AppartientAuGroupeOuAUneEntite;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * SMS ou e-mail sortant, tracé de sa création à son envoi (SOC-11).
+ *
+ * @property int $id
+ * @property int|null $entite_id
+ * @property string $canal
+ * @property string $destinataire
+ * @property string|null $sujet
+ * @property string $contenu
+ * @property int|null $nb_sms
+ * @property string $statut
+ * @property int $tentatives
+ * @property string|null $derniere_erreur
+ * @property string|null $ref_fournisseur
+ * @property string|null $origine_type
+ * @property int|null $origine_id
+ * @property CarbonImmutable|null $envoye_le
+ * @property CarbonImmutable $created_at
+ */
+class MessageSortant extends Model
+{
+    use AppartientAuGroupeOuAUneEntite;
+
+    public const EN_ATTENTE = 'en_attente';
+
+    public const ENVOYE = 'envoye';
+
+    public const ECHEC = 'echec';
+
+    /** Plus de nouvelle tentative : l'erreur doit être corrigée. */
+    public const ABANDONNE = 'abandonne';
+
+    /** POR-05 : retenu, le plafond mensuel de SMS de l'établissement est atteint. */
+    public const PLAFOND = 'plafond';
+
+    protected $table = 'messages_sortants';
+
+    protected $fillable = [
+        'entite_id', 'canal', 'destinataire', 'sujet', 'contenu', 'nb_sms', 'statut', 'tentatives',
+        'derniere_erreur', 'ref_fournisseur', 'origine_type', 'origine_id', 'envoye_le',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'envoye_le' => 'immutable_datetime',
+            'created_at' => 'immutable_datetime',
+        ];
+    }
+}

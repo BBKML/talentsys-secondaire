@@ -1,0 +1,99 @@
+<?php
+
+/*
+| Rôles livrés. Ils sont globaux et attribués entité par entité (spatie, mode
+| « équipes » sur entite_id). Leurs permissions s'enrichissent à chaque lot ;
+| `php artisan talensys:roles` resynchronise la base avec ce fichier.
+*/
+
+return [
+    'administrateur' => [
+        'libelle' => 'Administrateur',
+        'permissions' => [
+            'parametres.voir', 'entites.creer', 'entites.modifier',
+            'annees.creer', 'annees.modifier', 'annees.activer', 'annees.cloturer', 'annees.rouvrir',
+            'utilisateurs.voir', 'utilisateurs.creer', 'utilisateurs.modifier', 'utilisateurs.activer', 'utilisateurs.reinitialiser',
+            'sauvegardes.voir', 'sauvegardes.lancer',
+            'communication.voir', 'communication.modifier', 'communication.tester', 'communication.parametrer',
+            'referentiels.modifier', 'salles.modifier',
+            'classes.voir', 'classes.creer', 'classes.modifier', 'programme.modifier', 'affectations.modifier',
+            'personnel.voir', 'personnel.creer', 'personnel.modifier',
+            // Élèves et inscriptions : consultation (matrice des droits, §3) ; l'inscription revient au secrétariat.
+            'eleves.voir', 'eleves.corriger_matricule',
+            // Finances : lecture, et réglage des seuils (matrice §3 : administrateur L).
+            'finances.voir', 'finances.parametrer', 'evaluations.parametrer', 'vie-scolaire.parametrer',
+            'securite.parametrer',
+            'audit.voir',
+        ],
+    ],
+    'directeur' => [
+        'libelle' => 'Directeur',
+        'permissions' => [
+            'parametres.voir', 'utilisateurs.voir', 'sauvegardes.voir', 'communication.voir', 'classes.voir', 'personnel.voir',
+            'eleves.voir', 'eleves.voir_sante', 'eleves.exporter', 'documents.annuler', 'audit.voir',
+            // Finances : lecture et validation (remises, plus tard annulations et dépenses).
+            'finances.voir', 'remises.valider', 'validations.voir',
+            'encaissements.valider_annulation', 'depenses.voir', 'depenses.valider', 'echeanciers.valider',
+            'bulletins.imprimer', 'resultats.voir', 'impayes.voir', 'rapports.finances', 'exports.finances', 'absences.voir',
+            'sanctions.voir', 'sanctions.valider', 'annonces.publier', 'emplois-du-temps.voir', 'cahier-textes.voir', 'heures.voir', 'heures.exporter',
+            'conseils.voir', 'conseils.tenir', 'conseils.programmer', 'conseils.valider',
+        ],
+        // Menu du cahier des charges (§3, décision du client du 02/12/2026) ; ses autres écrans
+        // (paramètres, utilisateurs, sauvegardes, journal, classes) restent dans « Aussi ».
+        'menu' => ['accueil', 'validations', 'eleves', 'impayes', 'resultats', 'vie-scolaire', 'rapports'],
+    ],
+    // Pilotage pédagogique : classes, programme, affectations (§3 du cahier des charges).
+    'censeur' => ['libelle' => 'Censeur', 'permissions' => [
+        'classes.voir', 'classes.creer', 'classes.modifier', 'programme.modifier', 'affectations.modifier',
+        'personnel.voir', 'personnel.creer', 'personnel.modifier', 'eleves.voir', 'eleves.exporter',
+        'notes.suivre', 'notes.corriger', 'periodes.verrouiller', 'conseils.gerer', 'bulletins.imprimer', 'resultats.voir', 'absences.voir', 'sanctions.voir', 'annonces.publier',
+        'emplois-du-temps.voir', 'emplois-du-temps.gerer', 'cahier-textes.voir', 'cahier-textes.viser', 'progressions.modifier',
+        'heures.voir', 'heures.confirmer', 'heures.exporter', 'absences-personnel.gerer', 'conseils.voir', 'conseils.tenir', 'conseils.programmer',
+    ],
+        // Menu du cahier des charges (§3) : emplois du temps et cahiers de textes (L6) ; les élèves
+        // (aussi par la recherche), la vie scolaire, la discipline et le personnel passent dans « Aussi ».
+        'menu' => ['accueil', 'suivi-notes', 'conseils', 'classes', 'emplois-du-temps', 'cahiers-textes', 'resultats'],
+    ],
+    'secretaire' => ['libelle' => 'Secrétaire', 'permissions' => [
+        'classes.voir', 'eleves.voir', 'eleves.modifier', 'eleves.exporter', 'inscriptions.creer', 'inscriptions.modifier',
+        'documents.delivrer', 'documents.annuler', 'finances.voir_solde', 'bulletins.imprimer', 'absences.voir',
+        'portail.ouvrir', 'annonces.publier',
+        // Secrétariat des conseils de classe : programmation, convocations.
+        'conseils.voir', 'conseils.rediger', 'conseils.programmer',
+    ],
+        // Menu fixé : les annonces, occasionnelles, passent dans « Aussi ».
+        'menu' => ['accueil', 'eleves', 'inscriptions', 'classes', 'documents', 'conseils-classe', 'vie-scolaire'],
+    ],
+    'comptable' => ['libelle' => 'Comptable', 'permissions' => [
+        'eleves.voir', 'finances.voir', 'tarifs.modifier', 'obligations.modifier', 'remises.demander',
+        'encaissements.creer', 'encaissements.annuler', 'caisse.gerer', 'impayes.voir', 'impayes.relancer',
+        'depenses.voir', 'depenses.creer', 'rapports.finances', 'exports.finances',
+        // Paie des vacataires (ENS-04).
+        'heures.voir', 'heures.exporter',
+    ],
+        // Menu du cahier des charges (§3) ; les heures des enseignants (L6) passent dans « Aussi ».
+        'menu' => ['accueil', 'eleves', 'frais', 'caisse', 'impayes', 'depenses', 'rapports'],
+    ],
+    'caissier' => ['libelle' => 'Caissier', 'permissions' => [
+        'eleves.voir', 'finances.voir', 'encaissements.creer', 'encaissements.annuler', 'caisse.gerer',
+        'impayes.voir', 'impayes.relancer', 'depenses.voir', 'depenses.creer', 'rapports.finances', 'exports.finances',
+    ]],
+    'surveillant' => ['libelle' => 'Surveillant général', 'permissions' => ['eleves.voir', 'eleves.voir_sante', 'appels.faire', 'absences.voir', 'absences.gerer', 'sanctions.voir', 'sanctions.prononcer', 'absences-personnel.gerer', 'conseils.voir', 'conseils.contribuer'],
+        // Menu fixé : « Mes conseils » (trois fois par an, la convocation y mène) passe dans « Aussi ».
+        'menu' => ['accueil', 'eleves', 'appel', 'vie-scolaire', 'discipline', 'absences-enseignants', 'conseils-classe'],
+    ],
+    'enseignant' => ['libelle' => 'Enseignant', 'permissions' => ['notes.saisir', 'conseils.contribuer', 'appels.faire', 'sanctions.proposer', 'emplois-du-temps.mien', 'cahier-textes.remplir', 'progressions.modifier'],
+        // Menu fixé (enseignant et professeur principal ensemble : 7 entrées). « Mes conseils » ne sert
+        // que trois fois par an : il passe dans « Aussi », la convocation et les rappels y mènent.
+        'menu' => ['accueil', 'appel', 'discipline-propositions', 'notes', 'mon-emploi-du-temps', 'cahier-textes'],
+    ],
+    'professeur_principal' => ['libelle' => 'Professeur principal', 'permissions' => ['notes.saisir', 'conseils.apprecier', 'conseils.contribuer', 'appels.faire', 'sanctions.proposer', 'emplois-du-temps.mien', 'cahier-textes.remplir', 'progressions.modifier'],
+        'menu' => ['accueil', 'appel', 'discipline-propositions', 'notes', 'ma-classe', 'mon-emploi-du-temps', 'cahier-textes'],
+    ],
+    'parent' => ['libelle' => 'Parent', 'permissions' => []],
+    'eleve' => ['libelle' => 'Élève', 'permissions' => []],
+    // Toutes les permissions du registre, y compris celles des lots à venir, dans toutes les
+    // entités du groupe. Donné par `php artisan talensys:super-administrateur` ou par un autre
+    // super administrateur, jamais par un simple administrateur.
+    'super_administrateur' => ['libelle' => 'Super administrateur', 'permissions' => array_keys(require __DIR__.'/permissions.php')],
+];

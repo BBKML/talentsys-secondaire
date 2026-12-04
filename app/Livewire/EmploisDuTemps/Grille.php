@@ -1,0 +1,342 @@
+<?php
+
+namespace App\Livewire\EmploisDuTemps;
+
+use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\EmploisDuTemps\Modeles\CoursPlanifie;
+use App\Domaine\EmploisDuTemps\Modeles\Creneau;
+use App\Domaine\EmploisDuTemps\Modeles\EmploiDuTemps;
+use App\Domaine\EmploisDuTemps\Services\EmploisDuTemps;
+use App\Domaine\Pedagogie\Modeles\Classe;
+use App\Domaine\Pedagogie\Modeles\Personnel;
+use App\Domaine\Pedagogie\Modeles\Salle;
+use App\Domaine\Socle\Exceptions\RegleMetierException;
+use App\Domaine\Socle\Modeles\AnneeScolaire;
+use App\Domaine\Socle\Services\EntiteCourante;
+use App\Domaine\Socle\Services\Parametres;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
+use Livewire\Component;
+
+/**
+ * Emplois du temps (ENS-01) : grille par classe (saisie du censeur), par enseignant et par
+ * salle ; versions datées et publication ; créneaux de l'établissement. L'enseignant n'y voit
+ * que le sien, publié.
+ */
+#[Title('Emplois du temps')]
+class Grille extends Component
+{
+    #[Url(as: 'edt', except: null)]
+    public ?int $emploiId = null;
+
+    /** classe | enseignant | salle | creneaux */
+    #[Url(except: 'classe')]
+    public string $vue = 'classe';
+
+    #[Url(except: null)]
+    public ?int $cible = null;
+
+    /** null | emploi | cours | creneau */
+    public ?string $panneau = null;
+
+    /** @var array<string, mixed> */
+    public array $emploi = [];
+
+    /** @var array<string, mixed> */
+    public array $cours = [];
+
+    public ?int $coursId = null;
+
+    /** @var array<string, mixed> */
+    public array $creneau = [];
+
+    public ?int $creneauId = null;
+
+    public bool $nouvelleVersion = false;
+
+    public function mount(): void
+    {
+        $utilisateur = $this->auteur();
+        abort_unless($utilisateur->can('emplois-du-temps.voir') || $utilisateur->can('emplois-du-temps.mien'), 403);
+        if (! $utilisateur->can('emplois-du-temps.voir')) {
+            // L'enseignant : son emploi du temps, sans choix de vue.
+            $this->vue = 'enseignant';
+            $this->cible = $utilisateur->personnel_id;
+        }
+    }
+
+    public function updatedVue(): void
+    {
+        if (! $this->auteur()->can('emplois-du-temps.voir')) {
+            $this->vue = 'enseignant';
+        }
+        $this->cible = null;
+        $this->panneau = null;
+    }
+
+    public function updatedEmploiId(): void
+    {
+        $this->panneau = null;
+    }
+
+    // ── Versions ──────────────────────────────────────────────
+
+    public function nouvelEmploi(bool $copier = false): void
+    {
+        $this->authorize('emplois-du-temps.gerer');
+        $this->resetErrorBag();
+        $annee = AnneeScolaire::active();
+        $actuel = $this->emploiChoisi();
+        $this->nouvelleVersion = $copier && $actuel !== null;
+        $debut = $this->nouvelleVersion ? CarbonImmutable::today()->next('Monday') : ($annee->date_debut ?? CarbonImmutable::today());
+        $this->emploi = [
+            'libelle' => $this->nouvelleVersion ? 'Emploi du temps à partir du '.$debut->format('d/m/Y') : 'Emploi du temps '.($annee->libelle ?? ''),
+            'valide_du' => $debut->toDateString(), 'valide_au' => '', 'alternance' => (bool) ($actuel->alternance ?? false), 'lundi_semaine_a' => '',
+        ];
+        $this->panneau = 'emploi';
+    }
+
+    public function modifierEmploi(): void
+    {
+        $this->authorize('emplois-du-temps.gerer');
+        $emploi = $this->emploiChoisi() ?? abort(404);
+        $this->resetErrorBag();
+        $this->nouvelleVersion = false;
+        $this->emploi = [
+            'id' => $emploi->id, 'libelle' => $emploi->libelle, 'valide_du' => $emploi->valide_du->toDateString(),
+            'valide_au' => $emploi->valide_au?->toDateString() ?? '', 'alternance' => $emploi->alternance,
+            'lundi_semaine_a' => $emploi->lundi_semaine_a?->toDateString() ?? '',
+        ];
+        $this->panneau = 'emploi';
+    }
+
+    public function enregistrerEmploi(EmploisDuTemps $service, EntiteCourante $entite): void
+    {
+        $this->authorize('emplois-du-temps.gerer');
+        $this->resetErrorBag();
+        try {
+            if (isset($this->emploi['id'])) {
+                $service->modifier(EmploiDuTemps::query()->findOrFail($this->emploi['id']), $this->emploi, $this->auteur());
+                $message = 'Emploi du temps modifié.';
+            } else {
+                $copie = $this->nouvelleVersion ? $this->emploiChoisi()?->load('cours') : null;
+                $this->emploiId = $service->creer($this->emploi, $entite->pourSaisie(), $this->auteur(), $copie)->id;
+                $message = $copie ? 'Nouvelle version créée avec les cours de la précédente : ajustez-la, puis publiez-la.' : 'Emploi du temps créé : placez les cours, puis publiez-le.';
+            }
+        } catch (RegleMetierException $erreur) {
+            $this->addError('emploi', $erreur->getMessage());
+
+            return;
+        }
+        $this->panneau = null;
+        $this->dispatch('notifier', message: $message);
+    }
+
+    public function publier(EmploisDuTemps $service): void
+    {
+        $this->authorize('emplois-du-temps.gerer');
+        $this->executer(fn () => $service->publier($this->emploiChoisi() ?? abort(404), $this->auteur()), 'Emploi du temps publié : les enseignants, les parents et l’appel l’utilisent désormais.');
+    }
+
+    public function supprimerEmploi(EmploisDuTemps $service): void
+    {
+        $this->authorize('emplois-du-temps.gerer');
+        if ($this->executer(fn () => $service->supprimer($this->emploiChoisi() ?? abort(404), $this->auteur()), 'Brouillon supprimé.')) {
+            $this->emploiId = null;
+        }
+    }
+
+    public function suivreAffectations(EmploisDuTemps $service): void
+    {
+        $this->authorize('emplois-du-temps.gerer');
+        $resultat = $service->suivreAffectations($this->emploiChoisi() ?? abort(404), $this->auteur());
+        $this->dispatch('notifier', ton: $resultat['refuses'] === [] ? 'succes' : 'erreur',
+            message: $resultat['faits'].' cours mis à jour.'.($resultat['refuses'] !== [] ? ' En conflit : '.implode(' ; ', $resultat['refuses']) : ''));
+    }
+
+    // ── Cours ─────────────────────────────────────────────────
+
+    public function case(int $jour, int $creneauId, ?int $coursId = null): void
+    {
+        $this->authorize('emplois-du-temps.gerer');
+        $emploi = $this->emploiChoisi() ?? abort(404);
+        $this->resetErrorBag();
+        $existant = $coursId ? CoursPlanifie::query()->where('emploi_du_temps_id', $emploi->id)->find($coursId) : null;
+        $classe = $existant ? Classe::query()->find($existant->classe_id) : ($this->vue === 'classe' ? Classe::query()->find($this->cible) : null);
+        if ($classe === null) {
+            return;
+        }
+        $this->coursId = $existant?->id;
+        $this->cours = [
+            'classe_id' => $classe->id, 'jour' => $existant->jour ?? $jour, 'creneau_id' => $existant->creneau_id ?? $creneauId,
+            'matiere_id' => $existant?->matiere_id, 'salle_id' => $existant ? $existant->salle_id : $classe->salle_id, 'semaine' => $existant->semaine ?? '',
+        ];
+        $this->panneau = 'cours';
+    }
+
+    public function placer(EmploisDuTemps $service): void
+    {
+        $this->authorize('emplois-du-temps.gerer');
+        $this->resetErrorBag();
+        $emploi = $this->emploiChoisi() ?? abort(404);
+        try {
+            $existant = $this->coursId ? CoursPlanifie::query()->where('emploi_du_temps_id', $emploi->id)->findOrFail($this->coursId) : null;
+            $service->placer($emploi, $this->cours, $this->auteur(), $existant);
+        } catch (RegleMetierException $erreur) {
+            $this->addError('cours', $erreur->getMessage());
+
+            return;
+        }
+        $this->panneau = null;
+        $this->dispatch('notifier', message: $this->coursId ? 'Cours modifié.' : 'Cours placé.');
+    }
+
+    public function retirerCours(EmploisDuTemps $service): void
+    {
+        $this->authorize('emplois-du-temps.gerer');
+        $emploi = $this->emploiChoisi() ?? abort(404);
+        $cours = CoursPlanifie::query()->where('emploi_du_temps_id', $emploi->id)->findOrFail($this->coursId);
+        if ($this->executer(fn () => $service->retirer($cours, $this->auteur()), 'Cours retiré de la grille.')) {
+            $this->panneau = null;
+        }
+    }
+
+    // ── Créneaux ──────────────────────────────────────────────
+
+    public function editerCreneau(?int $id = null): void
+    {
+        $this->authorize('emplois-du-temps.gerer');
+        $this->resetErrorBag();
+        $existant = $id ? Creneau::query()->findOrFail($id) : null;
+        $this->creneauId = $existant?->id;
+        $this->creneau = ['libelle' => $existant->libelle ?? '', 'heure_debut' => $existant?->debut() ?? '', 'heure_fin' => $existant?->fin() ?? ''];
+        $this->panneau = 'creneau';
+    }
+
+    public function enregistrerCreneau(EmploisDuTemps $service, EntiteCourante $entite): void
+    {
+        $this->authorize('emplois-du-temps.gerer');
+        $this->resetErrorBag();
+        try {
+            $service->enregistrerCreneau($this->creneau, $entite->pourSaisie(), $this->auteur(), $this->creneauId ? Creneau::query()->findOrFail($this->creneauId) : null);
+        } catch (RegleMetierException $erreur) {
+            $this->addError('creneau', $erreur->getMessage());
+
+            return;
+        }
+        $this->panneau = null;
+        $this->dispatch('notifier', message: 'Créneau enregistré.');
+    }
+
+    public function supprimerCreneau(EmploisDuTemps $service): void
+    {
+        $this->authorize('emplois-du-temps.gerer');
+        if ($this->executer(fn () => $service->supprimerCreneau(Creneau::query()->findOrFail($this->creneauId), $this->auteur()), 'Créneau supprimé.')) {
+            $this->panneau = null;
+        }
+    }
+
+    public function creneauxHabituels(EmploisDuTemps $service, EntiteCourante $entite): void
+    {
+        $this->authorize('emplois-du-temps.gerer');
+        $this->executer(fn () => $service->creneauxHabituels($entite->pourSaisie(), $this->auteur()), 'Créneaux habituels créés : ajustez-les si vos horaires diffèrent.');
+    }
+
+    public function fermerPanneau(): void
+    {
+        $this->panneau = null;
+    }
+
+    private function executer(callable $action, string $succes): bool
+    {
+        try {
+            $action();
+        } catch (RegleMetierException $erreur) {
+            $this->dispatch('notifier', ton: 'erreur', message: $erreur->getMessage());
+
+            return false;
+        }
+        $this->dispatch('notifier', message: $succes);
+
+        return true;
+    }
+
+    /** Les versions visibles : toutes pour qui les gère, les publiées pour les autres. */
+    private function versions()
+    {
+        $annee = AnneeScolaire::active();
+
+        return EmploiDuTemps::query()->where('annee_scolaire_id', $annee->id ?? 0)
+            ->when(! $this->auteur()->can('emplois-du-temps.gerer'), fn ($q) => $q->whereNotNull('publie_le'))
+            ->orderByDesc('valide_du')->get();
+    }
+
+    private function emploiChoisi(): ?EmploiDuTemps
+    {
+        $versions = $this->versions();
+        if ($this->emploiId !== null && ($choisi = $versions->firstWhere('id', $this->emploiId)) !== null) {
+            return $choisi;
+        }
+        $aujourdhui = CarbonImmutable::today();
+
+        // Par défaut : la version publiée valable aujourd'hui, sinon la plus récente.
+        return $versions->first(fn (EmploiDuTemps $e) => $e->estPublie() && $e->couvre($aujourdhui)) ?? $versions->first();
+    }
+
+    private function auteur(): User
+    {
+        $utilisateur = Auth::user();
+        if (! $utilisateur instanceof User) {
+            abort(403);
+        }
+
+        return $utilisateur;
+    }
+
+    public function render(EmploisDuTemps $service, Parametres $parametres, EntiteCourante $entite)
+    {
+        $utilisateur = $this->auteur();
+        $gestion = $utilisateur->can('emplois-du-temps.gerer');
+        $versions = $this->versions();
+        $emploi = $this->emploiChoisi();
+        $this->emploiId = $emploi?->id;
+        $annee = AnneeScolaire::active();
+        $entiteId = $entite->principale();
+
+        $choix = match ($this->vue) {
+            'classe' => Classe::query()->with('niveau')->where('annee_scolaire_id', $annee->id ?? 0)->where('archivee', false)->get()
+                ->sortBy(fn (Classe $c) => [$c->niveau->ordre, $c->nom])->mapWithKeys(fn (Classe $c) => [$c->id => $c->nom])->all(),
+            'enseignant' => $utilisateur->can('emplois-du-temps.voir')
+                ? Personnel::query()->whereIn('id', $emploi?->cours()->distinct()->pluck('personnel_id') ?? [])->orderBy('nom')->get()
+                    ->mapWithKeys(fn (Personnel $p) => [$p->id => $p->nomComplet()])->all()
+                : [],
+            'salle' => Salle::query()->orderBy('nom')->pluck('nom', 'id')->all(),
+            default => [],
+        };
+        if ($this->vue !== 'creneaux' && $utilisateur->can('emplois-du-temps.voir') && ($this->cible === null || ! array_key_exists($this->cible, $choix))) {
+            $this->cible = array_key_first($choix);
+        }
+
+        $cours = $emploi && $this->cible && $this->vue !== 'creneaux' ? $service->grille($emploi, $this->vue, $this->cible) : collect();
+        $classeEnCours = $this->panneau === 'cours' ? Classe::query()->find($this->cours['classe_id'] ?? 0) : null;
+
+        return view('livewire.emplois-du-temps.grille', [
+            'gestion' => $gestion,
+            'lectureGlobale' => $utilisateur->can('emplois-du-temps.voir'),
+            'versions' => $versions,
+            'emploiCourant' => $emploi,
+            'choix' => $choix,
+            'jours' => array_intersect_key(CoursPlanifie::JOURS, array_flip(array_map('intval', (array) $parametres->valeur('vie_scolaire.jours', $entiteId)))),
+            'creneaux' => $service->creneaux($entiteId),
+            'cases' => $service->parCase($cours),
+            'bilan' => $emploi && $this->vue === 'classe' && $this->cible ? $service->bilan($emploi, Classe::query()->findOrFail($this->cible)) : [],
+            'ecarts' => $gestion && $emploi ? $service->ecartsAffectations($emploi)->count() : 0,
+            'placables' => $classeEnCours && $emploi ? $service->affectationsPlacables($classeEnCours, $emploi) : collect(),
+            'salles' => Salle::query()->orderBy('nom')->get(),
+            'classeEnCours' => $classeEnCours,
+            'conflits' => $classeEnCours && $emploi && ($this->cours['matiere_id'] ?? null) ? $service->apercuConflits($emploi, $this->cours, $this->coursId) : [],
+        ]);
+    }
+}

@@ -1,0 +1,171 @@
+<?php
+
+namespace App\Livewire\VieScolaire;
+
+use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\EmploisDuTemps\Modeles\CoursPlanifie;
+use App\Domaine\EmploisDuTemps\Services\EmploisDuTemps;
+use App\Domaine\Pedagogie\Modeles\Classe;
+use App\Domaine\Socle\Exceptions\RegleMetierException;
+use App\Domaine\Socle\Modeles\AnneeScolaire;
+use App\Domaine\Socle\Services\EntiteCourante;
+use App\Domaine\VieScolaire\Enums\DemiJournee;
+use App\Domaine\VieScolaire\Modeles\Appel;
+use App\Domaine\VieScolaire\Services\Absences;
+use App\Domaine\VieScolaire\Services\Appels;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
+use Livewire\Component;
+use Throwable;
+
+/**
+ * Appel (P-ENS-2, VIE-01) : la classe, le créneau, puis la liste des élèves, tous
+ * présents par défaut ; un seul envoi à la validation. L'enseignant fait l'appel de
+ * ses classes le jour même ; la vie scolaire, de toute classe et à toute date passée.
+ */
+#[Title('Appel')]
+class FaireAppel extends Component
+{
+    #[Url(except: null)]
+    public ?int $classe = null;
+
+    #[Url(except: '')]
+    public string $creneau = '';
+
+    #[Url(except: '')]
+    public string $date = '';
+
+    public ?int $appelId = null;
+
+    /** Séance de l'emploi du temps choisie (L6). */
+    #[Url(except: null)]
+    public ?int $seance = null;
+
+    public function mount(Absences $absences, Appels $appels, EntiteCourante $entite): void
+    {
+        $this->authorize('appels.faire');
+        $this->date = $this->date !== '' && Auth::user()?->can('absences.gerer') ? $this->date : CarbonImmutable::today()->toDateString();
+        if ($this->creneau === '') {
+            $maintenant = CarbonImmutable::now()->format('H:i');
+            $entiteId = $entite->principale();
+            $this->creneau = $appels->mode($entiteId) === 'seance' ? $maintenant : $absences->demiJourneeA($maintenant, $entiteId)->value;
+        }
+        // P-ENS-2 : « la séance en cours » de l'emploi du temps publié, si elle existe.
+        if ($this->seance === null && $appels->mode($entite->principale()) === 'seance') {
+            $maintenant = CarbonImmutable::now()->format('H:i:s');
+            $enCours = $this->seancesDuJour()->first(fn (CoursPlanifie $c) => $c->creneau->heure_debut <= $maintenant && $c->creneau->heure_fin > $maintenant);
+            if ($enCours !== null) {
+                $this->choisirSeance($enCours->id);
+            }
+        }
+    }
+
+    public function choisirSeance(int $id): void
+    {
+        $seance = $this->seancesDuJour()->firstWhere('id', $id);
+        if ($seance === null) {
+            return;
+        }
+        $this->seance = $seance->id;
+        $this->classe = $seance->classe_id;
+        $this->creneau = $seance->creneau->debut();
+    }
+
+    public function ouvrir(Appels $appels): void
+    {
+        $this->authorize('appels.faire');
+        try {
+            $classe = Classe::query()->find($this->classe) ?? throw new RegleMetierException('Choisissez la classe.');
+            $seance = $this->seance !== null ? $this->seancesDuJour()->firstWhere('id', $this->seance) : null;
+            if ($seance !== null && ($seance->classe_id !== $classe->id || $seance->creneau->debut() !== $this->creneau)) {
+                $seance = null;
+            }
+            $this->appelId = $appels->ouvrir($classe, $this->jour(), $this->creneau, $this->auteur(), $seance)->id;
+        } catch (RegleMetierException $erreur) {
+            $this->addError('appel', $erreur->getMessage());
+        }
+    }
+
+    /** @param  array<int|string, array{statut?: mixed, minutes?: mixed}>  $saisies */
+    public function valider(array $saisies, Appels $appels): void
+    {
+        $this->authorize('appels.faire');
+        try {
+            $compte = $appels->valider(Appel::query()->findOrFail($this->appelId), $saisies, $this->auteur());
+        } catch (RegleMetierException $erreur) {
+            $this->dispatch('notifier', ton: 'erreur', message: $erreur->getMessage());
+
+            return;
+        }
+        $this->dispatch('notifier', message: 'Appel validé : '.$compte['absents'].' absent(s), '.$compte['retards'].' retard(s).');
+    }
+
+    public function changer(): void
+    {
+        $this->appelId = null;
+        $this->resetErrorBag();
+    }
+
+    /**
+     * Les séances de l'enseignant aujourd'hui, d'après l'emploi du temps publié.
+     *
+     * @return Collection<int, CoursPlanifie>
+     */
+    private function seancesDuJour()
+    {
+        $personnel = $this->auteur()->personnel_id;
+        if ($personnel === null || ! $this->jour()->isToday()) {
+            return collect();
+        }
+
+        return app(EmploisDuTemps::class)->seancesDuJour($personnel, $this->jour());
+    }
+
+    private function jour(): CarbonImmutable
+    {
+        try {
+            return CarbonImmutable::createFromFormat('!Y-m-d', $this->date) ?: CarbonImmutable::today();
+        } catch (Throwable) {
+            return CarbonImmutable::today();
+        }
+    }
+
+    private function auteur(): User
+    {
+        $utilisateur = Auth::user();
+        if (! $utilisateur instanceof User) {
+            abort(403);
+        }
+
+        return $utilisateur;
+    }
+
+    public function render(Appels $appels, EntiteCourante $entite)
+    {
+        $annee = AnneeScolaire::active();
+        $classes = $annee ? $appels->classesPour($this->auteur(), $annee, $this->jour()) : collect();
+        if ($classes->isNotEmpty() && ! $classes->contains('id', $this->classe)) {
+            $this->classe = $classes->first()->id;
+        }
+        $appel = $this->appelId ? Appel::query()->with('classe')->find($this->appelId) : null;
+        $feuille = $appel ? $appels->feuille($appel) : [];
+
+        return view('livewire.vie-scolaire.appel', [
+            'annee' => $annee,
+            'classes' => $classes,
+            'mode' => $appels->mode($entite->principale()),
+            'demiJournees' => DemiJournee::cases(),
+            'appel' => $appel,
+            'feuille' => $feuille,
+            'etatsInitiaux' => [
+                'etats' => (object) collect($feuille)->mapWithKeys(fn (array $l) => [$l['inscription']->id => $l['statut']])->all(),
+                'minutes' => (object) collect($feuille)->mapWithKeys(fn (array $l) => [$l['inscription']->id => $l['minutes']])->all(),
+            ],
+            'choixDate' => $this->auteur()->can('absences.gerer'),
+            'seances' => $appels->mode($entite->principale()) === 'seance' ? $this->seancesDuJour() : collect(),
+        ]);
+    }
+}

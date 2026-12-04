@@ -1,0 +1,135 @@
+<?php
+
+namespace Tests\Architecture;
+
+use App\Domaine\Socle\Concerns\AppartientAuGroupeOuAUneEntite;
+use App\Domaine\Socle\Concerns\AppartientAUneEntite;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Schema;
+use ReflectionClass;
+use Tests\TestCase;
+
+/** Règles de conception vérifiées automatiquement (architecture §3, §4 ; modèle de données §10). */
+class ArchitectureTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /** Liste fermée des clés étrangères en CASCADE : tables pivots uniquement. */
+    private const CASCADES_AUTORISEES = [
+        'entite_user', 'model_has_roles', 'model_has_permissions', 'role_has_permissions',
+        'niveau_serie', 'entite_personnel', 'matiere_personnel', 'inscription_option', 'tranches_plan',
+    ];
+
+    /** @return list<class-string<Model>> */
+    private function modeles(): array
+    {
+        $classes = [];
+        foreach (File::allFiles(app_path('Domaine')) as $fichier) {
+            if (! str_contains($fichier->getPath(), 'Modeles')) {
+                continue;
+            }
+            $classe = 'App\\'.str_replace(['/', '.php'], ['\\', ''], substr($fichier->getPathname(), strlen(app_path()) + 1));
+            $classe = str_replace('\\\\', '\\', str_replace(DIRECTORY_SEPARATOR, '\\', $classe));
+            if (class_exists($classe) && is_subclass_of($classe, Model::class)) {
+                $classes[] = $classe;
+            }
+        }
+
+        return $classes;
+    }
+
+    public function test_tout_modele_d_entite_est_cloisonne(): void
+    {
+        $modeles = $this->modeles();
+        $this->assertNotEmpty($modeles);
+
+        foreach ($modeles as $classe) {
+            $table = (new $classe)->getTable();
+            $aEntite = Schema::hasColumn($table, 'entite_id');
+            $traits = class_uses_recursive($classe);
+            $cloisonne = in_array(AppartientAUneEntite::class, $traits, true) || in_array(AppartientAuGroupeOuAUneEntite::class, $traits, true);
+
+            $this->assertSame($aEntite, $cloisonne, "$classe : la table $table ".($aEntite ? 'porte' : 'ne porte pas').' entite_id, un trait de cloisonnement (AppartientAUneEntite ou AppartientAuGroupeOuAUneEntite) doit '.($aEntite ? '' : 'ne pas ').'être utilisé.');
+        }
+    }
+
+    public function test_aucune_cascade_sur_une_donnee_metier(): void
+    {
+        $cascades = DB::table('information_schema.REFERENTIAL_CONSTRAINTS')
+            ->where('CONSTRAINT_SCHEMA', DB::getDatabaseName())
+            ->where('DELETE_RULE', 'CASCADE')
+            ->pluck('TABLE_NAME')->unique()->values()->all();
+
+        $this->assertSame([], array_values(array_diff($cascades, self::CASCADES_AUTORISEES)), 'Clé étrangère en CASCADE hors des tables pivots autorisées.');
+    }
+
+    public function test_les_ecrans_et_controleurs_n_ecrivent_pas_en_base_directement(): void
+    {
+        foreach (array_merge(File::allFiles(app_path('Livewire')), File::allFiles(app_path('Http/Controllers'))) as $fichier) {
+            $code = $fichier->getContents();
+            $this->assertDoesNotMatchRegularExpression('/DB::(insert|update|delete|statement)|->(insert|delete)\(\[/', $code, $fichier->getFilename().' écrit directement en base : passez par un service du domaine.');
+        }
+    }
+
+    /**
+     * Piège de Blade : dans une même vue, `@php(...)` en ligne suivi d'un bloc
+     * `@php … @endphp` est mal compilé (tout ce qui les sépare devient du PHP).
+     */
+    public function test_aucune_vue_ne_melange_les_deux_formes_de_php(): void
+    {
+        foreach (File::allFiles(resource_path('views')) as $fichier) {
+            $code = $fichier->getContents();
+            $this->assertFalse(str_contains($code, '@php(') && str_contains($code, '@endphp'), $fichier->getRelativePathname().' : utilisez uniquement des blocs @php … @endphp.');
+        }
+    }
+
+    public function test_le_moteur_de_calcul_reste_pur_quand_il_existera(): void
+    {
+        $dossier = app_path('Domaine/Evaluations/Calcul');
+        if (! is_dir($dossier)) {
+            $this->assertTrue(true, 'Le moteur de calcul arrive avec le lot L4.');
+
+            return;
+        }
+
+        foreach (File::allFiles($dossier) as $fichier) {
+            $this->assertDoesNotMatchRegularExpression('/Illuminate\\\\(Database|Support\\\\Facades\\\\DB)/', $fichier->getContents(), $fichier->getFilename().' : le moteur de calcul ne doit pas accéder à la base.');
+        }
+    }
+
+    public function test_la_reflexion_du_trait_reste_valide(): void
+    {
+        $this->assertTrue((new ReflectionClass(AppartientAUneEntite::class))->isTrait());
+    }
+
+    /**
+     * Un panneau latéral se ferme (clic à côté, Échap) par une méthode de son composant :
+     * « fermerPanneau » par défaut, ou celle de l'attribut « fermer ». Sinon : erreur à la fermeture.
+     */
+    public function test_chaque_panneau_lateral_se_ferme_par_une_methode_du_composant(): void
+    {
+        $verifies = 0;
+        foreach (File::allFiles(app_path('Livewire')) as $fichier) {
+            $classe = 'App\\Livewire\\'.str_replace(['/', '.php'], ['\\', ''], $fichier->getRelativePathname());
+            preg_match_all("/view\\('([\\w.\\-]+)'/", $fichier->getContents(), $vues);
+
+            foreach (array_unique($vues[1]) as $vue) {
+                $chemin = resource_path('views/'.str_replace('.', '/', $vue).'.blade.php');
+                if (! is_file($chemin)) {
+                    continue;
+                }
+                preg_match_all('/<x-ui\.panneau-lateral\b((?:[^>"]|"[^"]*")*)>/', (string) file_get_contents($chemin), $balises);
+                foreach ($balises[1] as $attributs) {
+                    $methode = preg_match('/\bfermer="(\w+)"/', $attributs, $m) ? $m[1] : 'fermerPanneau';
+                    $this->assertTrue(method_exists($classe, $methode), "$vue : le panneau se ferme par $methode(), absente de $classe.");
+                    $verifies++;
+                }
+            }
+        }
+
+        $this->assertGreaterThan(20, $verifies, 'Aucun panneau latéral trouvé : le test ne vérifie plus rien.');
+    }
+}

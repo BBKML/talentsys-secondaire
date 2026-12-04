@@ -1,0 +1,55 @@
+# TalentSys Secondaire — conventions du projet
+
+Logiciel de gestion des collèges et lycées, vendu avec son code source et installé chez chaque établissement (pas de SaaS). Conception : `docs/` (audit, architecture, modèle de données) ; cahier des charges et maquettes dans Claude (liens dans `docs/README.md`).
+
+## Pile
+- Laravel 13, PHP 8.3 minimum (plateforme fixée à 8.3.0 dans `composer.json` : ne pas la relever sans décision).
+- Livewire 4 intégré au bundle Vite (`resources/js/app.js`, `inject_assets` désactivé), Alpine fourni par Livewire, Tailwind 4 (`resources/css/app.css`, thème « Encre & Craie »).
+- MySQL 8 / MariaDB 10.6, `utf8mb4_unicode_ci`. spatie/laravel-permission en mode équipes (`entite_id`).
+- **Ne pas installer** Laravel Boost ni PHP 8.5 (consignes du squelette Laravel, non retenues).
+
+## Organisation
+- Domaine métier dans `app/Domaine/<Domaine>/{Modeles,Services,Enums,Concerns,...}`. Écrans dans `app/Livewire/<Domaine>`, contrôleurs minces dans `app/Http/Controllers` (PDF, exports, fichiers uniquement).
+- Les écrans et contrôleurs n'écrivent jamais directement en base : ils appellent un service (vérifié par `tests/Architecture`).
+- Une règle de gestion refusée lève `RegleMetierException` avec un message en français courant qui dit comment corriger.
+
+## Cloisonnement par entité (critique)
+- Toute table d'entité porte `entite_id` et son modèle utilise le trait `AppartientAUneEntite` (test d'architecture bloquant).
+- `EntiteCourante` non définie = aucune donnée visible. Commandes et tâches : `EntiteCourante::pour($id, fn …)` ou `sansCloisonnement(fn …)`, explicitement.
+- Les actions Livewire passent par `/livewire/update`, qui ne rejoue que les middlewares « persistants » : `compte`, `deuxfacteurs` et `entite` y sont déclarés (`AppServiceProvider`). Tout nouveau middleware qui prépare le contexte doit l'être aussi, et chaque écran sensible a un test par la vraie requête (`tests/Feature/Comptes/ActionsLivewireTest`) : `Livewire::test` ne rejoue pas les middlewares de la page.
+- Données de niveau groupe (comptes, élèves, tuteurs, personnel, référentiels, années) : pas d'`entite_id`.
+
+## Base de données
+- Clés étrangères en `RESTRICT` ; `CASCADE` uniquement sur les tables pivots listées dans `tests/Architecture/ArchitectureTest.php`.
+- Pas de suppression logique : on archive ou on annule (date, auteur, motif).
+- Montants en entiers (`BIGINT`), notes en `DECIMAL`, calculs en `brick/math`. Jamais de `float` pour une note ou un montant.
+- Unicité sur colonne facultative : colonne générée `IFNULL(col, 0)` ; « un seul actif » : colonne `*_unique` valant 1 ou NULL.
+- Migrations livrées après la V1 : uniquement additives.
+- Colonne JSON : MySQL réordonne les clés. Une empreinte de données JSON se calcule sur leur forme canonique (`Bulletins::empreinte`, clés triées), jamais sur `json_encode` brut.
+- `journal_audit.action` tient en 20 caractères.
+
+## Permissions (conventions héritées du Supérieur)
+- Registre unique `config/talensys/permissions.php`, clés `domaine.action`, une clé par action réellement distincte ; l'import est couvert par `creer`, l'export a toujours sa propre clé.
+- Toute clé est vérifiée (middleware `can:` sur la route, `authorize()` dans le composant, `@can` dans la vue) ; `tests/Feature/Comptes/DroitsEtMenusTest` échoue sur une clé morte ou inconnue.
+- Rôles livrés : `config/talensys/roles.php` ; resynchroniser avec `php artisan talensys:roles`.
+- `super_administrateur` reçoit d'office toutes les clés du registre et toutes les entités : ne jamais lui lister de permissions à la main ; il ne se donne qu'en ligne de commande (`talensys:super-administrateur`) ou par un autre super administrateur (`Comptes::verifierSuperAdministration`). Pour les notes, il agit comme l'enseignant de toute classe, sans motif (`Evaluations::noteCommeEnseignant`, décision du client) ; une évaluation appartient toujours à l'enseignant affecté.
+- Menus : `config/talensys/menus.php`, 7 entrées au plus par rôle (testé).
+
+## Interface (design system « Encre & Craie »)
+- Composants `x-ui.*` (`resources/views/components/ui`) ; pas de style écrit dans les pages hors utilitaires Tailwind.
+- Un seul bouton principal par écran ; fenêtre modale réservée aux confirmations (`x-ui.confirmation`) ; édition dans `x-ui.panneau-lateral`.
+- Un `x-ui.panneau-lateral` se ferme (clic à côté, Échap) par `fermerPanneau()` du composant, ou par la méthode de son attribut `fermer` : elle doit exister (vérifié par `tests/Architecture`).
+- Textes en français courant, vouvoiement, « (facultatif) » plutôt qu'astérisque, texte de 14 px minimum.
+- Blade : ne pas mélanger `@php(...)` en ligne et des blocs `@php … @endphp` dans une même vue (mauvaise compilation, vérifié par `tests/Architecture`).
+- Après toute modification de vue : `npm run build` (sinon des classes Tailwind manquent). Variable `NODE_ENV=production` sur ce poste : utiliser `npm ci --include=dev`.
+
+## Tests et qualité
+- `php vendor/bin/phpunit` (base `talensys_secondaire_test` ; le `TestCase` refuse toute base dont le nom ne finit pas par `_test`).
+- `php vendor/bin/pint` et `php vendor/bin/phpstan analyse` (niveau 5) doivent passer.
+- Fichiers dans un test : `$this->stockageIsole()` (FeatureTestCase), jamais `Storage::fake('local')` : sous Windows, le dossier factice commun se verrouille entre deux tests et l'écriture échoue sans erreur.
+- Ne jamais appeler `set_time_limit()` sans condition : en ligne de commande la limite vaut 0 (illimitée) et l'abaisser tue la suite de tests. On n'allonge qu'une limite existante (`ConseilsClasse::valider`).
+- Chaque critère d'acceptation du cahier des charges devient un test.
+
+## À ne pas faire
+- Modifier `../Talensys_Superieur` (référence en lecture seule).
+- Committer `.env`, des dumps SQL ou des données réelles.

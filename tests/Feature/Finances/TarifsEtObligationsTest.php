@@ -1,0 +1,291 @@
+<?php
+
+namespace Tests\Feature\Finances;
+
+use App\Domaine\Eleves\Enums\Regime;
+use App\Domaine\Eleves\Enums\StatutAffectation;
+use App\Domaine\Eleves\Enums\TypeDepart;
+use App\Domaine\Eleves\Modeles\Eleve;
+use App\Domaine\Eleves\Modeles\Inscription;
+use App\Domaine\Eleves\Services\Inscriptions;
+use App\Domaine\Eleves\Services\Mouvements;
+use App\Domaine\Finances\Enums\EtatEcheance;
+use App\Domaine\Finances\Modeles\Echeance;
+use App\Domaine\Finances\Modeles\GrilleTarifaire;
+use App\Domaine\Finances\Modeles\Obligation;
+use App\Domaine\Finances\Modeles\TypeFrais;
+use App\Domaine\Finances\Services\Obligations;
+use App\Domaine\Finances\Services\PlansPaiement;
+use App\Domaine\Finances\Services\SessionsCaisse;
+use App\Domaine\Finances\Services\Tarifs;
+use App\Domaine\Pedagogie\Modeles\Niveau;
+use App\Domaine\Pedagogie\Modeles\Serie;
+use App\Domaine\Socle\Exceptions\RegleMetierException;
+use App\Livewire\Finances\Caisse;
+use App\Livewire\Finances\GrillesTarifaires;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use Livewire\Livewire;
+use Tests\Feature\Eleves\ElevesTestCase;
+
+/** FIN-01 à FIN-04, RG-FIN-02, RG-FIN-03, D11 / RG-FIN-14 : tarifs, plans, obligations, échéances. */
+class TarifsEtObligationsTest extends ElevesTestCase
+{
+    private function type(string $code): TypeFrais
+    {
+        return TypeFrais::query()->where('code', $code)->firstOrFail();
+    }
+
+    private function niveau(string $code): Niveau
+    {
+        return Niveau::query()->where('code', $code)->firstOrFail();
+    }
+
+    private function refus(callable $action, string $message): void
+    {
+        try {
+            $action();
+            $this->fail("Refus attendu : $message");
+        } catch (RegleMetierException $erreur) {
+            $this->assertStringContainsString($message, $erreur->getMessage());
+        }
+    }
+
+    /** @return array<string, list<array{libelle: string, date: string, montant: int, etat: string}>> échéances par code de frais */
+    private function echeancier(Inscription $inscription): array
+    {
+        return Obligation::query()->with(['echeances', 'typeFrais'])->where('inscription_id', $inscription->id)->get()
+            ->mapWithKeys(fn (Obligation $o) => [$o->typeFrais->code => $o->echeances->map(fn (Echeance $e) => [
+                'libelle' => $e->libelle, 'date' => $e->date_limite->toDateString(), 'montant' => $e->montant, 'etat' => $e->etat->value,
+            ])->all()])->all();
+    }
+
+    /** Scolarité de 6e en trois tranches : 40 % au 15/09, 30 % au 15/12, 30 % au 15/03. */
+    private function planScolarite6e(): void
+    {
+        app(PlansPaiement::class)->enregistrer($this->annee, $this->type('SCO'), $this->niveau('6e'), [
+            ['libelle' => '1re tranche', 'date_limite' => '2026-09-15', 'pourcentage' => '40'],
+            ['libelle' => '2e tranche', 'date_limite' => '2026-12-15', 'pourcentage' => '30'],
+            ['libelle' => '3e tranche', 'date_limite' => '2027-03-15', 'pourcentage' => '30'],
+        ]);
+    }
+
+    public function test_la_ligne_la_plus_precise_s_applique(): void
+    {
+        $tleD = Serie::query()->where('code', 'D')->firstOrFail();
+        app(Tarifs::class)->enregistrer($this->annee, $this->type('SCO'), [
+            ['montant' => '150 000'],
+            ['niveau_id' => $this->niveau('6e')->id, 'montant' => '120000'],
+            ['niveau_id' => $this->niveau('6e')->id, 'statut_affectation' => 'affecte', 'montant' => '60000'],
+            ['niveau_id' => $this->niveau('Tle')->id, 'serie_id' => $tleD->id, 'statut_affectation' => 'non_affecte', 'montant' => '200000'],
+            ['niveau_id' => $this->niveau('Tle')->id, 'serie_id' => $tleD->id, 'statut_affectation' => 'non_affecte', 'regime' => 'interne', 'montant' => '260000'],
+        ]);
+        $scolarite = fn ($classe, StatutAffectation $statut, Regime $regime) => collect(app(Obligations::class)->fraisApplicables($classe, $statut, $regime))
+            ->first(fn (array $f) => $f['type']->code === 'SCO')['montant'];
+
+        $this->assertSame(120000, $scolarite($this->sixieme1, StatutAffectation::NonAffecte, Regime::Externe));
+        $this->assertSame(60000, $scolarite($this->sixieme1, StatutAffectation::Affecte, Regime::Externe));
+        $this->assertSame(200000, $scolarite($this->terminaleD, StatutAffectation::NonAffecte, Regime::DemiPensionnaire));
+        $this->assertSame(260000, $scolarite($this->terminaleD, StatutAffectation::NonAffecte, Regime::Interne));
+        $this->assertSame(150000, $scolarite($this->terminaleD, StatutAffectation::Affecte, Regime::Interne));
+
+        // Deux lignes aux mêmes critères : refusé.
+        $this->refus(fn () => app(Tarifs::class)->enregistrer($this->annee, $this->type('SCO'), [['montant' => 1], ['montant' => 2]]), 'mêmes critères');
+    }
+
+    public function test_un_tarif_obligatoire_manquant_bloque_l_inscription(): void
+    {
+        app(Tarifs::class)->enregistrer($this->annee, $this->type('INS'), [['niveau_id' => $this->niveau('6e')->id, 'montant' => 25000]]);
+
+        $this->refus(fn () => $this->inscrire([], $this->terminaleD), 'Tarif d’inscription manquant pour Terminale D non affecté');
+        $this->assertSame(0, Eleve::query()->count());
+        $this->assertSame(0, Obligation::query()->count());
+
+        // La 6e a son tarif : l'inscription passe.
+        $this->inscrire();
+        $this->assertSame(1, Eleve::query()->count());
+    }
+
+    public function test_l_inscription_cree_les_obligations_et_les_echeances(): void
+    {
+        $this->planScolarite6e();
+        $this->travelTo(CarbonImmutable::parse('2026-10-01 09:00'));
+
+        $inscription = $this->inscrire();
+
+        // La 1re tranche, échue avant l'inscription, est due le jour de l'inscription.
+        $this->assertSame([
+            'INS' => [['libelle' => 'Inscription', 'date' => '2026-10-01', 'montant' => 25000, 'etat' => 'a_payer']],
+            'SCO' => [
+                ['libelle' => '1re tranche', 'date' => '2026-10-01', 'montant' => 60000, 'etat' => 'a_payer'],
+                ['libelle' => '2e tranche', 'date' => '2026-12-15', 'montant' => 45000, 'etat' => 'a_payer'],
+                ['libelle' => '3e tranche', 'date' => '2027-03-15', 'montant' => 45000, 'etat' => 'a_payer'],
+            ],
+        ], $this->echeancier($inscription));
+        $this->assertSame([25000, 150000], Obligation::query()->orderBy('type_frais_id')->pluck('montant_brut')->all());
+    }
+
+    public function test_frais_facultatifs_et_mensualites(): void
+    {
+        $tarifs = app(Tarifs::class);
+        $tarifs->enregistrer($this->annee, $this->type('CAN'), [['regime' => 'demi_pensionnaire', 'montant' => 15000]]);
+        $tarifs->enregistrer($this->annee, $this->type('TRA'), [['montant' => 10000]]);
+        $this->travelTo(CarbonImmutable::parse('2026-10-14 09:00'));
+
+        // Demi-pensionnaire : la cantine est due d'office, chaque mois, le 10 (pas avant l'inscription).
+        $demi = $this->inscrire(['regime' => 'demi_pensionnaire']);
+        $cantine = $this->echeancier($demi)['CAN'];
+        $this->assertCount(10, $cantine);
+        $this->assertSame(['libelle' => 'Cantine – octobre 2026', 'date' => '2026-10-14', 'montant' => 15000, 'etat' => 'a_payer'], $cantine[0]);
+        $this->assertSame(['libelle' => 'Cantine – juillet 2027', 'date' => '2027-07-10', 'montant' => 15000, 'etat' => 'a_payer'], $cantine[9]);
+        $this->assertArrayNotHasKey('TRA', $this->echeancier($demi), 'Un frais facultatif sans lien avec le régime n’est pas imposé.');
+
+        // Externe qui choisit le transport.
+        $externe = $this->inscrire(['identite' => ['prenoms' => 'Ama', 'date_naissance' => '2014-06-01'], 'responsables' => [['telephone' => '0505050505']],
+            'frais_facultatifs' => [$this->type('TRA')->id]]);
+        $this->assertSame(['INS', 'SCO', 'TRA'], array_keys($this->echeancier($externe)));
+        $this->assertSame(100000, Obligation::query()->where('inscription_id', $externe->id)->where('type_frais_id', $this->type('TRA')->id)->value('montant_brut'));
+    }
+
+    public function test_plans_de_paiement_controles(): void
+    {
+        $plans = app(PlansPaiement::class);
+        $sco = $this->type('SCO');
+
+        $this->refus(fn () => $plans->enregistrer($this->annee, $sco, null, [
+            ['date_limite' => '2026-10-01', 'pourcentage' => '50'], ['date_limite' => '2027-01-01', 'pourcentage' => '40'],
+        ]), 'totalisent 90.00 %');
+        $this->refus(fn () => $plans->enregistrer($this->annee, $sco, null, [
+            ['date_limite' => '2026-10-01', 'pourcentage' => '50'], ['date_limite' => '2027-01-01', 'montant' => '50000'],
+        ]), 'ou toutes en montant');
+        $this->refus(fn () => $plans->enregistrer($this->annee, $sco, null, [
+            ['date_limite' => '2027-01-01', 'pourcentage' => '50'], ['date_limite' => '2026-10-01', 'pourcentage' => '50'],
+        ]), 'doivent se suivre');
+
+        // En montants : la dernière tranche reçoit le reste.
+        $plan = $plans->enregistrer($this->annee, $sco, null, [
+            ['libelle' => 'Rentrée', 'date_limite' => '2026-09-15', 'montant' => '100 000'],
+            ['libelle' => 'Solde', 'date_limite' => '2027-01-15', 'montant' => '1'],
+        ]);
+        $this->assertSame([100000, 50000], array_column($plans->decouper(150000, $plan, CarbonImmutable::parse('2026-09-01')), 'montant'));
+        $this->assertSame([80000], array_column($plans->decouper(80000, $plan, CarbonImmutable::parse('2026-09-01')), 'montant'));
+    }
+
+    public function test_reappliquer_la_grille_apres_apercu(): void
+    {
+        $this->planScolarite6e();
+        $inscription = $this->inscrire();
+        $sco = $this->type('SCO');
+
+        // RG-FIN-03 : une grille modifiée ne change rien à ce qui est déjà dû…
+        app(Tarifs::class)->enregistrer($this->annee, $sco, [['montant' => 165000]]);
+        $obligation = Obligation::query()->where('inscription_id', $inscription->id)->where('type_frais_id', $sco->id)->sole();
+        $this->assertSame(150000, $obligation->montant_brut);
+
+        // … jusqu'à l'action explicite, après l'aperçu des écarts.
+        $ecarts = app(Obligations::class)->ecartsGrille($this->annee);
+        $this->assertCount(1, $ecarts);
+        $this->assertSame([150000, 165000, null], [$ecarts[0]['actuel'], $ecarts[0]['nouveau'], $ecarts[0]['conflit']]);
+
+        $this->assertSame(['appliques' => 1, 'ecartes' => 0], app(Obligations::class)->reappliquerGrille($this->annee, $this->secretaire));
+        $this->assertSame([66000, 49500, 49500], $obligation->echeances()->pluck('montant')->all());
+        $this->assertSame(165000, $obligation->refresh()->montant_brut);
+        $this->assertSame([], app(Obligations::class)->ecartsGrille($this->annee));
+
+        // Déjà réglé au-delà d'un tarif baissé : signalé, jamais appliqué.
+        $obligation->echeances()->update(['montant_regle' => DB::raw('montant'), 'etat' => 'soldee']);
+        app(Tarifs::class)->enregistrer($this->annee, $sco, [['montant' => 100000]]);
+        $ecarts = app(Obligations::class)->ecartsGrille($this->annee);
+        $this->assertStringContainsString('Déjà réglé', (string) $ecarts[0]['conflit']);
+        $this->assertSame(['appliques' => 0, 'ecartes' => 1], app(Obligations::class)->reappliquerGrille($this->annee, $this->secretaire));
+        $this->assertSame(165000, $obligation->refresh()->montant_brut);
+    }
+
+    public function test_le_depart_annule_les_echeances_futures_et_la_reintegration_les_retablit(): void
+    {
+        $this->planScolarite6e();
+        $this->travelTo(CarbonImmutable::parse('2026-09-10 09:00'));
+        $inscription = $this->inscrire();
+        $this->travelTo(CarbonImmutable::parse('2027-01-20 09:00'));
+
+        app(Mouvements::class)->enregistrerDepart($inscription->refresh(), TypeDepart::Transfert, CarbonImmutable::parse('2027-01-20'), 'Mutation des parents', 'Lycée moderne de Bouaké');
+
+        // D11 : la 3e tranche (15/03) tombe après le départ ; les tranches échues restent dues.
+        $this->assertSame(['a_payer', 'a_payer', 'annulee'], array_column($this->echeancier($inscription)['SCO'], 'etat'));
+        $this->assertSame(45000, Echeance::query()->where('libelle', '3e tranche')->value('montant_annule'));
+
+        app(Mouvements::class)->reintegrer($inscription->refresh(), 'Retour de la famille');
+        $this->assertSame(['a_payer', 'a_payer', 'a_payer'], array_column($this->echeancier($inscription)['SCO'], 'etat'));
+        $this->assertSame(0, Echeance::query()->where('libelle', '3e tranche')->value('montant_annule'));
+    }
+
+    public function test_un_changement_de_regime_arrete_puis_reprend_la_cantine(): void
+    {
+        app(Tarifs::class)->enregistrer($this->annee, $this->type('CAN'), [['regime' => 'demi_pensionnaire', 'montant' => 15000]]);
+        $this->travelTo(CarbonImmutable::parse('2026-09-07 09:00'));
+        $inscription = $this->inscrire(['regime' => 'demi_pensionnaire']);
+        $this->travelTo(CarbonImmutable::parse('2027-01-05 09:00'));
+
+        app(Inscriptions::class)->corriger($inscription->refresh(), ['statut_affectation' => 'non_affecte', 'regime' => 'externe'], $this->secretaire);
+        $etats = array_count_values(array_column($this->echeancier($inscription)['CAN'], 'etat'));
+        $this->assertSame(['a_payer' => 4, 'annulee' => 7], $etats, 'Septembre à décembre restent dus ; janvier à juillet sont annulés.');
+
+        app(Inscriptions::class)->corriger($inscription->refresh(), ['statut_affectation' => 'non_affecte', 'regime' => 'demi_pensionnaire'], $this->secretaire);
+        $this->assertSame(['a_payer' => 11], array_count_values(array_column($this->echeancier($inscription)['CAN'], 'etat')));
+        $this->assertSame(1, Obligation::query()->where('inscription_id', $inscription->id)->where('type_frais_id', $this->type('CAN')->id)->count());
+    }
+
+    public function test_reprise_des_grilles_avec_augmentation(): void
+    {
+        $this->planScolarite6e();
+        app(Tarifs::class)->enregistrer($this->annee, $this->type('SCO'), [['montant' => 150000], ['niveau_id' => $this->niveau('6e')->id, 'montant' => 120000]]);
+        $rentree = $this->creerAnnee('2027-2028', activer: false);
+
+        $this->assertSame(['lignes' => 3, 'plans' => 1], app(Tarifs::class)->reprendre($this->annee, $rentree, '5'));
+        $this->assertSame([26250, 157500, 126000], GrilleTarifaire::query()->where('annee_scolaire_id', $rentree->id)
+            ->orderBy('type_frais_id')->orderBy('niveau_cle')->pluck('montant')->all());
+        $plan = app(PlansPaiement::class)->planPour($rentree->id, $this->type('SCO')->id, $this->niveau('6e')->id);
+        $this->assertSame(['2027-09-15', '2027-12-15', '2028-03-15'], $plan->tranches->map(fn ($t) => $t->date_limite->toDateString())->all());
+
+        // Une seconde reprise n'ajoute rien et ne touche pas aux montants saisis.
+        $this->assertSame(['lignes' => 0, 'plans' => 0], app(Tarifs::class)->reprendre($this->annee, $rentree, '10'));
+    }
+
+    /** RG-FIN-03 à l'écran : élèves inscrits avant les tarifs signalés, « Aucun frais » à la caisse, puis réapplication. */
+    public function test_les_eleves_inscrits_avant_les_tarifs_sont_signales(): void
+    {
+        $inscription = $this->inscrire();
+        // Comme un élève inscrit avant l'arrivée du module Finances : aucun frais.
+        DB::table('echeances')->delete();
+        DB::table('obligations')->delete();
+        $comptable = $this->creerUtilisateur($this->entite, 'comptable');
+        $this->connecter($comptable, $this->entite);
+
+        Livewire::test(GrillesTarifaires::class)
+            ->assertSee('1 élève inscrit n’a encore aucun frais')->assertSee('Réappliquer la grille');
+        app(SessionsCaisse::class)->ouvrir($comptable, 0);
+        Livewire::test(Caisse::class)->set('recherche', 'Kouassi')->assertSee('Aucun frais');
+
+        $this->assertSame(['appliques' => 2, 'ecartes' => 0], app(Obligations::class)->reappliquerGrille($this->annee, $comptable));
+        $this->assertSame(2, $inscription->obligations()->count());
+        Livewire::test(GrillesTarifaires::class)->assertDontSee('aucun frais');
+    }
+
+    public function test_un_frais_ajoute_en_cours_d_annee_puis_annule(): void
+    {
+        app(Tarifs::class)->enregistrer($this->annee, $this->type('TRA'), [['montant' => 10000]]);
+        $this->travelTo(CarbonImmutable::parse('2026-09-07 09:00'));
+        $inscription = $this->inscrire();
+        $this->travelTo(CarbonImmutable::parse('2026-11-20 09:00'));
+
+        $transport = app(Obligations::class)->ajouterFrais($inscription, $this->type('TRA'), $this->secretaire);
+        $this->assertSame(['2026-11-20', '2026-12-10'], $transport->echeances()->limit(2)->get()->map(fn ($e) => $e->date_limite->toDateString())->all());
+        $this->assertSame(90000, $transport->montant_brut, 'Novembre à juillet : 9 mensualités.');
+        $this->refus(fn () => app(Obligations::class)->ajouterFrais($inscription->refresh(), $this->type('TRA'), $this->secretaire), 'déjà dû');
+
+        $this->refus(fn () => app(Obligations::class)->annuler($transport, ''), 'motif');
+        app(Obligations::class)->annuler($transport, 'Transport finalement non souscrit');
+        $this->assertSame('annulee', $transport->refresh()->etat->value);
+        $this->assertSame(0, $transport->echeances()->where('etat', '!=', EtatEcheance::Annulee->value)->count());
+    }
+}

@@ -1,0 +1,22 @@
+<?php
+
+use Illuminate\Support\Facades\Schedule;
+
+/*
+| Planificateur : `php artisan schedule:run` chaque minute
+| (Planificateur de tâches sous Windows, cron sous Linux — guide d'installation).
+*/
+
+// Ouvrier de la file d'attente sans superviseur : il traite les tâches puis s'arrête.
+Schedule::command('queue:work --stop-when-empty --max-time=55 --tries=3')
+    ->everyMinute()
+    ->withoutOverlapping();
+
+Schedule::command('talensys:sauvegarder')
+    ->dailyAt('22:00')
+    ->withoutOverlapping();
+
+// VIE-05 : récapitulatif quotidien des absences aux parents, à l'heure fixée par chaque établissement.
+Schedule::command('talensys:absences-recapitulatif')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping();

@@ -1,0 +1,71 @@
+<?php
+
+namespace Tests\Feature\Finances;
+
+use App\Domaine\Finances\Modeles\Encaissement;
+use App\Domaine\Finances\Services\SessionsCaisse;
+use App\Livewire\Finances\Caisse;
+use Illuminate\Support\Facades\URL;
+use Livewire\Livewire;
+use Tests\Feature\Eleves\ElevesTestCase;
+
+class CaisseTest extends ElevesTestCase
+{
+    public function test_le_caissier_encaisse_depuis_la_recherche_et_imprime_un_recu_verifiable(): void
+    {
+        $inscription = $this->inscrire();
+        $caissier = $this->creerUtilisateur($this->entite, 'caissier', ['doit_changer_mdp' => false]);
+        $this->connecter($caissier, $this->entite);
+
+        Livewire::test(Caisse::class)
+            ->set('fondInitial', '0')
+            ->call('ouvrirCaisse')
+            ->assertHasNoErrors()
+            ->set('recherche', 'Kouassi')
+            ->assertSee('KOUASSI Aya')
+            ->call('selectionner', $inscription->id)
+            ->set('montant', '10000')
+            ->call('encaisser')
+            ->assertHasNoErrors()
+            ->assertSee('Encaissement enregistré')
+            ->assertSee('R-2026-000001');
+
+        $recu = Encaissement::query()->sole();
+        // FIN-07 : la première impression est l'original ; toute réimpression, même par la même adresse, est un duplicata.
+        $this->get(route('encaissements.recu', $recu->id))
+            ->assertOk()->assertSee('R-2026-000001')->assertDontSee('DUPLICATA');
+        $this->assertNotNull($recu->refresh()->premiere_impression_le);
+        $this->get(route('encaissements.recu', $recu->id))->assertOk()->assertSee('DUPLICATA');
+        $this->get(route('encaissements.recu', ['encaissement' => $recu->id, 'duplicata' => 0]))->assertOk()->assertSee('DUPLICATA');
+
+        $verification = URL::temporarySignedRoute(
+            'encaissements.verification',
+            now()->addMinutes(10),
+            ['encaissement' => $recu->id],
+        );
+        $this->get($verification)->assertOk()->assertSee('Reçu valide')->assertSee('R-2026-000001');
+        $this->get(route('encaissements.verification', $recu->id))->assertForbidden();
+
+        $this->connecter($this->secretaire, $this->entite);
+        $this->get(route('caisse'))->assertForbidden();
+        $this->get(route('encaissements.recu', $recu->id))->assertForbidden();
+    }
+
+    public function test_le_caissier_peut_cloturer_sa_session_depuis_lecran(): void
+    {
+        $caissier = $this->creerUtilisateur($this->entite, 'caissier', ['doit_changer_mdp' => false]);
+        $this->connecter($caissier, $this->entite);
+
+        Livewire::test(Caisse::class)
+            ->set('fondInitial', '25000')
+            ->call('ouvrirCaisse')
+            ->assertHasNoErrors()
+            ->call('ouvrirCloture')
+            ->set('especesComptees', '25000')
+            ->call('cloturer')
+            ->assertHasNoErrors()
+            ->assertDispatched('notifier');
+
+        $this->assertNull(app(SessionsCaisse::class)->ouvertePour($caissier));
+    }
+}

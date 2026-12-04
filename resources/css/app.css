@@ -1,0 +1,99 @@
+/* Design system « Encre & Craie » — voir le canevas de maquettes (Phase 4). */
+@import '@fontsource/source-sans-3/latin-400.css';
+@import '@fontsource/source-sans-3/latin-500.css';
+@import '@fontsource/source-sans-3/latin-600.css';
+@import '@fontsource/source-sans-3/latin-700.css';
+@import 'tailwindcss';
+
+/* Sources : détection automatique de Tailwind (resources/views, app). Pas les vues compilées : le CSS dépendrait de l'état du poste. */
+
+@theme {
+    --font-sans: 'Source Sans 3', 'Segoe UI', system-ui, -apple-system, sans-serif;
+
+    /* Encre : action et sélection. 600 = couleur principale. */
+    --color-encre-50: #eef3fb;
+    --color-encre-100: #dce6f7;
+    --color-encre-200: #b9ccef;
+    --color-encre-300: #8faee3;
+    --color-encre-400: #5f89d2;
+    --color-encre-500: #3a69c0;
+    --color-encre-600: #2552a8;
+    --color-encre-700: #1d428a;
+    --color-encre-800: #183569;
+    --color-encre-900: #12284f;
+
+    /* Craie : neutres légèrement bleutés. */
+    --color-fond: #f6f7f9;
+    --color-discret: #f0f2f5;
+    --color-trait: #e3e6eb;
+    --color-trait-fort: #cdd2da;
+    --color-texte: #16202e;
+    --color-texte-2: #4d5868;
+    --color-texte-3: #6b7587;
+
+    /* États : toujours accompagnés d'un mot. */
+    --color-succes: #1e7a4c;
+    --color-succes-fond: #e8f5ee;
+    --color-attention: #8a5a00;
+    --color-attention-fond: #fdf3dc;
+    --color-erreur: #b42318;
+    --color-erreur-fond: #fdecea;
+
+    --radius-champ: 6px;
+    --radius-panneau: 10px;
+    --shadow-flottant: 0 12px 32px rgb(22 32 46 / 0.12), 0 2px 6px rgb(22 32 46 / 0.06);
+}
+
+@layer base {
+    html {
+        -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+        @apply bg-fond font-sans text-[15px] leading-[22px] text-texte antialiased;
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-encre-600);
+        outline-offset: 2px;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            transition-duration: 0.01ms !important;
+            animation-duration: 0.01ms !important;
+        }
+    }
+}
+
+@layer components {
+    .tableau {
+        @apply w-full border-collapse text-[15px];
+    }
+
+    .tableau th {
+        @apply border-b border-trait px-4 py-2.5 text-left text-sm font-semibold whitespace-nowrap text-texte-2;
+    }
+
+    .tableau td {
+        @apply h-12 border-b border-[#eef0f3] px-4 align-middle;
+    }
+
+    .tableau tbody tr:last-child td {
+        @apply border-b-0;
+    }
+
+    .tableau tbody tr:hover td {
+        @apply bg-[#fafbfc];
+    }
+
+    .tableau .nombre {
+        @apply text-right tabular-nums;
+    }
+}

@@ -1,0 +1,207 @@
+<?php
+
+namespace App\Providers;
+
+use App\Domaine\CahierTextes\Modeles\Chapitre;
+use App\Domaine\CahierTextes\Modeles\PageCahier;
+use App\Domaine\Communication\Modeles\MessageSortant;
+use App\Domaine\Communication\Modeles\ModeleMessage;
+use App\Domaine\Communication\Sms\PasserelleSms;
+use App\Domaine\Communication\Sms\PiloteHttp;
+use App\Domaine\Communication\Sms\PiloteJournal;
+use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Eleves\Modeles\DocumentDelivre;
+use App\Domaine\Eleves\Modeles\Eleve;
+use App\Domaine\Eleves\Modeles\Inscription;
+use App\Domaine\Eleves\Modeles\MouvementClasse;
+use App\Domaine\Eleves\Modeles\PieceFournie;
+use App\Domaine\Eleves\Modeles\PieceRequise;
+use App\Domaine\Eleves\Modeles\Responsabilite;
+use App\Domaine\Eleves\Modeles\Tuteur;
+use App\Domaine\EmploisDuTemps\Modeles\CoursPlanifie;
+use App\Domaine\EmploisDuTemps\Modeles\Creneau;
+use App\Domaine\EmploisDuTemps\Modeles\EmploiDuTemps;
+use App\Domaine\Enseignants\Modeles\AbsencePersonnel;
+use App\Domaine\Enseignants\Modeles\Rattrapage;
+use App\Domaine\Enseignants\Modeles\SeanceConfirmee;
+use App\Domaine\Evaluations\Modeles\Appreciation;
+use App\Domaine\Evaluations\Modeles\BanqueAppreciation;
+use App\Domaine\Evaluations\Modeles\ConseilClasse;
+use App\Domaine\Evaluations\Modeles\ContributionConseil;
+use App\Domaine\Evaluations\Modeles\DecisionConseil;
+use App\Domaine\Evaluations\Modeles\Evaluation;
+use App\Domaine\Evaluations\Modeles\MembreConseil;
+use App\Domaine\Evaluations\Modeles\MesureConseil;
+use App\Domaine\Evaluations\Modeles\MesureEleveConseil;
+use App\Domaine\Evaluations\Modeles\MoyenneReportee;
+use App\Domaine\Evaluations\Modeles\Note;
+use App\Domaine\Evaluations\Modeles\ResultatExamen;
+use App\Domaine\Evaluations\Modeles\TypeEvaluation;
+use App\Domaine\Finances\Modeles\Depense;
+use App\Domaine\Finances\Modeles\Echeance;
+use App\Domaine\Finances\Modeles\Echeancier;
+use App\Domaine\Finances\Modeles\Encaissement;
+use App\Domaine\Finances\Modeles\GrilleTarifaire;
+use App\Domaine\Finances\Modeles\ModePaiement;
+use App\Domaine\Finances\Modeles\Obligation;
+use App\Domaine\Finances\Modeles\PlanPaiement;
+use App\Domaine\Finances\Modeles\Relance;
+use App\Domaine\Finances\Modeles\Remise;
+use App\Domaine\Finances\Modeles\SessionCaisse;
+use App\Domaine\Finances\Modeles\TypeFrais;
+use App\Domaine\Pedagogie\Modeles\Affectation;
+use App\Domaine\Pedagogie\Modeles\Classe;
+use App\Domaine\Pedagogie\Modeles\Matiere;
+use App\Domaine\Pedagogie\Modeles\Niveau;
+use App\Domaine\Pedagogie\Modeles\Option;
+use App\Domaine\Pedagogie\Modeles\Personnel;
+use App\Domaine\Pedagogie\Modeles\Programme;
+use App\Domaine\Pedagogie\Modeles\Salle;
+use App\Domaine\Pedagogie\Modeles\Serie;
+use App\Domaine\Portail\Modeles\Annonce;
+use App\Domaine\Socle\Licence\VerificateurLicence;
+use App\Domaine\Socle\Modeles\AnneeScolaire;
+use App\Domaine\Socle\Modeles\DemandeValidation;
+use App\Domaine\Socle\Modeles\Entite;
+use App\Domaine\Socle\Modeles\Periode;
+use App\Domaine\Socle\Modeles\Sauvegarde;
+use App\Domaine\Socle\Services\EntiteCourante;
+use App\Domaine\VieScolaire\Modeles\Absence;
+use App\Domaine\VieScolaire\Modeles\Appel;
+use App\Domaine\VieScolaire\Modeles\ConseilDiscipline;
+use App\Domaine\VieScolaire\Modeles\MotifAbsence;
+use App\Domaine\VieScolaire\Modeles\MotifDisciplinaire;
+use App\Domaine\VieScolaire\Modeles\Sanction;
+use App\Domaine\VieScolaire\Modeles\TypeSanction;
+use App\Http\Middleware\DefinirEntiteCourante;
+use App\Http\Middleware\ExigerCompteValide;
+use App\Http\Middleware\ExigerDeuxFacteurs;
+use App\View\Composers\Coquille;
+use Carbon\Carbon;
+use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\View;
+use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
+use Livewire\Livewire;
+use RuntimeException;
+
+class AppServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        // Une instance par requête (ou par tâche) : jamais partagée entre deux utilisateurs.
+        $this->app->scoped(EntiteCourante::class);
+        $this->app->scoped(VerificateurLicence::class);
+
+        // Fournisseur de SMS choisi dans le .env (D12) ; « journal » pour les essais.
+        $this->app->bind(PasserelleSms::class, fn () => match (config('talensys.general.sms.pilote')) {
+            'http' => new PiloteHttp(config('talensys.general.sms.http'), (string) config('talensys.general.sms.expediteur')),
+            default => new PiloteJournal,
+        });
+    }
+
+    public function boot(): void
+    {
+        // Les actions Livewire passent par /livewire/update, qui ne rejoue que les
+        // middlewares « persistants » de la page. Sans eux, l'établissement actif
+        // n'est pas défini : droits par établissement vides (403) et données
+        // cloisonnées invisibles. Ils sont rejoués dans l'ordre de la route ; la double
+        // authentification l'est aussi, sinon une action contournerait le second facteur.
+        Livewire::addPersistentMiddleware([ExigerCompteValide::class, ExigerDeuxFacteurs::class, DefinirEntiteCourante::class]);
+
+        // Garde-fou repris du Supérieur : jamais de pile d'erreurs exposée en production.
+        if ($this->app->environment('production') && config('app.debug')) {
+            throw new RuntimeException('Configuration dangereuse : APP_DEBUG=true avec APP_ENV=production. Corrigez le fichier .env.');
+        }
+
+        // Noms courts et stables dans le journal d'audit et les tables de rôles.
+        Relation::enforceMorphMap([
+            'utilisateur' => User::class,
+            'entite' => Entite::class,
+            'annee_scolaire' => AnneeScolaire::class,
+            'periode' => Periode::class,
+            'sauvegarde' => Sauvegarde::class,
+            'message_sortant' => MessageSortant::class,
+            'modele_message' => ModeleMessage::class,
+            'niveau' => Niveau::class,
+            'serie' => Serie::class,
+            'option' => Option::class,
+            'matiere' => Matiere::class,
+            'salle' => Salle::class,
+            'classe' => Classe::class,
+            'programme' => Programme::class,
+            'personnel' => Personnel::class,
+            'affectation' => Affectation::class,
+            'eleve' => Eleve::class,
+            'tuteur' => Tuteur::class,
+            'responsabilite' => Responsabilite::class,
+            'inscription' => Inscription::class,
+            'piece_requise' => PieceRequise::class,
+            'piece_fournie' => PieceFournie::class,
+            'mouvement_classe' => MouvementClasse::class,
+            'document_delivre' => DocumentDelivre::class,
+            'demande_validation' => DemandeValidation::class,
+            'type_frais' => TypeFrais::class,
+            'mode_paiement' => ModePaiement::class,
+            'grille_tarifaire' => GrilleTarifaire::class,
+            'plan_paiement' => PlanPaiement::class,
+            'obligation' => Obligation::class,
+            'echeance' => Echeance::class,
+            'remise' => Remise::class,
+            'echeancier' => Echeancier::class,
+            'type_evaluation' => TypeEvaluation::class,
+            'evaluation' => Evaluation::class,
+            'note' => Note::class,
+            'conseil_classe' => ConseilClasse::class,
+            'appreciation' => Appreciation::class,
+            'banque_appreciation' => BanqueAppreciation::class,
+            'decision_conseil' => DecisionConseil::class,
+            'resultat_examen' => ResultatExamen::class,
+            'moyenne_reportee' => MoyenneReportee::class,
+            'motif_absence' => MotifAbsence::class,
+            'type_sanction' => TypeSanction::class,
+            'motif_disciplinaire' => MotifDisciplinaire::class,
+            'sanction' => Sanction::class,
+            'conseil_discipline' => ConseilDiscipline::class,
+            'appel' => Appel::class,
+            'absence' => Absence::class,
+            'session_caisse' => SessionCaisse::class,
+            'encaissement' => Encaissement::class,
+            'depense' => Depense::class,
+            'relance' => Relance::class,
+            'annonce' => Annonce::class,
+            'creneau' => Creneau::class,
+            'emploi_du_temps' => EmploiDuTemps::class,
+            'cours_planifie' => CoursPlanifie::class,
+            'chapitre' => Chapitre::class,
+            'page_cahier' => PageCahier::class,
+            'seance_confirmee' => SeanceConfirmee::class,
+            'absence_personnel' => AbsencePersonnel::class,
+            'rattrapage' => Rattrapage::class,
+            'membre_conseil' => MembreConseil::class,
+            'contribution_conseil' => ContributionConseil::class,
+            'mesure_conseil' => MesureConseil::class,
+            'mesure_eleve_conseil' => MesureEleveConseil::class,
+        ]);
+
+        // Hors production : chargement paresseux et attributs inconnus interdits.
+        Model::shouldBeStrict(! $this->app->environment('production'));
+
+        // Dates en français partout (« lundi 30 novembre 2026 »).
+        Carbon::setLocale(config('app.locale'));
+        CarbonImmutable::setLocale(config('app.locale'));
+
+        Password::defaults(fn () => Password::min((int) config('talensys.general.connexion.longueur_min_mot_de_passe'))->letters()->numbers());
+
+        View::composer(['layouts.app', 'layouts::app'], Coquille::class);
+
+        // Complète le verrouillage du compte : limite par identifiant et par adresse IP.
+        RateLimiter::for('connexion', fn (Request $requete) => Limit::perMinute(10)
+            ->by(mb_strtolower((string) $requete->input('identifiant')).'|'.$requete->ip()));
+    }
+}

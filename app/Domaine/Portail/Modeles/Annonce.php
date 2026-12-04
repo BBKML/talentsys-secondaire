@@ -1,0 +1,85 @@
+<?php
+
+namespace App\Domaine\Portail\Modeles;
+
+use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Pedagogie\Modeles\Classe;
+use App\Domaine\Pedagogie\Modeles\Niveau;
+use App\Domaine\Socle\Concerns\AppartientAUneEntite;
+use App\Domaine\Socle\Concerns\Journalise;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * Annonce aux familles (POR-04) : tout l'établissement, un niveau ou une classe ;
+ * affichée sur le portail et, au choix, envoyée par SMS.
+ *
+ * @property int $id
+ * @property int $entite_id
+ * @property int $annee_scolaire_id
+ * @property string $titre
+ * @property string $contenu
+ * @property string $cible
+ * @property int|null $niveau_id
+ * @property int|null $classe_id
+ * @property bool $par_sms
+ * @property int $sms_envoyes
+ * @property int $publiee_par
+ * @property CarbonImmutable $publiee_le
+ * @property int|null $retiree_par
+ * @property CarbonImmutable|null $retiree_le
+ * @property-read Niveau|null $niveau
+ * @property-read Classe|null $classe
+ * @property-read User $auteur
+ */
+class Annonce extends Model
+{
+    use AppartientAUneEntite;
+    use Journalise;
+
+    public const ETABLISSEMENT = 'etablissement';
+
+    public const NIVEAU = 'niveau';
+
+    public const CLASSE = 'classe';
+
+    protected $table = 'annonces';
+
+    protected $fillable = [
+        'entite_id', 'annee_scolaire_id', 'titre', 'contenu', 'cible', 'niveau_id', 'classe_id', 'par_sms', 'sms_envoyes',
+        'publiee_par', 'publiee_le', 'retiree_par', 'retiree_le',
+    ];
+
+    protected function casts(): array
+    {
+        return ['par_sms' => 'boolean', 'publiee_le' => 'immutable_datetime', 'retiree_le' => 'immutable_datetime'];
+    }
+
+    /** @return BelongsTo<Niveau, $this> */
+    public function niveau(): BelongsTo
+    {
+        return $this->belongsTo(Niveau::class);
+    }
+
+    /** @return BelongsTo<Classe, $this> */
+    public function classe(): BelongsTo
+    {
+        return $this->belongsTo(Classe::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function auteur(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'publiee_par');
+    }
+
+    public function libelleCible(): string
+    {
+        return match ($this->cible) {
+            self::NIVEAU => 'Niveau '.($this->niveau->libelle ?? ''),
+            self::CLASSE => 'Classe '.($this->classe->nom ?? ''),
+            default => 'Tout l’établissement',
+        };
+    }
+}

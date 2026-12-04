@@ -1,0 +1,114 @@
+@php
+    use App\Domaine\Socle\Support\Montant;
+@endphp
+<div class="flex flex-col gap-6">
+    <x-ui.en-tete titre="Impayés" sous-titre="Soldes échus des élèves inscrits cette année, arriérés compris." />
+
+    <x-ui.panneau titre="Suivi des soldes échus">
+        <div class="grid grid-cols-2 gap-4 px-5 pb-4 max-sm:grid-cols-1">
+            <x-ui.selecteur libelle="Classe" nom="classeId" wire:model.live="classeId">
+                <option value="">Toutes les classes</option>
+                @foreach ($classes as $classe)
+                    <option value="{{ $classe->id }}">{{ $classe->nom }}</option>
+                @endforeach
+            </x-ui.selecteur>
+            <div>
+                <x-ui.selecteur libelle="Ancienneté" nom="anciennete" wire:model.live="anciennete">
+                    <option value="toutes">Toutes les anciennetés</option>
+                    <option value="0-30">0 à 30 jours</option>
+                    <option value="31-60">31 à 60 jours</option>
+                    <option value="plus-60">Plus de 60 jours</option>
+                </x-ui.selecteur>
+                @error('anciennete')<p class="mt-1 text-sm text-erreur">{{ $message }}</p>@enderror
+            </div>
+        </div>
+        @error('selection')<div class="px-5 pb-4"><x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte></div>@enderror
+        @if ($lignes->isEmpty())
+            <x-ui.etat-vide titre="Aucun solde échu" texte="Les élèves ayant un montant arrivé à échéance apparaîtront ici." />
+        @else
+            <form wire:submit="previsualiser">
+                <div class="overflow-x-auto">
+                    <table class="tableau">
+                        <thead><tr><th class="w-px"></th><th>Élève</th><th>Classe</th><th class="text-right">Total échu</th><th class="text-right">0–30 j</th><th class="text-right">31–60 j</th><th class="text-right">&gt; 60 j</th><th>Échéance la plus ancienne</th></tr></thead>
+                        <tbody>
+                            @foreach ($lignes as $ligne)
+                                @php
+                                    $inscription = $ligne['inscription'];
+                                @endphp
+                                <tr wire:key="impaye-{{ $inscription->id }}">
+                                    <td><input aria-label="Sélectionner {{ $inscription->eleve->nomComplet() }}" type="checkbox" value="{{ $inscription->id }}" wire:model="inscriptionsSelectionnees" class="rounded border-trait text-encre-700 focus:ring-encre-700"></td>
+                                    <td class="font-medium">{{ $inscription->eleve->nomComplet() }}<span class="block text-sm font-normal text-texte-2">{{ $inscription->eleve->matricule }}</span></td>
+                                    <td>{{ $inscription->classe->nom }}</td>
+                                    <td class="text-right font-semibold tabular-nums">{{ Montant::formater($ligne['total']) }}</td>
+                                    <td class="text-right tabular-nums">{{ Montant::formater($ligne['tranches']['moins_30'], false) }}</td>
+                                    <td class="text-right tabular-nums">{{ Montant::formater($ligne['tranches']['entre_31_60'], false) }}</td>
+                                    <td class="text-right tabular-nums">{{ Montant::formater($ligne['tranches']['plus_60'], false) }}</td>
+                                    <td class="whitespace-nowrap tabular-nums">{{ $ligne['date_limite']->format('d/m/Y') }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+                @can('impayes.relancer')
+                    <div class="flex flex-wrap items-center justify-between gap-4 border-t border-trait px-5 py-4">
+                        <div role="radiogroup" aria-label="Relancer par" class="flex flex-wrap items-center gap-4 text-[15px]">
+                            <span class="text-sm font-semibold">Relancer par</span>
+                            <label class="flex items-center gap-2"><input type="radio" value="sms" wire:model="canal" class="accent-encre-600"> SMS</label>
+                            <label class="flex items-center gap-2"><input type="radio" value="email" wire:model="canal" class="accent-encre-600"> E-mail</label>
+                        </div>
+                        <div class="flex flex-wrap gap-3">
+                            <x-ui.bouton variante="secondaire" wire:click="telechargerLettres" chargement="telechargerLettres">Lettres PDF</x-ui.bouton>
+                            <x-ui.bouton type="submit" chargement="previsualiser">Prévisualiser la relance</x-ui.bouton>
+                        </div>
+                    </div>
+                    <p class="px-5 pb-4 text-sm text-texte-2">Le message part au responsable financier (SMS : autorisé à recevoir les messages ; e-mail : adresse renseignée). Les lettres sont à imprimer et à remettre.</p>
+                @endcan
+            </form>
+        @endif
+    </x-ui.panneau>
+
+    @if ($previsualisation !== [])
+        <x-ui.panneau-lateral titre="Aperçu des relances" fermer="annulerApercu">
+            @error('envoi')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
+            <div class="flex flex-col gap-4">
+                @foreach ($previsualisation as $id => $apercu)
+                    <article wire:key="apercu-relance-{{ $id }}" class="rounded-panneau border border-trait bg-fond px-4 py-4">
+                        <p class="font-semibold">{{ $apercu['nom'] }} · {{ Montant::formater($apercu['montant']) }}</p>
+                        <p class="mt-1 text-sm text-texte-2">{{ ($apercu['canal'] ?? 'sms') === 'email' ? 'E-mail' : 'SMS' }} à {{ $apercu['destinataire'] ?? '' }} · échéance la plus ancienne : {{ $apercu['date_limite'] }}</p>
+                        <p class="mt-3 whitespace-pre-line text-[15px]">{{ $apercu['message'] }}</p>
+                    </article>
+                @endforeach
+            </div>
+            <x-slot:pied>
+                <x-ui.bouton variante="secondaire" wire:click="annulerApercu">Retour</x-ui.bouton>
+                @can('impayes.relancer')
+                    <x-ui.bouton wire:click="envoyer" chargement="envoyer">Envoyer {{ count($previsualisation) }} relance{{ count($previsualisation) > 1 ? 's' : '' }}</x-ui.bouton>
+                @endcan
+            </x-slot:pied>
+        </x-ui.panneau-lateral>
+    @endif
+
+    <x-ui.panneau titre="Historique récent des relances">
+        @if ($relances->isEmpty())
+            <x-ui.etat-vide titre="Aucune relance" texte="Les relances enregistrées apparaîtront ici." />
+        @else
+            <div class="overflow-x-auto">
+                <table class="tableau">
+                    <thead><tr><th>Date</th><th>Élève</th><th>Canal</th><th class="text-right">Montant lors de la relance</th><th>Enregistrée par</th><th>État du message</th></tr></thead>
+                    <tbody>
+                        @foreach ($relances as $relance)
+                            <tr wire:key="historique-relance-{{ $relance->id }}">
+                                <td class="whitespace-nowrap tabular-nums">{{ $relance->cree_le->format('d/m/Y H:i') }}</td>
+                                <td>{{ $relance->inscription->eleve->nomComplet() }}</td>
+                                <td>{{ $relance->canal->libelle() }}</td>
+                                <td class="text-right tabular-nums">{{ Montant::formater($relance->montant_du) }}</td>
+                                <td>{{ $relance->auteur->nomComplet() }}</td>
+                                <td>{{ $relance->messageSortant?->statut ?? 'Enregistrée' }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
+    </x-ui.panneau>
+</div>

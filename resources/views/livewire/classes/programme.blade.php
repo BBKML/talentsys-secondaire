@@ -1,0 +1,191 @@
+@php
+    use App\Domaine\Socle\Support\Nombre;
+    $modes = ['coefficients' => 'Coefficients', 'heures' => 'Heures par semaine', 'options' => 'Options'];
+@endphp
+<div class="flex flex-col gap-6">
+    <x-ui.en-tete titre="Classes">
+        <x-slot:actions>
+            @if ($annees->isNotEmpty())
+                <label for="annee-programme" class="sr-only">Année scolaire</label>
+                <select id="annee-programme" wire:model.live="anneeId" class="h-10 rounded-[6px] border border-trait-fort bg-white px-3 text-[15px] tabular-nums">
+                    @foreach ($annees as $choix)
+                        <option value="{{ $choix->id }}">{{ $choix->libelle }} · {{ mb_strtolower($choix->etat->libelle()) }}</option>
+                    @endforeach
+                </select>
+            @endif
+        </x-slot:actions>
+    </x-ui.en-tete>
+
+    <x-classes.onglets :annee="$annee?->id" />
+
+    @if (! $annee)
+        <x-ui.panneau>
+            <x-ui.etat-vide titre="Aucune année scolaire" texte="Le programme appartient à une année : créez-la d'abord dans Paramètres › Années scolaires." />
+        </x-ui.panneau>
+    @else
+        @if ($annee->estCloturee())
+            <x-ui.alerte ton="info">L'année {{ $annee->libelle }} est clôturée : son programme est consultable, plus modifiable.</x-ui.alerte>
+        @elseif ($anneeSource && $modifiable)
+            <div class="flex flex-wrap items-center justify-between gap-4 rounded-[10px] border border-encre-100 bg-white px-5 py-4">
+                <div class="flex flex-col gap-1">
+                    <span class="text-[15px] font-semibold">Le programme de {{ $annee->libelle }} est vide</span>
+                    <span class="text-sm text-texte-2">Reprenez celui de {{ $anneeSource->libelle }} (coefficients, heures et options), puis ajustez ce qui change.</span>
+                </div>
+                <x-ui.bouton wire:click="reprendre" chargement="reprendre">Reprendre le programme de {{ $anneeSource->libelle }}</x-ui.bouton>
+            </div>
+        @endif
+
+        <div class="flex flex-wrap items-center gap-3">
+            @if ($mode !== 'options')
+                <div role="group" aria-label="Cycle" class="inline-flex rounded-[8px] border border-trait bg-white p-1">
+                    @foreach ($cycles as $choixCycle)
+                        <button type="button" wire:click="$set('cycle', {{ $choixCycle->id }})" aria-pressed="{{ $cycle === $choixCycle->id ? 'true' : 'false' }}"
+                            class="h-8 rounded-[6px] px-3 text-sm font-semibold {{ $cycle === $choixCycle->id ? 'bg-encre-50 text-encre-700' : 'text-texte-2 hover:text-texte' }}">{{ $choixCycle->libelle }}</button>
+                    @endforeach
+                </div>
+            @endif
+            <div role="group" aria-label="Valeurs affichées" class="inline-flex rounded-[8px] border border-trait bg-white p-1">
+                @foreach ($modes as $cleMode => $libelleMode)
+                    <button type="button" wire:click="$set('mode', '{{ $cleMode }}')" aria-pressed="{{ $mode === $cleMode ? 'true' : 'false' }}"
+                        class="h-8 rounded-[6px] px-3 text-sm font-semibold {{ $mode === $cleMode ? 'bg-encre-50 text-encre-700' : 'text-texte-2 hover:text-texte' }}">{{ $libelleMode }}</button>
+                @endforeach
+            </div>
+            @if ($modifiable && $colonnesRemplies->isNotEmpty())
+                <x-ui.bouton variante="secondaire" icone="copier" class="ml-auto" wire:click="ouvrirCopie">Copier une colonne</x-ui.bouton>
+            @endif
+        </div>
+
+        @if ($erreurs)
+            <x-ui.alerte ton="erreur">{{ collect($erreurs)->unique()->last() }}</x-ui.alerte>
+        @endif
+
+        @if ($mode === 'options')
+            @php
+                $suivies = $matieres->filter(fn ($matiere) => $lignes->contains('matiere_id', $matiere->id));
+            @endphp
+            <x-ui.panneau>
+                @if ($suivies->isEmpty())
+                    <x-ui.etat-vide titre="Aucune matière au programme" texte="Indiquez d'abord les coefficients : une option se rattache à une matière suivie." />
+                @else
+                    <p class="px-5 pt-4 text-sm text-texte-2">Une matière rattachée à une option n'est notée, et ne figure sur le bulletin, que pour les élèves qui suivent cette option.</p>
+                    <div class="overflow-x-auto">
+                        <table class="tableau">
+                            <thead><tr><th>Matière</th><th>Suivie en</th><th class="w-64">Élèves concernés</th></tr></thead>
+                            <tbody>
+                                @foreach ($suivies as $matiere)
+                                    @php
+                                        $lignesMatiere = $lignes->where('matiere_id', $matiere->id);
+                                    @endphp
+                                    <tr wire:key="option-{{ $matiere->id }}">
+                                        <td class="font-medium">{{ $matiere->libelle }}</td>
+                                        <td class="text-sm text-texte-2">{{ $toutesColonnes->whereIn('cle', $lignesMatiere->map->cleColonne())->pluck('libelle')->implode(', ') }}</td>
+                                        <td>
+                                            <label for="option-{{ $matiere->id }}" class="sr-only">Élèves concernés par {{ $matiere->libelle }}</label>
+                                            <select id="option-{{ $matiere->id }}" wire:change="choisirOption({{ $matiere->id }}, $event.target.value)" @disabled(! $modifiable)
+                                                class="h-9 w-full rounded-[6px] border border-trait-fort bg-white px-2.5 text-[15px] disabled:bg-discret">
+                                                <option value="">Tous les élèves</option>
+                                                @foreach ($options as $option)
+                                                    <option value="{{ $option->id }}" @selected($lignesMatiere->first()?->option_id === $option->id)>{{ $option->libelle }}</option>
+                                                @endforeach
+                                            </select>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </x-ui.panneau>
+        @else
+            <x-ui.panneau>
+                <p class="px-5 pt-4 text-sm text-texte-2">
+                    @if ($mode === 'heures')
+                        Heures de cours par semaine. Une matière sans coefficient n'est pas suivie : sa case reste grisée.
+                    @else
+                        Coefficient de chaque matière suivie ; laissez la case vide si la matière n'est pas enseignée à ce niveau. Entrée passe à la ligne suivante.
+                    @endif
+                </p>
+                <div class="overflow-x-auto" x-data="grille">
+                    <table class="tableau">
+                        <thead>
+                            <tr>
+                                <th class="min-w-[200px]">Matière</th>
+                                @foreach ($colonnes as $colonne)
+                                    <th class="text-center whitespace-nowrap">{{ $colonne['libelle'] }}</th>
+                                @endforeach
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($matieres as $i => $matiere)
+                                <tr wire:key="matiere-{{ $matiere->id }}">
+                                    <td class="py-1.5">
+                                        <span class="font-medium">{{ $matiere->libelle_court }}</span>
+                                        @if ($option = $lignes->firstWhere('matiere_id', $matiere->id)?->option)
+                                            <span class="block text-sm text-texte-2">{{ $option->libelle }}</span>
+                                        @endif
+                                    </td>
+                                    @foreach ($colonnes as $j => $colonne)
+                                        @php
+                                            $cellule = $matiere->id.':'.$colonne['cle'];
+                                            $ligne = $lignes->get($cellule);
+                                            $valeur = $mode === 'heures' ? $ligne?->volume_horaire : $ligne?->coefficient;
+                                            $erreur = $erreurs[$cellule] ?? null;
+                                        @endphp
+                                        <td class="px-1 py-1.5 text-center">
+                                            <input type="text" inputmode="decimal" autocomplete="off"
+                                                wire:key="cellule-{{ $mode }}-{{ $cellule }}"
+                                                value="{{ Nombre::decimal($valeur) }}"
+                                                @disabled(! $modifiable || ($mode === 'heures' && ! $ligne))
+                                                @if ($mode === 'heures' && ! $ligne) placeholder="—" @endif
+                                                wire:change="enregistrerCellule({{ $matiere->id }}, '{{ $colonne['cle'] }}', $event.target.value)"
+                                                x-on:keydown.enter.prevent="suivante($event)" data-ligne="{{ $i }}" data-colonne="{{ $j }}"
+                                                aria-label="{{ $mode === 'heures' ? 'Heures par semaine' : 'Coefficient' }} de {{ $matiere->libelle_court }} en {{ $colonne['libelle'] }}"
+                                                @if ($erreur) aria-invalid="true" title="{{ $erreur }}" @endif
+                                                class="h-9 w-14 rounded-[6px] border bg-white text-center text-[15px] tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none disabled:border-trait disabled:bg-discret {{ $erreur ? 'border-erreur' : 'border-trait-fort' }}">
+                                        </td>
+                                    @endforeach
+                                </tr>
+                            @endforeach
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <th class="text-left">{{ $mode === 'heures' ? 'Total des heures' : 'Total des coefficients' }}</th>
+                                @foreach ($colonnes as $colonne)
+                                    @php
+                                        $colonneLignes = $lignes->filter(fn ($ligne) => $ligne->cleColonne() === $colonne['cle']);
+                                    @endphp
+                                    <th class="text-center tabular-nums">{{ Nombre::decimal(Nombre::somme($colonneLignes->pluck($mode === 'heures' ? 'volume_horaire' : 'coefficient'))) ?: '0' }}</th>
+                                @endforeach
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </x-ui.panneau>
+        @endif
+    @endif
+
+    @if ($panneauCopie)
+        <x-ui.panneau-lateral titre="Copier une colonne">
+            <form id="form-copie" wire:submit="copier" class="flex flex-col gap-5">
+                @error('copie')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
+                <p class="text-sm text-texte-2">Pratique quand deux niveaux ou deux séries ont presque le même programme : copiez, puis ajustez les quelques différences.</p>
+                <x-ui.selecteur libelle="Colonne à copier" nom="source" wire:model="source">
+                    <option value="">Choisir</option>
+                    @foreach ($colonnesRemplies as $colonne)
+                        <option value="{{ $colonne['cle'] }}">{{ $colonne['libelle'] }}</option>
+                    @endforeach
+                </x-ui.selecteur>
+                <x-ui.selecteur libelle="Vers la colonne" nom="cible" wire:model="cible" aide="Son programme actuel est remplacé.">
+                    <option value="">Choisir</option>
+                    @foreach ($toutesColonnes as $colonne)
+                        <option value="{{ $colonne['cle'] }}">{{ $colonne['libelle'] }}</option>
+                    @endforeach
+                </x-ui.selecteur>
+            </form>
+            <x-slot:pied>
+                <x-ui.bouton variante="secondaire" wire:click="fermerPanneau">Annuler</x-ui.bouton>
+                <x-ui.bouton type="submit" form="form-copie" chargement="copier">Copier</x-ui.bouton>
+            </x-slot:pied>
+        </x-ui.panneau-lateral>
+    @endif
+</div>

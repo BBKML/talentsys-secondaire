@@ -1,0 +1,132 @@
+<?php
+
+/*
+| Registre unique des permissions.
+|
+| Règles (reprises de TalentSys Supérieur) :
+| - une clé par action réellement distincte, de la forme « domaine.action » ;
+| - un import est couvert par la permission « creer » de l'objet importé ;
+| - un export a toujours sa propre clé ;
+| - aucune clé sans vérification branchée : tests/Feature/Socle/RegistrePermissionsTest
+|   échoue si une clé n'est utilisée par aucune route, ou si une route utilise une
+|   clé absente d'ici.
+| `module` = clé de l'entrée de menu (config/talensys/menus.php) qui regroupe la permission.
+*/
+
+return [
+    'parametres.voir' => ['module' => 'parametres', 'libelle' => "Voir les paramètres et l'état du système"],
+    'entites.creer' => ['module' => 'parametres', 'libelle' => 'Créer une entité'],
+    'entites.modifier' => ['module' => 'parametres', 'libelle' => "Modifier les informations d'une entité"],
+    'annees.creer' => ['module' => 'parametres', 'libelle' => 'Créer une année scolaire'],
+    'annees.modifier' => ['module' => 'parametres', 'libelle' => "Modifier les dates d'une année et ses périodes"],
+    'annees.activer' => ['module' => 'parametres', 'libelle' => 'Activer une année scolaire'],
+    'annees.cloturer' => ['module' => 'parametres', 'libelle' => 'Clôturer une année scolaire'],
+    'annees.rouvrir' => ['module' => 'parametres', 'libelle' => 'Rouvrir une année clôturée'],
+
+    'utilisateurs.voir' => ['module' => 'utilisateurs', 'libelle' => 'Voir les comptes utilisateurs'],
+    'utilisateurs.creer' => ['module' => 'utilisateurs', 'libelle' => 'Créer un compte'],
+    'utilisateurs.modifier' => ['module' => 'utilisateurs', 'libelle' => 'Modifier un compte et ses rôles'],
+    'utilisateurs.activer' => ['module' => 'utilisateurs', 'libelle' => 'Activer ou désactiver un compte'],
+    'utilisateurs.reinitialiser' => ['module' => 'utilisateurs', 'libelle' => 'Réinitialiser un mot de passe'],
+
+    'sauvegardes.voir' => ['module' => 'sauvegardes', 'libelle' => 'Voir les sauvegardes'],
+    'sauvegardes.lancer' => ['module' => 'sauvegardes', 'libelle' => 'Lancer une sauvegarde'],
+
+    'communication.voir' => ['module' => 'parametres', 'libelle' => 'Voir les modèles de messages et le journal des envois'],
+    'communication.modifier' => ['module' => 'parametres', 'libelle' => 'Modifier le texte des modèles de messages'],
+    // L7 — Portail et annonces (POR-03, POR-04, POR-05).
+    'portail.ouvrir' => ['module' => 'portail', 'libelle' => 'Ouvrir ou fermer l’accès d’un parent au portail et lui renvoyer son code'],
+    'annonces.publier' => ['module' => 'portail', 'libelle' => 'Publier et retirer des annonces aux familles (portail et SMS)'],
+    'communication.parametrer' => ['module' => 'parametres', 'libelle' => 'Fixer le plafond mensuel de SMS'],
+    'communication.tester' => ['module' => 'parametres', 'libelle' => 'Envoyer un SMS de test'],
+
+    'referentiels.modifier' => ['module' => 'parametres', 'libelle' => 'Modifier les niveaux, séries, options et matières'],
+    'salles.modifier' => ['module' => 'parametres', 'libelle' => 'Créer, modifier et supprimer les salles'],
+
+    'classes.voir' => ['module' => 'classes', 'libelle' => "Voir les classes de l'année"],
+    'classes.creer' => ['module' => 'classes', 'libelle' => 'Créer des classes'],
+    'classes.modifier' => ['module' => 'classes', 'libelle' => 'Modifier, archiver ou supprimer une classe'],
+    'programme.modifier' => ['module' => 'classes', 'libelle' => 'Modifier le programme : coefficients, heures, options'],
+    'affectations.modifier' => ['module' => 'classes', 'libelle' => 'Affecter les enseignants aux classes, organiser les remplacements'],
+    'personnel.voir' => ['module' => 'classes', 'libelle' => 'Voir le personnel et les charges horaires'],
+    'personnel.creer' => ['module' => 'classes', 'libelle' => 'Ajouter un membre du personnel'],
+    'personnel.modifier' => ['module' => 'classes', 'libelle' => 'Modifier une fiche du personnel, enregistrer un départ'],
+
+    'eleves.voir' => ['module' => 'eleves', 'libelle' => 'Voir la liste et les fiches des élèves'],
+    'eleves.modifier' => ['module' => 'eleves', 'libelle' => "Modifier l'identité, la photo et les responsables d'un élève"],
+    'eleves.voir_sante' => ['module' => 'eleves', 'libelle' => 'Voir et modifier les informations de santé (direction, vie scolaire)'],
+    'eleves.corriger_matricule' => ['module' => 'eleves', 'libelle' => "Corriger le matricule d'un élève"],
+    'eleves.exporter' => ['module' => 'eleves', 'libelle' => 'Exporter les listes de classe (Excel)'],
+
+    'inscriptions.creer' => ['module' => 'inscriptions', 'libelle' => 'Inscrire un élève'],
+    'inscriptions.modifier' => ['module' => 'inscriptions', 'libelle' => 'Corriger une inscription, cocher les pièces du dossier'],
+
+    'documents.delivrer' => ['module' => 'documents', 'libelle' => 'Délivrer un document (certificat, attestation, carte) et consulter le registre'],
+    'documents.annuler' => ['module' => 'documents', 'libelle' => 'Annuler un document délivré'],
+
+    // L3 — Finances (matrice des droits §3 : comptable É, direction L + V, secrétariat solde seul).
+    'tarifs.modifier' => ['module' => 'frais', 'libelle' => 'Paramétrer les frais : grilles tarifaires, plans de paiement, types de frais et modes de paiement'],
+    'finances.voir' => ['module' => 'eleves', 'libelle' => "Voir les frais, échéances et remises d'un élève"],
+    'finances.voir_solde' => ['module' => 'eleves', 'libelle' => "Voir le solde d'un élève (sans le détail)"],
+    'obligations.modifier' => ['module' => 'eleves', 'libelle' => "Ajouter ou annuler un frais d'un élève, réappliquer la grille"],
+    'remises.demander' => ['module' => 'eleves', 'libelle' => 'Accorder ou demander une remise'],
+    'remises.valider' => ['module' => 'accueil', 'libelle' => 'Valider ou refuser une remise demandée par un autre compte'],
+    'validations.voir' => ['module' => 'accueil', 'libelle' => 'Voir les demandes à valider'],
+    'finances.parametrer' => ['module' => 'parametres', 'libelle' => 'Régler les seuils de validation et les mensualités'],
+    'securite.parametrer' => ['module' => 'parametres', 'libelle' => 'Régler les rôles soumis à la double authentification'],
+    'encaissements.creer' => ['module' => 'caisse', 'libelle' => 'Enregistrer un encaissement'],
+    'encaissements.annuler' => ['module' => 'caisse', 'libelle' => 'Demander ou effectuer une annulation d’encaissement'],
+    'encaissements.valider_annulation' => ['module' => 'accueil', 'libelle' => 'Valider une annulation d’encaissement'],
+    'caisse.gerer' => ['module' => 'caisse', 'libelle' => 'Ouvrir, clôturer et consulter sa caisse'],
+    'impayes.voir' => ['module' => 'impayes', 'libelle' => 'Consulter les impayés et arriérés'],
+    'impayes.relancer' => ['module' => 'impayes', 'libelle' => 'Enregistrer une relance d’impayé'],
+    'depenses.voir' => ['module' => 'depenses', 'libelle' => 'Consulter les dépenses'],
+    'depenses.creer' => ['module' => 'depenses', 'libelle' => 'Enregistrer une dépense'],
+    'depenses.valider' => ['module' => 'accueil', 'libelle' => 'Valider ou refuser une dépense'],
+    'echeanciers.valider' => ['module' => 'accueil', 'libelle' => 'Valider ou refuser un échéancier personnalisé'],
+    'rapports.finances' => ['module' => 'rapports', 'libelle' => 'Consulter les rapports financiers (journal de caisse, recouvrement…)'],
+    'exports.finances' => ['module' => 'rapports', 'libelle' => 'Exporter les rapports financiers (Excel)'],
+
+    // L4 — Évaluations (matrice §3 : enseignant É sur ses matières, censeur L + verrouillage).
+    'notes.saisir' => ['module' => 'notes', 'libelle' => 'Créer ses évaluations et saisir les notes de ses classes'],
+    'notes.suivre' => ['module' => 'suivi-notes', 'libelle' => 'Suivre l’avancement de la saisie des notes et relancer les enseignants'],
+    'notes.corriger' => ['module' => 'suivi-notes', 'libelle' => 'Corriger une note avec un motif, créer une composition commune à un niveau'],
+    'periodes.verrouiller' => ['module' => 'suivi-notes', 'libelle' => 'Verrouiller et déverrouiller une période pour une classe'],
+    'evaluations.parametrer' => ['module' => 'parametres', 'libelle' => 'Régler les types d’évaluation, leurs poids et le pas de saisie des notes'],
+    // L4-b — Conseil de classe et bulletins (matrice §3 : censeur É + V, secrétaire et direction L pour l'impression).
+    'conseils.voir' => ['module' => 'conseils', 'libelle' => 'Consulter les conseils de classe programmés, leur composition et le tableau de bord'],
+    'conseils.programmer' => ['module' => 'conseils', 'libelle' => 'Programmer les conseils de classe, désigner leurs membres et les convoquer'],
+    'conseils.contribuer' => ['module' => 'conseils', 'libelle' => 'Préparer les conseils où l’on siège : observation sur la classe et signalements d’élèves'],
+    'conseils.tenir' => ['module' => 'conseils', 'libelle' => 'Conduire la séance du conseil de classe et arrêter ses décisions (président, adjoint)'],
+    'conseils.rediger' => ['module' => 'conseils', 'libelle' => 'Pointer les présences et rédiger les textes de la séance (secrétariat)'],
+    'conseils.valider' => ['module' => 'conseils', 'libelle' => 'Vérifier et valider le procès-verbal du conseil de classe, l’archiver, y porter une correction motivée (président)'],
+    'conseils.gerer' => ['module' => 'conseils', 'libelle' => 'Préparer, tenir, valider et publier les conseils de classe'],
+    'bulletins.imprimer' => ['module' => 'eleves', 'libelle' => 'Imprimer les bulletins validés'],
+    // L4-c — Professeur principal (« Ma classe ») et résultats officiels (EVA-13, EVA-14).
+    'conseils.apprecier' => ['module' => 'ma-classe', 'libelle' => 'Suivre sa classe de professeur principal et y saisir l’appréciation générale'],
+    'resultats.voir' => ['module' => 'resultats', 'libelle' => 'Consulter les statistiques, le palmarès et le tableau d’honneur'],
+
+    // L5 — Vie scolaire (matrice §3 : enseignant É sur ses séances, surveillant É + V, autres L).
+    'appels.faire' => ['module' => 'appel', 'libelle' => 'Faire l’appel de ses classes'],
+    'absences.voir' => ['module' => 'vie-scolaire', 'libelle' => 'Consulter les absences, les retards et l’assiduité'],
+    'absences.gerer' => ['module' => 'vie-scolaire', 'libelle' => 'Enregistrer les retards, justifier les absences, corriger les appels, prévenir les parents'],
+    // Sanctions (matrice §3 : enseignant proposition, surveillant É, censeur L, directeur V des exclusions).
+    'sanctions.voir' => ['module' => 'discipline', 'libelle' => 'Consulter les sanctions, les conseils de discipline et les élèves à risque'],
+    'sanctions.proposer' => ['module' => 'discipline', 'libelle' => 'Proposer une sanction pour un élève de ses classes'],
+    'sanctions.prononcer' => ['module' => 'discipline', 'libelle' => 'Prononcer et annuler les sanctions, convoquer et tenir le conseil de discipline'],
+    'sanctions.valider' => ['module' => 'discipline', 'libelle' => 'Valider les exclusions'],
+    'emplois-du-temps.voir' => ['module' => 'emplois-du-temps', 'libelle' => 'Consulter et imprimer les emplois du temps (classes, enseignants, salles)'],
+    'emplois-du-temps.gerer' => ['module' => 'emplois-du-temps', 'libelle' => 'Préparer, modifier et publier les emplois du temps et les créneaux'],
+    'emplois-du-temps.mien' => ['module' => 'emplois-du-temps', 'libelle' => 'Consulter et imprimer son propre emploi du temps'],
+    'cahier-textes.remplir' => ['module' => 'cahier-textes', 'libelle' => 'Remplir le cahier de textes de ses séances'],
+    'cahier-textes.voir' => ['module' => 'cahier-textes', 'libelle' => 'Consulter les cahiers de textes, les séances sans cahier et l’avancement des progressions'],
+    'cahier-textes.viser' => ['module' => 'cahier-textes', 'libelle' => 'Viser les cahiers de textes'],
+    'progressions.modifier' => ['module' => 'cahier-textes', 'libelle' => 'Tenir la progression (chapitres) des niveaux et matières enseignés'],
+    'heures.voir' => ['module' => 'enseignants', 'libelle' => 'Consulter les heures effectuées des enseignants'],
+    'heures.confirmer' => ['module' => 'enseignants', 'libelle' => 'Confirmer une séance sans appel ni cahier de textes'],
+    'heures.exporter' => ['module' => 'enseignants', 'libelle' => 'Exporter l’état mensuel des vacataires (paie)'],
+    'absences-personnel.gerer' => ['module' => 'enseignants', 'libelle' => 'Saisir les absences et retards des enseignants et leurs rattrapages'],
+    'vie-scolaire.parametrer' => ['module' => 'parametres', 'libelle' => 'Régler l’appel, les horaires et les SMS d’absence'],
+
+    'audit.voir' => ['module' => 'audit', 'libelle' => "Consulter le journal d'audit"],
+];

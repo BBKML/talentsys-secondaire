@@ -1,0 +1,575 @@
+<?php
+
+namespace App\Livewire\Eleves;
+
+use App\Domaine\Communication\Services\MessagesFamilles;
+use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Comptes\Services\Comptes;
+use App\Domaine\Comptes\Support\Telephone;
+use App\Domaine\Eleves\Enums\EtatInscription;
+use App\Domaine\Eleves\Enums\LienParente;
+use App\Domaine\Eleves\Enums\Regime;
+use App\Domaine\Eleves\Enums\TypeDepart;
+use App\Domaine\Eleves\Enums\TypeDocument;
+use App\Domaine\Eleves\Modeles\DocumentDelivre;
+use App\Domaine\Eleves\Modeles\Eleve;
+use App\Domaine\Eleves\Modeles\Inscription;
+use App\Domaine\Eleves\Modeles\PieceRequise;
+use App\Domaine\Eleves\Modeles\Responsabilite;
+use App\Domaine\Eleves\Services\DocumentsEleves;
+use App\Domaine\Eleves\Services\Eleves;
+use App\Domaine\Eleves\Services\Inscriptions;
+use App\Domaine\Eleves\Services\Mouvements;
+use App\Domaine\Eleves\Services\Responsables;
+use App\Domaine\Evaluations\Modeles\Bulletin;
+use App\Domaine\Evaluations\Services\Bulletins;
+use App\Domaine\Finances\Services\ComptesEleves;
+use App\Domaine\Pedagogie\Modeles\Classe;
+use App\Domaine\Pedagogie\Modeles\Serie;
+use App\Domaine\Portail\Services\AccesPortail;
+use App\Domaine\Socle\Exceptions\RegleMetierException;
+use App\Domaine\Socle\Modeles\AnneeScolaire;
+use App\Domaine\Socle\Modeles\Periode;
+use App\Domaine\Socle\Services\EntiteCourante;
+use App\Domaine\VieScolaire\Enums\StatutSanction;
+use App\Domaine\VieScolaire\Modeles\Absence;
+use App\Domaine\VieScolaire\Modeles\Sanction;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
+use Livewire\Attributes\Url;
+use Livewire\Component;
+
+/**
+ * Fiche élève (ELV-01) : en-tête, scolarité, finances, responsables, documents
+ * et historique. Assiduité et notes arrivent avec leurs lots.
+ */
+class FicheEleve extends Component
+{
+    public int $eleveId;
+
+    /** @var array{nom: string, code: string}|null code provisoire à remettre quand le message n'est pas parti */
+    public ?array $codePortail = null;
+
+    #[Url(except: 'scolarite')]
+    public string $section = 'scolarite';
+
+    /** identite, responsable, nouveau_responsable, inscription, photo, matricule */
+    public ?string $panneau = null;
+
+    /** @var array<string, mixed> */
+    public array $identite = [];
+
+    public ?int $responsabiliteId = null;
+
+    /** @var array<string, mixed> */
+    public array $tuteur = [];
+
+    /** @var array<string, mixed> */
+    public array $lien = [];
+
+    /** @var array<string, mixed> */
+    public array $correction = [];
+
+    public string $nouveauMatricule = '';
+
+    /** @var array<string, mixed> changement de classe, départ ou réintégration */
+    public array $mouvement = [];
+
+    /** Document tout juste délivré, mis en avant pour être ouvert et imprimé. */
+    public ?int $documentDelivre = null;
+
+    public ?int $documentAAnnuler = null;
+
+    public string $motifAnnulation = '';
+
+    public string $motifMatricule = '';
+
+    public function mount(int $eleve): void
+    {
+        // Introuvable si l'élève n'a jamais été inscrit dans l'entité active (CA-SOC-04).
+        $this->eleveId = Eleve::query()->visibles()->findOrFail($eleve)->id;
+        $this->exigerAccesSection($this->section);
+    }
+
+    public function updatedSection(string $section): void
+    {
+        $this->exigerAccesSection($section);
+    }
+
+    public function editerIdentite(): void
+    {
+        $this->authorize('eleves.modifier');
+        $eleve = $this->eleve();
+        $this->ouvrir('identite');
+        $this->identite = [
+            'nom' => $eleve->nom, 'prenoms' => $eleve->prenoms, 'sexe' => $eleve->sexe,
+            'date_naissance' => $eleve->date_naissance->toDateString(), 'lieu_naissance' => (string) $eleve->lieu_naissance,
+            'nationalite' => $eleve->nationalite, 'matricule_national' => (string) $eleve->matricule_national,
+            'quartier' => (string) $eleve->quartier, 'contact_urgence' => (string) $eleve->contact_urgence,
+            'droit_image' => $eleve->droit_image,
+        ];
+        if ($this->peutVoirSante()) {
+            $this->identite['sante'] = (string) $eleve->sante;
+        }
+    }
+
+    public function enregistrerIdentite(Eleves $eleves): void
+    {
+        $this->authorize('eleves.modifier');
+        $donnees = $this->identite;
+        if (! $this->peutVoirSante()) {
+            unset($donnees['sante']);
+        }
+
+        $this->executer(fn () => $eleves->modifier($this->eleve(), $donnees), 'Identité modifiée.');
+    }
+
+    public function enregistrerPhoto(string $image, Eleves $eleves): void
+    {
+        $this->authorize('eleves.modifier');
+
+        if (! preg_match('#^data:image/(jpeg|png|webp);base64,(.+)$#', $image, $m)) {
+            $this->addError('fiche', 'Format de photo non reconnu.');
+
+            return;
+        }
+
+        $this->executer(fn () => $eleves->enregistrerPhoto($this->eleve(), (string) base64_decode($m[2], true)), 'Photo enregistrée.');
+    }
+
+    public function ajouterResponsable(): void
+    {
+        $this->authorize('eleves.modifier');
+        $this->ouvrir('nouveau_responsable');
+        $this->tuteur = ['telephone' => '', 'nom' => '', 'prenoms' => '', 'civilite' => ''];
+        $this->lien = ['lien' => '', 'contact_prioritaire' => false, 'responsable_financier' => false, 'recoit_sms' => true];
+    }
+
+    public function enregistrerNouveauResponsable(Responsables $responsables): void
+    {
+        $this->authorize('eleves.modifier');
+        $this->executer(fn () => $responsables->rattacher($this->eleve(), $this->tuteur, $this->lien), 'Responsable ajouté.');
+    }
+
+    public function editerResponsable(int $id): void
+    {
+        $this->authorize('eleves.modifier');
+        $responsabilite = $this->responsabilite($id);
+        $fiche = $responsabilite->tuteur;
+
+        $this->ouvrir('responsable');
+        $this->responsabiliteId = $responsabilite->id;
+        $this->tuteur = [
+            'civilite' => (string) $fiche->civilite, 'nom' => $fiche->nom, 'prenoms' => $fiche->prenoms,
+            'telephone' => Telephone::formater($fiche->telephone), 'telephone_2' => Telephone::formater($fiche->telephone_2),
+            'email' => (string) $fiche->email, 'profession' => (string) $fiche->profession, 'adresse' => (string) $fiche->adresse,
+        ];
+        $this->lien = [
+            'lien' => $responsabilite->lien->value, 'contact_prioritaire' => $responsabilite->contact_prioritaire,
+            'responsable_financier' => $responsabilite->responsable_financier, 'recoit_sms' => $responsabilite->recoit_sms,
+        ];
+    }
+
+    public function enregistrerResponsable(Responsables $responsables): void
+    {
+        $this->authorize('eleves.modifier');
+        $responsabilite = $this->responsabilite((int) $this->responsabiliteId);
+
+        $this->executer(function () use ($responsables, $responsabilite) {
+            $responsables->modifierTuteur($responsabilite->tuteur, $this->tuteur);
+            $responsables->modifierLien($responsabilite, [
+                'lien' => (string) $this->lien['lien'],
+                'contact_prioritaire' => (bool) $this->lien['contact_prioritaire'],
+                'responsable_financier' => (bool) $this->lien['responsable_financier'],
+                'recoit_sms' => (bool) $this->lien['recoit_sms'],
+            ]);
+        }, 'Responsable modifié.');
+    }
+
+    public function oublierCodePortail(): void
+    {
+        $this->codePortail = null;
+    }
+
+    /** POR-01 : ouvre l'accès du responsable au portail ; le code provisoire part par e-mail ou SMS. */
+    public function ouvrirPortail(int $id, AccesPortail $acces): void
+    {
+        $this->authorize('portail.ouvrir');
+        $responsabilite = $this->responsabilite($id);
+        try {
+            $resultat = $acces->ouvrir($responsabilite, $this->auteur());
+        } catch (RegleMetierException $erreur) {
+            $this->dispatch('notifier', ton: 'erreur', message: $erreur->getMessage());
+
+            return;
+        }
+        if ($resultat['code'] !== null && ! $resultat['sms']) {
+            // Sans message parti, le code reste affiché pour être remis au parent en main propre.
+            $this->codePortail = ['nom' => $responsabilite->tuteur->nomComplet(), 'code' => $resultat['code']];
+        }
+        $this->dispatch('notifier', message: match (true) {
+            $resultat['code'] === null => 'Accès ouvert : ce responsable utilise déjà son compte, il verra '.$responsabilite->eleve->prenoms.' sur le portail.',
+            $resultat['sms'] => 'Accès ouvert : le code de connexion part par '.$this->canalFamilles().'. Identifiant : '.Telephone::formater((string) $resultat['compte']->telephone).'.',
+            default => 'Accès ouvert. Le code n’a pas pu partir : remettez au parent le code affiché.',
+        });
+    }
+
+    public function renvoyerCodePortail(int $id, AccesPortail $acces): void
+    {
+        $this->authorize('portail.ouvrir');
+        try {
+            $parti = $acces->renvoyerCode($this->responsabilite($id), $this->auteur());
+        } catch (RegleMetierException $erreur) {
+            $this->dispatch('notifier', ton: 'erreur', message: $erreur->getMessage());
+
+            return;
+        }
+        $this->dispatch('notifier', ton: $parti ? 'succes' : 'erreur', message: $parti ? 'Nouveau code envoyé par '.$this->canalFamilles().' ; l’ancien ne fonctionne plus.' : 'Le code n’a pas pu partir : vérifiez l’adresse e-mail ou le numéro du responsable.');
+    }
+
+    private function canalFamilles(): string
+    {
+        return app(MessagesFamilles::class)->libelleCanal(app(EntiteCourante::class)->principale());
+    }
+
+    public function fermerPortail(int $id, AccesPortail $acces): void
+    {
+        $this->authorize('portail.ouvrir');
+        $acces->fermer($this->responsabilite($id), $this->auteur());
+        $this->dispatch('notifier', message: 'Accès au portail fermé pour cet élève.');
+    }
+
+    public function retirerResponsable(Responsables $responsables): void
+    {
+        $this->authorize('eleves.modifier');
+        $this->executer(fn () => $responsables->retirer($this->responsabilite((int) $this->responsabiliteId)), 'Responsable retiré de la fiche.');
+    }
+
+    public function corrigerInscription(): void
+    {
+        $this->authorize('inscriptions.modifier');
+        $inscription = $this->inscriptionCourante() ?? abort(404);
+        $this->ouvrir('inscription');
+        $this->correction = [
+            'statut_affectation' => $inscription->statut_affectation->value,
+            'regime' => $inscription->regime->value,
+            'redoublant' => $inscription->redoublant,
+            'ref_decision_affectation' => (string) $inscription->ref_decision_affectation,
+            'options' => $inscription->options()->get()->mapWithKeys(fn ($o) => ['g_'.Str::slug($o->groupe_exclusif ?? 'Options', '_') => (string) $o->id])->all(),
+        ];
+    }
+
+    public function enregistrerCorrection(Inscriptions $inscriptions): void
+    {
+        $this->authorize('inscriptions.modifier');
+        $donnees = $this->correction;
+        $donnees['options'] = array_values(array_filter((array) ($donnees['options'] ?? [])));
+
+        $this->executer(fn () => $inscriptions->corriger($this->inscriptionCourante() ?? abort(404), $donnees, $this->auteur()), 'Inscription corrigée.');
+    }
+
+    /** ELV-05 : une pièce cochée est reçue aujourd'hui, par le compte connecté. */
+    public function marquerPiece(int $pieceId, bool $recue, Inscriptions $inscriptions): void
+    {
+        $this->authorize('inscriptions.modifier');
+        $inscription = $this->inscriptionCourante() ?? abort(404);
+
+        try {
+            $inscription->anneeScolaire->exigerModifiable();
+            $inscriptions->marquerPiece($inscription, PieceRequise::query()->findOrFail($pieceId), $recue, $this->auteur());
+        } catch (RegleMetierException $erreur) {
+            $this->addError('fiche', $erreur->getMessage());
+        }
+    }
+
+    /** P-SEC-5 : changer de classe, dans le même niveau et la même série. */
+    public function ouvrirChangement(): void
+    {
+        $this->authorize('inscriptions.modifier');
+        $this->ouvrir('changement');
+        $this->mouvement = ['classe' => null, 'date' => CarbonImmutable::today()->toDateString(), 'motif' => ''];
+    }
+
+    public function changerDeClasse(Mouvements $mouvements): void
+    {
+        $this->authorize('inscriptions.modifier');
+        $inscription = $this->inscriptionCourante() ?? abort(404);
+
+        try {
+            $destination = Classe::query()->find($this->mouvement['classe'] ?? 0) ?? throw new RegleMetierException('Choisissez la nouvelle classe.');
+            $avertissements = $mouvements->changerDeClasse($inscription, $destination, $this->date($this->mouvement['date'] ?? ''), $this->mouvement['motif'] ?? null, $this->auteur());
+        } catch (RegleMetierException $erreur) {
+            $this->addError('fiche', $erreur->getMessage());
+
+            return;
+        }
+
+        $this->dispatch('notifier', message: trim('Changement de classe enregistré. '.implode(' ', $avertissements)), ton: $avertissements ? 'attention' : 'succes');
+        $this->fermerPanneau();
+    }
+
+    /** P-SEC-6 : transfert, abandon ou radiation ; rien n'est supprimé. */
+    public function ouvrirDepart(): void
+    {
+        $this->authorize('inscriptions.modifier');
+        $this->ouvrir('depart');
+        $this->mouvement = ['type' => 'transfert', 'date' => CarbonImmutable::today()->toDateString(), 'motif' => '', 'accueil' => ''];
+    }
+
+    public function enregistrerDepart(Mouvements $mouvements): void
+    {
+        $this->authorize('inscriptions.modifier');
+        $inscription = $this->inscriptionCourante() ?? abort(404);
+
+        $this->executer(fn () => $mouvements->enregistrerDepart(
+            $inscription,
+            TypeDepart::tryFrom((string) ($this->mouvement['type'] ?? '')) ?? throw new RegleMetierException('Choisissez le type de départ.'),
+            $this->date((string) ($this->mouvement['date'] ?? '')),
+            (string) ($this->mouvement['motif'] ?? ''),
+            $this->mouvement['accueil'] ?? null,
+        ), "Départ enregistré : l'élève ne figure plus dans les listes à partir de cette date.");
+    }
+
+    public function ouvrirReintegration(): void
+    {
+        $this->authorize('inscriptions.modifier');
+        $this->ouvrir('reintegration');
+        $this->mouvement = ['motif' => ''];
+    }
+
+    public function reintegrer(Mouvements $mouvements): void
+    {
+        $this->authorize('inscriptions.modifier');
+        $inscription = $this->inscriptionCourante() ?? abort(404);
+        $this->executer(fn () => $mouvements->reintegrer($inscription, (string) ($this->mouvement['motif'] ?? '')), 'Élève réintégré dans sa classe.');
+    }
+
+    private function date(string $saisie): CarbonImmutable
+    {
+        if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $saisie)) {
+            throw new RegleMetierException('Indiquez la date.');
+        }
+
+        return CarbonImmutable::createFromFormat('!Y-m-d', $saisie);
+    }
+
+    /** ELV-10 : un clic délivre le document, numéroté et inscrit au registre. */
+    public function delivrerDocument(string $type, DocumentsEleves $documents): void
+    {
+        $this->authorize('documents.delivrer');
+        $inscription = $this->inscriptionCourante() ?? abort(404);
+
+        try {
+            $document = $documents->delivrer($inscription, TypeDocument::from($type), $this->auteur());
+        } catch (RegleMetierException $erreur) {
+            $this->addError('fiche', $erreur->getMessage());
+
+            return;
+        }
+
+        $this->documentDelivre = $document->id;
+        $this->dispatch('notifier', message: $document->type->libelle().' n° '.$document->numero.' délivré.');
+    }
+
+    public function demanderAnnulation(int $id): void
+    {
+        $this->authorize('documents.annuler');
+        $this->ouvrir('annulation');
+        $this->documentAAnnuler = DocumentDelivre::query()->where('eleve_id', $this->eleveId)->findOrFail($id)->id;
+        $this->motifAnnulation = '';
+    }
+
+    /**
+     * P-SUR-3 : justifier après coup — ouvre la vue du jour sur la justification des absences cochées.
+     *
+     * @param  list<int>  $ids
+     */
+    public function ouvrirJustificationAbsences(array $ids): void
+    {
+        $this->authorize('absences.gerer');
+        $this->redirectRoute('vie-scolaire', ['justifier' => implode(',', array_map('intval', $ids))], navigate: true);
+    }
+
+    /** RG-EVA-06 : bulletin « Non classé » d'un élève parti pendant la période, édité sur demande. */
+    public function bulletinSurDemande(int $periodeId, Bulletins $bulletins): void
+    {
+        $this->authorize('bulletins.imprimer');
+        $inscription = Inscription::query()->where('eleve_id', $this->eleveId)->latest('id')->firstOrFail();
+        $periode = Periode::query()->where('annee_scolaire_id', $inscription->annee_scolaire_id)->findOrFail($periodeId);
+        $this->executer(fn () => $bulletins->surDemande($inscription, $periode, $this->auteur()), 'Bulletin édité : ouvrez-le dans la liste des bulletins.');
+    }
+
+    public function annulerDocument(DocumentsEleves $documents): void
+    {
+        $this->authorize('documents.annuler');
+        $this->executer(fn () => $documents->annuler(DocumentDelivre::query()->where('eleve_id', $this->eleveId)->findOrFail($this->documentAAnnuler), $this->motifAnnulation), 'Document annulé.');
+    }
+
+    public function editerMatricule(): void
+    {
+        $this->authorize('eleves.corriger_matricule');
+        $this->ouvrir('matricule');
+        $this->nouveauMatricule = $this->eleve()->matricule;
+        $this->motifMatricule = '';
+    }
+
+    public function enregistrerMatricule(Eleves $eleves): void
+    {
+        $this->authorize('eleves.corriger_matricule');
+        $this->executer(fn () => $eleves->corrigerMatricule($this->eleve(), $this->nouveauMatricule, $this->motifMatricule), 'Matricule corrigé.');
+    }
+
+    public function ouvrirPhoto(): void
+    {
+        $this->authorize('eleves.modifier');
+        $this->ouvrir('photo');
+    }
+
+    public function fermerPanneau(): void
+    {
+        $this->panneau = null;
+        $this->responsabiliteId = null;
+    }
+
+    /** Exécute une action du domaine : message de succès, ou erreur affichée dans le panneau. */
+    private function executer(callable $action, string $succes): void
+    {
+        try {
+            $action();
+        } catch (RegleMetierException $erreur) {
+            $this->addError('fiche', $erreur->getMessage());
+
+            return;
+        }
+
+        $this->dispatch('notifier', message: $succes);
+        $this->fermerPanneau();
+    }
+
+    private function ouvrir(string $panneau): void
+    {
+        $this->resetErrorBag();
+        $this->panneau = $panneau;
+    }
+
+    private function eleve(): Eleve
+    {
+        return Eleve::query()->visibles()->findOrFail($this->eleveId);
+    }
+
+    private function responsabilite(int $id): Responsabilite
+    {
+        return Responsabilite::query()->with('tuteur')->where('eleve_id', $this->eleveId)->findOrFail($id);
+    }
+
+    /** Inscription de l'année active dans l'entité, à défaut la plus récente. */
+    private function inscriptionCourante(): ?Inscription
+    {
+        $active = AnneeScolaire::active();
+
+        return Inscription::query()->with(['classe.niveau', 'anneeScolaire', 'options'])
+            ->where('eleve_id', $this->eleveId)
+            ->orderByRaw('annee_scolaire_id = ? DESC', [$active->id ?? 0])
+            ->orderByDesc('annee_scolaire_id')
+            ->first();
+    }
+
+    private function peutVoirSante(): bool
+    {
+        return (bool) Auth::user()?->can('eleves.voir_sante');
+    }
+
+    private function auteur(): User
+    {
+        $auteur = Auth::user();
+        if (! $auteur instanceof User) {
+            abort(403);
+        }
+
+        return $auteur;
+    }
+
+    public function render(Inscriptions $inscriptions, Responsables $responsables, ComptesEleves $comptes)
+    {
+        $eleve = Eleve::query()->visibles()->with(['responsabilites.tuteur'])->findOrFail($this->eleveId);
+        $inscription = $this->inscriptionCourante();
+        $utilisateur = Auth::user();
+        $soldeSansDetail = $inscription
+            && $utilisateur instanceof User
+            && $utilisateur->can('finances.voir_solde')
+            && ! $utilisateur->can('finances.voir')
+                ? $comptes->situation($inscription)
+                : null;
+
+        // Changement de classe : classes du même niveau et de la même série, sauf la sienne.
+        $classesPossibles = collect();
+        if ($inscription && $this->panneau === 'changement') {
+            $serie = $inscription->classe->serie_id ? Serie::query()->find($inscription->classe->serie_id) : null;
+            $classesPossibles = $inscriptions->classesProposees($inscription->anneeScolaire, $inscription->classe->niveau, $serie)
+                ->where('id', '!=', $inscription->classe_id)->values();
+        }
+
+        return view('livewire.eleves.fiche', [
+            'canalFamilles' => $this->canalFamilles(),
+            'superAdministrateur' => app(Comptes::class)->estSuperAdministrateur($this->auteur()),
+            'eleve' => $eleve,
+            'inscription' => $inscription,
+            'historique' => Inscription::query()->with(['classe', 'anneeScolaire', 'mouvements.origine', 'mouvements.destination'])->where('eleve_id', $eleve->id)->orderByDesc('annee_scolaire_id')->get(),
+            'classesPossibles' => $classesPossibles,
+            'typesDepart' => TypeDepart::saisissables(),
+            'documents' => DocumentDelivre::query()->with('auteur')->where('eleve_id', $eleve->id)->orderByDesc('delivre_le')->orderByDesc('id')->get(),
+            // Élève parti : périodes de son départ sans bulletin, éditables sur demande (RG-EVA-06).
+            'periodesSurDemande' => $this->section === 'documents' && $inscription?->etat === EtatInscription::Partie && $inscription->date_depart && Auth::user()?->can('bulletins.imprimer')
+                ? Periode::query()->where('annee_scolaire_id', $inscription->annee_scolaire_id)->where('date_debut', '<=', $inscription->date_depart)
+                    ->whereNotIn('id', Bulletin::query()->where('inscription_id', $inscription->id)->whereNotNull('periode_id')->select('periode_id'))->orderBy('ordre')->get()
+                : collect(),
+            // Assiduité de l'année (P-SUR-3).
+            'assiduite' => $this->section === 'assiduite' && $inscription
+                ? Absence::query()->with(['motif', 'appel'])->where('inscription_id', $inscription->id)->orderByDesc('date_absence')->orderBy('demi_journee')->get()
+                : collect(),
+            // Sanctions de l'élève, toutes années (VIE-06).
+            'discipline' => $this->section === 'discipline'
+                ? Sanction::query()->with(['type', 'motifDisciplinaire'])->whereIn('inscription_id', Inscription::query()->where('eleve_id', $eleve->id)->select('id'))
+                    ->where('statut', '!=', StatutSanction::Proposee)->orderByDesc('date_faits')->orderByDesc('id')->get()
+                : collect(),
+            // Bulletins validés de l'élève, toutes années et versions (EVA-10, RG-EVA-04).
+            'bulletins' => $this->section === 'documents' && Auth::user()?->can('bulletins.imprimer')
+                ? Bulletin::query()->with('periode')->whereIn('inscription_id', Inscription::query()->where('eleve_id', $eleve->id)->select('id'))
+                    ->orderByDesc('genere_le')->orderByDesc('version')->get()
+                : collect(),
+            'typesDocument' => TypeDocument::cases(),
+            'documentAAnnulerFiche' => $this->panneau === 'annulation' && $this->documentAAnnuler ? DocumentDelivre::query()->find($this->documentAAnnuler) : null,
+            'pieces' => $inscription ? $inscriptions->pieces($inscription) : collect(),
+            'responsabilites' => $eleve->responsabilites->sortByDesc('contact_prioritaire')->values(),
+            'freresEtSoeurs' => fn (Responsabilite $r) => $responsables->enfants($r->tuteur)['visibles']->where('id', '!=', $eleve->id),
+            'optionsProposees' => $inscription && $this->panneau === 'inscription' ? $inscriptions->optionsProposees($inscription->classe) : collect(),
+            'tuteurConnu' => $this->panneau === 'nouveau_responsable' ? $responsables->parTelephone($this->tuteur['telephone'] ?? null) : null,
+            'liens' => LienParente::cases(),
+            'regimes' => Regime::cases(),
+            'voitSante' => $this->peutVoirSante(),
+            'modifiable' => $inscription !== null && ! $inscription->anneeScolaire->estCloturee(),
+            'soldeSansDetail' => $soldeSansDetail,
+        ])->title($eleve->nomComplet());
+    }
+
+    private function exigerAccesSection(string $section): void
+    {
+        if ($section === 'assiduite') {
+            $this->authorize('absences.voir');
+
+            return;
+        }
+        if ($section === 'discipline') {
+            $this->authorize('sanctions.voir');
+
+            return;
+        }
+        if ($section !== 'finances') {
+            return;
+        }
+
+        $utilisateur = Auth::user();
+        abort_unless($utilisateur instanceof User && ($utilisateur->can('finances.voir') || $utilisateur->can('finances.voir_solde')), 403);
+    }
+}

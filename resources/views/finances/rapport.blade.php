@@ -1,0 +1,40 @@
+@php
+    use App\Domaine\Socle\Support\Montant;
+@endphp
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ $rapport['titre'] }} · {{ $entite?->nom }}</title>
+    @include('finances.partiels.impression')
+</head>
+<body>
+    <div class="toolbar"><button type="button" onclick="window.print()">Imprimer</button></div>
+    <main class="page">
+        <header>
+            <div><h1>{{ $rapport['titre'] }}</h1><p class="muted">{{ $rapport['sous_titre'] }}</p></div>
+            <div style="text-align: right;"><strong>{{ $entite?->nom }}</strong><p class="muted">Édité le {{ now()->format('d/m/Y à H:i') }}</p></div>
+        </header>
+        @forelse ($rapport['tableaux'] as $tableau)
+            <h2>{{ $tableau['titre'] }}</h2>
+            <table>
+                <thead><tr>@foreach ($tableau['colonnes'] as $colonne)<th @class(['nombre' => $colonne['montant'] ?? false])>{{ $colonne['libelle'] }}</th>@endforeach</tr></thead>
+                <tbody>
+                    @forelse ($tableau['lignes'] as $ligne)
+                        <tr>@foreach ($ligne as $i => $valeur)<td @class(['nombre' => $tableau['colonnes'][$i]['montant'] ?? false])>{{ ($tableau['colonnes'][$i]['montant'] ?? false) && $valeur !== null ? Montant::formater((int) $valeur, false) : $valeur }}</td>@endforeach</tr>
+                    @empty
+                        <tr><td colspan="{{ count($tableau['colonnes']) }}" class="muted">Aucune ligne.</td></tr>
+                    @endforelse
+                </tbody>
+                @if ($tableau['total'])
+                    <tfoot><tr>@foreach ($tableau['total'] as $i => $valeur)<td @class(['nombre' => $tableau['colonnes'][$i]['montant'] ?? false])>{{ ($tableau['colonnes'][$i]['montant'] ?? false) && $valeur !== null ? Montant::formater((int) $valeur, false) : $valeur }}</td>@endforeach</tr></tfoot>
+                @endif
+            </table>
+        @empty
+            <p class="muted">{{ $rapport['sous_titre'] }}</p>
+        @endforelse
+        <p class="muted" style="margin-top: 18px;">Montants en {{ config('talensys.general.devise.symbole') }}. Les reçus annulés sont exclus des totaux.</p>
+    </main>
+</body>
+</html>

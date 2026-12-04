@@ -1,0 +1,79 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Domaine\Evaluations\Modeles\ConseilClasse;
+use App\Domaine\Evaluations\Services\Bulletins;
+use App\Domaine\Evaluations\Services\StatistiquesResultats;
+use App\Domaine\Pedagogie\Modeles\Niveau;
+use App\Domaine\Socle\Documents\Pdf;
+use App\Domaine\Socle\Modeles\AnneeScolaire;
+use App\Domaine\Socle\Modeles\Entite;
+use App\Domaine\Socle\Modeles\Periode;
+use App\Domaine\Socle\Services\EntiteCourante;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\Response;
+
+/** Tableau d'honneur, palmarès par niveau et récapitulatif annuel imprimables (EVA-13). */
+class ResultatsController extends Controller
+{
+    public function tableauHonneur(Request $requete, string $periode, StatistiquesResultats $statistiques, Pdf $pdf, EntiteCourante $entite): Response
+    {
+        return $this->classement($requete, $periode, $statistiques, $pdf, $entite, true);
+    }
+
+    public function palmares(Request $requete, string $periode, StatistiquesResultats $statistiques, Pdf $pdf, EntiteCourante $entite): Response
+    {
+        return $this->classement($requete, $periode, $statistiques, $pdf, $entite, false);
+    }
+
+    /** Récapitulatif annuel d'une classe : moyennes des périodes, moyenne et rang annuels, décisions. */
+    public function recapitulatif(int $conseil, Bulletins $bulletins, Pdf $pdf): Response
+    {
+        $fiche = ConseilClasse::query()->with(['classe.anneeScolaire'])->findOrFail($conseil);
+        $annuels = $bulletins->enVigueur($fiche, true);
+        abort_if($annuels->isEmpty(), 409, 'Le récapitulatif annuel s’édite après le conseil de fin d’année.');
+
+        return $this->reponse($pdf->depuisVue('pdf.evaluations.recapitulatif', [
+            'entite' => Entite::query()->findOrFail($fiche->entite_id),
+            'annee' => $fiche->classe->anneeScolaire,
+            'classe' => $fiche->classe,
+            'annuels' => $annuels->sortBy(fn ($b) => [$b->non_classe ? 1 : 0, $b->rang ?? PHP_INT_MAX])->values(),
+        ], 'landscape'), 'recapitulatif annuel '.$fiche->classe->nom);
+    }
+
+    private function classement(Request $requete, string $choix, StatistiquesResultats $statistiques, Pdf $pdf, EntiteCourante $entite, bool $honneur): Response
+    {
+        $annee = AnneeScolaire::active() ?? abort(404);
+        $annuel = $choix === 'annee';
+        $periode = $annuel ? null : Periode::query()->where('annee_scolaire_id', $annee->id)->findOrFail((int) $choix);
+        $niveau = $requete->integer('niveau') ?: null;
+        $entiteId = (int) $entite->pourSaisie();
+        $bulletins = $statistiques->bulletins($annee, $periode, $niveau);
+        // Un palmarès se lit par niveau : un tableau par niveau présent.
+        $parNiveau = $bulletins->groupBy(fn ($b) => $b->inscription->classe->niveau->ordre)->sortKeys()
+            ->map(fn ($liste) => [
+                'niveau' => $liste->first()->inscription->classe->niveau->libelle,
+                'lignes' => $honneur ? $statistiques->tableauHonneur($liste, $entiteId, $annuel) : $statistiques->palmares($liste, $entiteId),
+            ])->values();
+        $titre = ($honneur ? 'Tableau d’honneur' : 'Palmarès').' · '.($periode->libelle ?? 'Année '.$annee->libelle);
+
+        return $this->reponse($pdf->depuisVue('pdf.evaluations.classement', [
+            'entite' => Entite::query()->findOrFail($entiteId),
+            'annee' => $annee,
+            'titre' => $titre,
+            'parNiveau' => $parNiveau,
+            'niveauFiltre' => $niveau ? Niveau::query()->find($niveau)->libelle ?? null : null,
+            'honneur' => $honneur,
+        ]), $titre);
+    }
+
+    private function reponse(string $contenu, string $nom): Response
+    {
+        return response($contenu, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.Str::slug($nom).'.pdf"',
+        ]);
+    }
+}

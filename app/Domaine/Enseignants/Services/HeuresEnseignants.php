@@ -1,0 +1,190 @@
+<?php
+
+namespace App\Domaine\Enseignants\Services;
+
+use App\Domaine\CahierTextes\Modeles\PageCahier;
+use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\EmploisDuTemps\Modeles\CoursPlanifie;
+use App\Domaine\EmploisDuTemps\Services\EmploisDuTemps;
+use App\Domaine\Enseignants\Modeles\AbsencePersonnel;
+use App\Domaine\Enseignants\Modeles\Rattrapage;
+use App\Domaine\Enseignants\Modeles\SeanceConfirmee;
+use App\Domaine\Pedagogie\Enums\StatutContrat;
+use App\Domaine\Pedagogie\Modeles\Classe;
+use App\Domaine\Pedagogie\Modeles\Matiere;
+use App\Domaine\Pedagogie\Modeles\Personnel;
+use App\Domaine\Socle\Exceptions\RegleMetierException;
+use App\Domaine\Socle\Services\Parametres;
+use App\Domaine\VieScolaire\Modeles\Appel;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+
+/**
+ * Heures effectuées des enseignants (ENS-04). Les séances prévues viennent de l'emploi du temps
+ * publié et des rattrapages ; une séance est « effectuée » quand son appel est validé, que son
+ * cahier de textes est rempli ou que le censeur l'a confirmée (RG-ENS-01), sinon « non
+ * confirmée ». L'état mensuel d'un vacataire est la somme de ses séances effectuées (CA-ENS-02).
+ */
+final class HeuresEnseignants
+{
+    public const EFFECTUEE = 'effectuee';
+
+    public const NON_CONFIRMEE = 'non_confirmee';
+
+    public const ABSENT = 'absent';
+
+    public const A_VENIR = 'a_venir';
+
+    public function __construct(
+        private readonly EmploisDuTemps $emplois,
+        private readonly Parametres $parametres,
+    ) {}
+
+    /**
+     * Les séances prévues entre deux dates (incluses), avec leur état.
+     *
+     * @return list<array{date: CarbonImmutable, heure: string, minutes: int, personnel: Personnel, classe: Classe, matiere: Matiere, rattrapage: bool, statut: string, preuve: ?string}>
+     */
+    public function seances(int $entiteId, CarbonImmutable $debut, CarbonImmutable $fin, ?int $personnelId = null): array
+    {
+        $jours = array_map('intval', (array) $this->parametres->valeur('vie_scolaire.jours', $entiteId));
+        $prevues = [];
+        for ($jour = $debut->startOfDay(); $jour->lte($fin); $jour = $jour->addDay()) {
+            if (! in_array($jour->dayOfWeekIso, $jours, true) || ($emploi = $this->emplois->publieLe($entiteId, $jour)) === null) {
+                continue;
+            }
+            $semaine = $emploi->semaineDe($jour);
+            $cours = $emploi->cours()->with(['classe', 'matiere', 'personnel', 'creneau'])->where('jour', $jour->dayOfWeekIso)
+                ->when($personnelId, fn ($q) => $q->where('personnel_id', $personnelId))
+                ->where(fn (Builder $q) => $q->whereNull('semaine')->orWhere('semaine', $semaine))->get();
+            foreach ($cours as $c) {
+                /** @var CoursPlanifie $c */
+                $prevues[] = ['date' => $jour, 'heure' => $c->creneau->debut(), 'minutes' => $c->creneau->minutes(), 'personnel' => $c->personnel,
+                    'classe' => $c->classe, 'matiere' => $c->matiere, 'rattrapage' => false];
+            }
+        }
+        $rattrapages = Rattrapage::query()->enVigueur()->with(['classe', 'matiere', 'personnel'])
+            ->whereBetween('date_seance', [$debut->toDateString(), $fin->toDateString()])
+            ->when($personnelId, fn ($q) => $q->where('personnel_id', $personnelId))->get();
+        foreach ($rattrapages as $r) {
+            $prevues[] = ['date' => $r->date_seance, 'heure' => $r->heure(), 'minutes' => $r->minutes, 'personnel' => $r->personnel,
+                'classe' => $r->classe, 'matiere' => $r->matiere, 'rattrapage' => true];
+        }
+
+        $intervalle = [$debut->toDateString(), $fin->toDateString()];
+        $appels = Appel::query()->whereNotNull('valide_le')->whereNotNull('heure_debut')->whereBetween('date_appel', $intervalle)->get()
+            ->map(fn (Appel $a) => $a->classe_id.'|'.$a->date_appel->toDateString().'|'.substr((string) $a->heure_debut, 0, 5))->flip();
+        $cle = fn ($m) => $m->classe_id.'|'.$m->matiere_id.'|'.$m->date_seance->toDateString().'|'.substr((string) $m->heure_debut, 0, 5);
+        $pages = PageCahier::query()->whereBetween('date_seance', $intervalle)->get()->map($cle)->flip();
+        $confirmees = SeanceConfirmee::query()->whereBetween('date_seance', $intervalle)->get()->map($cle)->flip();
+        $absences = AbsencePersonnel::query()->enVigueur()->where('nature', AbsencePersonnel::ABSENCE)->whereBetween('date_absence', $intervalle)
+            ->when($personnelId, fn ($q) => $q->where('personnel_id', $personnelId))->get()
+            ->groupBy(fn (AbsencePersonnel $a) => $a->personnel_id.'|'.$a->date_absence->toDateString());
+
+        $maintenant = CarbonImmutable::now();
+        $seances = [];
+        foreach ($prevues as $s) {
+            $date = $s['date']->toDateString();
+            $cleSeance = $s['classe']->id.'|'.$s['matiere']->id.'|'.$date.'|'.$s['heure'];
+            $preuve = match (true) {
+                isset($appels[$s['classe']->id.'|'.$date.'|'.$s['heure']]) => 'appel',
+                isset($pages[$cleSeance]) => 'cahier',
+                isset($confirmees[$cleSeance]) => 'censeur',
+                default => null,
+            };
+            $absent = $absences->get($s['personnel']->id.'|'.$date, collect())->contains(fn (AbsencePersonnel $a) => $a->couvre($s['heure']));
+            $statut = match (true) {
+                $preuve !== null => self::EFFECTUEE,
+                $absent => self::ABSENT,
+                $s['date']->setTimeFromTimeString($s['heure'])->isAfter($maintenant) => self::A_VENIR,
+                default => self::NON_CONFIRMEE,
+            };
+            $seances[] = $s + ['statut' => $statut, 'preuve' => $preuve];
+        }
+        usort($seances, fn ($a, $b) => [$a['date'], $a['heure'], $a['classe']->nom] <=> [$b['date'], $b['heure'], $b['classe']->nom]);
+
+        return $seances;
+    }
+
+    /**
+     * Bilan d'un mois par enseignant (« 2026-09 »).
+     *
+     * @return list<array{personnel: Personnel, prevues: int, effectuees: int, minutes: int, non_confirmees: int, absences: int, retards: int}>
+     */
+    public function etatMensuel(int $entiteId, string $mois, bool $vacatairesSeulement = false): array
+    {
+        [$debut, $fin] = $this->bornes($mois);
+        $lignes = [];
+        foreach ($this->seances($entiteId, $debut, $fin) as $s) {
+            $id = $s['personnel']->id;
+            $lignes[$id] ??= ['personnel' => $s['personnel'], 'prevues' => 0, 'effectuees' => 0, 'minutes' => 0, 'non_confirmees' => 0, 'absences' => 0, 'retards' => 0];
+            if ($s['statut'] === self::A_VENIR) {
+                continue;
+            }
+            $lignes[$id]['prevues']++;
+            if ($s['statut'] === self::EFFECTUEE) {
+                $lignes[$id]['effectuees']++;
+                $lignes[$id]['minutes'] += $s['minutes'];
+            } elseif ($s['statut'] === self::ABSENT) {
+                $lignes[$id]['absences']++;
+            } else {
+                $lignes[$id]['non_confirmees']++;
+            }
+        }
+        $retards = AbsencePersonnel::query()->enVigueur()->where('nature', AbsencePersonnel::RETARD)
+            ->whereBetween('date_absence', [$debut->toDateString(), $fin->toDateString()])->get()->countBy('personnel_id');
+        foreach ($lignes as $id => $ligne) {
+            $lignes[$id]['retards'] = (int) ($retards[$id] ?? 0);
+        }
+        if ($vacatairesSeulement) {
+            $lignes = array_filter($lignes, fn (array $l) => $l['personnel']->statut_contrat === StatutContrat::Vacataire);
+        }
+        usort($lignes, fn ($a, $b) => [$a['personnel']->nom, $a['personnel']->prenoms] <=> [$b['personnel']->nom, $b['personnel']->prenoms]);
+
+        return $lignes;
+    }
+
+    /**
+     * RG-ENS-01 : seul le censeur confirme une séance passée restée « non confirmée ».
+     */
+    public function confirmer(int $entiteId, int $personnelId, int $classeId, int $matiereId, string $date, string $heure, User $censeur): SeanceConfirmee
+    {
+        if (! $censeur->can('heures.confirmer')) {
+            throw new RegleMetierException('Seul le censeur confirme une séance.');
+        }
+        $jour = CarbonImmutable::createFromFormat('!Y-m-d', $date) ?: throw new RegleMetierException('Date de séance invalide.');
+        $seance = collect($this->seances($entiteId, $jour, $jour, $personnelId))
+            ->first(fn (array $s) => $s['classe']->id === $classeId && $s['matiere']->id === $matiereId && $s['heure'] === $heure);
+        if ($seance === null) {
+            throw new RegleMetierException('Cette séance ne figure ni à l’emploi du temps ni dans les rattrapages.');
+        }
+        if ($seance['statut'] === self::A_VENIR) {
+            throw new RegleMetierException('Une séance se confirme une fois passée.');
+        }
+        if ($seance['statut'] === self::EFFECTUEE) {
+            throw new RegleMetierException('Cette séance est déjà effectuée.');
+        }
+
+        return SeanceConfirmee::query()->create([
+            'entite_id' => $seance['classe']->entite_id, 'personnel_id' => $personnelId, 'classe_id' => $classeId, 'matiere_id' => $matiereId,
+            'date_seance' => $jour->toDateString(), 'heure_debut' => $heure.':00', 'minutes' => $seance['minutes'], 'confirme_par' => $censeur->id,
+        ]);
+    }
+
+    /** @return array{0: CarbonImmutable, 1: CarbonImmutable} */
+    public function bornes(string $mois): array
+    {
+        $debut = preg_match('/^\d{4}-\d{2}$/', $mois) === 1 ? CarbonImmutable::createFromFormat('!Y-m', $mois) : false;
+        if (! $debut) {
+            throw new RegleMetierException('Choisissez un mois.');
+        }
+
+        return [$debut, $debut->endOfMonth()->startOfDay()];
+    }
+
+    /** « 12 h 30 » */
+    public static function duree(int $minutes): string
+    {
+        return intdiv($minutes, 60).' h'.($minutes % 60 ? ' '.str_pad((string) ($minutes % 60), 2, '0', STR_PAD_LEFT) : '');
+    }
+}

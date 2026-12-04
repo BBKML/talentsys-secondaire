@@ -1,0 +1,162 @@
+<?php
+
+namespace App\Domaine\VieScolaire\Services;
+
+use App\Domaine\Communication\Services\MessagesFamilles;
+use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Eleves\Enums\EtatInscription;
+use App\Domaine\Eleves\Modeles\Inscription;
+use App\Domaine\Socle\Exceptions\RegleMetierException;
+use App\Domaine\Socle\Modeles\Entite;
+use App\Domaine\VieScolaire\Enums\StatutConseilDiscipline;
+use App\Domaine\VieScolaire\Modeles\ConseilDiscipline;
+use App\Domaine\VieScolaire\Modeles\MotifDisciplinaire;
+use App\Domaine\VieScolaire\Modeles\Sanction;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Conseil de discipline (VIE-07) : convocation (SMS et lettre aux parents), membres,
+ * décision et procès-verbal. La décision peut prononcer une sanction, dont l'exclusion
+ * définitive, qui attend alors la validation du directeur (RG-VIE-05).
+ */
+final class ConseilsDiscipline
+{
+    public function __construct(
+        private readonly Sanctions $sanctions,
+        private readonly MessagesFamilles $familles,
+    ) {}
+
+    /**
+     * @param  list<array{nom?: mixed, qualite?: mixed}>  $membres
+     */
+    public function convoquer(Inscription $inscription, int $motifId, string $faits, CarbonImmutable $seance, array $membres, User $auteur): ConseilDiscipline
+    {
+        if (! $auteur->can('sanctions.prononcer')) {
+            throw new RegleMetierException('Seule la vie scolaire convoque le conseil de discipline.');
+        }
+        if ($inscription->etat !== EtatInscription::Active) {
+            throw new RegleMetierException('Cet élève a quitté l’établissement.');
+        }
+        $motif = MotifDisciplinaire::query()->where('actif', true)->find($motifId) ?? throw new RegleMetierException('Choisissez le motif.');
+        if (mb_strlen(trim($faits)) < 10) {
+            throw new RegleMetierException('Décrivez les faits reprochés : ils figurent sur la convocation.');
+        }
+        if ($seance->isBefore(CarbonImmutable::now())) {
+            throw new RegleMetierException('La séance se tient après la convocation : choisissez une date à venir.');
+        }
+        $liste = $this->membres($membres);
+        if (ConseilDiscipline::query()->where('inscription_id', $inscription->id)->where('statut', StatutConseilDiscipline::Convoque)->exists()) {
+            throw new RegleMetierException('Un conseil de discipline est déjà convoqué pour cet élève : tenez-le ou annulez-le.');
+        }
+
+        $conseil = ConseilDiscipline::query()->create([
+            'entite_id' => $inscription->entite_id, 'inscription_id' => $inscription->id, 'motif_disciplinaire_id' => $motif->id,
+            'faits' => mb_substr(trim($faits), 0, 4000), 'date_seance' => $seance, 'membres' => $liste,
+            'statut' => StatutConseilDiscipline::Convoque, 'convoque_par' => $auteur->id,
+        ]);
+        $this->convoquerParent($conseil->setRelation('inscription', $inscription));
+
+        return $conseil;
+    }
+
+    /**
+     * La séance a eu lieu : décision écrite et, le cas échéant, la sanction prononcée.
+     *
+     * @param  list<array{nom?: mixed, qualite?: mixed}>  $membres  membres présents
+     * @param  array<string, mixed>|null  $sanction  type_sanction_id, date_debut, date_fin ; null : pas de sanction
+     */
+    public function tenir(ConseilDiscipline $conseil, string $decision, array $membres, ?array $sanction, User $auteur): ConseilDiscipline
+    {
+        if (! $auteur->can('sanctions.prononcer')) {
+            throw new RegleMetierException('Seule la vie scolaire enregistre la décision du conseil.');
+        }
+        if ($conseil->statut !== StatutConseilDiscipline::Convoque) {
+            throw new RegleMetierException('Ce conseil n’est plus en attente de décision.');
+        }
+        if (mb_strlen(trim($decision)) < 10) {
+            throw new RegleMetierException('Rédigez la décision du conseil : elle figure au procès-verbal.');
+        }
+        if ($conseil->date_seance->isAfter(CarbonImmutable::now())) {
+            throw new RegleMetierException('La séance n’a pas encore eu lieu.');
+        }
+        $liste = $this->membres($membres);
+
+        return DB::transaction(function () use ($conseil, $decision, $liste, $sanction, $auteur) {
+            $prononcee = null;
+            if ($sanction !== null) {
+                $prononcee = $this->sanctions->prononcer($conseil->inscription, $sanction + [
+                    'motif_disciplinaire_id' => $conseil->motif_disciplinaire_id,
+                    'date_faits' => $conseil->created_at?->toDateString() ?? CarbonImmutable::today()->toDateString(),
+                    'description' => 'Décision du conseil de discipline du '.$conseil->date_seance->format('d/m/Y').' : '.trim($decision),
+                ], $auteur, $conseil);
+            }
+            $conseil->update([
+                'statut' => StatutConseilDiscipline::Tenu, 'tenu_le' => now(), 'decision' => mb_substr(trim($decision), 0, 4000),
+                'membres' => $liste, 'sanction_id' => $prononcee?->id,
+            ]);
+
+            return $conseil;
+        });
+    }
+
+    public function annuler(ConseilDiscipline $conseil, string $raison, User $auteur): void
+    {
+        if (! $auteur->can('sanctions.prononcer')) {
+            throw new RegleMetierException('Seule la vie scolaire annule un conseil de discipline.');
+        }
+        if ($conseil->statut !== StatutConseilDiscipline::Convoque) {
+            throw new RegleMetierException('Seul un conseil convoqué s’annule.');
+        }
+        if (mb_strlen(trim($raison)) < 3) {
+            throw new RegleMetierException('Indiquez le motif de l’annulation.');
+        }
+        $conseil->update(['statut' => StatutConseilDiscipline::Annule, 'motif_annulation' => mb_substr(trim($raison), 0, 255)]);
+    }
+
+    /** La sanction issue du conseil, s'il y en a une. */
+    public function sanction(ConseilDiscipline $conseil): ?Sanction
+    {
+        return $conseil->sanction_id ? Sanction::query()->with('type')->find($conseil->sanction_id) : null;
+    }
+
+    /**
+     * @param  list<array{nom?: mixed, qualite?: mixed}>  $membres
+     * @return list<array{nom: string, qualite: string}>
+     */
+    private function membres(array $membres): array
+    {
+        $liste = [];
+        foreach ($membres as $membre) {
+            $nom = trim((string) ($membre['nom'] ?? ''));
+            if ($nom !== '') {
+                $liste[] = ['nom' => mb_substr($nom, 0, 120), 'qualite' => mb_substr(trim((string) ($membre['qualite'] ?? '')), 0, 80)];
+            }
+        }
+        if (count($liste) < 3) {
+            throw new RegleMetierException('Indiquez au moins trois membres du conseil, avec leur qualité.');
+        }
+
+        return $liste;
+    }
+
+    private function convoquerParent(ConseilDiscipline $conseil): void
+    {
+        $inscription = $conseil->inscription->loadMissing('eleve.responsabilites.tuteur');
+        $destinataire = $this->familles->destinataire($inscription->eleve->responsabilites, $inscription->entite_id);
+        if ($destinataire === null) {
+            return;
+        }
+        try {
+            $this->familles->envoyer($destinataire, 'convocation_discipline', [
+                'nom' => $inscription->eleve->prenoms.' '.$inscription->eleve->nom,
+                'date' => $conseil->date_seance->format('d/m/Y'),
+                'heure' => $conseil->date_seance->format('H:i'),
+                'etablissement' => (string) Entite::query()->whereKey($inscription->entite_id)->value('nom'),
+            ], $conseil, $inscription->entite_id);
+            $conseil->update(['parent_convoque_le' => now()]);
+        } catch (RegleMetierException) {
+            // La lettre de convocation reste à remettre.
+        }
+    }
+}

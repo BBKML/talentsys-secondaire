@@ -1,0 +1,85 @@
+<?php
+
+/*
+| Paramètres modifiables depuis l'application (table `parametres`), avec leur
+| valeur par défaut. Une valeur peut être fixée pour le groupe ou pour une entité ;
+| celle de l'entité l'emporte.
+*/
+
+return [
+    // RG-FIN-04 : une remise au-delà de l'un de ces seuils attend la validation de la direction.
+    // 0 = toute remise est validée par un autre compte (réglage le plus prudent).
+    'finances.seuil_remise_pourcentage' => 0,
+    'finances.seuil_remise_montant' => 0,
+    // Toute dépense positive attend une validation tant qu'aucun seuil n'est fixé.
+    'finances.seuil_depense_directeur' => 0,
+    // Tout écart non nul exige un commentaire tant qu'aucun seuil n'est fixé.
+    'finances.seuil_ecart_caisse' => 0,
+    // Frais mensuels (cantine, transport…) : jour du mois où la mensualité est due.
+    'finances.jour_limite_mensualite' => 10,
+    // P-CPT-1 : SMS de confirmation au responsable financier après chaque encaissement (désactivé par défaut).
+    'finances.sms_confirmation' => false,
+    // EVA-04 : une note est saisie au quart de point près (0.25) ; 0.5 ou 1 selon l'établissement.
+    'evaluations.pas_note' => '0.25',
+    // §6 : moyenne d'une matière. Valeurs proposées ⚠, à confirmer sur les bulletins réels (D14).
+    // « par_type » (méthode B) ou « directe » (méthode A).
+    'evaluations.moyenne.methode' => 'par_type',
+    // Absence non justifiée à une évaluation : « zero » (compte 0) ou « exclue » du calcul.
+    'evaluations.moyenne.absence' => 'zero',
+    // Décimales imprimées (arrondi au demi supérieur) : 1 ou 2.
+    'evaluations.moyenne.decimales' => 2,
+    // §6, conseil de classe (L4-b), valeurs proposées ⚠ :
+    // non classé si moins de ce pourcentage des coefficients est noté ;
+    'evaluations.classement.seuil' => '50',
+    // matière facultative : « bonus » (seuls les points au-dessus de 10 s'ajoutent) ou « normale » ;
+    'evaluations.facultative' => 'bonus',
+    // distinctions (moyenne minimale) et sanctions de travail (moyenne en dessous de laquelle elles sont proposées).
+    'evaluations.distinctions' => ['tableau_honneur' => '12', 'encouragements' => '14', 'felicitations' => '16'],
+    'evaluations.sanctions_travail' => ['avertissement' => '8.5', 'blame' => '7'],
+    // Fin d'année (L4-c), valeurs proposées ⚠ : moyenne annuelle « periodes » (moyenne des moyennes
+    // générales, pondérées par le poids des périodes) ou « matieres » (moyenne annuelle de chaque
+    // matière, puis moyenne générale coefficientée) ; seuils d'admission et d'exclusion (vide :
+    // exclusion jamais proposée) ; redoublements permis par cycle.
+    'evaluations.annuelle.methode' => 'periodes',
+    'evaluations.admission.seuil' => '10',
+    'evaluations.exclusion.seuil' => '8.5',
+    'evaluations.redoublements_max_cycle' => 1,
+    // D8 : retenir l'impression et la publication du bulletin d'un élève qui a un solde échu (jamais
+    // la consultation des notes) ; désactivé par défaut.
+    'bulletins.retenue_impayes' => false,
+    // Bulletin (EVA-10) : colonnes facultatives et texte libre en pied de page.
+    'bulletins.rang_matiere' => true,
+    'bulletins.professeurs' => true,
+    'bulletins.pied' => '',
+    // Vie scolaire (L5) : appel par demi-journée (éducateur) ou par séance (l'enseignant choisit
+    // l'heure, faute d'emploi du temps, D16) ; horaires et durées comptées dans les absences.
+    'vie_scolaire.mode_appel' => 'demi_journee',
+    'vie_scolaire.debut_matin' => '07:30',
+    'vie_scolaire.minutes_matin' => 240,
+    'vie_scolaire.debut_apres_midi' => '14:30',
+    'vie_scolaire.minutes_apres_midi' => 180,
+    'vie_scolaire.minutes_seance' => 55,
+    // RG-VIE-02 : au-delà de ce retard (minutes), le retard compte comme une absence.
+    'vie_scolaire.retard_absence' => 30,
+    // VIE-05 : SMS aux parents « immediat » (à la validation de l'appel), « recapitulatif » à
+    // l'heure fixée, ou « desactive » (par défaut, tant que le fournisseur de SMS n'est pas choisi, D12).
+    'vie_scolaire.sms_absence' => 'desactive',
+    'vie_scolaire.heure_recapitulatif' => '10:00',
+    // Jours de classe (1 = lundi … 6 = samedi) : « Appels non faits » ne les signale que ces jours-là.
+    'vie_scolaire.jours' => [1, 2, 3, 4, 5],
+    // VIE-08, P-SUR-5 : un élève est « à risque » dès qu'il atteint l'un de ces seuils sur
+    // l'année : heures d'absence non justifiées, retards, sanctions prononcées.
+    'vie_scolaire.risque_heures' => 10,
+    'vie_scolaire.risque_retards' => 5,
+    'vie_scolaire.risque_sanctions' => 2,
+    // POR-05 : plafond facultatif de SMS facturés par mois et par établissement (0 = sans plafond).
+    // Au-delà, les SMS restent en base avec l'état « plafond » et ne partent pas.
+    'communication.plafond_sms_mensuel' => 0,
+    // Canal des messages aux familles (absences, sanctions, convocations, code du portail, annonces,
+    // confirmations de paiement) : « email » par défaut (décision du client du 03/12/2026, en attendant
+    // le choix du fournisseur de SMS, D12), ou « sms ».
+    'communication.canal_familles' => 'email',
+    // Double authentification facultative par défaut (cahier des charges §8, décision du client du
+    // 01/12/2026) : chacun peut l'activer ; l'administrateur peut l'imposer à des rôles (Paramètres › Sécurité).
+    'securite.deux_facteurs.roles_obligatoires' => [],
+];

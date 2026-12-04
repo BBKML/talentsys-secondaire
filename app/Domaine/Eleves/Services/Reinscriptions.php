@@ -1,0 +1,144 @@
+<?php
+
+namespace App\Domaine\Eleves\Services;
+
+use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Eleves\Enums\TypeInscription;
+use App\Domaine\Eleves\Modeles\Inscription;
+use App\Domaine\Eleves\Modeles\PieceFournie;
+use App\Domaine\Evaluations\Enums\DecisionAnnuelle;
+use App\Domaine\Evaluations\Enums\StatutConseil;
+use App\Domaine\Evaluations\Modeles\DecisionConseil;
+use App\Domaine\Pedagogie\Modeles\Classe;
+use App\Domaine\Pedagogie\Modeles\Niveau;
+use App\Domaine\Pedagogie\Modeles\Serie;
+use App\Domaine\Socle\Exceptions\RegleMetierException;
+use App\Domaine\Socle\Modeles\AnneeScolaire;
+use App\Domaine\Socle\Services\EntiteCourante;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Réinscriptions (ELV-06, P-SEC-2) : les élèves de l'an dernier, classe par
+ * classe, vers le niveau suivant (admis) ou le même niveau (redoublants), selon la
+ * décision du conseil de fin d'année quand elle existe (EVA-12).
+ */
+final class Reinscriptions
+{
+    public function __construct(
+        private readonly EntiteCourante $entiteCourante,
+        private readonly Inscriptions $inscriptions,
+    ) {}
+
+    /** Année précédente qui a des inscriptions dans l'entité. */
+    public function anneeSource(AnneeScolaire $cible): ?AnneeScolaire
+    {
+        return AnneeScolaire::query()->where('libelle', '<', $cible->libelle)->orderByDesc('libelle')->get()
+            ->first(fn (AnneeScolaire $annee) => Inscription::query()->where('annee_scolaire_id', $annee->id)->exists());
+    }
+
+    /**
+     * Une ligne par élève inscrit (et toujours présent) en fin d'année source.
+     *
+     * @return Collection<int, array{source: Inscription, deja: ?Inscription, niveauAdmis: ?Niveau, classeAdmis: ?Classe, classeRedoublement: ?Classe, decision: ?DecisionAnnuelle}>
+     */
+    public function propositions(AnneeScolaire $source, AnneeScolaire $cible, ?int $classeId = null): Collection
+    {
+        $inscrits = Inscription::query()->actives()
+            ->with(['eleve', 'classe.niveau.niveauSuivant', 'classe.serie'])
+            ->where('annee_scolaire_id', $source->id)
+            ->when($classeId, fn ($q) => $q->where('classe_id', $classeId))
+            ->get()
+            ->sortBy(fn (Inscription $i) => $i->eleve->nom.' '.$i->eleve->prenoms)
+            ->values();
+
+        // Décision retenue par le conseil de fin d'année (EVA-12) et série d'orientation.
+        $decisions = DecisionConseil::query()->whereIn('inscription_id', $inscrits->modelKeys())
+            ->whereHas('conseil', fn ($q) => $q->where('avec_decisions_annuelles', true)->whereIn('statut', StatutConseil::figes()))
+            ->get()->keyBy('inscription_id');
+
+        // Déjà réinscrits pour l'année cible, ici ou dans une autre entité du groupe (RG-ELV-01).
+        $deja = $this->entiteCourante->sansCloisonnement(fn () => Inscription::query()->with('classe')
+            ->where('annee_scolaire_id', $cible->id)->whereIn('eleve_id', $inscrits->pluck('eleve_id'))->get()->keyBy('eleve_id'));
+
+        return $inscrits->map(function (Inscription $inscription) use ($cible, $deja, $decisions) {
+            $niveau = $inscription->classe->niveau;
+            $suivant = $niveau->niveauSuivant;
+            $proposition = $decisions->get($inscription->id)->proposition ?? [];
+            $decision = DecisionAnnuelle::tryFrom((string) ($proposition['decision_retenue'] ?? ''));
+            // La série d'orientation du conseil, sinon celle de la classe si elle existe au niveau suivant (1ère D → Tle D).
+            $serieSuivante = $suivant && $suivant->avec_serie ? ($proposition['serie_retenue'] ?? $inscription->classe->serie_id) : null;
+            if ($suivant && $suivant->avec_serie && ($serieSuivante === null || ! $suivant->series()->whereKey($serieSuivante)->exists())) {
+                $serieSuivante = false;
+            }
+
+            return [
+                'source' => $inscription,
+                'deja' => $deja->get($inscription->eleve_id),
+                'niveauAdmis' => $suivant,
+                'classeAdmis' => $suivant && $serieSuivante !== false ? $this->moinsChargee($cible, $suivant, $serieSuivante) : null,
+                'classeRedoublement' => $this->moinsChargee($cible, $niveau, $inscription->classe->serie_id),
+                'decision' => $decision,
+            ];
+        });
+    }
+
+    /**
+     * Réinscrit un élève : même statut et même régime que l'an dernier, options
+     * gardées si elles sont proposées dans la nouvelle classe ; les pièces déjà
+     * fournies restent acquises.
+     */
+    public function reinscrire(Inscription $source, Classe $cible, bool $redouble, User $auteur): Inscription
+    {
+        $source->loadMissing(['classe.niveau', 'anneeScolaire', 'options', 'piecesFournies']);
+        $cible->loadMissing(['anneeScolaire', 'niveau']);
+
+        if ($cible->anneeScolaire->libelle <= $source->anneeScolaire->libelle) {
+            throw new RegleMetierException('La réinscription se fait pour une année suivante.');
+        }
+
+        $niveauAttendu = $redouble ? $source->classe->niveau : $source->classe->niveau->niveauSuivant;
+        if ($niveauAttendu === null) {
+            throw new RegleMetierException("{$source->eleve->prenoms} termine sa scolarité en {$source->classe->niveau->code} : il n'y a pas de niveau suivant.");
+        }
+        if ($cible->niveau_id !== $niveauAttendu->id) {
+            throw new RegleMetierException("{$source->eleve->prenoms} doit être réinscrit en {$niveauAttendu->code}".($redouble ? ' (redoublement)' : '').", pas en {$cible->niveau->code}.");
+        }
+
+        $proposees = $this->inscriptions->optionsProposees($cible)->flatten(1)->pluck('id');
+
+        return DB::transaction(function () use ($source, $cible, $redouble, $auteur, $proposees) {
+            $inscription = $this->inscriptions->inscrire([
+                'eleve_id' => $source->eleve_id,
+                'classe_id' => $cible->id,
+                'type' => TypeInscription::Reinscription->value,
+                'statut_affectation' => $source->statut_affectation->value,
+                'regime' => $source->regime->value,
+                'redoublant' => $redouble,
+                'ref_decision_affectation' => $source->ref_decision_affectation,
+                'options' => $source->options->pluck('id')->intersect($proposees)->values()->all(),
+            ], $auteur)['inscription'];
+
+            $exigees = $this->inscriptions->pieces($inscription)->pluck('piece.id');
+            foreach ($source->piecesFournies->whereIn('piece_requise_id', $exigees) as $piece) {
+                PieceFournie::query()->create([
+                    'inscription_id' => $inscription->id,
+                    'piece_requise_id' => $piece->piece_requise_id,
+                    'recue_le' => $piece->recue_le->toDateString(),
+                    'fichier_chemin' => $piece->fichier_chemin,
+                    'recue_par' => $piece->recue_par,
+                ]);
+            }
+            $this->inscriptions->recalculerDossier($inscription);
+
+            return $inscription->refresh();
+        });
+    }
+
+    private function moinsChargee(AnneeScolaire $annee, Niveau $niveau, ?int $serieId): ?Classe
+    {
+        $serie = $serieId ? Serie::query()->find($serieId) : null;
+
+        return $this->inscriptions->classesProposees($annee, $niveau, $serie)->first();
+    }
+}
