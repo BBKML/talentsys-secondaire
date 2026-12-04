@@ -39,7 +39,7 @@ return [
             'sanctions.voir', 'sanctions.valider', 'annonces.publier', 'emplois-du-temps.voir', 'cahier-textes.voir', 'heures.voir', 'heures.exporter',
             'conseils.voir', 'conseils.tenir', 'conseils.programmer', 'conseils.valider',
             'calendrier.voir', 'calendrier.gerer', 'inscriptions.valider_serie', 'bourses.voir', 'bourses.exporter',
-            'coges.voir', 'coges.valider', 'coges.parametrer',
+            'coges.voir', 'coges.valider', 'coges.parametrer', 'reunions.voir', 'reunions.valider',
         ],
         // Menu du cahier des charges (§3, décision du client du 02/12/2026) ; ses autres écrans
         // (paramètres, utilisateurs, sauvegardes, journal, classes) restent dans « Aussi ».
@@ -52,7 +52,7 @@ return [
         'notes.suivre', 'notes.corriger', 'periodes.verrouiller', 'conseils.gerer', 'bulletins.imprimer', 'resultats.voir', 'absences.voir', 'sanctions.voir', 'annonces.publier',
         'emplois-du-temps.voir', 'emplois-du-temps.gerer', 'cahier-textes.voir', 'cahier-textes.viser', 'progressions.modifier',
         'heures.voir', 'heures.confirmer', 'heures.exporter', 'absences-personnel.gerer', 'conseils.voir', 'conseils.tenir', 'conseils.programmer',
-        'calendrier.voir', 'calendrier.gerer', 'inscriptions.changer_serie', 'roles-classe.gerer',
+        'calendrier.voir', 'calendrier.gerer', 'inscriptions.changer_serie', 'roles-classe.gerer', 'reunions.voir', 'reunions.gerer',
     ],
         // Menu du cahier des charges (§3) : emplois du temps et cahiers de textes (L6) ; les élèves
         // (aussi par la recherche), la vie scolaire, la discipline et le personnel passent dans « Aussi ».
@@ -64,7 +64,7 @@ return [
         'portail.ouvrir', 'annonces.publier', 'courriers.imprimer', 'mots-parents.creer',
         // Secrétariat des conseils de classe : programmation, convocations.
         'conseils.voir', 'conseils.rediger', 'conseils.programmer', 'calendrier.voir',
-        'bourses.voir', 'bourses.gerer', 'bourses.exporter',
+        'bourses.voir', 'bourses.gerer', 'bourses.exporter', 'reunions.voir',
     ],
         // Menu fixé : les annonces et les courriers aux familles, occasionnels, passent dans « Aussi ».
         'menu' => ['accueil', 'eleves', 'inscriptions', 'classes', 'documents', 'conseils-classe', 'vie-scolaire'],
@@ -84,7 +84,7 @@ return [
         'eleves.voir', 'finances.voir', 'encaissements.creer', 'encaissements.annuler', 'caisse.gerer',
         'impayes.voir', 'impayes.relancer', 'depenses.voir', 'depenses.creer', 'rapports.finances', 'exports.finances',
     ]],
-    'surveillant' => ['libelle' => 'Surveillant général', 'permissions' => ['eleves.voir', 'eleves.voir_sante', 'appels.faire', 'absences.voir', 'absences.gerer', 'infirmerie.voir', 'mots-parents.creer', 'sanctions.voir', 'sanctions.prononcer', 'absences-personnel.gerer', 'conseils.voir', 'conseils.contribuer', 'roles-classe.gerer'],
+    'surveillant' => ['libelle' => 'Surveillant général', 'permissions' => ['eleves.voir', 'eleves.voir_sante', 'appels.faire', 'absences.voir', 'absences.gerer', 'infirmerie.voir', 'mots-parents.creer', 'sanctions.voir', 'sanctions.prononcer', 'absences-personnel.gerer', 'conseils.voir', 'conseils.contribuer', 'roles-classe.gerer', 'reunions.voir', 'reunions.gerer'],
         // Menu fixé : « Mes conseils » (trois fois par an, la convocation y mène) passe dans « Aussi ».
         'menu' => ['accueil', 'eleves', 'appel', 'vie-scolaire', 'discipline', 'absences-enseignants', 'conseils-classe'],
     ],

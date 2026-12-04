@@ -106,6 +106,23 @@ Votre présence est importante.
 
 {etablissement}',
     ],
+    // ETB-02, CA-ETB-02 : convocation à une réunion (parents, personnel, membres du COGES).
+    'convocation_reunion' => [
+        'libelle' => 'Convocation à une réunion',
+        'canal' => 'email',
+        'sujet' => 'Convocation : {titre} le {date}',
+        'variables' => ['titre', 'date', 'heure', 'lieu', 'ordre_du_jour', 'etablissement'],
+        'contenu' => 'Bonjour,
+
+Vous êtes convoqué(e) à la réunion « {titre} », le {date} à {heure}, à {lieu}.
+
+Ordre du jour :
+{ordre_du_jour}
+
+Votre présence est importante.
+
+{etablissement}',
+    ],
     // POR-03 : lien d'activation (le parent choisit son mot de passe).
     'activation_portail' => [
         'libelle' => 'Lien d’activation du portail des parents',

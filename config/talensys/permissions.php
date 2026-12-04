@@ -146,5 +146,9 @@ return [
     'coges.gerer' => ['module' => 'coges', 'libelle' => 'Tenir les comptes du COGES (membres, budget, recettes, dépenses)'],
     'coges.valider' => ['module' => 'coges', 'libelle' => 'Viser le rapport financier annuel du COGES'],
     'coges.parametrer' => ['module' => 'coges', 'libelle' => 'Activer le COGES et fixer la quote-part des inscriptions'],
+    // ETB-02 : réunions (secrétariat en lecture ; vie scolaire et censeur organisent ; le directeur valide le PV).
+    'reunions.voir' => ['module' => 'reunions', 'libelle' => 'Consulter les réunions et leurs procès-verbaux'],
+    'reunions.gerer' => ['module' => 'reunions', 'libelle' => 'Programmer les réunions, convoquer, noter les présences, rédiger le procès-verbal'],
+    'reunions.valider' => ['module' => 'reunions', 'libelle' => 'Valider le procès-verbal d’une réunion'],
     'audit.voir' => ['module' => 'audit', 'libelle' => "Consulter le journal d'audit"],
 ];

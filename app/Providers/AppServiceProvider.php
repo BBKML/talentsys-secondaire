@@ -76,6 +76,7 @@ use App\Domaine\Socle\Services\EntiteCourante;
 use App\Domaine\VieEtablissement\Modeles\BudgetCoges;
 use App\Domaine\VieEtablissement\Modeles\MembreCoges;
 use App\Domaine\VieEtablissement\Modeles\OperationCoges;
+use App\Domaine\VieEtablissement\Modeles\Reunion;
 use App\Domaine\VieScolaire\Modeles\Absence;
 use App\Domaine\VieScolaire\Modeles\Appel;
 use App\Domaine\VieScolaire\Modeles\ConseilDiscipline;
@@ -164,6 +165,7 @@ class AppServiceProvider extends ServiceProvider
             'membre_coges' => MembreCoges::class,
             'budget_coges' => BudgetCoges::class,
             'operation_coges' => OperationCoges::class,
+            'reunion' => Reunion::class,
             'bourse' => Bourse::class,
             'parcours_anterieur' => ParcoursAnterieur::class,
             'mouvement_classe' => MouvementClasse::class,

@@ -49,6 +49,8 @@ return [
     ['cle' => 'bourses', 'libelle' => 'Bourses', 'route' => 'bourses', 'icone' => 'frais', 'permission' => 'bourses.voir'],
     // ETB-01 : COGES (trésorier ; comptable et direction en lecture, visa du directeur).
     ['cle' => 'coges', 'libelle' => 'COGES', 'route' => 'coges', 'icone' => 'frais', 'permission' => 'coges.voir'],
+    // ETB-02 : réunions (parents, personnel, conseil d'enseignement, assemblée générale du COGES).
+    ['cle' => 'reunions', 'libelle' => 'Réunions', 'route' => 'reunions', 'icone' => 'calendrier', 'permission' => 'reunions.voir'],
     ['cle' => 'frais', 'libelle' => 'Frais scolaires', 'route' => 'frais', 'icone' => 'frais', 'permission' => 'tarifs.modifier'],
     ['cle' => 'caisse', 'libelle' => 'Caisse', 'route' => 'caisse', 'icone' => 'frais', 'permission' => 'caisse.gerer'],
     ['cle' => 'impayes', 'libelle' => 'Impayés', 'route' => 'impayes', 'icone' => 'alerte', 'permission' => 'impayes.voir'],
