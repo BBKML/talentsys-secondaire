@@ -38,6 +38,7 @@ final class Inscriptions
         private readonly Responsables $responsables,
         private readonly Numerotation $numerotation,
         private readonly Obligations $obligations,
+        private readonly Parcours $parcours,
     ) {}
 
     /**
@@ -123,7 +124,13 @@ final class Inscriptions
             throw new RegleMetierException($tarifManquant);
         }
 
-        $inscription = DB::transaction(function () use ($donnees, $auteur, $le, $classe, $annee, $type, $statut, $regime, $options, $existant) {
+        // ELV-14 : dernière année avant l'arrivée, facultative, contrôlée avant d'inscrire.
+        $anterieur = array_filter(array_map(fn ($v) => trim((string) $v), (array) ($donnees['parcours_anterieur'] ?? [])), fn ($v) => $v !== '');
+        if ($anterieur !== []) {
+            $this->parcours->valider($anterieur);
+        }
+
+        $inscription = DB::transaction(function () use ($donnees, $auteur, $le, $classe, $annee, $type, $statut, $regime, $options, $existant, $anterieur) {
             $eleve = $existant ?? $this->eleves->creer(
                 (array) ($donnees['identite'] ?? []),
                 $this->numerotation->matriculeEleve($annee),
@@ -163,6 +170,9 @@ final class Inscriptions
             // FIN-04 : frais obligatoires et facultatifs choisis (null = ceux proposés d'office).
             $this->obligations->generer($inscription, $auteur, array_key_exists('frais_facultatifs', $donnees)
                 ? array_values(array_map('intval', (array) $donnees['frais_facultatifs'])) : null);
+            if ($anterieur !== []) {
+                $this->parcours->enregistrer($eleve, $anterieur, $auteur);
+            }
 
             return $inscription;
         });

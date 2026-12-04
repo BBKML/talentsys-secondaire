@@ -2,7 +2,7 @@
     use App\Domaine\Comptes\Support\Telephone;
     use App\Domaine\Socle\Support\Montant;
     use Illuminate\Support\Str;
-    $sections = ['scolarite' => 'Scolarité', 'responsables' => 'Responsables', 'documents' => 'Documents', 'historique' => 'Historique'];
+    $sections = ['scolarite' => 'Scolarité', 'responsables' => 'Responsables', 'documents' => 'Documents', 'historique' => 'Parcours'];
     if (auth()->user()->can('finances.voir') || auth()->user()->can('finances.voir_solde')) {
         $sections['finances'] = 'Finances';
     }
@@ -419,6 +419,44 @@
             <x-ui.etat-vide titre="Aucune inscription" texte="Le solde apparaîtra dès que l'élève sera inscrit." />
         @endif
     @else
+        <x-ui.panneau titre="Parcours scolaire" class="overflow-hidden">
+            @can('eleves.modifier')
+                <x-slot:actions>
+                    <x-ui.bouton variante="discret" class="h-8 px-2.5" icone="plus" wire:click="ouvrirAnterieur">Année avant l'arrivée</x-ui.bouton>
+                </x-slot:actions>
+            @endcan
+            @if ($parcours === [])
+                <p class="px-5 pb-5 text-[15px] text-texte-2">Aucune année pour l'instant.</p>
+            @else
+                <div class="overflow-x-auto">
+                    <table class="tableau">
+                        <thead><tr><th>Année</th><th>Établissement</th><th>Classe</th><th class="text-right">Moyenne</th><th class="text-right">Rang</th><th>Décision</th><th>Examen</th><th class="text-right"><span class="sr-only">Actions</span></th></tr></thead>
+                        <tbody>
+                            @foreach ($parcours as $ligne)
+                                <tr wire:key="parcours-{{ $ligne['annee'] }}">
+                                    <td class="tabular-nums">{{ $ligne['annee'] }}</td>
+                                    <td>{{ $ligne['etablissement'] }}</td>
+                                    <td class="font-medium">{{ $ligne['classe'] }}</td>
+                                    <td class="text-right tabular-nums">{{ $ligne['moyenne'] ?? '—' }}</td>
+                                    <td class="text-right tabular-nums">{{ $ligne['rang'] ?? '—' }}</td>
+                                    <td class="text-sm">{{ $ligne['decision'] ?? '—' }}</td>
+                                    <td class="text-sm">{{ $ligne['examen'] ?? '—' }}</td>
+                                    <td class="text-right">
+                                        @if ($ligne['anterieur'])
+                                            @can('eleves.modifier')
+                                                <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="ouvrirAnterieur({{ $ligne['anterieur']->id }})">Corriger</x-ui.bouton>
+                                            @endcan
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+                <p class="px-5 py-3 text-sm text-texte-2">Années chez nous : bulletins annuels validés. Pour un dossier de transfert, délivrez le « Parcours scolaire » dans Documents.</p>
+            @endif
+        </x-ui.panneau>
+
         <x-ui.panneau titre="Scolarité dans l'établissement">
             <div class="overflow-x-auto">
                 <table class="tableau">
@@ -604,6 +642,38 @@
             <x-slot:pied>
                 <x-ui.bouton variante="secondaire" wire:click="fermerPanneau">Annuler</x-ui.bouton>
                 <x-ui.bouton type="submit" form="form-changement" chargement="changerDeClasse">Valider</x-ui.bouton>
+            </x-slot:pied>
+        </x-ui.panneau-lateral>
+    @elseif ($panneau === 'anterieur')
+        <x-ui.panneau-lateral :titre="$anterieurId ? 'Corriger une année du parcours' : 'Année avant l’arrivée'">
+            <form id="form-anterieur" wire:submit="enregistrerAnterieur" class="flex flex-col gap-5">
+                @error('fiche')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
+                <p class="text-sm text-texte-2">D'après le dossier de l'élève (bulletin annuel de son ancien établissement).</p>
+                <div class="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
+                    <x-ui.champ libelle="Année scolaire" nom="anterieur.annee" wire:model="anterieur.annee" placeholder="2024-2025" />
+                    <x-ui.champ libelle="Classe" nom="anterieur.classe" wire:model="anterieur.classe" placeholder="3e 2" />
+                </div>
+                <x-ui.champ libelle="Établissement" nom="anterieur.etablissement" wire:model="anterieur.etablissement" />
+                <div class="grid grid-cols-3 gap-4 max-sm:grid-cols-1">
+                    <x-ui.champ libelle="Série" nom="anterieur.serie" wire:model="anterieur.serie" facultatif />
+                    <x-ui.champ libelle="Moyenne annuelle" nom="anterieur.moyenne" wire:model="anterieur.moyenne" inputmode="decimal" facultatif />
+                    <x-ui.champ libelle="Rang" nom="anterieur.rang" wire:model="anterieur.rang" inputmode="numeric" facultatif />
+                </div>
+                <x-ui.champ libelle="Décision de fin d'année" nom="anterieur.decision" wire:model="anterieur.decision" placeholder="Admis en 2nde" facultatif />
+                <div class="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
+                    <x-ui.champ libelle="Examen (BEPC ou BAC)" nom="anterieur.examen" wire:model="anterieur.examen" facultatif />
+                    <x-ui.champ libelle="Résultat" nom="anterieur.resultat_examen" wire:model="anterieur.resultat_examen" placeholder="Admis" facultatif />
+                </div>
+            </form>
+            <x-slot:pied>
+                @if ($anterieurId)
+                    <x-ui.confirmation titre="Retirer cette année du parcours ?" confirmer="Retirer" action="retirerAnterieur">
+                        <x-slot:declencheur><x-ui.bouton variante="secondaire">Retirer</x-ui.bouton></x-slot:declencheur>
+                        La ligne saisie par erreur disparaît du parcours ; la trace reste dans le journal d'audit.
+                    </x-ui.confirmation>
+                @endif
+                <x-ui.bouton variante="secondaire" wire:click="fermerPanneau">Annuler</x-ui.bouton>
+                <x-ui.bouton type="submit" form="form-anterieur" chargement="enregistrerAnterieur">Enregistrer</x-ui.bouton>
             </x-slot:pied>
         </x-ui.panneau-lateral>
     @elseif ($panneau === 'serie' && $inscription)

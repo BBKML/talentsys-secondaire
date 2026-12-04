@@ -78,6 +78,9 @@ class NouvelleInscription extends Component
     /** @var array<string, string> groupe d'options => identifiant choisi */
     public array $options = [];
 
+    /** @var array<string, string> ELV-14 : dernière année avant l'arrivée (facultatif) */
+    public array $anterieur = ['annee' => '', 'etablissement' => '', 'classe' => '', 'moyenne' => '', 'decision' => ''];
+
     /** Frais facultatifs choisis (type_id => coché) ; d'office ceux propres au régime. */
     public array $fraisFacultatifs = [];
 
@@ -176,6 +179,7 @@ class NouvelleInscription extends Component
             'redoublant' => $this->redoublant,
             'ref_decision_affectation' => $this->refDecision,
             'options' => array_values(array_filter($this->options)),
+            'parcours_anterieur' => $this->type === 'reinscription' ? [] : $this->anterieur,
             // FIN-04 : frais facultatifs cochés (les obligatoires s'ajoutent d'office).
             'frais_facultatifs' => array_map('intval', array_keys(array_filter($this->fraisFacultatifs))),
         ];
@@ -219,7 +223,7 @@ class NouvelleInscription extends Component
     /** « Inscrire un autre élève » : même année, même niveau, formulaire vidé. */
     public function inscrireUnAutre(): void
     {
-        $this->reset(['eleveId', 'nom', 'prenoms', 'sexe', 'dateNaissance', 'lieuNaissance', 'matriculeNational', 'quartier', 'autrePersonne', 'type', 'redoublant', 'refDecision', 'options', 'inscriptionCreee', 'avertissements', 'classeId', 'ficheImprimee']);
+        $this->reset(['eleveId', 'nom', 'prenoms', 'sexe', 'dateNaissance', 'lieuNaissance', 'matriculeNational', 'quartier', 'autrePersonne', 'type', 'redoublant', 'refDecision', 'options', 'anterieur', 'inscriptionCreee', 'avertissements', 'classeId', 'ficheImprimee']);
         $this->nationalite = (string) config('talensys.general.nationalite');
         $this->responsables = [$this->responsableVide()];
         $this->resetErrorBag();

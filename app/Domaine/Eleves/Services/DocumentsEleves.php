@@ -31,6 +31,7 @@ final class DocumentsEleves
         private readonly Inscriptions $inscriptions,
         private readonly EmploisDuTemps $emploisDuTemps,
         private readonly JournalAudit $journal,
+        private readonly Parcours $parcours,
     ) {}
 
     public function delivrer(Inscription $inscription, TypeDocument $type, User $auteur): DocumentDelivre
@@ -162,6 +163,7 @@ final class DocumentsEleves
             'responsables' => $type === TypeDocument::FicheInscription ? $inscription->eleve->responsabilites()->with('tuteur')->orderByDesc('contact_prioritaire')->get() : collect(),
             'coursCarnet' => $coursCarnet,
             'reglement' => $type === TypeDocument::CarnetCorrespondance ? $entite->reglement_interieur : null,
+            'parcours' => $type === TypeDocument::ParcoursScolaire ? $this->parcours->lignes($inscription->eleve) : [],
         ];
     }
 }

@@ -15,6 +15,7 @@ use App\Domaine\Eleves\Modeles\DocumentDelivre;
 use App\Domaine\Eleves\Modeles\Eleve;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Eleves\Modeles\MouvementClasse;
+use App\Domaine\Eleves\Modeles\ParcoursAnterieur;
 use App\Domaine\Eleves\Modeles\PieceFournie;
 use App\Domaine\Eleves\Modeles\PieceRequise;
 use App\Domaine\Eleves\Modeles\Responsabilite;
@@ -152,6 +153,7 @@ class AppServiceProvider extends ServiceProvider
             'inscription' => Inscription::class,
             'piece_requise' => PieceRequise::class,
             'piece_fournie' => PieceFournie::class,
+            'parcours_anterieur' => ParcoursAnterieur::class,
             'mouvement_classe' => MouvementClasse::class,
             'document_delivre' => DocumentDelivre::class,
             'demande_validation' => DemandeValidation::class,

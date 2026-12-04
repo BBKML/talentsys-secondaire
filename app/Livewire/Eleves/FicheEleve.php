@@ -14,12 +14,14 @@ use App\Domaine\Eleves\Enums\TypeDocument;
 use App\Domaine\Eleves\Modeles\DocumentDelivre;
 use App\Domaine\Eleves\Modeles\Eleve;
 use App\Domaine\Eleves\Modeles\Inscription;
+use App\Domaine\Eleves\Modeles\ParcoursAnterieur;
 use App\Domaine\Eleves\Modeles\PieceRequise;
 use App\Domaine\Eleves\Modeles\Responsabilite;
 use App\Domaine\Eleves\Services\DocumentsEleves;
 use App\Domaine\Eleves\Services\Eleves;
 use App\Domaine\Eleves\Services\Inscriptions;
 use App\Domaine\Eleves\Services\Mouvements;
+use App\Domaine\Eleves\Services\Parcours;
 use App\Domaine\Eleves\Services\Responsables;
 use App\Domaine\Evaluations\Modeles\Bulletin;
 use App\Domaine\Evaluations\Services\Bulletins;
@@ -75,6 +77,11 @@ class FicheEleve extends Component
 
     /** @var array<string, mixed> changement de classe, départ ou réintégration */
     public array $mouvement = [];
+
+    /** @var array<string, mixed> année d'avant l'arrivée (ELV-14) */
+    public array $anterieur = [];
+
+    public ?int $anterieurId = null;
 
     /** Document tout juste délivré, mis en avant pour être ouvert et imprimé. */
     public ?int $documentDelivre = null;
@@ -348,6 +355,46 @@ class FicheEleve extends Component
         $this->fermerPanneau();
     }
 
+    /** ELV-14 : année d'avant l'arrivée, d'après le dossier de l'élève. */
+    public function ouvrirAnterieur(?int $id = null): void
+    {
+        $this->authorize('eleves.modifier');
+        $ligne = $id === null ? null : ParcoursAnterieur::query()->where('eleve_id', $this->eleveId)->findOrFail($id);
+        $this->ouvrir('anterieur');
+        $this->anterieurId = $ligne?->id;
+        $this->anterieur = [
+            'annee' => $ligne->annee_libelle ?? '', 'etablissement' => $ligne->etablissement ?? '', 'classe' => $ligne->classe_libelle ?? '',
+            'serie' => $ligne->serie_libelle ?? '', 'moyenne' => $ligne?->moyenne_annuelle === null ? '' : str_replace('.', ',', $ligne->moyenne_annuelle),
+            'rang' => (string) ($ligne->rang ?? ''), 'decision' => $ligne->decision ?? '', 'examen' => $ligne->examen ?? '', 'resultat_examen' => $ligne->resultat_examen ?? '',
+        ];
+    }
+
+    public function enregistrerAnterieur(Parcours $parcours): void
+    {
+        $this->authorize('eleves.modifier');
+        $eleve = Eleve::query()->visibles()->findOrFail($this->eleveId);
+        $ligne = $this->anterieurId === null ? null : ParcoursAnterieur::query()->where('eleve_id', $eleve->id)->findOrFail($this->anterieurId);
+
+        try {
+            $parcours->enregistrer($eleve, $this->anterieur, $this->auteur(), $ligne);
+        } catch (RegleMetierException $erreur) {
+            $this->addError('fiche', $erreur->getMessage());
+
+            return;
+        }
+
+        $this->dispatch('notifier', message: 'Parcours complété.');
+        $this->fermerPanneau();
+    }
+
+    public function retirerAnterieur(Parcours $parcours): void
+    {
+        $this->authorize('eleves.modifier');
+        $parcours->retirer(ParcoursAnterieur::query()->where('eleve_id', $this->eleveId)->findOrFail($this->anterieurId), $this->auteur());
+        $this->dispatch('notifier', message: 'Année retirée du parcours.');
+        $this->fermerPanneau();
+    }
+
     /** P-SEC-6 : transfert, abandon ou radiation ; rien n'est supprimé. */
     public function ouvrirDepart(): void
     {
@@ -469,6 +516,7 @@ class FicheEleve extends Component
     {
         $this->panneau = null;
         $this->responsabiliteId = null;
+        $this->anterieurId = null;
     }
 
     /** Exécute une action du domaine : message de succès, ou erreur affichée dans le panneau. */
@@ -564,6 +612,7 @@ class FicheEleve extends Component
             'inscription' => $inscription,
             'historique' => Inscription::query()->with(['classe', 'anneeScolaire', 'mouvements.origine', 'mouvements.destination'])->where('eleve_id', $eleve->id)->orderByDesc('annee_scolaire_id')->get(),
             'classesPossibles' => $classesPossibles,
+            'parcours' => $this->section === 'historique' ? app(Parcours::class)->lignes($eleve) : [],
             'serieEnAttente' => $inscription ? app(Mouvements::class)->serieEnAttente($inscription) : null,
             'typesDepart' => TypeDepart::saisissables(),
             'documents' => DocumentDelivre::query()->with('auteur')->where('eleve_id', $eleve->id)->orderByDesc('delivre_le')->orderByDesc('id')->get(),
