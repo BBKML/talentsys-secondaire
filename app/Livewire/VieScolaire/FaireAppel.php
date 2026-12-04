@@ -8,6 +8,7 @@ use App\Domaine\EmploisDuTemps\Services\EmploisDuTemps;
 use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
+use App\Domaine\Socle\Services\Calendrier;
 use App\Domaine\Socle\Services\EntiteCourante;
 use App\Domaine\VieScolaire\Enums\DemiJournee;
 use App\Domaine\VieScolaire\Modeles\Appel;
@@ -143,7 +144,7 @@ class FaireAppel extends Component
         return $utilisateur;
     }
 
-    public function render(Appels $appels, EntiteCourante $entite)
+    public function render(Appels $appels, EntiteCourante $entite, Calendrier $calendrier)
     {
         $annee = AnneeScolaire::active();
         $classes = $annee ? $appels->classesPour($this->auteur(), $annee, $this->jour()) : collect();
@@ -165,6 +166,8 @@ class FaireAppel extends Component
                 'minutes' => (object) collect($feuille)->mapWithKeys(fn (array $l) => [$l['inscription']->id => $l['minutes']])->all(),
             ],
             'choixDate' => $this->auteur()->can('absences.gerer'),
+            // SOC-15 : avertissement non bloquant, un appel reste possible (sortie, rattrapage).
+            'fermeture' => $entite->estDefinie() ? $calendrier->raisonFermeture($entite->principale(), $this->jour()) : null,
             'seances' => $appels->mode($entite->principale()) === 'seance' ? $this->seancesDuJour() : collect(),
         ]);
     }

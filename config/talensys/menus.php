@@ -38,6 +38,8 @@ return [
     ['cle' => 'documents', 'libelle' => 'Documents', 'route' => 'documents', 'icone' => 'journal', 'permission' => 'documents.delivrer'],
     ['cle' => 'annonces', 'libelle' => 'Annonces', 'route' => 'annonces', 'icone' => 'journal', 'permission' => 'annonces.publier'],
     // D21 : familles sans adresse e-mail et courriers à imprimer (secrétariat).
+    // SOC-15 : calendrier de l'année, tenu par le directeur et le censeur.
+    ['cle' => 'calendrier', 'libelle' => 'Calendrier', 'route' => 'calendrier', 'icone' => 'calendrier', 'permission' => 'calendrier.voir'],
     ['cle' => 'courriers', 'libelle' => 'Courriers aux familles', 'route' => 'courriers', 'icone' => 'journal', 'permission' => 'courriers.imprimer'],
     ['cle' => 'frais', 'libelle' => 'Frais scolaires', 'route' => 'frais', 'icone' => 'frais', 'permission' => 'tarifs.modifier'],
     ['cle' => 'caisse', 'libelle' => 'Caisse', 'route' => 'caisse', 'icone' => 'frais', 'permission' => 'caisse.gerer'],

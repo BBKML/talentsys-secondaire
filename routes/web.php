@@ -78,6 +78,7 @@ use App\Livewire\Parametres\PiecesDossier;
 use App\Livewire\Parametres\Salles;
 use App\Livewire\Parametres\VieScolaire as ParametresVieScolaire;
 use App\Livewire\Sauvegardes\ListeSauvegardes;
+use App\Livewire\Socle\Calendrier as CalendrierAnnee;
 use App\Livewire\Utilisateurs\ListeUtilisateurs;
 use App\Livewire\VieScolaire\CarnetCorrespondance;
 use App\Livewire\VieScolaire\Discipline;
@@ -207,6 +208,8 @@ Route::middleware('auth')->group(function () {
             Route::livewire('/discipline', Discipline::class)->name('discipline');
             // Annonces aux familles (L7, POR-04).
             Route::livewire('/annonces', AnnoncesFamilles::class)->name('annonces')->middleware('can:annonces.publier');
+            // Calendrier de l'année (SOC-15).
+            Route::livewire('/calendrier', CalendrierAnnee::class)->name('calendrier')->middleware('can:calendrier.voir');
             Route::livewire('/courriers', CourriersFamilles::class)->name('courriers')->middleware('can:courriers.imprimer');
             Route::get('/discipline/sanctions/{sanction}/courrier', [DisciplineController::class, 'courrier'])->name('discipline.courrier')
                 ->whereNumber('sanction')->middleware('can:sanctions.voir');

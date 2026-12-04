@@ -63,6 +63,7 @@ use App\Domaine\Socle\Licence\VerificateurLicence;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Modeles\DemandeValidation;
 use App\Domaine\Socle\Modeles\Entite;
+use App\Domaine\Socle\Modeles\JourCalendrier;
 use App\Domaine\Socle\Modeles\Periode;
 use App\Domaine\Socle\Modeles\Sauvegarde;
 use App\Domaine\Socle\Services\EntiteCourante;
@@ -127,6 +128,7 @@ class AppServiceProvider extends ServiceProvider
             'utilisateur' => User::class,
             'entite' => Entite::class,
             'annee_scolaire' => AnneeScolaire::class,
+            'jour_calendrier' => JourCalendrier::class,
             'periode' => Periode::class,
             'sauvegarde' => Sauvegarde::class,
             'message_sortant' => MessageSortant::class,

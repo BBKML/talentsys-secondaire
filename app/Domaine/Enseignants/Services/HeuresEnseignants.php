@@ -14,7 +14,7 @@ use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Pedagogie\Modeles\Matiere;
 use App\Domaine\Pedagogie\Modeles\Personnel;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
-use App\Domaine\Socle\Services\Parametres;
+use App\Domaine\Socle\Services\Calendrier;
 use App\Domaine\VieScolaire\Modeles\Appel;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -37,7 +37,7 @@ final class HeuresEnseignants
 
     public function __construct(
         private readonly EmploisDuTemps $emplois,
-        private readonly Parametres $parametres,
+        private readonly Calendrier $calendrier,
     ) {}
 
     /**
@@ -47,10 +47,10 @@ final class HeuresEnseignants
      */
     public function seances(int $entiteId, CarbonImmutable $debut, CarbonImmutable $fin, ?int $personnelId = null): array
     {
-        $jours = array_map('intval', (array) $this->parametres->valeur('vie_scolaire.jours', $entiteId));
         $prevues = [];
-        for ($jour = $debut->startOfDay(); $jour->lte($fin); $jour = $jour->addDay()) {
-            if (! in_array($jour->dayOfWeekIso, $jours, true) || ($emploi = $this->emplois->publieLe($entiteId, $jour)) === null) {
+        // SOC-15 : les jours de congé et les jours fériés n'ont aucune séance à compter.
+        foreach ($this->calendrier->joursTravailles($entiteId, $debut, $fin) as $jour) {
+            if (($emploi = $this->emplois->publieLe($entiteId, $jour)) === null) {
                 continue;
             }
             $semaine = $emploi->semaineDe($jour);

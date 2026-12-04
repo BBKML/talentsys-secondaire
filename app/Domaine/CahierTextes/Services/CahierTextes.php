@@ -15,6 +15,7 @@ use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Pedagogie\Modeles\Matiere;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
+use App\Domaine\Socle\Services\Calendrier;
 use App\Domaine\Socle\Services\Parametres;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -34,6 +35,7 @@ final class CahierTextes
         private readonly EmploisDuTemps $emplois,
         private readonly Evaluations $evaluations,
         private readonly Parametres $parametres,
+        private readonly Calendrier $calendrier,
     ) {}
 
     /**
@@ -224,13 +226,13 @@ final class CahierTextes
     public function seancesSansCahier(int $entiteId, CarbonImmutable $debut, CarbonImmutable $fin, ?int $classeId = null): array
     {
         $fin = $fin->min(CarbonImmutable::yesterday());
-        $jours = array_map('intval', (array) $this->parametres->valeur('vie_scolaire.jours', $entiteId));
         $pages = PageCahier::query()->whereBetween('date_seance', [$debut->toDateString(), $fin->toDateString()])
             ->when($classeId, fn ($q) => $q->where('classe_id', $classeId))->get()
             ->map(fn (PageCahier $p) => $p->classe_id.'|'.$p->matiere_id.'|'.$p->date_seance->toDateString().'|'.$p->heure())->flip();
         $manquantes = [];
-        for ($jour = $debut; $jour->lte($fin); $jour = $jour->addDay()) {
-            if (! in_array($jour->dayOfWeekIso, $jours, true) || ($emploi = $this->emplois->publieLe($entiteId, $jour)) === null) {
+        // SOC-15 : aucune page attendue un jour de congé ou un jour férié.
+        foreach ($this->calendrier->joursTravailles($entiteId, $debut, $fin) as $jour) {
+            if (($emploi = $this->emplois->publieLe($entiteId, $jour)) === null) {
                 continue;
             }
             foreach ($this->coursDuJour($emploi, $jour, $classeId) as $cours) {

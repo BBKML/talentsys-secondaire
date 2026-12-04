@@ -5,7 +5,7 @@ namespace App\Domaine\VieScolaire\Services;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
-use App\Domaine\Socle\Services\Parametres;
+use App\Domaine\Socle\Services\Calendrier;
 use App\Domaine\VieScolaire\Enums\DemiJournee;
 use App\Domaine\VieScolaire\Enums\StatutAbsence;
 use App\Domaine\VieScolaire\Modeles\Absence;
@@ -24,7 +24,7 @@ final class AssiduiteJour
     public function __construct(
         private readonly Absences $absences,
         private readonly NotificationsAbsences $notifications,
-        private readonly Parametres $parametres,
+        private readonly Calendrier $calendrier,
     ) {}
 
     /**
@@ -75,6 +75,7 @@ final class AssiduiteJour
 
     /**
      * CA-VIE-04 : un créneau commencé depuis 15 minutes sans appel validé, un jour de classe.
+     * Un congé ou un jour férié, même déclaré après coup, n'attend aucun appel (SOC-15, CA-SOC-07).
      *
      * @param  Collection<int, Classe>  $classes
      * @param  \Illuminate\Database\Eloquent\Collection<int, Appel>  $appels
@@ -82,7 +83,7 @@ final class AssiduiteJour
      */
     private function nonFaits(Collection $classes, Collection $appels, CarbonImmutable $date, int $entiteId): array
     {
-        if (! in_array($date->dayOfWeekIso, (array) $this->parametres->valeur('vie_scolaire.jours', $entiteId), true)) {
+        if (! $this->calendrier->estTravaille($entiteId, $date)) {
             return [];
         }
         $maintenant = CarbonImmutable::now();

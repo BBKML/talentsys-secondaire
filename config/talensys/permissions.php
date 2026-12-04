@@ -22,6 +22,9 @@ return [
     'annees.activer' => ['module' => 'parametres', 'libelle' => 'Activer une année scolaire'],
     'annees.cloturer' => ['module' => 'parametres', 'libelle' => 'Clôturer une année scolaire'],
     'annees.rouvrir' => ['module' => 'parametres', 'libelle' => 'Rouvrir une année clôturée'],
+    // SOC-15 (v1.1) : congés et jours fériés de l'année.
+    'calendrier.voir' => ['module' => 'calendrier', 'libelle' => 'Voir le calendrier de l’année (congés, jours fériés)'],
+    'calendrier.gerer' => ['module' => 'calendrier', 'libelle' => 'Déclarer ou retirer un congé ou un jour férié'],
 
     'utilisateurs.voir' => ['module' => 'utilisateurs', 'libelle' => 'Voir les comptes utilisateurs'],
     'utilisateurs.creer' => ['module' => 'utilisateurs', 'libelle' => 'Créer un compte'],

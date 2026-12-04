@@ -38,6 +38,7 @@ return [
             'infirmerie.voir',
             'sanctions.voir', 'sanctions.valider', 'annonces.publier', 'emplois-du-temps.voir', 'cahier-textes.voir', 'heures.voir', 'heures.exporter',
             'conseils.voir', 'conseils.tenir', 'conseils.programmer', 'conseils.valider',
+            'calendrier.voir', 'calendrier.gerer',
         ],
         // Menu du cahier des charges (§3, décision du client du 02/12/2026) ; ses autres écrans
         // (paramètres, utilisateurs, sauvegardes, journal, classes) restent dans « Aussi ».
@@ -50,6 +51,7 @@ return [
         'notes.suivre', 'notes.corriger', 'periodes.verrouiller', 'conseils.gerer', 'bulletins.imprimer', 'resultats.voir', 'absences.voir', 'sanctions.voir', 'annonces.publier',
         'emplois-du-temps.voir', 'emplois-du-temps.gerer', 'cahier-textes.voir', 'cahier-textes.viser', 'progressions.modifier',
         'heures.voir', 'heures.confirmer', 'heures.exporter', 'absences-personnel.gerer', 'conseils.voir', 'conseils.tenir', 'conseils.programmer',
+        'calendrier.voir', 'calendrier.gerer',
     ],
         // Menu du cahier des charges (§3) : emplois du temps et cahiers de textes (L6) ; les élèves
         // (aussi par la recherche), la vie scolaire, la discipline et le personnel passent dans « Aussi ».
@@ -60,7 +62,7 @@ return [
         'documents.delivrer', 'documents.annuler', 'finances.voir_solde', 'bulletins.imprimer', 'absences.voir',
         'portail.ouvrir', 'annonces.publier', 'courriers.imprimer', 'mots-parents.creer',
         // Secrétariat des conseils de classe : programmation, convocations.
-        'conseils.voir', 'conseils.rediger', 'conseils.programmer',
+        'conseils.voir', 'conseils.rediger', 'conseils.programmer', 'calendrier.voir',
     ],
         // Menu fixé : les annonces et les courriers aux familles, occasionnels, passent dans « Aussi ».
         'menu' => ['accueil', 'eleves', 'inscriptions', 'classes', 'documents', 'conseils-classe', 'vie-scolaire'],

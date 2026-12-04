@@ -6,6 +6,9 @@
     @elseif ($classes->isEmpty())
         <x-ui.panneau><x-ui.etat-vide titre="Aucune classe" texte="Vos classes apparaissent ici dès que le censeur vous les affecte (Classes › Affectations)." /></x-ui.panneau>
     @elseif (! $appel)
+        @if ($fermeture)
+            <x-ui.alerte>{{ $fermeture }} : aucun appel n’est attendu ce jour. Vous pouvez tout de même en faire un.</x-ui.alerte>
+        @endif
         @if ($seances->isNotEmpty())
             <x-ui.panneau titre="Vos séances d’aujourd’hui">
                 <ul class="flex flex-col gap-2 px-5 pb-5">
