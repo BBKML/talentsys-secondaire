@@ -83,4 +83,8 @@ return [
     // Double authentification facultative par défaut (cahier des charges §8, décision du client du
     // 01/12/2026) : chacun peut l'activer ; l'administrateur peut l'imposer à des rôles (Paramètres › Sécurité).
     'securite.deux_facteurs.roles_obligatoires' => [],
+    // ETB-01 : COGES des établissements publics, désactivé par défaut ; RG-ETB-02 : quote-part des
+    // frais d'inscription encaissés, en pourcentage ou en montant par élève.
+    'coges.actif' => false,
+    'coges.quote_part' => ['mode' => 'pourcentage', 'valeur' => '0'],
 ];

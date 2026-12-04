@@ -3,6 +3,7 @@
 use App\Http\Controllers\BoursesController;
 use App\Http\Controllers\BulletinsController;
 use App\Http\Controllers\ChoisirEntiteController;
+use App\Http\Controllers\CogesController;
 use App\Http\Controllers\DeconnexionController;
 use App\Http\Controllers\DisciplineController;
 use App\Http\Controllers\DocumentEleveController;
@@ -87,6 +88,7 @@ use App\Livewire\Parametres\VieScolaire as ParametresVieScolaire;
 use App\Livewire\Sauvegardes\ListeSauvegardes;
 use App\Livewire\Socle\Calendrier as CalendrierAnnee;
 use App\Livewire\Utilisateurs\ListeUtilisateurs;
+use App\Livewire\VieEtablissement\Coges;
 use App\Livewire\VieScolaire\CarnetCorrespondance;
 use App\Livewire\VieScolaire\Discipline;
 use App\Livewire\VieScolaire\FaireAppel;
@@ -155,6 +157,10 @@ Route::middleware('auth')->group(function () {
             Route::livewire('/eleves', ListeEleves::class)->name('eleves')->middleware('can:eleves.voir');
             Route::livewire('/bourses', Bourses::class)->name('bourses')->middleware('can:bourses.voir');
             Route::get('/bourses/export', [BoursesController::class, 'exporter'])->name('bourses.export')->middleware('can:bourses.exporter');
+            Route::livewire('/coges', Coges::class)->name('coges')->middleware('can:coges.voir');
+            Route::get('/coges/rapport/{annee}', [CogesController::class, 'rapport'])->whereNumber('annee')->name('coges.rapport')->middleware('can:coges.voir');
+            Route::get('/coges/operations/{operation}/recu', [CogesController::class, 'recu'])->whereNumber('operation')->name('coges.recu')->middleware('can:coges.voir');
+            Route::get('/coges/operations/{operation}/piece', [CogesController::class, 'piece'])->whereNumber('operation')->name('coges.piece')->middleware('can:coges.voir');
             Route::livewire('/emplois-du-temps', GrilleEmploisDuTemps::class)->name('emplois-du-temps');
             Route::get('/emplois-du-temps/{emploi}/{vue}/{id}', [EmploiDuTempsController::class, 'pdf'])->name('emplois-du-temps.pdf')
                 ->whereNumber(['emploi', 'id'])->whereIn('vue', ['classe', 'enseignant', 'salle']);

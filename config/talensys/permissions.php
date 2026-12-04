@@ -141,5 +141,10 @@ return [
     'absences-personnel.gerer' => ['module' => 'enseignants', 'libelle' => 'Saisir les absences et retards des enseignants et leurs rattrapages'],
     'vie-scolaire.parametrer' => ['module' => 'parametres', 'libelle' => 'Régler l’appel, les horaires et les e-mails d’absence'],
 
+    // L8 (v1.1) : COGES des établissements publics (ETB-01).
+    'coges.voir' => ['module' => 'coges', 'libelle' => 'Consulter les comptes du COGES'],
+    'coges.gerer' => ['module' => 'coges', 'libelle' => 'Tenir les comptes du COGES (membres, budget, recettes, dépenses)'],
+    'coges.valider' => ['module' => 'coges', 'libelle' => 'Viser le rapport financier annuel du COGES'],
+    'coges.parametrer' => ['module' => 'coges', 'libelle' => 'Activer le COGES et fixer la quote-part des inscriptions'],
     'audit.voir' => ['module' => 'audit', 'libelle' => "Consulter le journal d'audit"],
 ];
