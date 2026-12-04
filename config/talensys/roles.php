@@ -40,6 +40,7 @@ return [
             'conseils.voir', 'conseils.tenir', 'conseils.programmer', 'conseils.valider',
             'calendrier.voir', 'calendrier.gerer', 'inscriptions.valider_serie', 'bourses.voir', 'bourses.exporter',
             'coges.voir', 'coges.valider', 'coges.parametrer', 'reunions.voir', 'reunions.valider',
+            'clubs.voir', 'activites.valider',
         ],
         // Menu du cahier des charges (§3, décision du client du 02/12/2026) ; ses autres écrans
         // (paramètres, utilisateurs, sauvegardes, journal, classes) restent dans « Aussi ».
@@ -52,7 +53,7 @@ return [
         'notes.suivre', 'notes.corriger', 'periodes.verrouiller', 'conseils.gerer', 'bulletins.imprimer', 'resultats.voir', 'absences.voir', 'sanctions.voir', 'annonces.publier',
         'emplois-du-temps.voir', 'emplois-du-temps.gerer', 'cahier-textes.voir', 'cahier-textes.viser', 'progressions.modifier',
         'heures.voir', 'heures.confirmer', 'heures.exporter', 'absences-personnel.gerer', 'conseils.voir', 'conseils.tenir', 'conseils.programmer',
-        'calendrier.voir', 'calendrier.gerer', 'inscriptions.changer_serie', 'roles-classe.gerer', 'reunions.voir', 'reunions.gerer',
+        'calendrier.voir', 'calendrier.gerer', 'inscriptions.changer_serie', 'roles-classe.gerer', 'reunions.voir', 'reunions.gerer', 'clubs.voir', 'clubs.gerer',
     ],
         // Menu du cahier des charges (§3) : emplois du temps et cahiers de textes (L6) ; les élèves
         // (aussi par la recherche), la vie scolaire, la discipline et le personnel passent dans « Aussi ».
@@ -64,7 +65,7 @@ return [
         'portail.ouvrir', 'annonces.publier', 'courriers.imprimer', 'mots-parents.creer',
         // Secrétariat des conseils de classe : programmation, convocations.
         'conseils.voir', 'conseils.rediger', 'conseils.programmer', 'calendrier.voir',
-        'bourses.voir', 'bourses.gerer', 'bourses.exporter', 'reunions.voir',
+        'bourses.voir', 'bourses.gerer', 'bourses.exporter', 'reunions.voir', 'clubs.voir',
     ],
         // Menu fixé : les annonces et les courriers aux familles, occasionnels, passent dans « Aussi ».
         'menu' => ['accueil', 'eleves', 'inscriptions', 'classes', 'documents', 'conseils-classe', 'vie-scolaire'],
@@ -84,16 +85,16 @@ return [
         'eleves.voir', 'finances.voir', 'encaissements.creer', 'encaissements.annuler', 'caisse.gerer',
         'impayes.voir', 'impayes.relancer', 'depenses.voir', 'depenses.creer', 'rapports.finances', 'exports.finances',
     ]],
-    'surveillant' => ['libelle' => 'Surveillant général', 'permissions' => ['eleves.voir', 'eleves.voir_sante', 'appels.faire', 'absences.voir', 'absences.gerer', 'infirmerie.voir', 'mots-parents.creer', 'sanctions.voir', 'sanctions.prononcer', 'absences-personnel.gerer', 'conseils.voir', 'conseils.contribuer', 'roles-classe.gerer', 'reunions.voir', 'reunions.gerer'],
+    'surveillant' => ['libelle' => 'Surveillant général', 'permissions' => ['eleves.voir', 'eleves.voir_sante', 'appels.faire', 'absences.voir', 'absences.gerer', 'infirmerie.voir', 'mots-parents.creer', 'sanctions.voir', 'sanctions.prononcer', 'absences-personnel.gerer', 'conseils.voir', 'conseils.contribuer', 'roles-classe.gerer', 'reunions.voir', 'reunions.gerer', 'clubs.voir', 'clubs.gerer'],
         // Menu fixé : « Mes conseils » (trois fois par an, la convocation y mène) passe dans « Aussi ».
         'menu' => ['accueil', 'eleves', 'appel', 'vie-scolaire', 'discipline', 'absences-enseignants', 'conseils-classe'],
     ],
-    'enseignant' => ['libelle' => 'Enseignant', 'permissions' => ['notes.saisir', 'conseils.contribuer', 'appels.faire', 'mots-parents.creer', 'sanctions.proposer', 'emplois-du-temps.mien', 'cahier-textes.remplir', 'progressions.modifier'],
+    'enseignant' => ['libelle' => 'Enseignant', 'permissions' => ['notes.saisir', 'conseils.contribuer', 'appels.faire', 'mots-parents.creer', 'sanctions.proposer', 'emplois-du-temps.mien', 'cahier-textes.remplir', 'progressions.modifier', 'clubs.voir', 'clubs.encadrer'],
         // Menu fixé (enseignant et professeur principal ensemble : 7 entrées). « Mes conseils » ne sert
         // que trois fois par an : il passe dans « Aussi », la convocation et les rappels y mènent.
         'menu' => ['accueil', 'appel', 'discipline-propositions', 'notes', 'mon-emploi-du-temps', 'cahier-textes'],
     ],
-    'professeur_principal' => ['libelle' => 'Professeur principal', 'permissions' => ['notes.saisir', 'conseils.apprecier', 'roles-classe.gerer', 'conseils.contribuer', 'appels.faire', 'mots-parents.creer', 'sanctions.proposer', 'emplois-du-temps.mien', 'cahier-textes.remplir', 'progressions.modifier'],
+    'professeur_principal' => ['libelle' => 'Professeur principal', 'permissions' => ['notes.saisir', 'conseils.apprecier', 'roles-classe.gerer', 'conseils.contribuer', 'appels.faire', 'mots-parents.creer', 'sanctions.proposer', 'emplois-du-temps.mien', 'cahier-textes.remplir', 'progressions.modifier', 'clubs.voir', 'clubs.encadrer'],
         'menu' => ['accueil', 'appel', 'discipline-propositions', 'notes', 'ma-classe', 'mon-emploi-du-temps', 'cahier-textes'],
     ],
     'infirmier' => ['libelle' => 'Infirmier ou infirmière', 'permissions' => ['eleves.voir', 'eleves.voir_sante', 'infirmerie.voir', 'infirmerie.gerer', 'mots-parents.creer'],

@@ -73,7 +73,9 @@ use App\Domaine\Socle\Modeles\Periode;
 use App\Domaine\Socle\Modeles\RapportCloture;
 use App\Domaine\Socle\Modeles\Sauvegarde;
 use App\Domaine\Socle\Services\EntiteCourante;
+use App\Domaine\VieEtablissement\Modeles\Activite;
 use App\Domaine\VieEtablissement\Modeles\BudgetCoges;
+use App\Domaine\VieEtablissement\Modeles\Club;
 use App\Domaine\VieEtablissement\Modeles\MembreCoges;
 use App\Domaine\VieEtablissement\Modeles\OperationCoges;
 use App\Domaine\VieEtablissement\Modeles\Reunion;
@@ -166,6 +168,8 @@ class AppServiceProvider extends ServiceProvider
             'budget_coges' => BudgetCoges::class,
             'operation_coges' => OperationCoges::class,
             'reunion' => Reunion::class,
+            'club' => Club::class,
+            'activite' => Activite::class,
             'bourse' => Bourse::class,
             'parcours_anterieur' => ParcoursAnterieur::class,
             'mouvement_classe' => MouvementClasse::class,

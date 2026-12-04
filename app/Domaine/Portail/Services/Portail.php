@@ -19,6 +19,7 @@ use App\Domaine\Evaluations\Modeles\MesureEleveConseil;
 use App\Domaine\Evaluations\Modeles\Note;
 use App\Domaine\Finances\Services\ComptesEleves;
 use App\Domaine\Socle\Services\EntiteCourante;
+use App\Domaine\VieEtablissement\Services\ClubsEtActivites;
 use App\Domaine\VieScolaire\Enums\StatutSanction;
 use App\Domaine\VieScolaire\Enums\TypeAbsence;
 use App\Domaine\VieScolaire\Modeles\Absence;
@@ -164,6 +165,7 @@ final class Portail
                 'emploiDuTemps' => $this->emploiDuTemps($inscription),
                 'devoirs' => $this->cahier->devoirs(collect([$inscription])),
                 'motsParents' => collect(),
+                'activites' => collect(),
             ];
         }
 
@@ -181,6 +183,8 @@ final class Portail
             // ENS-02 : le travail à faire inscrit au cahier de textes de sa classe.
             'devoirs' => $this->cahier->devoirs(collect([$inscription])),
             'motsParents' => MotParent::query()->where('inscription_id', $inscription->id)->orderByDesc('cree_le')->limit(30)->get(),
+            // ETB-04, RG-ETB-04 : sorties et activités à autoriser.
+            'activites' => app(ClubsEtActivites::class)->autorisationsDe([$inscription->id]),
         ];
     }
 

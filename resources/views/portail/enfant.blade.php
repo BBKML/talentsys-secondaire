@@ -19,6 +19,30 @@
         @if ($motsParents->isNotEmpty())<a href="#carnet" class="rounded-full border border-trait bg-white px-3 py-2">Carnet</a>@endif
     </nav>
 
+    @if ($activites->isNotEmpty())
+        <section id="activites" class="flex flex-col gap-2 rounded-xl border border-trait bg-white p-4">
+            <h2 class="text-[18px] font-semibold">Sorties et activités</h2>
+            <ul class="flex flex-col divide-y divide-trait">
+                @foreach ($activites as $participation)
+                    <li class="flex flex-col gap-1 py-3 text-[15px]">
+                        <span class="font-semibold">{{ $participation->activite->titre }}</span>
+                        <span class="text-sm text-texte-2">{{ $participation->activite->type->libelle() }} · le {{ $participation->activite->date_debut->translatedFormat('l j F') }} à {{ $participation->activite->date_debut->format('H\hi') }}@if ($participation->activite->lieu) · {{ $participation->activite->lieu }}@endif</span>
+                        @if ($participation->autorisee_le)
+                            <span class="text-sm text-succes">Autorisation enregistrée le {{ $participation->autorisee_le->format('d/m/Y') }}</span>
+                        @elseif ($parent->exists)
+                            <form method="post" action="{{ route('portail.activites.autoriser', $participation->id) }}">
+                                @csrf
+                                <button type="submit" class="min-h-11 font-semibold text-encre-700">J’autorise {{ $eleve->prenoms }} à participer</button>
+                            </form>
+                        @else
+                            <span class="text-sm text-texte-2">Autorisation attendue.</span>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
     @if ($devoirs->isNotEmpty())
         <section id="travail" class="flex flex-col gap-2 rounded-xl border border-trait bg-white p-4">
             <h2 class="text-[18px] font-semibold">Travail à faire</h2>

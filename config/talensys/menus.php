@@ -51,6 +51,8 @@ return [
     ['cle' => 'coges', 'libelle' => 'COGES', 'route' => 'coges', 'icone' => 'frais', 'permission' => 'coges.voir'],
     // ETB-02 : réunions (parents, personnel, conseil d'enseignement, assemblée générale du COGES).
     ['cle' => 'reunions', 'libelle' => 'Réunions', 'route' => 'reunions', 'icone' => 'calendrier', 'permission' => 'reunions.voir'],
+    // ETB-03, ETB-04 : clubs et activités scolaires.
+    ['cle' => 'clubs', 'libelle' => 'Clubs et activités', 'route' => 'clubs', 'icone' => 'eleves', 'permission' => 'clubs.voir'],
     ['cle' => 'frais', 'libelle' => 'Frais scolaires', 'route' => 'frais', 'icone' => 'frais', 'permission' => 'tarifs.modifier'],
     ['cle' => 'caisse', 'libelle' => 'Caisse', 'route' => 'caisse', 'icone' => 'frais', 'permission' => 'caisse.gerer'],
     ['cle' => 'impayes', 'libelle' => 'Impayés', 'route' => 'impayes', 'icone' => 'alerte', 'permission' => 'impayes.voir'],

@@ -89,7 +89,10 @@ use App\Livewire\Parametres\VieScolaire as ParametresVieScolaire;
 use App\Livewire\Sauvegardes\ListeSauvegardes;
 use App\Livewire\Socle\Calendrier as CalendrierAnnee;
 use App\Livewire\Utilisateurs\ListeUtilisateurs;
+use App\Livewire\VieEtablissement\Clubs;
 use App\Livewire\VieEtablissement\Coges;
+use App\Livewire\VieEtablissement\FicheActivite;
+use App\Livewire\VieEtablissement\FicheClub;
 use App\Livewire\VieEtablissement\FicheReunion;
 use App\Livewire\VieEtablissement\Reunions;
 use App\Livewire\VieScolaire\CarnetCorrespondance;
@@ -132,6 +135,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/portail/bulletins/{bulletin}', [PortailController::class, 'bulletin'])->name('portail.bulletin')->whereNumber('bulletin');
             Route::post('/portail/apercu/quitter', [PortailController::class, 'quitterApercu'])->name('portail.quitter-apercu');
             Route::post('/portail/mots/{mot}/lu', [PortailController::class, 'accuserLecture'])->name('portail.mots.lu')->whereNumber('mot');
+            Route::post('/portail/activites/{participant}/autoriser', [PortailController::class, 'autoriserActivite'])->name('portail.activites.autoriser')->whereNumber('participant');
         });
 
         Route::livewire('/mot-de-passe', ChangerMotDePasse::class)->name('mot-de-passe');
@@ -162,6 +166,9 @@ Route::middleware('auth')->group(function () {
             Route::get('/bourses/export', [BoursesController::class, 'exporter'])->name('bourses.export')->middleware('can:bourses.exporter');
             Route::livewire('/coges', Coges::class)->name('coges')->middleware('can:coges.voir');
             Route::livewire('/reunions', Reunions::class)->name('reunions')->middleware('can:reunions.voir');
+            Route::livewire('/clubs', Clubs::class)->name('clubs')->middleware('can:clubs.voir');
+            Route::livewire('/clubs/{club}', FicheClub::class)->whereNumber('club')->name('clubs.fiche')->middleware('can:clubs.voir');
+            Route::livewire('/activites/{activite}', FicheActivite::class)->whereNumber('activite')->name('activites.fiche')->middleware('can:clubs.voir');
             Route::livewire('/reunions/{reunion}', FicheReunion::class)->whereNumber('reunion')->name('reunions.fiche')->middleware('can:reunions.voir');
             Route::get('/reunions/{reunion}/proces-verbal', [ReunionsController::class, 'procesVerbal'])->whereNumber('reunion')->name('reunions.pv')->middleware('can:reunions.voir');
             Route::get('/coges/rapport/{annee}', [CogesController::class, 'rapport'])->whereNumber('annee')->name('coges.rapport')->middleware('can:coges.voir');

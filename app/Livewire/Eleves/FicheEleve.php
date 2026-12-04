@@ -35,6 +35,7 @@ use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Modeles\Periode;
 use App\Domaine\Socle\Services\EntiteCourante;
+use App\Domaine\VieEtablissement\Services\ClubsEtActivites;
 use App\Domaine\VieScolaire\Enums\StatutSanction;
 use App\Domaine\VieScolaire\Modeles\Absence;
 use App\Domaine\VieScolaire\Modeles\Sanction;
@@ -616,6 +617,7 @@ class FicheEleve extends Component
             'classesPossibles' => $classesPossibles,
             'parcours' => $this->section === 'historique' ? app(Parcours::class)->lignes($eleve) : [],
             'boursesEleve' => $inscription ? app(BoursesEleve::class)->de($inscription) : collect(),
+            'clubsEleve' => $inscription ? app(ClubsEtActivites::class)->clubsDe($inscription) : collect(),
             'rolesEleve' => $inscription ? app(RolesClasse::class)->rolesDe($inscription) : [],
             'serieEnAttente' => $inscription ? app(Mouvements::class)->serieEnAttente($inscription) : null,
             'typesDepart' => TypeDepart::saisissables(),

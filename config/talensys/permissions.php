@@ -150,5 +150,10 @@ return [
     'reunions.voir' => ['module' => 'reunions', 'libelle' => 'Consulter les réunions et leurs procès-verbaux'],
     'reunions.gerer' => ['module' => 'reunions', 'libelle' => 'Programmer les réunions, convoquer, noter les présences, rédiger le procès-verbal'],
     'reunions.valider' => ['module' => 'reunions', 'libelle' => 'Valider le procès-verbal d’une réunion'],
+    // ETB-03, ETB-04 : clubs et activités (enseignant : les clubs qu'il encadre ; le directeur valide les activités).
+    'clubs.voir' => ['module' => 'clubs', 'libelle' => 'Consulter les clubs et les activités'],
+    'clubs.gerer' => ['module' => 'clubs', 'libelle' => 'Gérer tous les clubs et toutes les activités'],
+    'clubs.encadrer' => ['module' => 'clubs', 'libelle' => 'Gérer les clubs qu’on encadre et leurs activités'],
+    'activites.valider' => ['module' => 'clubs', 'libelle' => 'Valider une activité scolaire'],
     'audit.voir' => ['module' => 'audit', 'libelle' => "Consulter le journal d'audit"],
 ];

@@ -141,14 +141,14 @@ class DroitsEtMenusTest extends FeatureTestCase
         $this->connecter($directeur, $entite);
         $attendu = ['accueil', 'validations', 'eleves', 'impayes', 'resultats', 'vie-scolaire', 'rapports'];
         $this->assertSame(array_values(array_filter($attendu, fn (string $cle) => Routes::has(collect(config('talensys.menus'))->firstWhere('cle', $cle)['route'] ?? ''))), array_column(Menu::pour($directeur), 'cle'));
-        $this->assertSame(['parametres', 'classes', 'infirmerie', 'discipline', 'emplois-du-temps', 'heures-enseignants', 'cahiers-textes', 'conseils-classe', 'annonces', 'calendrier', 'bourses', 'coges', 'reunions', 'utilisateurs', 'sauvegardes', 'audit'], array_column(Menu::secondaires($directeur), 'cle'), 'Rubrique « Aussi ».');
+        $this->assertSame(['parametres', 'classes', 'infirmerie', 'discipline', 'emplois-du-temps', 'heures-enseignants', 'cahiers-textes', 'conseils-classe', 'annonces', 'calendrier', 'bourses', 'coges', 'reunions', 'clubs', 'utilisateurs', 'sauvegardes', 'audit'], array_column(Menu::secondaires($directeur), 'cle'), 'Rubrique « Aussi ».');
         $this->get(route('accueil'))->assertOk()->assertSee('Aussi')->assertSee('Journal d');
 
         // Censeur (cahier des charges §3, sans les lots à venir) : la vie scolaire, la discipline et les annonces passent dans « Aussi ».
         $censeur = $this->creerUtilisateur($entite, 'censeur');
         $this->connecter($censeur, $entite);
         $this->assertSame(['accueil', 'suivi-notes', 'conseils', 'classes', 'emplois-du-temps', 'cahiers-textes', 'resultats'], array_column(Menu::pour($censeur), 'cle'));
-        $this->assertSame(['eleves', 'vie-scolaire', 'discipline', 'roles-classe', 'heures-enseignants', 'annonces', 'calendrier', 'reunions'], array_column(Menu::secondaires($censeur), 'cle'));
+        $this->assertSame(['eleves', 'vie-scolaire', 'discipline', 'roles-classe', 'heures-enseignants', 'annonces', 'calendrier', 'reunions', 'clubs'], array_column(Menu::secondaires($censeur), 'cle'));
 
         $superAdministrateur = $this->creerUtilisateur($entite, 'super_administrateur');
         $this->connecter($superAdministrateur, $entite);

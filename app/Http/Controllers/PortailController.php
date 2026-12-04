@@ -8,6 +8,8 @@ use App\Domaine\Eleves\Modeles\Tuteur;
 use App\Domaine\Evaluations\Services\Bulletins;
 use App\Domaine\Portail\Services\Annonces;
 use App\Domaine\Portail\Services\Portail;
+use App\Domaine\Socle\Exceptions\RegleMetierException;
+use App\Domaine\VieEtablissement\Services\ClubsEtActivites;
 use App\Domaine\VieScolaire\Services\MotsParents;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -55,6 +57,18 @@ class PortailController extends Controller
         $message = $mots->accuserLecture($mot, $this->parent($requete));
 
         return redirect()->route('portail.enfant', $message->inscription->eleve_id);
+    }
+
+    /** RG-ETB-04 : le responsable autorise la sortie de son enfant. */
+    public function autoriserActivite(Request $requete, int $participant, ClubsEtActivites $activites): RedirectResponse
+    {
+        try {
+            $ligne = $activites->autoriserDepuisPortail($participant, $this->parent($requete));
+        } catch (RegleMetierException $erreur) {
+            return back()->with('erreur', $erreur->getMessage());
+        }
+
+        return redirect()->route('portail.enfant', $ligne->inscription->eleve_id);
     }
 
     public function bulletin(Request $requete, int $bulletin, Portail $portail, Bulletins $bulletins): Response
