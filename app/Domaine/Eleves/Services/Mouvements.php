@@ -9,21 +9,26 @@ use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Eleves\Modeles\MouvementClasse;
 use App\Domaine\Finances\Services\Obligations;
 use App\Domaine\Pedagogie\Modeles\Classe;
+use App\Domaine\Socle\Contrats\TraitementDemande;
+use App\Domaine\Socle\Enums\TypeDemande;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
+use App\Domaine\Socle\Modeles\DemandeValidation;
+use App\Domaine\Socle\Services\DemandesValidation;
 use App\Domaine\Socle\Services\JournalAudit;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Vie de l'inscription en cours d'année : changement de classe (ELV-07,
- * RG-ELV-06), départ et réintégration (ELV-08, RG-ELV-05). Rien n'est supprimé.
+ * RG-ELV-06), changement de série validé par le directeur (ELV-13), départ et réintégration (ELV-08, RG-ELV-05). Rien n'est supprimé.
  */
-final class Mouvements
+final class Mouvements implements TraitementDemande
 {
     public function __construct(
         private readonly Inscriptions $inscriptions,
         private readonly JournalAudit $journal,
         private readonly Obligations $obligations,
+        private readonly DemandesValidation $demandes,
     ) {}
 
     /**
@@ -45,7 +50,7 @@ final class Mouvements
             throw new RegleMetierException("La classe {$destination->nom} n'est pas une classe ouverte de cette année.");
         }
         if ($destination->niveau_id !== $origine->niveau_id || $destination->serie_id !== $origine->serie_id) {
-            throw new RegleMetierException('Un changement de classe se fait dans le même niveau et la même série. Pour changer de niveau ou de série, corrigez l’inscription.');
+            throw new RegleMetierException('Un changement de classe se fait dans le même niveau et la même série. Pour changer de série, utilisez « Changer de série » ; pour changer de niveau, corrigez l’inscription.');
         }
         $this->verifierDate($inscription, $date);
 
@@ -62,6 +67,92 @@ final class Mouvements
         });
 
         return $this->inscriptions->avertissements($destination->refresh());
+    }
+
+    /**
+     * ELV-13 : changement de série dans le même niveau (1ère A2 → 1ère D), demandé avec un motif
+     * et une date d'effet, appliqué seulement après la validation du directeur (« À valider »).
+     */
+    public function demanderChangementSerie(Inscription $inscription, Classe $destination, CarbonImmutable $date, string $motif, User $auteur): MouvementClasse
+    {
+        if (! $auteur->can('inscriptions.changer_serie')) {
+            throw new RegleMetierException('Votre rôle ne permet pas de demander un changement de série.');
+        }
+        $origine = $inscription->classe;
+        $inscription->anneeScolaire->exigerModifiable();
+        $this->exigerActive($inscription);
+        if ($destination->annee_scolaire_id !== $inscription->annee_scolaire_id || $destination->archivee) {
+            throw new RegleMetierException("La classe {$destination->nom} n'est pas une classe ouverte de cette année.");
+        }
+        if ($destination->niveau_id !== $origine->niveau_id) {
+            throw new RegleMetierException('Un changement de série se fait dans le même niveau. Pour changer de niveau, corrigez l’inscription.');
+        }
+        if ($destination->serie_id === $origine->serie_id) {
+            throw new RegleMetierException("{$destination->nom} est de la même série : faites un simple changement de classe.");
+        }
+        if (mb_strlen(trim($motif)) < 3) {
+            throw new RegleMetierException('Indiquez le motif du changement de série.');
+        }
+        $this->verifierDate($inscription, $date);
+        if ($this->serieEnAttente($inscription) !== null) {
+            throw new RegleMetierException('Un changement de série attend déjà la décision du directeur pour cet élève.');
+        }
+
+        return DB::transaction(function () use ($inscription, $origine, $destination, $date, $motif, $auteur) {
+            $mouvement = MouvementClasse::query()->create([
+                'inscription_id' => $inscription->id,
+                'classe_origine_id' => $origine->id,
+                'classe_destination_id' => $destination->id,
+                'date_effet' => $date->toDateString(),
+                'motif' => mb_substr(trim($motif), 0, 255),
+                'type' => MouvementClasse::TYPE_SERIE,
+                'statut' => MouvementClasse::DEMANDE,
+                'cree_par' => $auteur->id,
+            ]);
+            $demande = $this->demandes->creer(TypeDemande::ChangementSerie, $mouvement,
+                'Changement de série — '.$inscription->eleve->nomComplet().' : '.$origine->nom.' → '.$destination->nom.' le '.$date->format('d/m/Y').' ('.trim($motif).')',
+                $auteur, $inscription->entite_id);
+            $mouvement->update(['demande_validation_id' => $demande->id]);
+
+            return $mouvement;
+        });
+    }
+
+    /** Demande de changement de série en attente pour cette inscription. */
+    public function serieEnAttente(Inscription $inscription): ?MouvementClasse
+    {
+        return MouvementClasse::query()->with('destination')->where('inscription_id', $inscription->id)
+            ->where('type', MouvementClasse::TYPE_SERIE)->where('statut', MouvementClasse::DEMANDE)->first();
+    }
+
+    /**
+     * Décision du directeur. Validé : l'élève passe dans la nouvelle classe à la date d'effet, ses
+     * notes restent sur leurs évaluations (RG-ELV-09), ses frais sont recalculés si la grille de la
+     * nouvelle série diffère (RG-ELV-06). Refusé : rien ne change, la demande reste dans l'historique.
+     */
+    public function appliquerDecision(DemandeValidation $demande, bool $validee): void
+    {
+        $mouvement = MouvementClasse::query()->with(['inscription.classe', 'inscription.anneeScolaire', 'destination'])->lockForUpdate()->findOrFail($demande->sujet_id);
+        if ($mouvement->demande_validation_id !== $demande->id || $mouvement->statut !== MouvementClasse::DEMANDE) {
+            throw new RegleMetierException('Ce changement de série ne correspond plus à la demande à traiter.');
+        }
+        if (! $validee) {
+            $mouvement->update(['statut' => MouvementClasse::REFUSE]);
+
+            return;
+        }
+        $inscription = $mouvement->inscription;
+        $inscription->anneeScolaire->exigerModifiable();
+        $this->exigerActive($inscription);
+        if ($inscription->classe_id !== $mouvement->classe_origine_id) {
+            throw new RegleMetierException('L’élève a changé de classe depuis la demande : refusez-la puis faites une nouvelle demande.');
+        }
+
+        $mouvement->update(['statut' => MouvementClasse::EFFECTUE]);
+        $inscription->update(['classe_id' => $mouvement->classe_destination_id]);
+        $inscription->unsetRelation('classe');
+        $auteur = User::query()->findOrFail($demande->decidee_par ?? $demande->demandee_par);
+        $this->obligations->recalculer($inscription, $auteur, $mouvement->date_effet->max($inscription->date_inscription));
     }
 
     /**

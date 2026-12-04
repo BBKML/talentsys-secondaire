@@ -2,6 +2,7 @@
 
 namespace App\Domaine\Socle\Enums;
 
+use App\Domaine\Eleves\Services\Mouvements;
 use App\Domaine\Finances\Services\Depenses;
 use App\Domaine\Finances\Services\Echeanciers;
 use App\Domaine\Finances\Services\Encaissements;
@@ -21,6 +22,7 @@ enum TypeDemande: string
     case Depense = 'depense';
     case Echeancier = 'echeancier';
     case Sanction = 'sanction';
+    case ChangementSerie = 'changement_serie';
 
     public function libelle(): string
     {
@@ -30,6 +32,7 @@ enum TypeDemande: string
             self::Depense => 'Dépense',
             self::Echeancier => 'Échéancier personnalisé',
             self::Sanction => 'Exclusion',
+            self::ChangementSerie => 'Changement de série',
         };
     }
 
@@ -42,6 +45,7 @@ enum TypeDemande: string
             self::Depense => 'depenses.valider',
             self::Echeancier => 'echeanciers.valider',
             self::Sanction => 'sanctions.valider',
+            self::ChangementSerie => 'inscriptions.valider_serie',
         };
     }
 
@@ -54,6 +58,7 @@ enum TypeDemande: string
             self::Depense => Depenses::class,
             self::Echeancier => Echeanciers::class,
             self::Sanction => Sanctions::class,
+            self::ChangementSerie => Mouvements::class,
         };
     }
 }

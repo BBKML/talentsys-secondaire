@@ -73,17 +73,31 @@
         <div class="flex flex-wrap items-start gap-6">
             <x-ui.panneau :titre="$inscription ? 'Inscription '.$inscription->anneeScolaire->libelle : 'Inscription'" class="min-w-0 flex-[1_1_380px]">
                 @if ($inscription && $modifiable)
-                    @can('inscriptions.modifier')
+                    @canany(['inscriptions.modifier', 'inscriptions.changer_serie'])
                         <x-slot:actions>
                             @if ($inscription->etat->value === 'active')
-                                <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="corrigerInscription">Corriger</x-ui.bouton>
-                                <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="ouvrirChangement">Changer de classe</x-ui.bouton>
-                                <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="ouvrirDepart">Enregistrer un départ</x-ui.bouton>
+                                @can('inscriptions.modifier')
+                                    <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="corrigerInscription">Corriger</x-ui.bouton>
+                                    <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="ouvrirChangement">Changer de classe</x-ui.bouton>
+                                @endcan
+                                @if ($inscription->classe->serie_id && ! $serieEnAttente)
+                                    @can('inscriptions.changer_serie')
+                                        <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="ouvrirChangementSerie">Changer de série</x-ui.bouton>
+                                    @endcan
+                                @endif
+                                @can('inscriptions.modifier')
+                                    <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="ouvrirDepart">Enregistrer un départ</x-ui.bouton>
+                                @endcan
                             @else
-                                <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="ouvrirReintegration">Réintégrer</x-ui.bouton>
+                                @can('inscriptions.modifier')
+                                    <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="ouvrirReintegration">Réintégrer</x-ui.bouton>
+                                @endcan
                             @endif
                         </x-slot:actions>
-                    @endcan
+                    @endcanany
+                @endif
+                @if ($serieEnAttente)
+                    <x-ui.alerte ton="info" class="mx-5 mb-3">Changement de série demandé : {{ $serieEnAttente->destination->nom }} à partir du {{ $serieEnAttente->date_effet->format('d/m/Y') }}, en attente de la décision du directeur.</x-ui.alerte>
                 @endif
                 @if ($inscription)
                     <dl class="grid grid-cols-[minmax(0,180px)_minmax(0,1fr)] gap-x-4 gap-y-2.5 px-5 pt-1 pb-5 text-[15px]">
@@ -415,7 +429,7 @@
                                 <td class="tabular-nums">{{ $ligne->anneeScolaire->libelle }}</td>
                                 <td class="font-medium">{{ $ligne->classe->nom }}
                                     @foreach ($ligne->mouvements as $mouvementClasse)
-                                        <span class="block text-sm font-normal text-texte-2">{{ $mouvementClasse->origine->nom }} → {{ $mouvementClasse->destination->nom }} le {{ $mouvementClasse->date_effet->format('d/m/Y') }}</span>
+                                        <span class="block text-sm font-normal text-texte-2">{{ $mouvementClasse->origine->nom }} → {{ $mouvementClasse->destination->nom }} le {{ $mouvementClasse->date_effet->format('d/m/Y') }}@if ($mouvementClasse->type === 'serie') (changement de série)@endif</span>
                                     @endforeach
                                 </td>
                                 <td class="text-sm">{{ $ligne->type->libelle() }}@if ($ligne->redoublant) · redoublant{{ $feminin ? 'e' : '' }} @endif</td>
@@ -590,6 +604,32 @@
             <x-slot:pied>
                 <x-ui.bouton variante="secondaire" wire:click="fermerPanneau">Annuler</x-ui.bouton>
                 <x-ui.bouton type="submit" form="form-changement" chargement="changerDeClasse">Valider</x-ui.bouton>
+            </x-slot:pied>
+        </x-ui.panneau-lateral>
+    @elseif ($panneau === 'serie' && $inscription)
+        <x-ui.panneau-lateral titre="Changer de série">
+            <form id="form-serie" wire:submit="demanderChangementSerie" class="flex flex-col gap-5">
+                @error('fiche')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
+                <p class="text-sm text-texte-2">Actuellement en {{ $inscription->classe->nom }}. Le directeur valide la demande dans « À valider ». Les notes déjà saisies sont gardées ; les bulletins suivants suivent le programme de la nouvelle série, et les frais sont recalculés si sa grille diffère.</p>
+                @if ($classesPossibles->isEmpty())
+                    <x-ui.alerte ton="info">Aucune classe d'une autre série en {{ $inscription->classe->niveau->code }} cette année.</x-ui.alerte>
+                @else
+                    <fieldset class="flex flex-col gap-2">
+                        <legend class="mb-1 text-sm font-semibold">Classe de la nouvelle série</legend>
+                        @foreach ($classesPossibles as $possible)
+                            <label wire:key="serie-{{ $possible->id }}" class="flex items-center justify-between gap-3 rounded-[8px] border border-trait-fort px-3 py-2.5 text-[15px]">
+                                <span class="flex items-center gap-2.5"><input type="radio" value="{{ $possible->id }}" wire:model="mouvement.classe" class="size-[18px] accent-encre-600"> <span class="font-semibold">{{ $possible->nom }}</span></span>
+                                <span class="text-sm tabular-nums {{ $possible->effectif >= $possible->capacite ? 'font-semibold text-attention' : 'text-texte-2' }}">{{ $possible->effectif }} / {{ $possible->capacite }}</span>
+                            </label>
+                        @endforeach
+                    </fieldset>
+                @endif
+                <x-ui.champ libelle="À partir du" nom="mouvement.date" type="date" wire:model="mouvement.date" />
+                <x-ui.champ libelle="Motif" nom="mouvement.motif" wire:model="mouvement.motif" />
+            </form>
+            <x-slot:pied>
+                <x-ui.bouton variante="secondaire" wire:click="fermerPanneau">Annuler</x-ui.bouton>
+                <x-ui.bouton type="submit" form="form-serie" chargement="demanderChangementSerie">Envoyer au directeur</x-ui.bouton>
             </x-slot:pied>
         </x-ui.panneau-lateral>
     @elseif ($panneau === 'depart' && $inscription)

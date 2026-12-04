@@ -322,6 +322,32 @@ class FicheEleve extends Component
         $this->fermerPanneau();
     }
 
+    /** ELV-13 : changement de série dans le même niveau, soumis au directeur. */
+    public function ouvrirChangementSerie(): void
+    {
+        $this->authorize('inscriptions.changer_serie');
+        $this->ouvrir('serie');
+        $this->mouvement = ['classe' => null, 'date' => CarbonImmutable::today()->toDateString(), 'motif' => ''];
+    }
+
+    public function demanderChangementSerie(Mouvements $mouvements): void
+    {
+        $this->authorize('inscriptions.changer_serie');
+        $inscription = $this->inscriptionCourante() ?? abort(404);
+
+        try {
+            $destination = Classe::query()->find($this->mouvement['classe'] ?? 0) ?? throw new RegleMetierException('Choisissez la classe de la nouvelle série.');
+            $mouvements->demanderChangementSerie($inscription, $destination, $this->date($this->mouvement['date'] ?? ''), (string) ($this->mouvement['motif'] ?? ''), $this->auteur());
+        } catch (RegleMetierException $erreur) {
+            $this->addError('fiche', $erreur->getMessage());
+
+            return;
+        }
+
+        $this->dispatch('notifier', message: 'Changement de série demandé : il s’appliquera quand le directeur l’aura validé.');
+        $this->fermerPanneau();
+    }
+
     /** P-SEC-6 : transfert, abandon ou radiation ; rien n'est supprimé. */
     public function ouvrirDepart(): void
     {
@@ -522,6 +548,14 @@ class FicheEleve extends Component
             $classesPossibles = $inscriptions->classesProposees($inscription->anneeScolaire, $inscription->classe->niveau, $serie)
                 ->where('id', '!=', $inscription->classe_id)->values();
         }
+        // Changement de série (ELV-13) : classes du même niveau, dans une autre série.
+        if ($inscription && $this->panneau === 'serie') {
+            $classesPossibles = Classe::query()->with('serie')->where('annee_scolaire_id', $inscription->annee_scolaire_id)
+                ->where('niveau_id', $inscription->classe->niveau_id)->where('archivee', false)
+                ->whereNotNull('serie_id')->where('serie_id', '!=', $inscription->classe->serie_id ?? 0)
+                ->addSelect(['effectif' => Inscription::query()->selectRaw('count(*)')->whereColumn('classe_id', 'classes.id')->where('etat', EtatInscription::Active)])
+                ->orderBy('nom')->get();
+        }
 
         return view('livewire.eleves.fiche', [
             'canalFamilles' => $this->canalFamilles(),
@@ -530,6 +564,7 @@ class FicheEleve extends Component
             'inscription' => $inscription,
             'historique' => Inscription::query()->with(['classe', 'anneeScolaire', 'mouvements.origine', 'mouvements.destination'])->where('eleve_id', $eleve->id)->orderByDesc('annee_scolaire_id')->get(),
             'classesPossibles' => $classesPossibles,
+            'serieEnAttente' => $inscription ? app(Mouvements::class)->serieEnAttente($inscription) : null,
             'typesDepart' => TypeDepart::saisissables(),
             'documents' => DocumentDelivre::query()->with('auteur')->where('eleve_id', $eleve->id)->orderByDesc('delivre_le')->orderByDesc('id')->get(),
             // Élève parti : périodes de son départ sans bulletin, éditables sur demande (RG-EVA-06).

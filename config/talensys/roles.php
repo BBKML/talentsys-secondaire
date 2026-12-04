@@ -38,7 +38,7 @@ return [
             'infirmerie.voir',
             'sanctions.voir', 'sanctions.valider', 'annonces.publier', 'emplois-du-temps.voir', 'cahier-textes.voir', 'heures.voir', 'heures.exporter',
             'conseils.voir', 'conseils.tenir', 'conseils.programmer', 'conseils.valider',
-            'calendrier.voir', 'calendrier.gerer',
+            'calendrier.voir', 'calendrier.gerer', 'inscriptions.valider_serie',
         ],
         // Menu du cahier des charges (§3, décision du client du 02/12/2026) ; ses autres écrans
         // (paramètres, utilisateurs, sauvegardes, journal, classes) restent dans « Aussi ».
@@ -51,14 +51,14 @@ return [
         'notes.suivre', 'notes.corriger', 'periodes.verrouiller', 'conseils.gerer', 'bulletins.imprimer', 'resultats.voir', 'absences.voir', 'sanctions.voir', 'annonces.publier',
         'emplois-du-temps.voir', 'emplois-du-temps.gerer', 'cahier-textes.voir', 'cahier-textes.viser', 'progressions.modifier',
         'heures.voir', 'heures.confirmer', 'heures.exporter', 'absences-personnel.gerer', 'conseils.voir', 'conseils.tenir', 'conseils.programmer',
-        'calendrier.voir', 'calendrier.gerer',
+        'calendrier.voir', 'calendrier.gerer', 'inscriptions.changer_serie',
     ],
         // Menu du cahier des charges (§3) : emplois du temps et cahiers de textes (L6) ; les élèves
         // (aussi par la recherche), la vie scolaire, la discipline et le personnel passent dans « Aussi ».
         'menu' => ['accueil', 'suivi-notes', 'conseils', 'classes', 'emplois-du-temps', 'cahiers-textes', 'resultats'],
     ],
     'secretaire' => ['libelle' => 'Secrétaire', 'permissions' => [
-        'classes.voir', 'eleves.voir', 'eleves.modifier', 'eleves.exporter', 'inscriptions.creer', 'inscriptions.modifier',
+        'classes.voir', 'eleves.voir', 'eleves.modifier', 'eleves.exporter', 'inscriptions.creer', 'inscriptions.modifier', 'inscriptions.changer_serie',
         'documents.delivrer', 'documents.annuler', 'finances.voir_solde', 'bulletins.imprimer', 'absences.voir',
         'portail.ouvrir', 'annonces.publier', 'courriers.imprimer', 'mots-parents.creer',
         // Secrétariat des conseils de classe : programmation, convocations.

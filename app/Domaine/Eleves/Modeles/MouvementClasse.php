@@ -31,7 +31,11 @@ class MouvementClasse extends Model
 
     public const TYPE_SERIE = 'serie';
 
+    public const DEMANDE = 'demande';
+
     public const EFFECTUE = 'effectue';
+
+    public const REFUSE = 'refuse';
 
     protected $table = 'mouvements_classe';
 

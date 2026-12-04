@@ -112,7 +112,7 @@ class Inscription extends Model
     /** @return HasMany<MouvementClasse, $this> */
     public function mouvements(): HasMany
     {
-        return $this->hasMany(MouvementClasse::class)->orderBy('date_effet')->orderBy('id');
+        return $this->hasMany(MouvementClasse::class)->where('statut', MouvementClasse::EFFECTUE)->orderBy('date_effet')->orderBy('id');
     }
 
     /** @return HasMany<Obligation, $this> */
