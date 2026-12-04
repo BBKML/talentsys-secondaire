@@ -5,6 +5,7 @@ namespace App\Domaine\Communication\Services;
 use App\Domaine\Communication\Modeles\ModeleMessage;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Services\EntiteCourante;
+use App\Domaine\Socle\Support\Montant;
 
 /**
  * Texte des modèles : version de l'entité, sinon version du groupe, sinon texte
@@ -38,6 +39,59 @@ final class ModelesMessages
         }
 
         return strtr($this->texte($cle, $entiteId), $remplacements);
+    }
+
+    /**
+     * RG-POR-03 : aperçu d'un modèle, champs remplis avec des valeurs d'exemple (élève, montant,
+     * date), tel que la famille le recevra ; les marqueurs inconnus sont signalés avant l'envoi.
+     *
+     * @return array{sujet: string, texte: string, inconnus: list<string>}
+     */
+    public function apercu(string $cle, string $contenu, string $etablissement): array
+    {
+        $definition = config("talensys.messages.$cle") ?? throw new RegleMetierException("Modèle de message inconnu : $cle.");
+        $remplacements = [];
+        foreach ($this->exemples($etablissement) as $nom => $valeur) {
+            if (in_array($nom, $definition['variables'], true)) {
+                $remplacements['{'.$nom.'}'] = $valeur;
+            }
+        }
+        preg_match_all('/\{([a-z_]+)\}/', $contenu, $marqueurs);
+
+        return [
+            'sujet' => strtr((string) ($definition['sujet'] ?? $definition['libelle']), $remplacements),
+            'texte' => strtr($contenu, $remplacements),
+            'inconnus' => array_values(array_unique(array_diff($marqueurs[1], $definition['variables']))),
+        ];
+    }
+
+    /** @return array<string, string> valeurs d'exemple de l'aperçu (RG-POR-03) */
+    private function exemples(string $etablissement): array
+    {
+        $date = now()->addDays(7);
+
+        return [
+            'etablissement' => $etablissement,
+            'nom' => 'Marc ADOU',
+            'montant' => Montant::formater(75000),
+            'reste' => Montant::formater(50000),
+            'recu' => 'R-2026-00042',
+            'date' => $date->format('d/m/Y'),
+            'date_limite' => $date->format('d/m/Y'),
+            'heure' => '08:00',
+            'detail' => 'absent le matin',
+            'sanction' => 'Avertissement',
+            'motif' => 'Bavardages répétés en classe',
+            'objet' => 'Réunion de suivi',
+            'contenu' => 'La réunion des parents de 6e aura lieu samedi à 9 h.',
+            'titre' => 'Réunion des parents',
+            'code' => 'K7m4Pq9X2a',
+            'adresse' => rtrim((string) config('app.url'), '/').'/portail',
+            'lien' => rtrim((string) config('app.url'), '/').'/activation/…',
+            'identifiant' => 'votre adresse e-mail',
+            'heures' => '72',
+            'erreur' => 'Disque plein',
+        ];
     }
 
     /** Personnalise le texte d'un modèle pour l'entité active (ou le groupe). */

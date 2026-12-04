@@ -108,6 +108,24 @@ class EcranCommunicationTest extends FeatureTestCase
         $this->assertSame(0, $this->nombreLignes('modeles_message'));
     }
 
+    public function test_rg_por_03_l_apercu_du_modele_affiche_les_champs_remplis_pendant_la_saisie(): void
+    {
+        $entite = $this->creerEntite(['nom' => 'Collège Les Flamboyants']);
+        $this->connecter($this->creerUtilisateur($entite, 'administrateur'), $entite);
+
+        Livewire::test(Communication::class)
+            ->call('editer', 'confirmation_paiement')
+            ->assertSee('Aperçu avec des valeurs d’exemple')
+            ->assertSee('Paiement reçu pour Marc ADOU')
+            ->assertSee("Nous avons bien reçu votre paiement de 75\u{202F}000\u{00A0}F CFA pour Marc ADOU")
+            ->assertSee('Collège Les Flamboyants')
+            ->set('contenu', 'Reçu {recu} pour {eleve}, à payer avant le {date_limite}.')
+            ->assertSee('Reçu R-2026-00042 pour {eleve}')
+            ->assertSee('Il partirait tel quel')->assertSee('{eleve}, {date_limite}');
+
+        $this->assertSame(0, $this->nombreLignes('modeles_message'), 'L’aperçu n’enregistre rien.');
+    }
+
     public function test_un_marqueur_inconnu_est_refuse(): void
     {
         $entite = $this->creerEntite();

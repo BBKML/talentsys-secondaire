@@ -123,6 +123,16 @@
                     @error('contenu')<p class="text-sm text-erreur">{{ $message }}</p>@enderror
                 </div>
                 <p class="text-sm text-texte-2">Marqueurs remplacés à l'envoi : <span class="font-mono">{{ '{'.implode('}, {', $definitions[$modeleEdite]['variables']).'}' }}</span></p>
+                @if ($apercu)
+                    @if ($apercu['inconnus'] !== [])
+                        <x-ui.alerte ton="erreur">Marqueur inconnu : <span class="font-mono">{{ '{'.implode('}, {', $apercu['inconnus']).'}' }}</span>. Il partirait tel quel : corrigez-le.</x-ui.alerte>
+                    @endif
+                    <div class="rounded-panneau border border-trait bg-fond px-4 py-3">
+                        <p class="text-sm text-texte-2">Aperçu avec des valeurs d’exemple</p>
+                        @if ($canalEdite === 'email')<p class="mt-1 font-semibold">{{ $apercu['sujet'] }}</p>@endif
+                        <p class="mt-2 whitespace-pre-line text-[15px]">{{ $apercu['texte'] }}</p>
+                    </div>
+                @endif
                 @if ($smsActifs && $canalEdite === 'sms' && $compte)
                     <p class="text-sm tabular-nums">
                         {{ $compte['unites'] }} caractères · <strong>{{ $compte['sms'] }} SMS facturé{{ $compte['sms'] > 1 ? 's' : '' }}</strong> par destinataire

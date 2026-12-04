@@ -169,6 +169,9 @@ class Communication extends Component
             'messages' => MessageSortant::query()->where('canal', '!=', MessageSortant::CANAL_COURRIER)->latest('id')->limit(30)->get(),
             'compte' => $this->modeleEdite ? $compteur->compter($simplifier ? $compteur->simplifier($this->contenu) : $this->contenu) : null,
             'canalEdite' => $this->modeleEdite ? $definitions[$this->modeleEdite]['canal'] : null,
+            // RG-POR-03 : aperçu avec les champs remplis pendant la saisie.
+            'apercu' => $this->modeleEdite ? $modeles->apercu($this->modeleEdite, $this->contenu,
+                (string) (Entite::query()->whereKey($entiteCourante->principale())->value('nom') ?? config('app.name'))) : null,
         ]);
     }
 }
