@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\BoursesController;
 use App\Http\Controllers\BulletinsController;
 use App\Http\Controllers\ChoisirEntiteController;
 use App\Http\Controllers\DeconnexionController;
@@ -41,6 +42,7 @@ use App\Livewire\Comptes\ChangerMotDePasse;
 use App\Livewire\Comptes\Connexion;
 use App\Livewire\Comptes\DeuxFacteurs;
 use App\Livewire\Documents\RegistreDocuments;
+use App\Livewire\Eleves\Bourses;
 use App\Livewire\Eleves\FicheEleve;
 use App\Livewire\Eleves\ListeEleves;
 use App\Livewire\EmploisDuTemps\Grille as GrilleEmploisDuTemps;
@@ -151,6 +153,8 @@ Route::middleware('auth')->group(function () {
             Route::livewire('/parametres/vie-scolaire', ParametresVieScolaire::class)->name('parametres.vie-scolaire')->middleware('can:vie-scolaire.parametrer');
 
             Route::livewire('/eleves', ListeEleves::class)->name('eleves')->middleware('can:eleves.voir');
+            Route::livewire('/bourses', Bourses::class)->name('bourses')->middleware('can:bourses.voir');
+            Route::get('/bourses/export', [BoursesController::class, 'exporter'])->name('bourses.export')->middleware('can:bourses.exporter');
             Route::livewire('/emplois-du-temps', GrilleEmploisDuTemps::class)->name('emplois-du-temps');
             Route::get('/emplois-du-temps/{emploi}/{vue}/{id}', [EmploiDuTempsController::class, 'pdf'])->name('emplois-du-temps.pdf')
                 ->whereNumber(['emploi', 'id'])->whereIn('vue', ['classe', 'enseignant', 'salle']);

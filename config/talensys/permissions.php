@@ -65,6 +65,9 @@ return [
     'inscriptions.creer' => ['module' => 'inscriptions', 'libelle' => 'Inscrire un élève'],
     'inscriptions.modifier' => ['module' => 'inscriptions', 'libelle' => 'Corriger une inscription, cocher les pièces du dossier'],
     'inscriptions.changer_serie' => ['module' => 'inscriptions', 'libelle' => 'Demander le changement de série d’un élève'],
+    'bourses.voir' => ['module' => 'eleves', 'libelle' => 'Consulter le registre des bourses'],
+    'bourses.gerer' => ['module' => 'eleves', 'libelle' => 'Tenir le registre des bourses (saisie, dossier, versements)'],
+    'bourses.exporter' => ['module' => 'eleves', 'libelle' => 'Exporter la liste des boursiers (Excel)'],
     'roles-classe.gerer' => ['module' => 'eleves', 'libelle' => 'Désigner le chef de classe, le sous-chef et les autres responsables (ses classes)'],
     'inscriptions.valider_serie' => ['module' => 'accueil', 'libelle' => 'Valider ou refuser un changement de série'],
 

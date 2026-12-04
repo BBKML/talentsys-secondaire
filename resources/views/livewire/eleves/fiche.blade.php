@@ -106,6 +106,9 @@
                         <dt class="text-texte-2">Type</dt><dd>{{ $inscription->type->libelle() }}</dd>
                         <dt class="text-texte-2">Statut</dt><dd>{{ $inscription->statut_affectation->libelle() }}@if ($inscription->ref_decision_affectation) · décision {{ $inscription->ref_decision_affectation }}@endif</dd>
                         <dt class="text-texte-2">Régime</dt><dd>{{ $inscription->regime->libelle() }}</dd>
+                        @if ($boursesEleve->isNotEmpty())
+                            <dt class="text-texte-2">Bourse</dt><dd>{{ $boursesEleve->map(fn ($b) => $b->type->libelle())->implode(', ') }}</dd>
+                        @endif
                         <dt class="text-texte-2">Options</dt><dd>{{ $inscription->options->pluck('libelle')->implode(', ') ?: 'Aucune' }}</dd>
                         @if ($inscription->etat->value === 'partie')
                             <dt class="text-texte-2">Départ</dt>

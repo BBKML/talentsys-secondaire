@@ -11,6 +11,7 @@ use App\Domaine\Communication\Sms\PiloteHttp;
 use App\Domaine\Communication\Sms\PiloteJournal;
 use App\Domaine\Comptes\Modeles\JetonActivation;
 use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Eleves\Modeles\Bourse;
 use App\Domaine\Eleves\Modeles\DocumentDelivre;
 use App\Domaine\Eleves\Modeles\Eleve;
 use App\Domaine\Eleves\Modeles\Inscription;
@@ -157,6 +158,7 @@ class AppServiceProvider extends ServiceProvider
             'piece_fournie' => PieceFournie::class,
             'role_classe' => RoleClasse::class,
             'role_eleve' => RoleEleve::class,
+            'bourse' => Bourse::class,
             'parcours_anterieur' => ParcoursAnterieur::class,
             'mouvement_classe' => MouvementClasse::class,
             'document_delivre' => DocumentDelivre::class,

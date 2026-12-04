@@ -17,6 +17,7 @@ use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Eleves\Modeles\ParcoursAnterieur;
 use App\Domaine\Eleves\Modeles\PieceRequise;
 use App\Domaine\Eleves\Modeles\Responsabilite;
+use App\Domaine\Eleves\Services\Bourses as BoursesEleve;
 use App\Domaine\Eleves\Services\DocumentsEleves;
 use App\Domaine\Eleves\Services\Eleves;
 use App\Domaine\Eleves\Services\Inscriptions;
@@ -614,6 +615,7 @@ class FicheEleve extends Component
             'historique' => Inscription::query()->with(['classe', 'anneeScolaire', 'mouvements.origine', 'mouvements.destination'])->where('eleve_id', $eleve->id)->orderByDesc('annee_scolaire_id')->get(),
             'classesPossibles' => $classesPossibles,
             'parcours' => $this->section === 'historique' ? app(Parcours::class)->lignes($eleve) : [],
+            'boursesEleve' => $inscription ? app(BoursesEleve::class)->de($inscription) : collect(),
             'rolesEleve' => $inscription ? app(RolesClasse::class)->rolesDe($inscription) : [],
             'serieEnAttente' => $inscription ? app(Mouvements::class)->serieEnAttente($inscription) : null,
             'typesDepart' => TypeDepart::saisissables(),

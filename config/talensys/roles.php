@@ -38,7 +38,7 @@ return [
             'infirmerie.voir',
             'sanctions.voir', 'sanctions.valider', 'annonces.publier', 'emplois-du-temps.voir', 'cahier-textes.voir', 'heures.voir', 'heures.exporter',
             'conseils.voir', 'conseils.tenir', 'conseils.programmer', 'conseils.valider',
-            'calendrier.voir', 'calendrier.gerer', 'inscriptions.valider_serie',
+            'calendrier.voir', 'calendrier.gerer', 'inscriptions.valider_serie', 'bourses.voir', 'bourses.exporter',
         ],
         // Menu du cahier des charges (§3, décision du client du 02/12/2026) ; ses autres écrans
         // (paramètres, utilisateurs, sauvegardes, journal, classes) restent dans « Aussi ».
@@ -63,6 +63,7 @@ return [
         'portail.ouvrir', 'annonces.publier', 'courriers.imprimer', 'mots-parents.creer',
         // Secrétariat des conseils de classe : programmation, convocations.
         'conseils.voir', 'conseils.rediger', 'conseils.programmer', 'calendrier.voir',
+        'bourses.voir', 'bourses.gerer', 'bourses.exporter',
     ],
         // Menu fixé : les annonces et les courriers aux familles, occasionnels, passent dans « Aussi ».
         'menu' => ['accueil', 'eleves', 'inscriptions', 'classes', 'documents', 'conseils-classe', 'vie-scolaire'],
@@ -73,6 +74,7 @@ return [
         'depenses.voir', 'depenses.creer', 'rapports.finances', 'exports.finances',
         // Paie des vacataires (ENS-04).
         'heures.voir', 'heures.exporter',
+        'bourses.voir', 'bourses.gerer', 'bourses.exporter',
     ],
         // Menu du cahier des charges (§3) ; les heures des enseignants (L6) passent dans « Aussi ».
         'menu' => ['accueil', 'eleves', 'frais', 'caisse', 'impayes', 'depenses', 'rapports'],

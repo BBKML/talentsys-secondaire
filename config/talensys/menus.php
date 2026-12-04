@@ -45,6 +45,8 @@ return [
     // SOC-07, POR-02 : comptes du portail, parents et élèves (secrétariat).
     ['cle' => 'comptes-portail', 'libelle' => 'Comptes du portail', 'route' => 'comptes-portail', 'icone' => 'eleves', 'permission' => 'portail.ouvrir'],
     ['cle' => 'courriers', 'libelle' => 'Courriers aux familles', 'route' => 'courriers', 'icone' => 'journal', 'permission' => 'courriers.imprimer'],
+    // ELV-16 : registre des bourses (secrétariat, comptabilité ; direction en lecture).
+    ['cle' => 'bourses', 'libelle' => 'Bourses', 'route' => 'bourses', 'icone' => 'frais', 'permission' => 'bourses.voir'],
     ['cle' => 'frais', 'libelle' => 'Frais scolaires', 'route' => 'frais', 'icone' => 'frais', 'permission' => 'tarifs.modifier'],
     ['cle' => 'caisse', 'libelle' => 'Caisse', 'route' => 'caisse', 'icone' => 'frais', 'permission' => 'caisse.gerer'],
     ['cle' => 'impayes', 'libelle' => 'Impayés', 'route' => 'impayes', 'icone' => 'alerte', 'permission' => 'impayes.voir'],
