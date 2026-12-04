@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  * @property string|null $telephone
  * @property string|null $email
  * @property string|null $numero_autorisation
+ * @property string|null $reglement_interieur
  * @property string|null $signataire_nom
  * @property string|null $signataire_titre
  * @property string|null $logo_chemin
@@ -36,7 +37,7 @@ class Entite extends Model
 
     protected $fillable = [
         'code', 'nom', 'sigle', 'type', 'adresse', 'telephone', 'email',
-        'numero_autorisation', 'signataire_nom', 'signataire_titre', 'logo_chemin', 'cachet_chemin', 'actif',
+        'numero_autorisation', 'reglement_interieur', 'signataire_nom', 'signataire_titre', 'logo_chemin', 'cachet_chemin', 'actif',
     ];
 
     protected function casts(): array

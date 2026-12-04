@@ -8,6 +8,7 @@ use App\Domaine\Eleves\Modeles\Tuteur;
 use App\Domaine\Evaluations\Services\Bulletins;
 use App\Domaine\Portail\Services\Annonces;
 use App\Domaine\Portail\Services\Portail;
+use App\Domaine\VieScolaire\Services\MotsParents;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,11 +34,20 @@ class PortailController extends Controller
 
     public function enfant(Request $requete, int $eleve, Portail $portail, Annonces $annonces): View
     {
-        $enfant = $portail->enfant($this->parent($requete), $eleve);
+        $parent = $this->parent($requete);
+        $enfant = $portail->enfant($parent, $eleve);
 
         return view('portail.enfant', $enfant + $portail->detail($enfant) + [
+            'parent' => $parent,
             'annonces' => $annonces->pour(collect([$enfant['inscription']]), 20),
         ]);
+    }
+
+    public function accuserLecture(Request $requete, int $mot, MotsParents $mots): RedirectResponse
+    {
+        $message = $mots->accuserLecture($mot, $this->parent($requete));
+
+        return redirect()->route('portail.enfant', $message->inscription->eleve_id);
     }
 
     public function bulletin(Request $requete, int $bulletin, Portail $portail, Bulletins $bulletins): Response

@@ -14,11 +14,13 @@ use App\Domaine\Finances\Services\SessionsCaisse;
 use App\Domaine\Socle\Services\Parametres;
 use App\Domaine\Socle\Support\Montant;
 use App\Livewire\Finances\Caisse;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Tests\Feature\Eleves\ElevesTestCase;
 
-/** P-CPT-1 à P-CPT-3 au guichet : répartition (D10), annulation (D6), fratrie, ticket, SMS, rapport de caisse. */
+/** P-CPT-1 à P-CPT-3 au guichet : répartition (D10), annulation (D6), fratrie, ticket, e-mail avec le reçu en PDF, rapport de caisse. */
 class CaisseGuichetTest extends ElevesTestCase
 {
     private User $caissier;
@@ -101,24 +103,32 @@ class CaisseGuichetTest extends ElevesTestCase
             ->assertOk()->assertSee('format-ticket', false)->assertSee('size: 80mm auto', false);
     }
 
-    public function test_sms_de_confirmation_seulement_si_l_etablissement_l_active(): void
+    public function test_p_cpt_3_email_de_confirmation_avec_le_recu_en_pdf_seulement_si_l_etablissement_l_active(): void
     {
+        $this->stockageIsole();
+        Mail::fake();
         $especes = ModePaiement::query()->where('code', 'ESP')->firstOrFail();
         $inscription = $this->inscrire();
+        $inscription->eleve->tuteurs()->firstOrFail()->update(['email' => 'kouassi.jean@exemple.ci']);
 
         app(Encaissements::class)->encaisser($inscription, $especes, 10000, (string) Str::uuid(), $this->caissier);
         $this->assertSame(0, MessageSortant::query()->count(), 'Désactivé par défaut.');
 
-        app(Parametres::class)->definir('finances.sms_confirmation', true);
+        app(Parametres::class)->definir('finances.email_confirmation', true);
         $cle = (string) Str::uuid();
         $recu = app(Encaissements::class)->encaisser($inscription, $especes, 5000, $cle, $this->caissier);
         app(Encaissements::class)->encaisser($inscription, $especes, 5000, $cle, $this->caissier);
 
         $message = MessageSortant::query()->sole();
-        $this->assertSame(['sms', '+2250707123456'], [$message->canal, $message->destinataire]);
-        // Texte ramené à l'alphabet GSM (« reçu » devient « recu ») pour tenir en un SMS.
-        $this->assertStringContainsString('recu '.$recu->numero_recu, $message->contenu);
+        $this->assertSame(['email', 'kouassi.jean@exemple.ci'], [$message->canal, $message->destinataire]);
+        $this->assertSame('Paiement reçu pour KOUASSI Aya', $message->sujet);
+        $this->assertStringContainsString('reçu n° '.$recu->numero_recu, $message->contenu);
         $this->assertStringContainsString('Reste à payer', $message->contenu);
+        // Le reçu PDF est conservé et joint à l'envoi, sans consommer l'original papier du guichet.
+        $this->assertNotNull($message->piece_jointe);
+        $this->assertStringStartsWith('%PDF', (string) Storage::disk('local')->get($message->piece_jointe));
+        $this->assertNull($recu->refresh()->premiere_impression_le);
+        $this->assertSame(MessageSortant::ENVOYE, $message->refresh()->statut);
     }
 
     public function test_rapport_de_caisse_imprimable_apres_cloture(): void

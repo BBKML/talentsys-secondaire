@@ -68,7 +68,7 @@ class Eleve extends Model
     public function tuteurs(): BelongsToMany
     {
         return $this->belongsToMany(Tuteur::class, 'eleve_tuteur')->using(Responsabilite::class)
-            ->withPivot(['id', 'lien', 'contact_prioritaire', 'responsable_financier', 'recoit_sms', 'acces_portail']);
+            ->withPivot(['id', 'lien', 'contact_prioritaire', 'responsable_financier', 'recoit_emails', 'acces_portail']);
     }
 
     /**

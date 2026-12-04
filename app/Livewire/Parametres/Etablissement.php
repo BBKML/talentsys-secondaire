@@ -63,6 +63,7 @@ class Etablissement extends Component
             'form.telephone' => ['nullable', 'string', 'max:30'],
             'form.email' => ['nullable', 'email', 'max:150'],
             'form.numero_autorisation' => ['nullable', 'string', 'max:80'],
+            'form.reglement_interieur' => ['nullable', 'string', 'max:10000'],
             'form.signataire_nom' => ['nullable', 'string', 'max:120'],
             'form.signataire_titre' => ['nullable', 'string', 'max:80'],
         ])['form'];
@@ -141,7 +142,7 @@ class Etablissement extends Component
     /** @return list<string> */
     private function champs(): array
     {
-        return ['code', 'nom', 'sigle', 'type', 'adresse', 'telephone', 'email', 'numero_autorisation', 'signataire_nom', 'signataire_titre'];
+        return ['code', 'nom', 'sigle', 'type', 'adresse', 'telephone', 'email', 'numero_autorisation', 'reglement_interieur', 'signataire_nom', 'signataire_titre'];
     }
 
     public function render(VerificateurLicence $licence)

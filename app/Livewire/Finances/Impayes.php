@@ -4,9 +4,7 @@ namespace App\Livewire\Finances;
 
 use App\Domaine\Communication\Services\Messagerie;
 use App\Domaine\Communication\Services\ModelesMessages;
-use App\Domaine\Communication\Sms\CompteurSms;
 use App\Domaine\Comptes\Modeles\User;
-use App\Domaine\Comptes\Support\Telephone;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Finances\Modeles\Relance;
 use App\Domaine\Finances\Services\Impayes as ServiceImpayes;
@@ -26,15 +24,20 @@ class Impayes extends Component
 
     public string $anciennete = 'toutes';
 
-    /** sms ou email (les lettres se téléchargent en PDF). */
-    public string $canal = 'sms';
-
     /** @var list<int|string> */
     public array $inscriptionsSelectionnees = [];
 
-    /** @var array<int, array{canal: string, destinataire: string, nom: string, montant: int, date_limite: string, message: string}> */
+    /** @var array<int, array{destinataire: string, nom: string, montant: int, date_limite: string, message: string}> */
     #[Locked]
     public array $previsualisation = [];
+
+    /**
+     * P-CPT-4, D21 : élèves cochés dont la famille n'a pas d'adresse e-mail, relancés par lettre.
+     *
+     * @var array<int, string> inscription => nom de l'élève
+     */
+    #[Locked]
+    public array $sansAdresse = [];
 
     public function mount(): void
     {
@@ -56,7 +59,6 @@ class Impayes extends Component
     public function previsualiser(
         ServiceImpayes $impayes,
         ModelesMessages $modeles,
-        CompteurSms $compteur,
         EntiteCourante $entite,
     ): void {
         $this->authorize('impayes.relancer');
@@ -73,6 +75,7 @@ class Impayes extends Component
         }
 
         $previews = [];
+        $sansAdresse = [];
         try {
             foreach (array_unique($this->inscriptionsSelectionnees) as $id) {
                 $inscription = Inscription::query()
@@ -80,16 +83,18 @@ class Impayes extends Component
                     ->where('annee_scolaire_id', $annee->id)
                     ->with('eleve')
                     ->findOrFail((int) $id);
-                if ($this->canal === 'email') {
+                try {
                     $message = $impayes->preparerEmail($inscription, $this->auteur(), $modeles, $entite);
-                    $destinataire = $message['adresse'];
-                } else {
-                    $message = $impayes->preparerSMS($inscription, $this->auteur(), $modeles, $compteur, $entite);
-                    $destinataire = Telephone::formater($message['numero']);
+                } catch (RegleMetierException $erreur) {
+                    if ($erreur->getMessage() !== ServiceImpayes::SANS_ADRESSE) {
+                        throw $erreur;
+                    }
+                    $sansAdresse[(int) $id] = $inscription->eleve->nomComplet();
+
+                    continue;
                 }
                 $previews[(int) $id] = [
-                    'canal' => $this->canal === 'email' ? 'email' : 'sms',
-                    'destinataire' => $destinataire,
+                    'destinataire' => $message['adresse'],
                     'nom' => $inscription->eleve->nomComplet(),
                     'montant' => $message['montant'],
                     'date_limite' => $message['date_limite']->format('d/m/Y'),
@@ -103,19 +108,19 @@ class Impayes extends Component
         }
 
         $this->previsualisation = $previews;
+        $this->sansAdresse = $sansAdresse;
         $this->resetErrorBag('selection');
     }
 
     public function envoyer(
         ServiceImpayes $impayes,
         ModelesMessages $modeles,
-        CompteurSms $compteur,
         Messagerie $messagerie,
         EntiteCourante $entite,
     ): void {
         $this->authorize('impayes.relancer');
         if ($this->previsualisation === []) {
-            $this->addError('envoi', 'Préparez un aperçu avant de confirmer l’envoi.');
+            $this->addError('envoi', 'Aucun e-mail à envoyer : préparez un aperçu, ou imprimez les lettres.');
 
             return;
         }
@@ -142,9 +147,7 @@ class Impayes extends Component
             }
 
             try {
-                $apercu['canal'] === 'email'
-                    ? $impayes->envoyerEmail($inscription, $this->auteur(), $apercu['message'], $modeles, $messagerie, $entite)
-                    : $impayes->envoyerSMS($inscription, $this->auteur(), $apercu['message'], $modeles, $compteur, $messagerie, $entite);
+                $impayes->envoyerEmail($inscription, $this->auteur(), $apercu['message'], $modeles, $messagerie, $entite);
                 $envoyees++;
             } catch (RegleMetierException $erreur) {
                 $erreurs[] = $apercu['nom'].': '.$erreur->getMessage();
@@ -160,9 +163,22 @@ class Impayes extends Component
             $this->previsualisation = $apercusRestants;
         } else {
             $this->previsualisation = [];
-            $this->inscriptionsSelectionnees = [];
+            // Les familles sans adresse restent cochées : leurs lettres s'impriment ensuite.
+            $this->inscriptionsSelectionnees = array_keys($this->sansAdresse);
             $this->resetErrorBag('envoi');
         }
+    }
+
+    /** D21 : lettres PDF pour les familles sans adresse e-mail repérées dans l'aperçu. */
+    public function lettresSansAdresse(ServiceImpayes $impayes, EntiteCourante $entite)
+    {
+        $this->inscriptionsSelectionnees = array_keys($this->sansAdresse);
+        $reponse = $this->telechargerLettres($impayes, $entite);
+        if ($reponse !== null) {
+            $this->sansAdresse = [];
+        }
+
+        return $reponse;
     }
 
     /** FIN-10 : lettres de relance en PDF, une par élève coché, inscrites dans l'historique. */
@@ -192,6 +208,7 @@ class Impayes extends Component
     public function annulerApercu(): void
     {
         $this->previsualisation = [];
+        $this->sansAdresse = [];
         $this->resetErrorBag('envoi');
         $this->resetErrorBag('selection');
     }

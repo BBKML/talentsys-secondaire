@@ -45,7 +45,7 @@
                 <x-slot:actions>
                     <x-ui.confirmation titre="Prévenir tous les parents ?" confirmer="Prévenir les parents" action="prevenirTous">
                         <x-slot:declencheur><x-ui.bouton variante="secondaire">Prévenir tous les parents</x-ui.bouton></x-slot:declencheur>
-                        Un message (e-mail ou SMS, selon Paramètres › Communication) part vers le contact prioritaire de chaque élève absent qui n’a pas encore été prévenu aujourd’hui : jamais plus d’un par enfant et par jour.
+                        Un e-mail part vers le contact prioritaire de chaque élève absent qui n’a pas encore été prévenu aujourd’hui : jamais plus d’un par enfant et par jour.
                     </x-ui.confirmation>
                 </x-slot:actions>
             @endif

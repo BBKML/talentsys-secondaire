@@ -10,6 +10,7 @@ use App\Http\Controllers\HeuresEnseignantsController;
 use App\Http\Controllers\ImageEntiteController;
 use App\Http\Controllers\ListeClasseController;
 use App\Http\Controllers\ModeleImportController;
+use App\Http\Controllers\MotParentController;
 use App\Http\Controllers\PhotoEleveController;
 use App\Http\Controllers\PieceDepenseController;
 use App\Http\Controllers\PortailController;
@@ -31,6 +32,7 @@ use App\Livewire\Classes\ListeClasses;
 use App\Livewire\Classes\ListePersonnel;
 use App\Livewire\Classes\Programme;
 use App\Livewire\Communication\Annonces as AnnoncesFamilles;
+use App\Livewire\Communication\Courriers as CourriersFamilles;
 use App\Livewire\Comptes\ChangerMotDePasse;
 use App\Livewire\Comptes\Connexion;
 use App\Livewire\Comptes\DeuxFacteurs;
@@ -77,8 +79,10 @@ use App\Livewire\Parametres\Salles;
 use App\Livewire\Parametres\VieScolaire as ParametresVieScolaire;
 use App\Livewire\Sauvegardes\ListeSauvegardes;
 use App\Livewire\Utilisateurs\ListeUtilisateurs;
+use App\Livewire\VieScolaire\CarnetCorrespondance;
 use App\Livewire\VieScolaire\Discipline;
 use App\Livewire\VieScolaire\FaireAppel;
+use App\Livewire\VieScolaire\Infirmerie as EcranInfirmerie;
 use App\Livewire\VieScolaire\VueDuJour;
 use Illuminate\Support\Facades\Route;
 
@@ -110,6 +114,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/portail/enfants/{eleve}', [PortailController::class, 'enfant'])->name('portail.enfant')->whereNumber('eleve');
             Route::get('/portail/bulletins/{bulletin}', [PortailController::class, 'bulletin'])->name('portail.bulletin')->whereNumber('bulletin');
             Route::post('/portail/apercu/quitter', [PortailController::class, 'quitterApercu'])->name('portail.quitter-apercu');
+            Route::post('/portail/mots/{mot}/lu', [PortailController::class, 'accuserLecture'])->name('portail.mots.lu')->whereNumber('mot');
         });
 
         Route::livewire('/mot-de-passe', ChangerMotDePasse::class)->name('mot-de-passe');
@@ -190,6 +195,10 @@ Route::middleware('auth')->group(function () {
             // Vie scolaire (L5).
             Route::livewire('/appel', FaireAppel::class)->name('appel')->middleware('can:appels.faire');
             Route::livewire('/vie-scolaire', VueDuJour::class)->name('vie-scolaire')->middleware('can:absences.voir');
+            Route::livewire('/infirmerie', EcranInfirmerie::class)->name('infirmerie')->middleware('can:infirmerie.voir');
+            Route::livewire('/eleves/{eleve}/carnet', CarnetCorrespondance::class)->name('eleves.carnet')->whereNumber('eleve')->middleware('can:mots-parents.creer');
+            Route::get('/eleves/{eleve}/carnet/{mot}/imprimer', [MotParentController::class, 'imprimer'])
+                ->name('eleves.carnet.imprimer')->whereNumber(['eleve', 'mot'])->middleware('can:mots-parents.creer');
             Route::get('/vie-scolaire/billets/{absence}', [VieScolaireController::class, 'billet'])->name('vie-scolaire.billet')
                 ->whereNumber('absence')->middleware('can:absences.gerer');
             Route::get('/vie-scolaire/justificatifs/{absence}', [VieScolaireController::class, 'justificatif'])->name('vie-scolaire.justificatif')
@@ -198,6 +207,7 @@ Route::middleware('auth')->group(function () {
             Route::livewire('/discipline', Discipline::class)->name('discipline');
             // Annonces aux familles (L7, POR-04).
             Route::livewire('/annonces', AnnoncesFamilles::class)->name('annonces')->middleware('can:annonces.publier');
+            Route::livewire('/courriers', CourriersFamilles::class)->name('courriers')->middleware('can:courriers.imprimer');
             Route::get('/discipline/sanctions/{sanction}/courrier', [DisciplineController::class, 'courrier'])->name('discipline.courrier')
                 ->whereNumber('sanction')->middleware('can:sanctions.voir');
             Route::get('/discipline/conseils/{conseil}/convocation', [DisciplineController::class, 'convocation'])->name('discipline.convocation')

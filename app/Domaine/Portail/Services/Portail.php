@@ -21,6 +21,7 @@ use App\Domaine\Socle\Services\EntiteCourante;
 use App\Domaine\VieScolaire\Enums\StatutSanction;
 use App\Domaine\VieScolaire\Enums\TypeAbsence;
 use App\Domaine\VieScolaire\Modeles\Absence;
+use App\Domaine\VieScolaire\Modeles\MotParent;
 use App\Domaine\VieScolaire\Modeles\Sanction;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -150,6 +151,7 @@ final class Portail
             'emploiDuTemps' => $this->emploiDuTemps($inscription),
             // ENS-02 : le travail à faire inscrit au cahier de textes de sa classe.
             'devoirs' => $this->cahier->devoirs(collect([$inscription])),
+            'motsParents' => MotParent::query()->where('inscription_id', $inscription->id)->orderByDesc('cree_le')->limit(30)->get(),
         ];
     }
 

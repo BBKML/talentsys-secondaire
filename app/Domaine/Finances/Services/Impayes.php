@@ -4,10 +4,7 @@ namespace App\Domaine\Finances\Services;
 
 use App\Domaine\Communication\Services\Messagerie;
 use App\Domaine\Communication\Services\ModelesMessages;
-use App\Domaine\Communication\Sms\CompteurSms;
 use App\Domaine\Comptes\Modeles\User;
-use App\Domaine\Comptes\Support\Telephone;
-use App\Domaine\Eleves\Modeles\Eleve;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Finances\Enums\EtatObligation;
 use App\Domaine\Finances\Modeles\Echeance;
@@ -26,8 +23,12 @@ use InvalidArgumentException;
 
 final class Impayes
 {
+    /** Message de preparerEmail quand la famille n'a pas d'adresse : l'écran la range parmi les lettres. */
+    public const SANS_ADRESSE = 'Aucun responsable financier n’a d’adresse e-mail : relancez par lettre.';
+
     /**
-     * Relance par e-mail au responsable financier qui a une adresse.
+     * P-CPT-4 : relance par e-mail au responsable financier qui accepte les e-mails et a une
+     * adresse. Sans adresse, la famille reçoit une lettre PDF (D21).
      *
      * @return array{message: string, sujet: string, montant: int, date_limite: CarbonImmutable, adresse: string}
      */
@@ -38,10 +39,10 @@ final class Impayes
         }
         [$inscription, $ligne] = $this->situationEchue($inscription);
         $responsable = $inscription->eleve->responsabilites()->with('tuteur')
-            ->where('responsable_financier', true)->orderByDesc('contact_prioritaire')->get()
+            ->where('responsable_financier', true)->where('recoit_emails', true)->orderByDesc('contact_prioritaire')->get()
             ->first(fn ($r) => filter_var((string) $r->tuteur->email, FILTER_VALIDATE_EMAIL));
         if ($responsable === null) {
-            throw new RegleMetierException('Aucun responsable financier n’a d’adresse e-mail : relancez par SMS ou par lettre.');
+            throw new RegleMetierException(self::SANS_ADRESSE);
         }
         $etablissement = Entite::query()->findOrFail($inscription->entite_id)->nom;
 
@@ -223,107 +224,5 @@ final class Impayes
                 'inscription' => $inscription,
             ];
         })->filter()->sortByDesc('total')->values();
-    }
-
-    /**
-     * @return array{message: string, montant: int, date_limite: CarbonImmutable, numero: string}
-     */
-    public function preparerSMS(
-        Inscription $inscription,
-        User $auteur,
-        ModelesMessages $modeles,
-        CompteurSms $compteur,
-        EntiteCourante $entite,
-    ): array {
-        if (! $auteur->can('impayes.relancer')) {
-            throw new RegleMetierException('Votre rôle ne permet pas de relancer les impayés.');
-        }
-
-        $annee = AnneeScolaire::active();
-        if ($annee === null) {
-            throw new RegleMetierException('Aucune année scolaire active. Activez une année dans Paramètres avant de préparer une relance.');
-        }
-        $inscription = Inscription::query()
-            ->actives()
-            ->where('annee_scolaire_id', $annee->id)
-            ->with('eleve')
-            ->findOrFail($inscription->id);
-        $ligne = $this->liste($inscription->classe_id)->firstWhere('inscription.id', $inscription->id);
-        if ($ligne === null) {
-            throw new RegleMetierException('Cet élève n’a plus de somme échue à relancer. Actualisez la liste.');
-        }
-
-        $responsable = $inscription->eleve->responsabilites()
-            ->with('tuteur')
-            ->where('responsable_financier', true)
-            ->where('recoit_sms', true)
-            ->orderByDesc('contact_prioritaire')
-            ->first();
-        if ($responsable === null || trim($responsable->tuteur->telephone) === '') {
-            throw new RegleMetierException('Aucun responsable financier joignable par SMS. Vérifiez le téléphone et l’autorisation SMS sur la fiche élève.');
-        }
-        $numero = Telephone::normaliser($responsable->tuteur->telephone);
-        if ($numero === null || ! Telephone::estValide($numero)) {
-            throw new RegleMetierException('Le téléphone du responsable financier est invalide. Corrigez-le sur la fiche élève avant de relancer.');
-        }
-        $message = $modeles->rendre('relance_impaye', [
-            'nom' => $inscription->eleve->nomComplet(),
-            'montant' => Montant::formater($ligne['total']),
-            'date_limite' => $ligne['date_limite']->format('d/m/Y'),
-        ], $entite->pourSaisie());
-        if (config('talensys.general.sms.simplifier')) {
-            $message = $compteur->simplifier($message);
-        }
-
-        return [
-            'message' => $message,
-            'montant' => $ligne['total'],
-            'date_limite' => $ligne['date_limite'],
-            'numero' => $numero,
-        ];
-    }
-
-    public function envoyerSMS(
-        Inscription $inscription,
-        User $auteur,
-        string $messageApercu,
-        ModelesMessages $modeles,
-        CompteurSms $compteur,
-        Messagerie $messagerie,
-        EntiteCourante $entite,
-    ): Relance {
-        if (! $auteur->can('impayes.relancer')) {
-            throw new RegleMetierException('Votre rôle ne permet pas de relancer les impayés.');
-        }
-
-        return DB::transaction(function () use ($inscription, $auteur, $messageApercu, $modeles, $compteur, $messagerie, $entite) {
-            $annee = AnneeScolaire::active();
-            if ($annee === null) {
-                throw new RegleMetierException('Aucune année scolaire active. Activez une année dans Paramètres avant d’envoyer une relance.');
-            }
-            $inscription = Inscription::query()
-                ->actives()
-                ->where('annee_scolaire_id', $annee->id)
-                ->findOrFail($inscription->id);
-            Eleve::query()->lockForUpdate()->findOrFail($inscription->eleve_id);
-            $preparation = $this->preparerSMS($inscription, $auteur, $modeles, $compteur, $entite);
-            if (! hash_equals($preparation['message'], $messageApercu)) {
-                throw new RegleMetierException('La situation ou le modèle a changé depuis l’aperçu. Préparez à nouveau le SMS avant de l’envoyer.');
-            }
-
-            $entiteId = $entite->pourSaisie();
-            $relance = Relance::query()->create([
-                'entite_id' => $entiteId,
-                'inscription_id' => $inscription->id,
-                'canal' => 'sms',
-                'montant_du' => $preparation['montant'],
-                'creee_par' => $auteur->id,
-                'cree_le' => now(),
-            ]);
-            $message = $messagerie->sms($preparation['numero'], $preparation['message'], $relance, $entiteId);
-            $relance->update(['message_sortant_id' => $message->id]);
-
-            return $relance->refresh();
-        });
     }
 }

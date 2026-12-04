@@ -19,6 +19,26 @@ use Tests\FeatureTestCase;
 /** SOC-11 : tout message sortant est tracé, envoyé par la file d'attente, et son échec est visible. */
 class MessagerieTest extends FeatureTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // Passerelle SMS conservée mais désactivée (D18) : ces tests la réactivent pour la vérifier.
+        config(['talensys.general.sms.actif' => true]);
+    }
+
+    public function test_d18_la_passerelle_sms_desactivee_refuse_tout_envoi(): void
+    {
+        config(['talensys.general.sms.actif' => false]);
+
+        try {
+            app(Messagerie::class)->sms('07 07 12 34 56', 'Essai');
+            $this->fail('Un SMS est parti alors que la passerelle est désactivée.');
+        } catch (RegleMetierException $erreur) {
+            $this->assertStringContainsString('L’envoi de SMS est désactivé', $erreur->getMessage());
+        }
+        $this->assertSame(0, $this->nombreLignes('messages_sortants'));
+    }
+
     public function test_un_sms_est_trace_puis_envoye(): void
     {
         $message = app(Messagerie::class)->sms('07 07 12 34 56', 'Réunion des parents samedi à 9 h.');

@@ -32,7 +32,7 @@ use Throwable;
  * vie scolaire prononce. Les exclusions attendent la validation du directeur (matrice §3) ;
  * l'exclusion définitive se prononce en conseil de discipline et entraîne le départ de
  * l'élève (RG-VIE-05). Pendant une exclusion temporaire, l'élève est noté « exclu » aux
- * appels (RG-VIE-04). Le parent est prévenu par SMS et reçoit un courrier.
+ * appels (RG-VIE-04). Le parent est prévenu par e-mail et reçoit un courrier.
  */
 final class Sanctions implements TraitementDemande
 {
@@ -222,25 +222,31 @@ final class Sanctions implements TraitementDemande
         $this->prevenirParent($sanction);
     }
 
-    /** SMS au contact prioritaire ; le courrier PDF s'imprime depuis l'écran. */
+    /**
+     * E-mail au contact prioritaire ; le courrier PDF s'imprime depuis l'écran. Sans adresse
+     * e-mail (D21), le message attend dans « Courriers à imprimer » du secrétariat.
+     */
     private function prevenirParent(Sanction $sanction): void
     {
         $inscription = $sanction->inscription;
         $eleve = $inscription->eleve->loadMissing('responsabilites.tuteur');
+        $variables = [
+            'nom' => $eleve->prenoms.' '.$eleve->nom,
+            'sanction' => mb_strtolower($sanction->intitule()),
+            'motif' => mb_strtolower($sanction->motifDisciplinaire->libelle),
+            'etablissement' => (string) Entite::query()->whereKey($inscription->entite_id)->value('nom'),
+        ];
         $destinataire = $this->familles->destinataire($eleve->responsabilites, $inscription->entite_id);
         if ($destinataire === null) {
+            $this->familles->courrier($eleve->responsabilites, $variables['nom'], 'sanction', $variables, $sanction, $inscription->entite_id);
+
             return;
         }
         try {
-            $this->familles->envoyer($destinataire, 'sanction', [
-                'nom' => $eleve->prenoms.' '.$eleve->nom,
-                'sanction' => mb_strtolower($sanction->intitule()),
-                'motif' => mb_strtolower($sanction->motifDisciplinaire->libelle),
-                'etablissement' => (string) Entite::query()->whereKey($inscription->entite_id)->value('nom'),
-            ], $sanction, $inscription->entite_id);
+            $this->familles->envoyer($destinataire, 'sanction', $variables, $sanction, $inscription->entite_id);
             $sanction->update(['parent_notifie_le' => now()]);
         } catch (RegleMetierException) {
-            // Numéro refusé par la messagerie : la sanction reste prononcée, le courrier suffit.
+            // Adresse refusée par la messagerie : la sanction reste prononcée, le courrier suffit.
         }
     }
 

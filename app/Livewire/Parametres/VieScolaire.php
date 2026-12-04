@@ -9,7 +9,7 @@ use Livewire\Component;
 
 /**
  * Réglages de la vie scolaire (L5) : mode d'appel, horaires des demi-journées, durée
- * d'une séance, seuil du long retard (RG-VIE-02), SMS d'absence aux parents (VIE-05).
+ * d'une séance, seuil du long retard (RG-VIE-02), e-mail d'absence aux parents (VIE-05).
  */
 #[Title('Paramètres de la vie scolaire')]
 class VieScolaire extends Component
@@ -30,7 +30,7 @@ class VieScolaire extends Component
 
     public string $retardAbsence = '';
 
-    public string $smsAbsence = 'desactive';
+    public string $avisAbsence = 'desactive';
 
     public string $heureRecapitulatif = '';
 
@@ -54,7 +54,7 @@ class VieScolaire extends Component
         $this->minutesApresMidi = (string) $parametres->entier('vie_scolaire.minutes_apres_midi', $id);
         $this->minutesSeance = (string) $parametres->entier('vie_scolaire.minutes_seance', $id);
         $this->retardAbsence = (string) $parametres->entier('vie_scolaire.retard_absence', $id);
-        $this->smsAbsence = (string) $parametres->valeur('vie_scolaire.sms_absence', $id);
+        $this->avisAbsence = (string) $parametres->valeur('vie_scolaire.avis_absence', $id);
         $this->heureRecapitulatif = (string) $parametres->valeur('vie_scolaire.heure_recapitulatif', $id);
         $this->jours = array_map('strval', (array) $parametres->valeur('vie_scolaire.jours', $id));
         $this->risqueHeures = (string) $parametres->entier('vie_scolaire.risque_heures', $id);
@@ -73,7 +73,7 @@ class VieScolaire extends Component
             'minutesApresMidi' => ['required', 'integer', 'min:30', 'max:480'],
             'minutesSeance' => ['required', 'integer', 'min:15', 'max:240'],
             'retardAbsence' => ['required', 'integer', 'min:1', 'max:240'],
-            'smsAbsence' => ['required', 'in:desactive,immediat,recapitulatif'],
+            'avisAbsence' => ['required', 'in:desactive,immediat,recapitulatif'],
             'heureRecapitulatif' => ['required', self::HEURE],
             'jours' => ['required', 'array', 'min:1'],
             'jours.*' => ['integer', 'between:1,6'],
@@ -104,7 +104,7 @@ class VieScolaire extends Component
         $parametres->definir('vie_scolaire.minutes_apres_midi', (int) $this->minutesApresMidi, $id);
         $parametres->definir('vie_scolaire.minutes_seance', (int) $this->minutesSeance, $id);
         $parametres->definir('vie_scolaire.retard_absence', (int) $this->retardAbsence, $id);
-        $parametres->definir('vie_scolaire.sms_absence', $this->smsAbsence, $id);
+        $parametres->definir('vie_scolaire.avis_absence', $this->avisAbsence, $id);
         $parametres->definir('vie_scolaire.heure_recapitulatif', $this->heureRecapitulatif, $id);
         $jours = array_map('intval', $this->jours);
         sort($jours);

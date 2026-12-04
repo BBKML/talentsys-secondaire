@@ -11,8 +11,11 @@ use App\Domaine\VieScolaire\Enums\StatutAbsence;
 use App\Domaine\VieScolaire\Enums\TypeAbsence;
 use App\Domaine\VieScolaire\Modeles\Absence;
 use App\Domaine\VieScolaire\Modeles\MotifAbsence;
+use App\Domaine\VieScolaire\Modeles\PassageInfirmerie;
+use App\Domaine\VieScolaire\Modeles\VisiteMedicale;
 use App\Domaine\VieScolaire\Services\Absences;
 use App\Domaine\VieScolaire\Services\Appels;
+use App\Domaine\VieScolaire\Services\Infirmerie;
 use App\Domaine\VieScolaire\Services\NotificationsAbsences;
 use App\Livewire\Parametres\VieScolaire as ParametresVieScolaire;
 use Carbon\CarbonImmutable;
@@ -138,7 +141,75 @@ class AssiduiteTest extends EvaluationsTestCase
         $this->assertSame('Certificat médical', Absence::query()->where('demi_journee', 'apres_midi')->value('commentaire'));
     }
 
-    public function test_un_seul_sms_par_enfant_et_par_jour(): void
+    public function test_un_renvoi_ne_justifie_que_les_appels_du_meme_jour_apres_le_renvoi(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-09-07 10:00'));
+        PassageInfirmerie::query()->create([
+            'entite_id' => $this->entite->id,
+            'inscription_id' => $this->eleves[0]->id,
+            'arrive_le' => CarbonImmutable::now(),
+            'motif' => 'Fièvre',
+            'suite' => 'renvoi_maison',
+            'saisi_par' => $this->surveillant->id,
+        ]);
+        $infirmerie = app(Infirmerie::class);
+
+        $this->assertFalse($infirmerie->renvoyeAvant($this->eleves[0], CarbonImmutable::parse('2026-09-08 08:00')));
+        $this->assertFalse($infirmerie->renvoyeAvant($this->eleves[0], CarbonImmutable::parse('2026-09-07 09:00')));
+        $this->assertTrue($infirmerie->renvoyeAvant($this->eleves[0], CarbonImmutable::parse('2026-09-07 10:15')));
+        $this->assertNotSame('Fièvre', DB::table('passages_infirmerie')->value('motif'));
+        $this->assertSame('Fièvre', PassageInfirmerie::query()->value('motif'));
+
+        VisiteMedicale::query()->create([
+            'entite_id' => $this->entite->id,
+            'inscription_id' => $this->eleves[0]->id,
+            'date_visite' => '2026-09-07',
+            'type' => 'Vaccination',
+            'observations' => 'Rappel effectué',
+            'saisi_par' => $this->surveillant->id,
+        ]);
+        $this->assertNotSame('Vaccination', DB::table('visites_medicales')->value('type'));
+        $this->assertSame('Vaccination', VisiteMedicale::query()->value('type'));
+        $this->assertNotSame('Rappel effectué', DB::table('visites_medicales')->value('observations'));
+    }
+
+    public function test_l_infirmerie_enregistre_previens_le_parent_et_justifie_le_reste_de_la_journee(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-09-07 10:00'));
+        $infirmier = $this->creerUtilisateur($this->entite, 'infirmier', ['doit_changer_mdp' => false]);
+        app(PermissionRegistrar::class)->setPermissionsTeamId($this->entite->id);
+        $infirmerie = app(Infirmerie::class);
+        $this->refus(
+            fn () => $infirmerie->enregistrerPassage($this->eleves[0], 'Fièvre', null, 'renvoi_maison', $this->professeur),
+            'registre de l’infirmerie',
+        );
+
+        $passage = $infirmerie->enregistrerPassage($this->eleves[0], 'Fièvre', 'Repos', 'renvoi_maison', $infirmier);
+        $this->assertSame('Fièvre', $passage->motif);
+        $this->assertNotSame('Fièvre', DB::table('passages_infirmerie')->value('motif'));
+
+        $matin = Absence::query()->where('inscription_id', $this->eleves[0]->id)->where('demi_journee', 'matin')->firstOrFail();
+        $apresMidi = Absence::query()->where('inscription_id', $this->eleves[0]->id)->where('demi_journee', 'apres_midi')->firstOrFail();
+        $this->assertSame([90, 180], [$matin->minutes, $apresMidi->minutes]);
+        $this->assertSame(StatutAbsence::Justifiee, $matin->statut);
+        $this->assertSame(StatutAbsence::Justifiee, $apresMidi->statut);
+
+        $infirmerie->prevenirParent($passage, 'email', $infirmier);
+        $this->assertSame('email', $passage->fresh()->parent_prevenu_par);
+        $this->assertSame(1, DB::table('messages_sortants')->count());
+        $this->refus(fn () => $infirmerie->prevenirParent($passage->fresh(), 'email', $infirmier), 'déjà été prévenu');
+
+        $appels = app(Appels::class);
+        $appel = $appels->ouvrir($this->sixieme1, CarbonImmutable::today(), 'apres_midi', $this->professeur);
+        $appels->valider($appel, [$this->eleves[0]->id => ['statut' => 'absent']], $this->professeur);
+        $absenceAppel = Absence::query()->where('appel_id', $appel->id)->firstOrFail();
+        $this->assertSame(StatutAbsence::Justifiee, $absenceAppel->statut);
+        $this->assertSame(180, $absenceAppel->minutes);
+        $this->assertSame(90, Absence::query()->whereNull('appel_id')->where('demi_journee', 'matin')->value('minutes'));
+        $this->assertFalse($infirmerie->renvoyeAvant($this->eleves[0], CarbonImmutable::tomorrow()));
+    }
+
+    public function test_un_seul_email_par_enfant_et_par_jour(): void
     {
         $appels = app(Appels::class);
         $this->travelTo(CarbonImmutable::parse('2026-09-07 15:00'));
@@ -149,7 +220,7 @@ class AssiduiteTest extends EvaluationsTestCase
         $premier = $notifications->notifier($this->entite->id, CarbonImmutable::today());
         $this->assertSame(2, $premier['envoyes']);
 
-        // Absent aussi l'après-midi : pas de second SMS le même jour (RG-VIE-03).
+        // Absent aussi l'après-midi : pas de second e-mail le même jour (RG-VIE-03).
         $apresMidi = $appels->ouvrir($this->sixieme1, CarbonImmutable::today(), 'apres_midi', $this->surveillant);
         $appels->valider($apresMidi, [$this->eleves[0]->id => ['statut' => 'absent']], $this->surveillant);
         $second = $notifications->notifier($this->entite->id, CarbonImmutable::today());
@@ -218,14 +289,14 @@ class AssiduiteTest extends EvaluationsTestCase
 
         Livewire::test(ParametresVieScolaire::class)
             ->set('debutApresMidi', '07:00')->call('enregistrer')->assertHasErrors('debutApresMidi')
-            ->set('debutApresMidi', '15:00')->set('modeAppel', 'seance')->set('jours', ['1', '3', '6'])->set('smsAbsence', 'immediat')
+            ->set('debutApresMidi', '15:00')->set('modeAppel', 'seance')->set('jours', ['1', '3', '6'])->set('avisAbsence', 'immediat')
             ->call('enregistrer')->assertHasNoErrors();
 
         $parametres = app(Parametres::class);
         $this->assertSame('seance', $parametres->valeur('vie_scolaire.mode_appel', $this->entite->id));
         $this->assertSame([1, 3, 6], $parametres->valeur('vie_scolaire.jours', $this->entite->id));
 
-        // L'appel par séance prend l'heure du cours, et le SMS part dès la validation.
+        // L'appel par séance prend l'heure du cours, et l'e-mail part dès la validation.
         $this->travelTo(CarbonImmutable::parse('2026-09-07 10:00'));
         $appels = app(Appels::class);
         $appel = $appels->ouvrir($this->sixieme1, CarbonImmutable::today(), '08:25', $this->professeur);
@@ -243,7 +314,7 @@ class AssiduiteTest extends EvaluationsTestCase
         $this->artisan('talensys:absences-recapitulatif')->assertSuccessful();
         $this->assertSame(0, DB::table('messages_sortants')->count(), 'Désactivé par défaut (D12).');
 
-        app(Parametres::class)->definir('vie_scolaire.sms_absence', 'recapitulatif', $this->entite->id);
+        app(Parametres::class)->definir('vie_scolaire.avis_absence', 'recapitulatif', $this->entite->id);
         $this->artisan('talensys:absences-recapitulatif')->assertSuccessful();
         $this->artisan('talensys:absences-recapitulatif')->assertSuccessful();
         $this->assertSame(1, DB::table('messages_sortants')->count());

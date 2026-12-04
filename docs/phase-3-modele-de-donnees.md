@@ -44,6 +44,7 @@ Table entites {
   telephone varchar(20)
   email varchar(150)
   numero_autorisation varchar(80)
+  reglement_interieur text [note: 'facultatif, imprimé dans le carnet de correspondance']
   logo_chemin varchar(255)
   cachet_chemin varchar(255)
   signataire_nom varchar(120)
@@ -1062,7 +1063,7 @@ Table passages_infirmerie {
   entite_id bigint [not null, ref: > entites.id]
   inscription_id bigint [not null, ref: > inscriptions.id]
   arrive_le datetime [not null]
-  motif varchar(255) [not null]
+  motif text [not null, note: 'chiffré']
   soins text [note: 'chiffré']
   suite varchar(20) [not null, note: 'retour_classe | renvoi_maison | evacuation']
   parent_prevenu_le datetime
@@ -1076,7 +1077,7 @@ Table visites_medicales {
   entite_id bigint [not null, ref: > entites.id]
   inscription_id bigint [not null, ref: > inscriptions.id]
   date_visite date [not null]
-  type varchar(40) [not null, note: 'visite de rentrée, vaccination, dépistage…']
+  type text [not null, note: 'chiffré : visite de rentrée, vaccination, dépistage…']
   observations text [note: 'chiffré']
   saisi_par bigint [not null, ref: > users.id]
 }

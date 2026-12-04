@@ -17,8 +17,8 @@ return [
     'finances.seuil_ecart_caisse' => 0,
     // Frais mensuels (cantine, transport…) : jour du mois où la mensualité est due.
     'finances.jour_limite_mensualite' => 10,
-    // P-CPT-1 : SMS de confirmation au responsable financier après chaque encaissement (désactivé par défaut).
-    'finances.sms_confirmation' => false,
+    // P-CPT-3 : e-mail de confirmation, avec le reçu en PDF, au responsable financier après chaque encaissement (désactivé par défaut).
+    'finances.email_confirmation' => false,
     // EVA-04 : une note est saisie au quart de point près (0.25) ; 0.5 ou 1 selon l'établissement.
     'evaluations.pas_note' => '0.25',
     // §6 : moyenne d'une matière. Valeurs proposées ⚠, à confirmer sur les bulletins réels (D14).
@@ -61,9 +61,9 @@ return [
     'vie_scolaire.minutes_seance' => 55,
     // RG-VIE-02 : au-delà de ce retard (minutes), le retard compte comme une absence.
     'vie_scolaire.retard_absence' => 30,
-    // VIE-05 : SMS aux parents « immediat » (à la validation de l'appel), « recapitulatif » à
-    // l'heure fixée, ou « desactive » (par défaut, tant que le fournisseur de SMS n'est pas choisi, D12).
-    'vie_scolaire.sms_absence' => 'desactive',
+    // VIE-05 : e-mail d'absence aux parents « immediat » (à la validation de l'appel),
+    // « recapitulatif » à l'heure fixée, ou « desactive » (par défaut).
+    'vie_scolaire.avis_absence' => 'desactive',
     'vie_scolaire.heure_recapitulatif' => '10:00',
     // Jours de classe (1 = lundi … 6 = samedi) : « Appels non faits » ne les signale que ces jours-là.
     'vie_scolaire.jours' => [1, 2, 3, 4, 5],
@@ -73,11 +73,12 @@ return [
     'vie_scolaire.risque_retards' => 5,
     'vie_scolaire.risque_sanctions' => 2,
     // POR-05 : plafond facultatif de SMS facturés par mois et par établissement (0 = sans plafond).
-    // Au-delà, les SMS restent en base avec l'état « plafond » et ne partent pas.
+    // Au-delà, les SMS restent en base avec l'état « plafond » et ne partent pas. Sert seulement
+    // si la passerelle SMS est réactivée (talensys.general.sms.actif).
     'communication.plafond_sms_mensuel' => 0,
     // Canal des messages aux familles (absences, sanctions, convocations, code du portail, annonces,
-    // confirmations de paiement) : « email » par défaut (décision du client du 03/12/2026, en attendant
-    // le choix du fournisseur de SMS, D12), ou « sms ».
+    // confirmations de paiement) : « email » (D18). « sms » n'est pris en compte que si la passerelle
+    // SMS est réactivée (talensys.general.sms.actif).
     'communication.canal_familles' => 'email',
     // Double authentification facultative par défaut (cahier des charges §8, décision du client du
     // 01/12/2026) : chacun peut l'activer ; l'administrateur peut l'imposer à des rôles (Paramètres › Sécurité).

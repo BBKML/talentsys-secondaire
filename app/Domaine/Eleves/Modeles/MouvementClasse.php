@@ -9,8 +9,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Changement de classe d'un élève (ELV-07). Rattaché à son inscription, donc
- * à l'entité de celle-ci.
+ * Changement de classe d'un élève (ELV-07), ou de série (ELV-13, v1.1 : soumis à la
+ * validation du directeur). Rattaché à son inscription, donc à l'entité de celle-ci.
  *
  * @property int $id
  * @property int $inscription_id
@@ -18,15 +18,24 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $classe_destination_id
  * @property CarbonImmutable $date_effet
  * @property string|null $motif
+ * @property string $type classe | serie
+ * @property string $statut demande | effectue | refuse
+ * @property int|null $demande_validation_id
  * @property int $cree_par
  */
 class MouvementClasse extends Model
 {
     use Journalise;
 
+    public const TYPE_CLASSE = 'classe';
+
+    public const TYPE_SERIE = 'serie';
+
+    public const EFFECTUE = 'effectue';
+
     protected $table = 'mouvements_classe';
 
-    protected $fillable = ['inscription_id', 'classe_origine_id', 'classe_destination_id', 'date_effet', 'motif', 'cree_par'];
+    protected $fillable = ['inscription_id', 'classe_origine_id', 'classe_destination_id', 'date_effet', 'motif', 'type', 'statut', 'demande_validation_id', 'cree_par'];
 
     protected function casts(): array
     {

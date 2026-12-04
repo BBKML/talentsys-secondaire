@@ -21,7 +21,7 @@ use Spatie\Permission\PermissionRegistrar;
 /**
  * Accès des parents au portail (POR-03) : ouvert depuis la fiche de l'élève, enfant par
  * enfant. Le compte du parent a pour identifiant son numéro de téléphone ; son code
- * provisoire part par SMS et doit être changé à la première connexion.
+ * provisoire part par e-mail et doit être changé à la première connexion.
  */
 final class AccesPortail
 {
@@ -35,7 +35,7 @@ final class AccesPortail
     /**
      * Ouvre l'accès du responsable à cet enfant ; crée son compte au premier enfant.
      *
-     * @return array{compte: User, code: ?string, sms: bool} code : le code provisoire, s'il vient d'être créé
+     * @return array{compte: User, code: ?string, envoye: bool} code : le code provisoire, s'il vient d'être créé ; envoye : parti par message
      */
     public function ouvrir(Responsabilite $responsabilite, User $auteur): array
     {
@@ -70,13 +70,13 @@ final class AccesPortail
             $responsabilite->update(['acces_portail' => true]);
             $this->rattacher($compte, $inscription->entite_id);
             $this->journal->noter($responsabilite, 'ouverture_portail');
-            $sms = $code !== null && $this->envoyerCode($compte, $tuteur, $code, $inscription->entite_id);
+            $envoye = $code !== null && $this->envoyerCode($compte, $tuteur, $code, $inscription->entite_id);
 
-            return ['compte' => $compte, 'code' => $code, 'sms' => $sms];
+            return ['compte' => $compte, 'code' => $code, 'envoye' => $envoye];
         });
     }
 
-    /** Nouveau code provisoire (code perdu), envoyé par SMS. */
+    /** Nouveau code provisoire (code perdu), envoyé par e-mail. */
     public function renvoyerCode(Responsabilite $responsabilite, User $auteur): bool
     {
         $this->exigerDroit($auteur);
@@ -126,7 +126,7 @@ final class AccesPortail
         $compte->unsetRelation('roles')->unsetRelation('permissions');
     }
 
-    /** Le code part au responsable lui-même (e-mail ou SMS selon l'établissement) ; false s'il n'est pas parti. */
+    /** Le code part au responsable lui-même, par e-mail (SMS si la passerelle est réactivée) ; false s'il n'est pas parti. */
     private function envoyerCode(User $compte, Tuteur $tuteur, string $code, ?int $entiteId): bool
     {
         $destinataire = $this->familles->canal($entiteId) === MessagesFamilles::SMS

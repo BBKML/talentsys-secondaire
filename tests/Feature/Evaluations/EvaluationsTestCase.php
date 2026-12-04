@@ -74,9 +74,9 @@ abstract class EvaluationsTestCase extends ElevesTestCase
         $this->censeur = $this->creerUtilisateur($this->entite, 'censeur', ['doit_changer_mdp' => false]);
 
         $this->eleves = [
-            $this->inscrire(['identite' => ['nom' => 'Adou', 'prenoms' => 'Marc', 'sexe' => 'M', 'date_naissance' => '2014-01-01'], 'responsables' => [['telephone' => '0701010101']]]),
-            $this->inscrire(['identite' => ['nom' => 'Brou', 'prenoms' => 'Ines', 'date_naissance' => '2014-02-02'], 'responsables' => [['telephone' => '0701010102']], 'options' => [$this->lv2Espagnol->id]]),
-            $this->inscrire(['identite' => ['nom' => 'Coulibaly', 'prenoms' => 'Sali', 'date_naissance' => '2014-03-03'], 'responsables' => [['telephone' => '0701010103']]]),
+            $this->inscrire(['identite' => ['nom' => 'Adou', 'prenoms' => 'Marc', 'sexe' => 'M', 'date_naissance' => '2014-01-01'], 'responsables' => [['telephone' => '0701010101', 'email' => 'parent-marc@example.test']]]),
+            $this->inscrire(['identite' => ['nom' => 'Brou', 'prenoms' => 'Ines', 'date_naissance' => '2014-02-02'], 'responsables' => [['telephone' => '0701010102', 'email' => 'parent-ines@example.test']], 'options' => [$this->lv2Espagnol->id]]),
+            $this->inscrire(['identite' => ['nom' => 'Coulibaly', 'prenoms' => 'Sali', 'date_naissance' => '2014-03-03'], 'responsables' => [['telephone' => '0701010103', 'email' => 'parent-sali@example.test']]]),
         ];
         // Droits par établissement (comme le middleware « entite ») pour les appels directs aux services.
         app(PermissionRegistrar::class)->setPermissionsTeamId($this->entite->id);

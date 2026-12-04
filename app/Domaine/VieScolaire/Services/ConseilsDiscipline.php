@@ -16,7 +16,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Conseil de discipline (VIE-07) : convocation (SMS et lettre aux parents), membres,
+ * Conseil de discipline (VIE-07) : convocation (e-mail et lettre aux parents), membres,
  * décision et procès-verbal. La décision peut prononcer une sanction, dont l'exclusion
  * définitive, qui attend alors la validation du directeur (RG-VIE-05).
  */
@@ -143,17 +143,21 @@ final class ConseilsDiscipline
     private function convoquerParent(ConseilDiscipline $conseil): void
     {
         $inscription = $conseil->inscription->loadMissing('eleve.responsabilites.tuteur');
+        $variables = [
+            'nom' => $inscription->eleve->prenoms.' '.$inscription->eleve->nom,
+            'date' => $conseil->date_seance->format('d/m/Y'),
+            'heure' => $conseil->date_seance->format('H:i'),
+            'etablissement' => (string) Entite::query()->whereKey($inscription->entite_id)->value('nom'),
+        ];
         $destinataire = $this->familles->destinataire($inscription->eleve->responsabilites, $inscription->entite_id);
         if ($destinataire === null) {
+            // D21 : famille sans adresse e-mail, la convocation attend dans « Courriers à imprimer ».
+            $this->familles->courrier($inscription->eleve->responsabilites, $variables['nom'], 'convocation_discipline', $variables, $conseil, $inscription->entite_id);
+
             return;
         }
         try {
-            $this->familles->envoyer($destinataire, 'convocation_discipline', [
-                'nom' => $inscription->eleve->prenoms.' '.$inscription->eleve->nom,
-                'date' => $conseil->date_seance->format('d/m/Y'),
-                'heure' => $conseil->date_seance->format('H:i'),
-                'etablissement' => (string) Entite::query()->whereKey($inscription->entite_id)->value('nom'),
-            ], $conseil, $inscription->entite_id);
+            $this->familles->envoyer($destinataire, 'convocation_discipline', $variables, $conseil, $inscription->entite_id);
             $conseil->update(['parent_convoque_le' => now()]);
         } catch (RegleMetierException) {
             // La lettre de convocation reste à remettre.

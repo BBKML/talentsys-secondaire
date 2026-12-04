@@ -20,3 +20,7 @@ Schedule::command('talensys:sauvegarder')
 Schedule::command('talensys:absences-recapitulatif')
     ->everyFifteenMinutes()
     ->withoutOverlapping();
+
+Schedule::command('talensys:mots-parents-non-lus')
+    ->dailyAt('08:00')
+    ->withoutOverlapping();

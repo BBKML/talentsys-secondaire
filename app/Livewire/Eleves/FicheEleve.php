@@ -143,7 +143,7 @@ class FicheEleve extends Component
         $this->authorize('eleves.modifier');
         $this->ouvrir('nouveau_responsable');
         $this->tuteur = ['telephone' => '', 'nom' => '', 'prenoms' => '', 'civilite' => ''];
-        $this->lien = ['lien' => '', 'contact_prioritaire' => false, 'responsable_financier' => false, 'recoit_sms' => true];
+        $this->lien = ['lien' => '', 'contact_prioritaire' => false, 'responsable_financier' => false, 'recoit_emails' => true];
     }
 
     public function enregistrerNouveauResponsable(Responsables $responsables): void
@@ -167,7 +167,7 @@ class FicheEleve extends Component
         ];
         $this->lien = [
             'lien' => $responsabilite->lien->value, 'contact_prioritaire' => $responsabilite->contact_prioritaire,
-            'responsable_financier' => $responsabilite->responsable_financier, 'recoit_sms' => $responsabilite->recoit_sms,
+            'responsable_financier' => $responsabilite->responsable_financier, 'recoit_emails' => $responsabilite->recoit_emails,
         ];
     }
 
@@ -182,7 +182,7 @@ class FicheEleve extends Component
                 'lien' => (string) $this->lien['lien'],
                 'contact_prioritaire' => (bool) $this->lien['contact_prioritaire'],
                 'responsable_financier' => (bool) $this->lien['responsable_financier'],
-                'recoit_sms' => (bool) $this->lien['recoit_sms'],
+                'recoit_emails' => (bool) $this->lien['recoit_emails'],
             ]);
         }, 'Responsable modifié.');
     }
@@ -192,7 +192,7 @@ class FicheEleve extends Component
         $this->codePortail = null;
     }
 
-    /** POR-01 : ouvre l'accès du responsable au portail ; le code provisoire part par e-mail ou SMS. */
+    /** POR-01 : ouvre l'accès du responsable au portail ; le code provisoire part par e-mail. */
     public function ouvrirPortail(int $id, AccesPortail $acces): void
     {
         $this->authorize('portail.ouvrir');
@@ -204,13 +204,13 @@ class FicheEleve extends Component
 
             return;
         }
-        if ($resultat['code'] !== null && ! $resultat['sms']) {
+        if ($resultat['code'] !== null && ! $resultat['envoye']) {
             // Sans message parti, le code reste affiché pour être remis au parent en main propre.
             $this->codePortail = ['nom' => $responsabilite->tuteur->nomComplet(), 'code' => $resultat['code']];
         }
         $this->dispatch('notifier', message: match (true) {
             $resultat['code'] === null => 'Accès ouvert : ce responsable utilise déjà son compte, il verra '.$responsabilite->eleve->prenoms.' sur le portail.',
-            $resultat['sms'] => 'Accès ouvert : le code de connexion part par '.$this->canalFamilles().'. Identifiant : '.Telephone::formater((string) $resultat['compte']->telephone).'.',
+            $resultat['envoye'] => 'Accès ouvert : le code de connexion part par '.$this->canalFamilles().'. Identifiant : '.Telephone::formater((string) $resultat['compte']->telephone).'.',
             default => 'Accès ouvert. Le code n’a pas pu partir : remettez au parent le code affiché.',
         });
     }

@@ -9,6 +9,8 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Throwable;
 
 /** Envoi d'un message tracé ; 5 tentatives espacées, puis abandon signalé dans le journal. */
@@ -34,7 +36,7 @@ class EnvoyerMessage implements ShouldQueue
     {
         $message = MessageSortant::query()->find($this->messageId);
 
-        if ($message === null || $message->statut === MessageSortant::ENVOYE) {
+        if ($message === null || $message->statut === MessageSortant::ENVOYE || $message->canal === MessageSortant::CANAL_COURRIER) {
             return;
         }
 
@@ -71,6 +73,13 @@ class EnvoyerMessage implements ShouldQueue
 
     private function envoyerEmail(MessageSortant $message): void
     {
-        Mail::raw($message->contenu, fn ($courriel) => $courriel->to($message->destinataire)->subject((string) $message->sujet));
+        Mail::raw($message->contenu, function ($courriel) use ($message) {
+            $courriel->to($message->destinataire)->subject((string) $message->sujet);
+            // P-CPT-3 : reçu en PDF. Un fichier disparu fait échouer l'envoi (nouvel essai), il n'est pas omis.
+            if ($message->piece_jointe !== null) {
+                $courriel->attachData(Storage::disk('local')->get($message->piece_jointe) ?? throw new RuntimeException('Pièce jointe introuvable : '.$message->piece_jointe),
+                    (string) ($message->piece_jointe_nom ?? basename($message->piece_jointe)), ['mime' => 'application/pdf']);
+            }
+        });
     }
 }

@@ -13,8 +13,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 /**
- * SMS d'absence aux parents (VIE-05) : au contact prioritaire qui accepte les SMS, un
- * seul par enfant et par jour (RG-VIE-03), quelle que soit la façon dont on l'envoie
+ * E-mail d'absence aux parents (VIE-05) : au contact prioritaire qui accepte les e-mails, un
+ * seul par enfant et par jour (RG-VIE-03, CA-VIE-02), quelle que soit la façon dont on l'envoie
  * (à la validation de l'appel, au récapitulatif quotidien ou depuis la vue du jour).
  */
 final class NotificationsAbsences
@@ -31,14 +31,14 @@ final class NotificationsAbsences
     {
         $absences = Absence::query()->with(['inscription.eleve.responsabilites.tuteur', 'appel'])
             ->where('entite_id', $entiteId)->whereDate('date_absence', $date->toDateString())->where('type', TypeAbsence::Absence)
-            ->where('statut', '!=', StatutAbsence::Exclusion)
+            ->where('statut', StatutAbsence::NonJustifiee)
             ->when($inscriptionIds !== null, fn ($q) => $q->whereIn('inscription_id', $inscriptionIds ?? []))
             ->orderBy('demi_journee')->get();
         $etablissement = (string) Entite::query()->whereKey($entiteId)->value('nom');
         $resultat = ['envoyes' => 0, 'deja' => 0, 'sans_contact' => []];
 
         foreach ($absences->groupBy('inscription_id') as $inscriptionId => $siennes) {
-            // RG-VIE-03 : un SMS par enfant et par jour, même pour une absence de l'après-midi.
+            // RG-VIE-03 : un e-mail par enfant et par jour, même pour une absence de l'après-midi.
             $dejaPrevenu = Absence::query()->where('inscription_id', $inscriptionId)->whereDate('date_absence', $date->toDateString())
                 ->whereNotNull('parent_notifie_le')->exists();
             if ($dejaPrevenu) {
@@ -67,13 +67,13 @@ final class NotificationsAbsences
     }
 
     /**
-     * Contact prioritaire joignable par SMS, sinon un autre responsable qui accepte les SMS.
+     * P-SUR-2 : numéro à appeler, celui du contact prioritaire, sinon d'un autre responsable.
      *
      * @param  Collection<int, Responsabilite>  $responsabilites
      */
     public function numero(Collection $responsabilites): ?string
     {
-        foreach ($responsabilites->where('recoit_sms', true)->sortByDesc('contact_prioritaire') as $responsabilite) {
+        foreach ($responsabilites->sortByDesc('contact_prioritaire') as $responsabilite) {
             $numero = Telephone::normaliser((string) $responsabilite->tuteur->telephone);
             if ($numero !== null && Telephone::estValide($numero)) {
                 return $numero;

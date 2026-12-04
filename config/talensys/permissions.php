@@ -36,9 +36,10 @@ return [
     'communication.modifier' => ['module' => 'parametres', 'libelle' => 'Modifier le texte des modèles de messages'],
     // L7 — Portail et annonces (POR-03, POR-04, POR-05).
     'portail.ouvrir' => ['module' => 'portail', 'libelle' => 'Ouvrir ou fermer l’accès d’un parent au portail et lui renvoyer son code'],
-    'annonces.publier' => ['module' => 'portail', 'libelle' => 'Publier et retirer des annonces aux familles (portail et SMS)'],
-    'communication.parametrer' => ['module' => 'parametres', 'libelle' => 'Fixer le plafond mensuel de SMS'],
-    'communication.tester' => ['module' => 'parametres', 'libelle' => 'Envoyer un SMS de test'],
+    'annonces.publier' => ['module' => 'portail', 'libelle' => 'Publier et retirer des annonces aux familles (portail et e-mail)'],
+    'courriers.imprimer' => ['module' => 'portail', 'libelle' => 'Imprimer les courriers des familles sans adresse e-mail (D21)'],
+    'communication.parametrer' => ['module' => 'parametres', 'libelle' => 'Régler l’envoi des messages aux familles'],
+    'communication.tester' => ['module' => 'parametres', 'libelle' => 'Envoyer un e-mail de test'],
 
     'referentiels.modifier' => ['module' => 'parametres', 'libelle' => 'Modifier les niveaux, séries, options et matières'],
     'salles.modifier' => ['module' => 'parametres', 'libelle' => 'Créer, modifier et supprimer les salles'],
@@ -61,7 +62,7 @@ return [
     'inscriptions.creer' => ['module' => 'inscriptions', 'libelle' => 'Inscrire un élève'],
     'inscriptions.modifier' => ['module' => 'inscriptions', 'libelle' => 'Corriger une inscription, cocher les pièces du dossier'],
 
-    'documents.delivrer' => ['module' => 'documents', 'libelle' => 'Délivrer un document (certificat, attestation, carte) et consulter le registre'],
+    'documents.delivrer' => ['module' => 'documents', 'libelle' => 'Délivrer un document (certificat, attestation, carte, carnet) et consulter le registre'],
     'documents.annuler' => ['module' => 'documents', 'libelle' => 'Annuler un document délivré'],
 
     // L3 — Finances (matrice des droits §3 : comptable É, direction L + V, secrétariat solde seul).
@@ -110,6 +111,9 @@ return [
     'appels.faire' => ['module' => 'appel', 'libelle' => 'Faire l’appel de ses classes'],
     'absences.voir' => ['module' => 'vie-scolaire', 'libelle' => 'Consulter les absences, les retards et l’assiduité'],
     'absences.gerer' => ['module' => 'vie-scolaire', 'libelle' => 'Enregistrer les retards, justifier les absences, corriger les appels, prévenir les parents'],
+    'infirmerie.voir' => ['module' => 'infirmerie', 'libelle' => 'Consulter le registre médical de l’entité'],
+    'infirmerie.gerer' => ['module' => 'infirmerie', 'libelle' => 'Tenir le registre des passages et des visites médicales'],
+    'mots-parents.creer' => ['module' => 'eleves', 'libelle' => 'Écrire un mot aux responsables et suivre sa lecture'],
     // Sanctions (matrice §3 : enseignant proposition, surveillant É, censeur L, directeur V des exclusions).
     'sanctions.voir' => ['module' => 'discipline', 'libelle' => 'Consulter les sanctions, les conseils de discipline et les élèves à risque'],
     'sanctions.proposer' => ['module' => 'discipline', 'libelle' => 'Proposer une sanction pour un élève de ses classes'],
@@ -126,7 +130,7 @@ return [
     'heures.confirmer' => ['module' => 'enseignants', 'libelle' => 'Confirmer une séance sans appel ni cahier de textes'],
     'heures.exporter' => ['module' => 'enseignants', 'libelle' => 'Exporter l’état mensuel des vacataires (paie)'],
     'absences-personnel.gerer' => ['module' => 'enseignants', 'libelle' => 'Saisir les absences et retards des enseignants et leurs rattrapages'],
-    'vie-scolaire.parametrer' => ['module' => 'parametres', 'libelle' => 'Régler l’appel, les horaires et les SMS d’absence'],
+    'vie-scolaire.parametrer' => ['module' => 'parametres', 'libelle' => 'Régler l’appel, les horaires et les e-mails d’absence'],
 
     'audit.voir' => ['module' => 'audit', 'libelle' => "Consulter le journal d'audit"],
 ];

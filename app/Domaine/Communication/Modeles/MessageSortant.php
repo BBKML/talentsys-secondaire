@@ -7,7 +7,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * SMS ou e-mail sortant, tracé de sa création à son envoi (SOC-11).
+ * E-mail, SMS ou courrier à imprimer (D21), tracé de sa création à son envoi (SOC-11).
  *
  * @property int $id
  * @property int|null $entite_id
@@ -15,6 +15,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $destinataire
  * @property string|null $sujet
  * @property string $contenu
+ * @property string|null $piece_jointe chemin sur le disque privé
+ * @property string|null $piece_jointe_nom
  * @property int|null $nb_sms
  * @property string $statut
  * @property int $tentatives
@@ -41,10 +43,17 @@ class MessageSortant extends Model
     /** POR-05 : retenu, le plafond mensuel de SMS de l'établissement est atteint. */
     public const PLAFOND = 'plafond';
 
+    /** D21 : courrier papier en attente d'impression (famille sans adresse e-mail). */
+    public const A_IMPRIMER = 'a_imprimer';
+
+    public const IMPRIME = 'imprime';
+
+    public const CANAL_COURRIER = 'courrier';
+
     protected $table = 'messages_sortants';
 
     protected $fillable = [
-        'entite_id', 'canal', 'destinataire', 'sujet', 'contenu', 'nb_sms', 'statut', 'tentatives',
+        'entite_id', 'canal', 'destinataire', 'sujet', 'contenu', 'piece_jointe', 'piece_jointe_nom', 'nb_sms', 'statut', 'tentatives',
         'derniere_erreur', 'ref_fournisseur', 'origine_type', 'origine_id', 'envoye_le',
     ];
 

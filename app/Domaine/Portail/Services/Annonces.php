@@ -19,8 +19,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Annonces aux familles (POR-04) : tout l'établissement, un niveau ou une classe de
- * l'année active ; affichées sur le portail et, au choix, envoyées par SMS au contact
- * prioritaire de chaque élève visé (un SMS par numéro, même pour plusieurs enfants).
+ * l'année active ; affichées sur le portail et, au choix, envoyées par e-mail au contact
+ * prioritaire de chaque élève visé (un seul e-mail par adresse, même pour plusieurs enfants).
  */
 final class Annonces
 {
@@ -30,7 +30,7 @@ final class Annonces
     ) {}
 
     /**
-     * @param  array<string, mixed>  $donnees  titre, contenu, cible, niveau_id, classe_id, par_sms
+     * @param  array<string, mixed>  $donnees  titre, contenu, cible, niveau_id, classe_id, par_email
      */
     public function publier(array $donnees, int $entiteId, User $auteur): Annonce
     {
@@ -51,11 +51,11 @@ final class Annonces
         return DB::transaction(function () use ($entiteId, $annee, $titre, $contenu, $cible, $niveauId, $classeId, $donnees, $auteur) {
             $annonce = Annonce::query()->create([
                 'entite_id' => $entiteId, 'annee_scolaire_id' => $annee->id, 'titre' => $titre, 'contenu' => $contenu,
-                'cible' => $cible, 'niveau_id' => $niveauId, 'classe_id' => $classeId, 'par_sms' => (bool) ($donnees['par_sms'] ?? false), 'sms_envoyes' => 0,
+                'cible' => $cible, 'niveau_id' => $niveauId, 'classe_id' => $classeId, 'par_email' => (bool) ($donnees['par_email'] ?? false), 'emails_envoyes' => 0,
                 'publiee_par' => $auteur->id, 'publiee_le' => now(),
             ]);
-            if ($annonce->par_sms) {
-                $annonce->update(['sms_envoyes' => $this->envoyer($annonce)]);
+            if ($annonce->par_email) {
+                $annonce->update(['emails_envoyes' => $this->envoyer($annonce)]);
             }
 
             return $annonce;
@@ -74,12 +74,12 @@ final class Annonces
     }
 
     /**
-     * Numéros qui recevront le SMS (aperçu avant publication et envoi).
+     * Adresses qui recevront l'annonce (aperçu avant publication et envoi).
      *
      * @param  array<string, mixed>  $donnees
      * @return list<string>
      */
-    public function numeros(array $donnees, int $entiteId): array
+    public function destinataires(array $donnees, int $entiteId): array
     {
         $annee = AnneeScolaire::active();
         if ($annee === null) {
@@ -91,7 +91,7 @@ final class Annonces
             return [];
         }
 
-        return $this->numerosPour($this->eleves($entiteId, $annee->id, $cible, $niveauId, $classeId));
+        return $this->destinatairesPour($this->eleves($entiteId, $annee->id, $cible, $niveauId, $classeId));
     }
 
     /**
@@ -118,10 +118,16 @@ final class Annonces
             ->orderByDesc('publiee_le')->orderByDesc('id')->limit($limite)->get()->toBase();
     }
 
-    /** Le message tel que les parents le recevront (aperçu RG-POR-03 et envoi). */
-    public function texteSms(string $titre, string $contenu, int $entiteId): string
+    /** RG-POR-03 : le message tel que les parents le recevront (aperçu avant l'envoi). */
+    public function texte(string $titre, string $contenu, int $entiteId): string
     {
         return $this->modeles->rendre('annonce', $this->variables($titre, $contenu, $entiteId), $entiteId);
+    }
+
+    /** RG-POR-03 : objet de l'e-mail, champs remplis. */
+    public function sujet(string $titre, string $contenu, int $entiteId): string
+    {
+        return $this->familles->sujet('annonce', $this->variables($titre, $contenu, $entiteId));
     }
 
     /** @return array<string, string> */
@@ -136,16 +142,16 @@ final class Annonces
 
     private function envoyer(Annonce $annonce): int
     {
-        $numeros = $this->numerosPour($this->eleves($annonce->entite_id, $annonce->annee_scolaire_id, $annonce->cible, $annonce->niveau_id, $annonce->classe_id));
+        $adresses = $this->destinatairesPour($this->eleves($annonce->entite_id, $annonce->annee_scolaire_id, $annonce->cible, $annonce->niveau_id, $annonce->classe_id));
         $variables = $this->variables($annonce->titre, $annonce->contenu, $annonce->entite_id);
         $envoyes = 0;
-        foreach ($numeros as $numero) {
+        foreach ($adresses as $adresse) {
             try {
-                if ($this->familles->envoyer($numero, 'annonce', $variables, $annonce, $annonce->entite_id)->statut !== MessageSortant::PLAFOND) {
+                if ($this->familles->envoyer($adresse, 'annonce', $variables, $annonce, $annonce->entite_id)->statut !== MessageSortant::PLAFOND) {
                     $envoyes++;
                 }
             } catch (RegleMetierException) {
-                // Numéro refusé : les autres familles sont prévenues.
+                // Adresse refusée : les autres familles sont prévenues.
             }
         }
 
@@ -183,7 +189,7 @@ final class Annonces
      * @param  Collection<int, Inscription>  $inscriptions
      * @return list<string>
      */
-    private function numerosPour(Collection $inscriptions): array
+    private function destinatairesPour(Collection $inscriptions): array
     {
         return $inscriptions->map(fn (Inscription $i) => $this->familles->destinataire($i->eleve->responsabilites, $i->entite_id))
             ->filter()->unique()->values()->all();

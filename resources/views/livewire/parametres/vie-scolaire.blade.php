@@ -48,9 +48,9 @@
         </x-ui.panneau>
         <x-ui.panneau titre="Messages d’absence aux parents">
             <div class="flex flex-col gap-4 px-5 pt-1 pb-5">
-                <p class="text-[15px] text-texte-2">Un seul message par enfant et par jour, par e-mail ou par SMS selon Paramètres › Communication.</p>
+                <p class="text-[15px] text-texte-2">Un seul e-mail par enfant et par jour, au contact prioritaire qui a une adresse.</p>
                 <div class="grid max-w-2xl grid-cols-2 gap-4 max-sm:grid-cols-1">
-                    <x-ui.selecteur libelle="Envoi" nom="smsAbsence" wire:model="smsAbsence">
+                    <x-ui.selecteur libelle="Envoi" nom="avisAbsence" wire:model="avisAbsence">
                         <option value="desactive">Désactivé (prévenir depuis la vue du jour)</option>
                         <option value="immediat">Dès la validation de l’appel</option>
                         <option value="recapitulatif">Un récapitulatif chaque jour</option>

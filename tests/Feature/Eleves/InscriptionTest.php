@@ -185,7 +185,7 @@ class InscriptionTest extends ElevesTestCase
         $pere = Responsabilite::query()->sole();
 
         $this->refus(fn () => $service->retirer($pere), 'au moins un responsable');
-        $this->refus(fn () => $service->modifierLien($pere, ['lien' => 'pere', 'contact_prioritaire' => true, 'responsable_financier' => false, 'recoit_sms' => true, 'acces_portail' => false]), 'au moins un responsable financier');
+        $this->refus(fn () => $service->modifierLien($pere, ['lien' => 'pere', 'contact_prioritaire' => true, 'responsable_financier' => false, 'recoit_emails' => true, 'acces_portail' => false]), 'au moins un responsable financier');
 
         $mere = $service->rattacher($eleve, ['telephone' => '0505050505', 'nom' => 'Yao', 'prenoms' => 'Akissi'], ['lien' => 'mere', 'contact_prioritaire' => true]);
         $this->assertTrue($mere->contact_prioritaire);

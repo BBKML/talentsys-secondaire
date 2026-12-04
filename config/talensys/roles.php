@@ -35,6 +35,7 @@ return [
             'finances.voir', 'remises.valider', 'validations.voir',
             'encaissements.valider_annulation', 'depenses.voir', 'depenses.valider', 'echeanciers.valider',
             'bulletins.imprimer', 'resultats.voir', 'impayes.voir', 'rapports.finances', 'exports.finances', 'absences.voir',
+            'infirmerie.voir',
             'sanctions.voir', 'sanctions.valider', 'annonces.publier', 'emplois-du-temps.voir', 'cahier-textes.voir', 'heures.voir', 'heures.exporter',
             'conseils.voir', 'conseils.tenir', 'conseils.programmer', 'conseils.valider',
         ],
@@ -57,11 +58,11 @@ return [
     'secretaire' => ['libelle' => 'Secrétaire', 'permissions' => [
         'classes.voir', 'eleves.voir', 'eleves.modifier', 'eleves.exporter', 'inscriptions.creer', 'inscriptions.modifier',
         'documents.delivrer', 'documents.annuler', 'finances.voir_solde', 'bulletins.imprimer', 'absences.voir',
-        'portail.ouvrir', 'annonces.publier',
+        'portail.ouvrir', 'annonces.publier', 'courriers.imprimer', 'mots-parents.creer',
         // Secrétariat des conseils de classe : programmation, convocations.
         'conseils.voir', 'conseils.rediger', 'conseils.programmer',
     ],
-        // Menu fixé : les annonces, occasionnelles, passent dans « Aussi ».
+        // Menu fixé : les annonces et les courriers aux familles, occasionnels, passent dans « Aussi ».
         'menu' => ['accueil', 'eleves', 'inscriptions', 'classes', 'documents', 'conseils-classe', 'vie-scolaire'],
     ],
     'comptable' => ['libelle' => 'Comptable', 'permissions' => [
@@ -78,17 +79,20 @@ return [
         'eleves.voir', 'finances.voir', 'encaissements.creer', 'encaissements.annuler', 'caisse.gerer',
         'impayes.voir', 'impayes.relancer', 'depenses.voir', 'depenses.creer', 'rapports.finances', 'exports.finances',
     ]],
-    'surveillant' => ['libelle' => 'Surveillant général', 'permissions' => ['eleves.voir', 'eleves.voir_sante', 'appels.faire', 'absences.voir', 'absences.gerer', 'sanctions.voir', 'sanctions.prononcer', 'absences-personnel.gerer', 'conseils.voir', 'conseils.contribuer'],
+    'surveillant' => ['libelle' => 'Surveillant général', 'permissions' => ['eleves.voir', 'eleves.voir_sante', 'appels.faire', 'absences.voir', 'absences.gerer', 'infirmerie.voir', 'mots-parents.creer', 'sanctions.voir', 'sanctions.prononcer', 'absences-personnel.gerer', 'conseils.voir', 'conseils.contribuer'],
         // Menu fixé : « Mes conseils » (trois fois par an, la convocation y mène) passe dans « Aussi ».
         'menu' => ['accueil', 'eleves', 'appel', 'vie-scolaire', 'discipline', 'absences-enseignants', 'conseils-classe'],
     ],
-    'enseignant' => ['libelle' => 'Enseignant', 'permissions' => ['notes.saisir', 'conseils.contribuer', 'appels.faire', 'sanctions.proposer', 'emplois-du-temps.mien', 'cahier-textes.remplir', 'progressions.modifier'],
+    'enseignant' => ['libelle' => 'Enseignant', 'permissions' => ['notes.saisir', 'conseils.contribuer', 'appels.faire', 'mots-parents.creer', 'sanctions.proposer', 'emplois-du-temps.mien', 'cahier-textes.remplir', 'progressions.modifier'],
         // Menu fixé (enseignant et professeur principal ensemble : 7 entrées). « Mes conseils » ne sert
         // que trois fois par an : il passe dans « Aussi », la convocation et les rappels y mènent.
         'menu' => ['accueil', 'appel', 'discipline-propositions', 'notes', 'mon-emploi-du-temps', 'cahier-textes'],
     ],
-    'professeur_principal' => ['libelle' => 'Professeur principal', 'permissions' => ['notes.saisir', 'conseils.apprecier', 'conseils.contribuer', 'appels.faire', 'sanctions.proposer', 'emplois-du-temps.mien', 'cahier-textes.remplir', 'progressions.modifier'],
+    'professeur_principal' => ['libelle' => 'Professeur principal', 'permissions' => ['notes.saisir', 'conseils.apprecier', 'conseils.contribuer', 'appels.faire', 'mots-parents.creer', 'sanctions.proposer', 'emplois-du-temps.mien', 'cahier-textes.remplir', 'progressions.modifier'],
         'menu' => ['accueil', 'appel', 'discipline-propositions', 'notes', 'ma-classe', 'mon-emploi-du-temps', 'cahier-textes'],
+    ],
+    'infirmier' => ['libelle' => 'Infirmier ou infirmière', 'permissions' => ['eleves.voir', 'eleves.voir_sante', 'infirmerie.voir', 'infirmerie.gerer', 'mots-parents.creer'],
+        'menu' => ['accueil', 'infirmerie', 'eleves'],
     ],
     'parent' => ['libelle' => 'Parent', 'permissions' => []],
     'eleve' => ['libelle' => 'Élève', 'permissions' => []],

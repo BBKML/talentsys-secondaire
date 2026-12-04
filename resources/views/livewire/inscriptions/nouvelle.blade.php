@@ -140,6 +140,9 @@
                                 <p class="text-sm text-texte-2">Aucun responsable : ajoutez-le depuis la fiche de l'élève.</p>
                             @endforelse
                             <p class="text-sm text-texte-2">Les responsables se modifient depuis la fiche de l'élève.</p>
+                            @if ($eleveChoisi->tuteurs->isNotEmpty() && $eleveChoisi->tuteurs->every(fn ($t) => ! filter_var((string) $t->email, FILTER_VALIDATE_EMAIL)))
+                                <x-ui.alerte>Aucun responsable n’a d’adresse e-mail : demandez-la et ajoutez-la sur la fiche de l’élève. Sans elle, la famille ne reçoit aucun message.</x-ui.alerte>
+                            @endif
                         @else
                             @foreach ($responsables as $i => $responsable)
                                 @php
@@ -178,6 +181,10 @@
                                             <x-ui.champ libelle="Prénoms" nom="responsables.{{ $i }}.prenoms" wire:model="responsables.{{ $i }}.prenoms" />
                                         </div>
                                     @endif
+                                    @if (! $connu || $connu->email === null)
+                                        <x-ui.champ libelle="Adresse e-mail" nom="responsables.{{ $i }}.email" type="email" wire:model.live.debounce.400ms="responsables.{{ $i }}.email" placeholder="nom@exemple.com" facultatif
+                                            aide="Les messages de l’établissement (absences, convocations, reçus) partent à cette adresse." />
+                                    @endif
                                     @if ($i > 0)
                                         <label class="flex items-center gap-2.5 text-sm">
                                             <input type="checkbox" wire:model="responsables.{{ $i }}.responsable_financier" class="size-4 accent-encre-600">
@@ -186,6 +193,12 @@
                                     @endif
                                 </div>
                             @endforeach
+                            @php
+                                $avecEmail = collect($responsables)->contains(fn ($r, $i) => filter_var(trim((string) ($r['email'] ?? '')), FILTER_VALIDATE_EMAIL) || filter_var((string) ($tuteursConnus[$i]?->email ?? ''), FILTER_VALIDATE_EMAIL));
+                            @endphp
+                            @if (! $avecEmail && trim((string) ($responsables[0]['telephone'] ?? '')) !== '')
+                                <x-ui.alerte>Demandez une adresse e-mail pour au moins un responsable. Sans elle, la famille ne reçoit aucun message : elle voit tout sur le portail, et ses courriers importants seront à imprimer.</x-ui.alerte>
+                            @endif
                             <div class="flex flex-wrap items-center justify-between gap-3">
                                 <span class="text-sm text-texte-2">Le premier responsable est le contact prioritaire et le responsable financier.</span>
                                 @if (count($responsables) < 2)

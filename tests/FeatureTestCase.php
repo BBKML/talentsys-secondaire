@@ -33,9 +33,8 @@ abstract class FeatureTestCase extends TestCase
 
         $this->withoutVite();
         app(RolesEtPermissions::class)->synchroniser();
-        // Les tests des lots L3 à L7 vérifient le canal SMS ; le canal e-mail (défaut livré depuis le
-        // 03/12/2026) a ses propres tests, qui le remettent explicitement (CanalEmailTest).
-        $this->canalFamilles('sms');
+        // D18 (v1.1) : les messages aux familles partent par e-mail ; la passerelle SMS est désactivée.
+        $this->canalFamilles('email');
     }
 
     /** Défaut du canal des messages aux familles (les clés des paramètres contiennent des points). */

@@ -53,6 +53,9 @@
         @can('eleves.modifier')
             <x-ui.bouton variante="secondaire" wire:click="editerIdentite">Modifier l'identité</x-ui.bouton>
         @endcan
+        @can('mots-parents.creer')
+            <x-ui.bouton variante="secondaire" :href="route('eleves.carnet', $eleve->id)" wire:navigate>Carnet de correspondance</x-ui.bouton>
+        @endcan
     </div>
 
     @error('fiche')
@@ -170,7 +173,7 @@
                             <div class="flex flex-wrap gap-1.5 pt-1">
                                 @if ($responsabilite->contact_prioritaire)<x-ui.etiquette ton="info">Contact prioritaire</x-ui.etiquette>@endif
                                 @if ($responsabilite->responsable_financier)<x-ui.etiquette>Responsable financier</x-ui.etiquette>@endif
-                                @if ($responsabilite->recoit_sms)<x-ui.etiquette>Reçoit les messages</x-ui.etiquette>@endif
+                                @if ($responsabilite->recoit_emails)<x-ui.etiquette>Reçoit les e-mails</x-ui.etiquette>@endif
                                 @if ($responsabilite->acces_portail)<x-ui.etiquette>Accès au portail</x-ui.etiquette>@endif
                             </div>
                             @if ($freres->isNotEmpty())
@@ -213,7 +216,7 @@
     @elseif ($section === 'documents')
         @php
             $partie = $inscription?->etat->value === 'partie';
-            $delivrables = collect($typesDocument)->reject(fn ($t) => $partie ? in_array($t->value, ['certificat_scolarite', 'carte_scolaire'], true) : $t->value === 'certificat_sortie');
+            $delivrables = collect($typesDocument)->reject(fn ($t) => $partie ? in_array($t->value, ['certificat_scolarite', 'carte_scolaire', 'carnet_correspondance'], true) : $t->value === 'certificat_sortie');
             $nouveau = $documentDelivre ? $documents->firstWhere('id', $documentDelivre) : null;
         @endphp
         @if ($nouveau)
@@ -226,6 +229,9 @@
             @if ($inscription && $modifiable)
                 <x-ui.panneau titre="Délivrer un document">
                     <div class="flex flex-wrap gap-2 px-5 pt-1 pb-5">
+                        @can('mots-parents.creer')
+                            <x-ui.bouton variante="secondaire" :href="route('eleves.carnet', $eleve->id)" wire:navigate>Ouvrir le carnet de correspondance</x-ui.bouton>
+                        @endcan
                         @foreach ($delivrables as $typeDocument)
                             <x-ui.bouton variante="secondaire" wire:click="delivrerDocument('{{ $typeDocument->value }}')" chargement="delivrerDocument">{{ $typeDocument->libelle() }}</x-ui.bouton>
                         @endforeach
@@ -495,7 +501,7 @@
                     <legend class="mb-1 text-sm font-semibold">Rôle auprès de l'élève</legend>
                     <label class="flex items-center gap-2.5 text-[15px]"><input type="checkbox" wire:model="lien.contact_prioritaire" class="size-[18px] accent-encre-600"> Contact prioritaire (un seul par élève)</label>
                     <label class="flex items-center gap-2.5 text-[15px]"><input type="checkbox" wire:model="lien.responsable_financier" class="size-[18px] accent-encre-600"> Responsable financier</label>
-                    <label class="flex items-center gap-2.5 text-[15px]"><input type="checkbox" wire:model="lien.recoit_sms" class="size-[18px] accent-encre-600"> Reçoit les messages (e-mail ou SMS)</label>
+                    <label class="flex items-center gap-2.5 text-[15px]"><input type="checkbox" wire:model="lien.recoit_emails" class="size-[18px] accent-encre-600"> Reçoit les e-mails de l’établissement</label>
                 </fieldset>
                 @if ($panneau === 'responsable')
                     <div class="flex items-center justify-between gap-3 border-t border-trait pt-4">

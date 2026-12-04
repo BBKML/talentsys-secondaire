@@ -4,6 +4,7 @@ namespace Tests\Feature\Communication;
 
 use App\Domaine\Communication\Modeles\MessageSortant;
 use App\Domaine\Communication\Notifications\AlerteAdministration;
+use App\Domaine\Communication\Services\Messagerie;
 use App\Domaine\Communication\Services\ModelesMessages;
 use App\Livewire\Notifications\Cloche;
 use App\Livewire\Parametres\Communication;
@@ -13,27 +14,61 @@ use Tests\FeatureTestCase;
 /** Paramètres › Communication (SOC-11) et cloche des notifications. */
 class EcranCommunicationTest extends FeatureTestCase
 {
-    public function test_l_administrateur_envoie_un_sms_de_test(): void
+    public function test_l_administrateur_envoie_un_email_d_essai(): void
     {
         $entite = $this->creerEntite(['sigle' => 'LMK']);
-        $admin = $this->creerUtilisateur($entite, 'administrateur');
-        $this->connecter($admin, $entite);
+        $this->connecter($this->creerUtilisateur($entite, 'administrateur'), $entite);
 
-        $this->get(route('parametres.communication'))->assertOk()->assertSee('Mode essai')->assertSee('Envoyer le test');
+        // POR-05, D18 : l'e-mail d'essai est proposé, la partie SMS est masquée.
+        $this->get(route('parametres.communication'))->assertOk()->assertSee('Envoyer un e-mail d’essai')
+            ->assertSee('Ce mois-ci')->assertDontSee('Envoyer un SMS de test')->assertDontSee('Plafond de SMS');
+
+        Livewire::test(Communication::class)
+            ->set('adresseTest', 'Directeur@Exemple.ci')
+            ->call('envoyerTestEmail')
+            ->assertHasNoErrors()
+            ->assertSet('adresseTest', '')
+            ->assertSee('Envoyé');
+
+        $message = MessageSortant::query()->sole();
+        $this->assertSame('email', $message->canal);
+        $this->assertSame('directeur@exemple.ci', $message->destinataire);
+        $this->assertStringContainsString('LMK', $message->contenu);
+        $this->assertSame(MessageSortant::ENVOYE, $message->statut);
+        $this->assertSame(1, app(Messagerie::class)->emailsDuMois($entite->id));
+    }
+
+    public function test_la_passerelle_sms_reactivee_par_la_configuration_envoie_un_sms_de_test(): void
+    {
+        config(['talensys.general.sms.actif' => true]);
+        $entite = $this->creerEntite(['sigle' => 'LMK']);
+        $this->connecter($this->creerUtilisateur($entite, 'administrateur'), $entite);
+
+        $this->get(route('parametres.communication'))->assertOk()->assertSee('Mode essai')->assertSee('Envoyer un SMS de test');
 
         Livewire::test(Communication::class)
             ->set('numeroTest', '07 07 12 34 56')
             ->call('envoyerTest')
             ->assertHasNoErrors()
             ->assertSet('numeroTest', '')
-            ->assertDispatched('notifier')
             ->assertSee('Envoyé');
 
         $message = MessageSortant::query()->sole();
-        $this->assertSame($entite->id, $message->entite_id);
+        $this->assertSame('sms', $message->canal);
         $this->assertSame('+2250707123456', $message->destinataire);
-        $this->assertStringStartsWith('LMK : ceci est un SMS de test', $message->contenu);
-        $this->assertSame(MessageSortant::ENVOYE, $message->statut);
+        $this->assertStringContainsString('LMK', $message->contenu);
+    }
+
+    public function test_sans_reactivation_aucun_sms_ne_part(): void
+    {
+        $entite = $this->creerEntite();
+        $this->connecter($this->creerUtilisateur($entite, 'administrateur'), $entite);
+
+        Livewire::test(Communication::class)
+            ->set('numeroTest', '07 07 12 34 56')
+            ->call('envoyerTest')
+            ->assertHasErrors('numeroTest');
+        $this->assertSame(0, $this->nombreLignes('messages_sortants'));
     }
 
     public function test_un_numero_invalide_est_signale_sous_le_champ(): void
@@ -59,7 +94,7 @@ class EcranCommunicationTest extends FeatureTestCase
             ->call('editer', 'test')
             ->assertSet('contenu', config('talensys.messages.test.contenu'))
             ->set('contenu', '{etablissement} : essai de la passerelle.')
-            ->assertSee('1 SMS facturé')
+            ->assertDontSee('SMS facturé')
             ->call('enregistrer')
             ->assertHasNoErrors()
             ->assertSet('modeleEdite', null);
@@ -73,15 +108,13 @@ class EcranCommunicationTest extends FeatureTestCase
         $this->assertSame(0, $this->nombreLignes('modeles_message'));
     }
 
-    public function test_le_compteur_annonce_le_nombre_de_sms_et_un_marqueur_inconnu_est_refuse(): void
+    public function test_un_marqueur_inconnu_est_refuse(): void
     {
         $entite = $this->creerEntite();
         $this->connecter($this->creerUtilisateur($entite, 'administrateur'), $entite);
 
         Livewire::test(Communication::class)
             ->call('editer', 'test')
-            ->set('contenu', str_repeat('a', 161))
-            ->assertSee('2 SMS facturés')
             ->set('contenu', 'Bonjour {eleve}')
             ->call('enregistrer')
             ->assertHasErrors('contenu')
@@ -95,9 +128,9 @@ class EcranCommunicationTest extends FeatureTestCase
         $entite = $this->creerEntite();
         $this->connecter($this->creerUtilisateur($entite, 'directeur'), $entite);
 
-        $this->get(route('parametres.communication'))->assertOk()->assertDontSee('Envoyer le test')->assertDontSee('wire:click="editer', false);
+        $this->get(route('parametres.communication'))->assertOk()->assertDontSee('Envoyer un e-mail d’essai')->assertDontSee('wire:click="editer', false);
 
-        Livewire::test(Communication::class)->set('numeroTest', '0707123456')->call('envoyerTest')->assertForbidden();
+        Livewire::test(Communication::class)->set('adresseTest', 'a@exemple.ci')->call('envoyerTestEmail')->assertForbidden();
         Livewire::test(Communication::class)->call('editer', 'test')->assertForbidden();
         Livewire::test(Communication::class)->call('enregistrer')->assertForbidden();
         $this->assertSame(0, $this->nombreLignes('messages_sortants'));

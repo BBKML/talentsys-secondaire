@@ -71,8 +71,11 @@ use App\Domaine\VieScolaire\Modeles\Appel;
 use App\Domaine\VieScolaire\Modeles\ConseilDiscipline;
 use App\Domaine\VieScolaire\Modeles\MotifAbsence;
 use App\Domaine\VieScolaire\Modeles\MotifDisciplinaire;
+use App\Domaine\VieScolaire\Modeles\MotParent;
+use App\Domaine\VieScolaire\Modeles\PassageInfirmerie;
 use App\Domaine\VieScolaire\Modeles\Sanction;
 use App\Domaine\VieScolaire\Modeles\TypeSanction;
+use App\Domaine\VieScolaire\Modeles\VisiteMedicale;
 use App\Http\Middleware\DefinirEntiteCourante;
 use App\Http\Middleware\ExigerCompteValide;
 use App\Http\Middleware\ExigerDeuxFacteurs;
@@ -187,6 +190,9 @@ class AppServiceProvider extends ServiceProvider
             'contribution_conseil' => ContributionConseil::class,
             'mesure_conseil' => MesureConseil::class,
             'mesure_eleve_conseil' => MesureEleveConseil::class,
+            'passage_infirmerie' => PassageInfirmerie::class,
+            'visite_medicale' => VisiteMedicale::class,
+            'mot_parent' => MotParent::class,
         ]);
 
         // Hors production : chargement paresseux et attributs inconnus interdits.

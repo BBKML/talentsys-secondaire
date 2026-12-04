@@ -18,14 +18,14 @@ class RecapitulatifAbsences extends Command
 {
     protected $signature = 'talensys:absences-recapitulatif';
 
-    protected $description = 'Prévient par SMS les parents des absents du jour (établissements en récapitulatif quotidien)';
+    protected $description = 'Prévient par e-mail les parents des absents du jour (établissements en récapitulatif quotidien)';
 
     public function handle(EntiteCourante $entiteCourante, Parametres $parametres, NotificationsAbsences $notifications): int
     {
         $maintenant = CarbonImmutable::now();
         $entites = $entiteCourante->sansCloisonnement(fn () => Entite::query()->where('actif', true)->get());
         foreach ($entites as $entite) {
-            if ($parametres->valeur('vie_scolaire.sms_absence', $entite->id) !== 'recapitulatif'
+            if ($parametres->valeur('vie_scolaire.avis_absence', $entite->id) !== 'recapitulatif'
                 || $maintenant->format('H:i') < (string) $parametres->valeur('vie_scolaire.heure_recapitulatif', $entite->id)) {
                 continue;
             }

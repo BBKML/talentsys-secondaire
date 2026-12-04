@@ -13,8 +13,10 @@ use App\Domaine\Portail\Services\Annonces;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Services\EntiteCourante;
 use App\Domaine\Socle\Services\Parametres;
+use App\Domaine\VieScolaire\Services\MotsParents;
 use App\Livewire\Communication\Annonces as EcranAnnonces;
 use App\Livewire\Eleves\FicheEleve;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -24,10 +26,19 @@ use Tests\Feature\Evaluations\EvaluationsTestCase;
 
 /**
  * L7 : portail des parents (POR-01, CA-POR-01, RG-POR-01, RG-POR-02), ouverture des accès
- * par SMS, annonces aux familles (POR-04) et plafond mensuel de SMS (POR-05).
+ * par e-mail (D18), annonces aux familles (POR-04) et, passerelle SMS réactivée, plafond mensuel (POR-05).
+ * Les trois familles de la 6e 1 ont une adresse e-mail.
  */
 class PortailTest extends EvaluationsTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        foreach ($this->eleves as $i => $inscription) {
+            $this->responsabilite($inscription)->tuteur->update(['email' => 'parent'.$i.'@exemple.ci']);
+        }
+    }
+
     private function responsabilite(Inscription $inscription, ?string $telephone = null): Responsabilite
     {
         return Responsabilite::query()->with('tuteur')->where('eleve_id', $inscription->eleve_id)
@@ -46,12 +57,12 @@ class PortailTest extends EvaluationsTestCase
     }
 
     /** @return Collection<int, MessageSortant> */
-    private function sms(): Collection
+    private function messages(): Collection
     {
         return app(EntiteCourante::class)->sansCloisonnement(fn () => MessageSortant::query()->orderBy('id')->get()->toBase());
     }
 
-    public function test_l_ouverture_cree_le_compte_et_envoie_le_code_par_sms(): void
+    public function test_l_ouverture_cree_le_compte_et_envoie_le_code_par_email(): void
     {
         $responsabilite = $this->responsabilite($this->eleves[0]);
         $resultat = app(AccesPortail::class)->ouvrir($responsabilite, $this->secretaire);
@@ -59,18 +70,18 @@ class PortailTest extends EvaluationsTestCase
         $compte = $resultat['compte']->fresh();
         $this->assertSame($responsabilite->tuteur_id, $compte->tuteur_id);
         $this->assertNotNull($resultat['code']);
-        $this->assertTrue($resultat['sms']);
+        $this->assertTrue($resultat['envoye']);
         $this->assertTrue(Hash::check($resultat['code'], $compte->password));
         $this->assertTrue($compte->estParentSeulement());
         $this->assertTrue($responsabilite->fresh()->acces_portail);
-        $message = $this->sms()->sole();
+        $message = $this->messages()->sole();
         $this->assertStringContainsString($resultat['code'], $message->contenu);
         $this->assertStringContainsString('/portail', $message->contenu);
 
         // Renvoyer le code : un nouveau code remplace l'ancien.
         $this->assertTrue(app(AccesPortail::class)->renvoyerCode($responsabilite->fresh(), $this->secretaire));
         $this->assertFalse(Hash::check($resultat['code'], $compte->fresh()->password));
-        $this->assertCount(2, $this->sms());
+        $this->assertCount(2, $this->messages());
 
         // L'enseignant n'ouvre pas d'accès.
         $this->expectException(RegleMetierException::class);
@@ -88,7 +99,7 @@ class PortailTest extends EvaluationsTestCase
         $second = app(AccesPortail::class)->ouvrir($this->responsabilite($frere), $this->secretaire);
         $this->assertNull($second['code']);
         $this->assertSame($parent->id, $second['compte']->id);
-        $this->assertCount(1, $this->sms());
+        $this->assertCount(1, $this->messages());
 
         $this->connecter($parent, $this->entite);
         $this->get(route('accueil'))->assertRedirect(route('portail'));
@@ -122,6 +133,64 @@ class PortailTest extends EvaluationsTestCase
         $this->get(route('portail'))->assertOk()->assertDontSee('Reste à payer');
     }
 
+    public function test_mot_aux_parents_envoye_publie_et_acquitte_sur_le_portail(): void
+    {
+        $inscription = $this->eleves[0];
+        $mot = app(MotsParents::class)->ecrire($inscription, 'Réunion', 'Rendez-vous samedi à 9 h.', $this->secretaire);
+
+        $this->assertSame($inscription->id, $mot->inscription_id);
+        $this->assertSame('Réunion', $mot->objet);
+        $message = $this->messages()->sole();
+        $this->assertSame('email', $message->canal);
+        $this->assertStringContainsString('Rendez-vous samedi', $message->contenu);
+
+        $parent = $this->ouvrir($this->responsabilite($inscription));
+        $this->connecter($parent, $this->entite);
+        $this->get(route('portail.enfant', $inscription->eleve_id))
+            ->assertOk()->assertSee('Carnet de correspondance')->assertSee('Rendez-vous samedi')
+            ->assertSee('J’ai lu ce mot');
+        $this->post(route('portail.mots.lu', $mot->id))
+            ->assertRedirect(route('portail.enfant', $inscription->eleve_id));
+        $this->assertNotNull($mot->fresh()->lu_le);
+    }
+
+    public function test_d21_un_mot_a_une_famille_sans_adresse_est_publie_sur_le_portail_seulement(): void
+    {
+        $inscription = $this->eleves[1];
+        $this->responsabilite($inscription)->tuteur->update(['email' => null]);
+
+        $mot = app(MotsParents::class)->ecrire($inscription, 'Tenue', 'Merci de vérifier la tenue réglementaire.', $this->secretaire);
+
+        $this->assertNull($mot->message_sortant_id);
+        $this->assertCount(0, $this->messages());
+        $parent = $this->ouvrir($this->responsabilite($inscription));
+        $this->connecter($parent, $this->entite);
+        $this->get(route('portail.enfant', $inscription->eleve_id))->assertOk()->assertSee('Merci de vérifier la tenue réglementaire.');
+    }
+
+    public function test_mot_non_lu_signale_a_son_auteur_apres_trois_jours(): void
+    {
+        $mot = app(MotsParents::class)->ecrire($this->eleves[0], 'Information', 'Message à lire.', $this->secretaire);
+        $this->travelTo(CarbonImmutable::parse('2026-09-10 08:01'));
+
+        $this->assertSame(1, app(MotsParents::class)->signalerNonLus());
+        $this->assertNotNull($mot->fresh()->signale_non_lu_le);
+        $this->assertSame(1, $this->secretaire->notifications()->count());
+        $this->assertSame(0, app(MotsParents::class)->signalerNonLus());
+    }
+
+    public function test_un_enseignant_ne_peut_ouvrir_que_le_carnet_de_sa_classe_affectee(): void
+    {
+        $autreClasse = $this->inscrire([
+            'identite' => ['nom' => 'Traoré', 'prenoms' => 'Aminata', 'sexe' => 'F', 'date_naissance' => '2014-08-08'],
+            'responsables' => [['telephone' => '0701010108']],
+        ], $this->sixieme2);
+
+        $this->connecter($this->professeur, $this->entite);
+        $this->get(route('eleves.carnet', $this->eleves[0]->eleve_id))->assertOk();
+        $this->get(route('eleves.carnet', $autreClasse->eleve_id))->assertForbidden();
+    }
+
     public function test_fermer_le_dernier_acces_desactive_le_compte(): void
     {
         $responsabilite = $this->responsabilite($this->eleves[0]);
@@ -145,23 +214,23 @@ class PortailTest extends EvaluationsTestCase
         $this->get(route('accueil'))->assertOk();
     }
 
-    public function test_les_annonces_ciblent_et_un_sms_par_numero(): void
+    public function test_les_annonces_ciblent_et_un_email_par_adresse(): void
     {
-        // Frère de Marc en 6e 1 : même numéro, un seul SMS.
+        // Frère de Marc en 6e 1 : même responsable, un seul e-mail.
         $this->inscrire(['identite' => ['nom' => 'Adou', 'prenoms' => 'Paul', 'sexe' => 'M', 'date_naissance' => '2013-06-06'], 'responsables' => [['telephone' => '0701010101']]]);
-        $eleve6e2 = $this->inscrire(['identite' => ['nom' => 'Ehui', 'prenoms' => 'Luc', 'sexe' => 'M', 'date_naissance' => '2014-07-07'], 'responsables' => [['telephone' => '0701010109']]], $this->sixieme2);
+        $eleve6e2 = $this->inscrire(['identite' => ['nom' => 'Ehui', 'prenoms' => 'Luc', 'sexe' => 'M', 'date_naissance' => '2014-07-07'], 'responsables' => [['telephone' => '0701010109', 'email' => 'parent.ehui@exemple.ci']]], $this->sixieme2);
         $annonces = app(Annonces::class);
 
-        $donnees = ['titre' => 'Réunion des parents', 'contenu' => 'Réunion samedi à 9 h en salle polyvalente.', 'cible' => Annonce::CLASSE, 'classe_id' => $this->sixieme1->id, 'par_sms' => true];
-        $this->assertCount(3, $annonces->numeros($donnees, $this->entite->id));
+        $donnees = ['titre' => 'Réunion des parents', 'contenu' => 'Réunion samedi à 9 h en salle polyvalente.', 'cible' => Annonce::CLASSE, 'classe_id' => $this->sixieme1->id, 'par_email' => true];
+        $this->assertCount(3, $annonces->destinataires($donnees, $this->entite->id));
         $classe = $annonces->publier($donnees, $this->entite->id, $this->secretaire);
-        $this->assertSame(3, $classe->sms_envoyes);
-        $this->assertCount(3, $this->sms());
-        $this->assertStringContainsString('Réunion samedi', $this->sms()->first()->contenu);
+        $this->assertSame(3, $classe->emails_envoyes);
+        $this->assertCount(3, $this->messages());
+        $this->assertStringContainsString('Réunion samedi', $this->messages()->first()->contenu);
 
         $tous = $annonces->publier(['titre' => 'Fermeture', 'contenu' => 'L’établissement est fermé lundi.', 'cible' => Annonce::NIVEAU, 'niveau_id' => $this->sixieme1->niveau_id], $this->entite->id, $this->secretaire);
-        $this->assertSame(0, $tous->sms_envoyes);
-        $this->assertCount(3, $this->sms());
+        $this->assertSame(0, $tous->emails_envoyes);
+        $this->assertCount(3, $this->messages());
 
         $this->assertSame(['Fermeture', 'Réunion des parents'], $annonces->pour(collect([$this->eleves[0]->fresh()]))->pluck('titre')->all());
         $this->assertSame(['Fermeture'], $annonces->pour(collect([$eleve6e2->fresh()]))->pluck('titre')->all());
@@ -183,14 +252,17 @@ class PortailTest extends EvaluationsTestCase
         }
     }
 
-    public function test_por_05_le_plafond_mensuel_retient_les_sms(): void
+    public function test_por_05_passerelle_sms_reactivee_le_plafond_mensuel_retient_les_sms(): void
     {
+        // D18 : la passerelle reste dans le code pour un client qui la demande.
+        config(['talensys.general.sms.actif' => true]);
+        $this->canalFamilles('sms');
         app(Parametres::class)->definir('communication.plafond_sms_mensuel', 2, $this->entite->id);
 
-        $annonce = app(Annonces::class)->publier(['titre' => 'Rappel', 'contenu' => 'Les cours reprennent lundi.', 'cible' => Annonce::ETABLISSEMENT, 'par_sms' => true], $this->entite->id, $this->secretaire);
+        $annonce = app(Annonces::class)->publier(['titre' => 'Rappel', 'contenu' => 'Les cours reprennent lundi.', 'cible' => Annonce::ETABLISSEMENT, 'par_email' => true], $this->entite->id, $this->secretaire);
 
-        $this->assertSame(2, $annonce->sms_envoyes);
-        $sms = $this->sms();
+        $this->assertSame(2, $annonce->emails_envoyes);
+        $sms = $this->messages();
         $this->assertCount(3, $sms);
         $this->assertSame(MessageSortant::PLAFOND, $sms->last()->statut);
         $this->assertStringContainsString('Plafond', (string) $sms->last()->derniere_erreur);
@@ -198,7 +270,7 @@ class PortailTest extends EvaluationsTestCase
         // Le code du portail est retenu aussi : il s'affiche pour être remis en main propre.
         $resultat = app(AccesPortail::class)->ouvrir($this->responsabilite($this->eleves[0]), $this->secretaire);
         $this->assertNotNull($resultat['code']);
-        $this->assertFalse($resultat['sms']);
+        $this->assertFalse($resultat['envoye']);
     }
 
     public function test_les_ecrans_annonces_et_fiche_eleve(): void
@@ -213,8 +285,9 @@ class PortailTest extends EvaluationsTestCase
             ->set('annonce.cible', Annonce::CLASSE)
             ->call('publier')->assertHasErrors('annonce')
             ->set('annonce.classe_id', $this->sixieme1->id)
-            ->set('annonce.par_sms', true)
-            ->assertSee('3 numéro(s)')
+            ->set('annonce.par_email', true)
+            ->assertSee('3 famille(s) recevront l’annonce par e-mail')
+            ->assertSee('Aperçu de l’e-mail')
             ->call('publier')->assertHasNoErrors()->assertSet('panneau', null)
             ->assertSee('Sortie');
 

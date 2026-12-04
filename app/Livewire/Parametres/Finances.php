@@ -22,7 +22,7 @@ class Finances extends Component
 
     public string $seuilEcart = '';
 
-    public bool $smsConfirmation = false;
+    public bool $emailConfirmation = false;
 
     public function mount(Parametres $parametres, EntiteCourante $entite): void
     {
@@ -33,7 +33,7 @@ class Finances extends Component
         $this->jourMensualite = (string) $parametres->entier('finances.jour_limite_mensualite', $id);
         $this->seuilDepense = number_format($parametres->entier('finances.seuil_depense_directeur', $id), 0, ',', ' ');
         $this->seuilEcart = number_format($parametres->entier('finances.seuil_ecart_caisse', $id), 0, ',', ' ');
-        $this->smsConfirmation = (bool) $parametres->valeur('finances.sms_confirmation', $id);
+        $this->emailConfirmation = (bool) $parametres->valeur('finances.email_confirmation', $id);
     }
 
     public function enregistrer(Parametres $parametres, EntiteCourante $entite): void
@@ -60,7 +60,7 @@ class Finances extends Component
         $parametres->definir('finances.jour_limite_mensualite', (int) $this->jourMensualite, $id);
         $parametres->definir('finances.seuil_depense_directeur', $seuilDepense, $id);
         $parametres->definir('finances.seuil_ecart_caisse', $seuilEcart, $id);
-        $parametres->definir('finances.sms_confirmation', $this->smsConfirmation, $id);
+        $parametres->definir('finances.email_confirmation', $this->emailConfirmation, $id);
         $this->dispatch('notifier', message: 'Paramètres des finances enregistrés.');
     }
 

@@ -5,7 +5,7 @@ namespace Tests\Feature\Finances;
 use App\Domaine\Communication\Modeles\MessageSortant;
 use App\Domaine\Communication\Services\Messagerie;
 use App\Domaine\Communication\Services\ModelesMessages;
-use App\Domaine\Communication\Sms\CompteurSms;
+use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Finances\Modeles\Relance;
 use App\Domaine\Finances\Services\Impayes;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
@@ -50,39 +50,34 @@ class ImpayesTest extends ElevesTestCase
         $this->assertCount(0, app(Impayes::class)->liste($this->sixieme2->id));
     }
 
-    public function test_la_relance_sms_est_previsualisee_puis_tracee_et_liee_au_message_sortant(): void
+    /** Échéances échues depuis 15 jours ; l'e-mail du père est renseigné si demandé. */
+    private function inscriptionEchue(?string $email = 'kouassi.jean@exemple.ci'): Inscription
     {
         $this->travelTo(CarbonImmutable::parse('2026-10-15 09:00'));
         $inscription = $this->inscrire();
-        $echeances = $inscription->obligations()->with('echeances')->get()->flatMap(fn ($obligation) => $obligation->echeances);
-        foreach ($echeances as $echeance) {
+        foreach ($inscription->obligations()->with('echeances')->get()->flatMap(fn ($obligation) => $obligation->echeances) as $echeance) {
             $echeance->update(['date_limite' => today()->subDays(15)->toDateString()]);
         }
+        $inscription->eleve->tuteurs()->firstOrFail()->update(['email' => $email]);
+
+        return $inscription;
+    }
+
+    public function test_p_cpt_4_la_relance_par_email_est_previsualisee_puis_tracee_et_liee_au_message_sortant(): void
+    {
+        $inscription = $this->inscriptionEchue();
         $comptable = $this->creerUtilisateur($this->entite, 'comptable', ['doit_changer_mdp' => false]);
         $this->connecter($comptable, $this->entite);
 
         $service = app(Impayes::class);
-        $apercu = $service->preparerSMS(
-            $inscription,
-            $comptable,
-            app(ModelesMessages::class),
-            app(CompteurSms::class),
-            app(EntiteCourante::class),
-        );
-        $relance = $service->envoyerSMS(
-            $inscription,
-            $comptable,
-            $apercu['message'],
-            app(ModelesMessages::class),
-            app(CompteurSms::class),
-            app(Messagerie::class),
-            app(EntiteCourante::class),
-        );
+        $apercu = $service->preparerEmail($inscription, $comptable, app(ModelesMessages::class), app(EntiteCourante::class));
+        $relance = $service->envoyerEmail($inscription, $comptable, $apercu['message'], app(ModelesMessages::class), app(Messagerie::class), app(EntiteCourante::class));
 
         $message = MessageSortant::query()->findOrFail($relance->message_sortant_id);
         $this->assertSame($apercu['montant'], $relance->montant_du);
+        $this->assertSame('email', $message->canal);
         $this->assertSame($apercu['message'], $message->contenu);
-        $this->assertSame('+2250707123456', $message->destinataire);
+        $this->assertSame('kouassi.jean@exemple.ci', $message->destinataire);
         $this->assertSame($relance->id, $message->origine_id);
         $this->assertSame('relance', $message->origine_type);
         $this->assertSame(1, Relance::query()->count());
@@ -94,37 +89,50 @@ class ImpayesTest extends ElevesTestCase
         $this->connecter($this->secretaire, $this->entite);
 
         $this->expectException(RegleMetierException::class);
-        app(Impayes::class)->preparerSMS(
-            $inscription,
-            $this->secretaire,
-            app(ModelesMessages::class),
-            app(CompteurSms::class),
-            app(EntiteCourante::class),
-        );
+        app(Impayes::class)->preparerEmail($inscription, $this->secretaire, app(ModelesMessages::class), app(EntiteCourante::class));
     }
 
-    public function test_lecran_permet_de_previsualiser_et_confirmer_une_relance(): void
+    public function test_lecran_permet_de_previsualiser_et_confirmer_une_relance_par_email(): void
     {
-        $this->travelTo(CarbonImmutable::parse('2026-10-15 09:00'));
-        $inscription = $this->inscrire();
-        foreach ($inscription->obligations()->with('echeances')->get()->flatMap(fn ($obligation) => $obligation->echeances) as $echeance) {
-            $echeance->update(['date_limite' => today()->subDays(15)->toDateString()]);
-        }
+        $inscription = $this->inscriptionEchue();
         $comptable = $this->creerUtilisateur($this->entite, 'comptable', ['doit_changer_mdp' => false]);
         $this->connecter($comptable, $this->entite);
 
         Livewire::test(EcranImpayes::class)
             ->assertSee('KOUASSI Aya')
+            ->assertSee('Relancer par e-mail')
+            ->assertDontSee('SMS')
             ->set('inscriptionsSelectionnees', [$inscription->id])
             ->call('previsualiser')
             ->assertHasNoErrors()
             ->assertSee('Aperçu des relances')
-            ->assertSee('SMS à 07 07 12 34 56')
-            ->assertSee('175 000')
+            ->assertSee('E-mail à kouassi.jean@exemple.ci')
+            ->assertSee("175\u{202F}000")
             ->call('envoyer')
             ->assertHasNoErrors()
             ->assertDispatched('notifier');
 
         $this->assertSame(1, Relance::query()->count());
+    }
+
+    public function test_p_cpt_4_d21_une_famille_sans_adresse_est_listee_a_part_avec_sa_lettre(): void
+    {
+        $inscription = $this->inscriptionEchue(email: null);
+        $comptable = $this->creerUtilisateur($this->entite, 'comptable', ['doit_changer_mdp' => false]);
+        $this->connecter($comptable, $this->entite);
+
+        $ecran = Livewire::test(EcranImpayes::class)
+            ->set('inscriptionsSelectionnees', [$inscription->id])
+            ->call('previsualiser')
+            ->assertHasNoErrors()
+            ->assertSet('previsualisation', [])
+            ->assertSet('sansAdresse', [$inscription->id => 'KOUASSI Aya'])
+            ->assertSee('1 famille sans adresse e-mail : relance par lettre')
+            ->assertDontSee('Envoyer 1 relance');
+
+        $ecran->call('lettresSansAdresse')->assertFileDownloaded()->assertSet('sansAdresse', []);
+        $relance = Relance::query()->sole();
+        $this->assertSame('lettre', $relance->canal->value);
+        $this->assertSame(0, MessageSortant::query()->count());
     }
 }

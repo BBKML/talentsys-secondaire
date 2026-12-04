@@ -22,6 +22,7 @@ use App\Domaine\Socle\Enums\StatutDemande;
 use App\Domaine\Socle\Enums\TypeDemande;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\DemandeValidation;
+use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Services\DemandesValidation;
 use App\Domaine\Socle\Services\EntiteCourante;
 use App\Domaine\Socle\Services\JournalAudit;
@@ -46,7 +47,7 @@ final class Encaissements implements TraitementDemande
 
     /**
      * P-CPT-1 : enregistre le paiement, puis, si l'établissement l'a activé, prévient le
-     * responsable financier par SMS. L'envoi ne bloque jamais l'encaissement.
+     * responsable financier par e-mail, avec le reçu en PDF (P-CPT-3). L'envoi ne bloque jamais l'encaissement.
      *
      * @param  array<int|string, int|string>  $repartition  echeance_id => montant (vide = répartition automatique, D10)
      */
@@ -64,7 +65,7 @@ final class Encaissements implements TraitementDemande
     ): Encaissement {
         $encaissement = $this->enregistrer($inscription, $mode, $montant, $cleIdempotence, $caissier, $repartition, $reference, $banque, $dateValeur, $payePar);
         if ($encaissement->wasRecentlyCreated) {
-            $this->confirmerParSms($encaissement);
+            $this->confirmerParEmail($encaissement);
         }
 
         return $encaissement;
@@ -236,10 +237,10 @@ final class Encaissements implements TraitementDemande
         }
     }
 
-    private function confirmerParSms(Encaissement $encaissement): void
+    private function confirmerParEmail(Encaissement $encaissement): void
     {
         try {
-            if (! (bool) app(Parametres::class)->valeur('finances.sms_confirmation', $encaissement->entite_id)) {
+            if (! (bool) app(Parametres::class)->valeur('finances.email_confirmation', $encaissement->entite_id)) {
                 return;
             }
             $inscription = $encaissement->inscription()->with('eleve')->firstOrFail();
@@ -249,12 +250,14 @@ final class Encaissements implements TraitementDemande
                 return;
             }
             $situation = app(ComptesEleves::class)->situation($inscription);
+            $pieceJointe = $familles->canal($encaissement->entite_id) === MessagesFamilles::EMAIL ? app(RecusPdf::class)->generer($encaissement) : null;
             $familles->envoyer($destinataire, 'confirmation_paiement', [
                 'nom' => $inscription->eleve->nomComplet(), 'montant' => Montant::formater($encaissement->montant),
                 'recu' => $encaissement->numero_recu, 'reste' => Montant::formater($situation['reste'] + $situation['arrieres']),
-            ], $encaissement, $encaissement->entite_id);
+                'etablissement' => (string) Entite::query()->whereKey($encaissement->entite_id)->value('nom'),
+            ], $encaissement, $encaissement->entite_id, $pieceJointe);
         } catch (Throwable $erreur) {
-            // Le paiement est enregistré : un SMS impossible ne doit pas le remettre en cause.
+            // Le paiement est enregistré : un message impossible ne doit pas le remettre en cause.
             report($erreur);
         }
     }

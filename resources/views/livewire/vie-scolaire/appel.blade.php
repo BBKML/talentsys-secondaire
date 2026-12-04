@@ -75,6 +75,9 @@
                                 <span class="font-semibold">{{ $ligne['inscription']->eleve->nom }} {{ $ligne['inscription']->eleve->prenoms }}@if ($ligne['exclu'])<span class="block text-sm font-normal">Exclu(e) aujourd’hui</span>@endif</span>
                                 <span class="text-sm font-semibold" x-text="{ present: 'Présent', absent: '{{ $ligne['exclu'] ? 'Exclu' : 'Absent' }}', retard: 'En retard' }[etats[{{ $id }}]]"></span>
                             </button>
+                            @can('mots-parents.creer')
+                                <a href="{{ route('eleves.carnet', $ligne['inscription']->eleve_id) }}" wire:navigate class="shrink-0 px-2 text-sm font-semibold text-encre-700">Écrire aux responsables</a>
+                            @endcan
                             <label x-show="etats[{{ $id }}] === 'retard'" x-cloak class="flex items-center gap-1 text-sm">
                                 <input type="number" min="1" inputmode="numeric" x-model.number="minutes[{{ $id }}]" aria-label="Minutes de retard de {{ $ligne['inscription']->eleve->prenoms }}" class="h-12 w-16 rounded-md border border-trait-fort px-2 text-right tabular-nums"> min
                             </label>

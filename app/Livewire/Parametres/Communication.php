@@ -22,7 +22,7 @@ class Communication extends Component
 
     public string $adresseTest = '';
 
-    /** Canal des messages aux familles : « email » ou « sms ». */
+    /** Canal des messages aux familles : « email », ou « sms » si la passerelle est réactivée (D18). */
     public string $canal = MessagesFamilles::EMAIL;
 
     public ?string $modeleEdite = null;
@@ -43,7 +43,7 @@ class Communication extends Component
     {
         $this->authorize('communication.parametrer');
         $this->resetErrorBag();
-        if (! in_array($this->canal, [MessagesFamilles::EMAIL, MessagesFamilles::SMS], true)) {
+        if (! MessagesFamilles::smsActifs() || ! in_array($this->canal, [MessagesFamilles::EMAIL, MessagesFamilles::SMS], true)) {
             $this->addError('canal', 'Choisissez l’e-mail ou le SMS.');
 
             return;
@@ -76,6 +76,9 @@ class Communication extends Component
     {
         $this->authorize('communication.parametrer');
         $this->resetErrorBag();
+        if (! MessagesFamilles::smsActifs()) {
+            return;
+        }
         $valeur = trim($this->plafond);
         if ($valeur !== '' && (! ctype_digit($valeur) || (int) $valeur > 1000000)) {
             $this->addError('plafond', 'Indiquez un nombre de SMS, ou laissez vide pour ne pas plafonner.');
@@ -89,6 +92,11 @@ class Communication extends Component
     public function envoyerTest(Messagerie $messagerie, ModelesMessages $modeles, EntiteCourante $entiteCourante): void
     {
         $this->authorize('communication.tester');
+        if (! MessagesFamilles::smsActifs()) {
+            $this->addError('numeroTest', 'L’envoi de SMS est désactivé : les messages partent par e-mail.');
+
+            return;
+        }
         $entiteId = $entiteCourante->principale();
         $entite = Entite::query()->find($entiteId);
 
@@ -152,10 +160,13 @@ class Communication extends Component
             'pilote' => config('talensys.general.sms.pilote'),
             'mailer' => config('mail.default'),
             'expediteur' => config('mail.from.address'),
+            'smsActifs' => MessagesFamilles::smsActifs(),
             'smsDuMois' => $messagerie->smsDuMois($entiteCourante->principale()),
+            'emailsDuMois' => $messagerie->emailsDuMois($entiteCourante->principale()),
+            'serveur' => config('mail.mailers.'.config('mail.default').'.host'),
             'definitions' => $definitions,
             'textes' => $textes,
-            'messages' => MessageSortant::query()->latest('id')->limit(30)->get(),
+            'messages' => MessageSortant::query()->where('canal', '!=', MessageSortant::CANAL_COURRIER)->latest('id')->limit(30)->get(),
             'compte' => $this->modeleEdite ? $compteur->compter($simplifier ? $compteur->simplifier($this->contenu) : $this->contenu) : null,
             'canalEdite' => $this->modeleEdite ? $definitions[$this->modeleEdite]['canal'] : null,
         ]);

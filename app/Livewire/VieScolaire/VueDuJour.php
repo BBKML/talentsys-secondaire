@@ -23,7 +23,7 @@ use Throwable;
 /**
  * Vie scolaire, vue du jour (P-SUR-1, P-SUR-2, VIE-04) : retards à l'entrée (carte
  * scolaire ou nom), absents par classe avec le numéro du parent, appels non faits,
- * justificatifs en attente, SMS aux parents. En lecture pour la direction et le secrétariat.
+ * justificatifs en attente, e-mails aux parents. En lecture pour la direction et le secrétariat.
  */
 #[Title('Vie scolaire')]
 class VueDuJour extends Component

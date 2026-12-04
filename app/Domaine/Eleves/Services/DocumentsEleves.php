@@ -7,6 +7,7 @@ use App\Domaine\Eleves\Enums\EtatInscription;
 use App\Domaine\Eleves\Enums\TypeDocument;
 use App\Domaine\Eleves\Modeles\DocumentDelivre;
 use App\Domaine\Eleves\Modeles\Inscription;
+use App\Domaine\EmploisDuTemps\Services\EmploisDuTemps;
 use App\Domaine\Socle\Documents\Pdf;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\Entite;
@@ -28,6 +29,7 @@ final class DocumentsEleves
         private readonly Pdf $pdf,
         private readonly Sequences $sequences,
         private readonly Inscriptions $inscriptions,
+        private readonly EmploisDuTemps $emploisDuTemps,
         private readonly JournalAudit $journal,
     ) {}
 
@@ -94,6 +96,9 @@ final class DocumentsEleves
         if ($type === TypeDocument::CertificatSortie && ! $partie) {
             throw new RegleMetierException("Le certificat de sortie se délivre après l'enregistrement du départ.");
         }
+        if ($type === TypeDocument::CarnetCorrespondance && $partie) {
+            throw new RegleMetierException('Le carnet de correspondance se délivre uniquement à un élève actuellement inscrit.');
+        }
         if (in_array($type, [TypeDocument::CertificatScolarite, TypeDocument::CarteScolaire], true) && $partie) {
             throw new RegleMetierException("{$inscription->eleve->prenoms} a quitté l'établissement : délivrez plutôt une attestation de fréquentation ou un certificat de sortie.");
         }
@@ -114,6 +119,30 @@ final class DocumentsEleves
         $image = fn (?string $chemin, string $mime) => $chemin && Storage::disk('local')->exists($chemin)
             ? 'data:'.$mime.';base64,'.base64_encode((string) Storage::disk('local')->get($chemin))
             : null;
+        $coursCarnet = collect();
+        if ($type === TypeDocument::CarnetCorrespondance) {
+            $reglement = trim((string) $entite->reglement_interieur);
+            if ($reglement === '') {
+                throw new RegleMetierException('Renseignez le règlement intérieur dans Paramètres avant de délivrer le carnet.');
+            }
+            if (! $inscription->eleve->photo_chemin || ! Storage::disk('local')->exists($inscription->eleve->photo_chemin)) {
+                throw new RegleMetierException('Ajoutez une photo à la fiche élève avant de délivrer le carnet de correspondance.');
+            }
+
+            $emploi = $this->emploisDuTemps->publieLe($inscription->entite_id, $le);
+            if ($emploi === null) {
+                throw new RegleMetierException('Publiez un emploi du temps valable aujourd’hui avant de délivrer le carnet.');
+            }
+
+            $semaine = $emploi->semaineDe($le);
+            $coursCarnet = $this->emploisDuTemps->grille($emploi, 'classe', $inscription->classe_id)
+                ->filter(fn ($cours) => $cours->semaine === null || $cours->semaine === $semaine)
+                ->sortBy(fn ($cours) => [$cours->jour, $cours->creneau->heure_debut])
+                ->values();
+            if ($coursCarnet->isEmpty()) {
+                throw new RegleMetierException('Aucun cours n’est publié pour la classe de cet élève dans l’emploi du temps valable.');
+            }
+        }
 
         return [
             'type' => $type,
@@ -131,6 +160,8 @@ final class DocumentsEleves
             'qr' => 'data:image/svg+xml;base64,'.base64_encode((string) QrCode::format('svg')->size(240)->margin(0)->errorCorrection('M')->generate($adresse)),
             'pieces' => $type === TypeDocument::FicheInscription ? $this->inscriptions->pieces($inscription) : collect(),
             'responsables' => $type === TypeDocument::FicheInscription ? $inscription->eleve->responsabilites()->with('tuteur')->orderByDesc('contact_prioritaire')->get() : collect(),
+            'coursCarnet' => $coursCarnet,
+            'reglement' => $type === TypeDocument::CarnetCorrespondance ? $entite->reglement_interieur : null,
         ];
     }
 }

@@ -43,12 +43,17 @@ final class Responsables
      * Rattache un responsable, existant (même téléphone) ou nouveau.
      *
      * @param  array<string, mixed>  $tuteur  telephone, nom, prenoms, civilite…
-     * @param  array{lien: string, contact_prioritaire?: bool, responsable_financier?: bool, recoit_sms?: bool}  $lien  l'accès au portail s'ouvre par AccesPortail
+     * @param  array{lien: string, contact_prioritaire?: bool, responsable_financier?: bool, recoit_emails?: bool}  $lien  l'accès au portail s'ouvre par AccesPortail
      */
     public function rattacher(Eleve $eleve, array $tuteur, array $lien): Responsabilite
     {
         return DB::transaction(function () use ($eleve, $tuteur, $lien) {
-            $fiche = $this->parTelephone($tuteur['telephone'] ?? null) ?? $this->creerTuteur($tuteur);
+            $fiche = $this->parTelephone($tuteur['telephone'] ?? null);
+            if ($fiche === null) {
+                $fiche = $this->creerTuteur($tuteur);
+            } else {
+                $this->completerEmail($fiche, (string) ($tuteur['email'] ?? ''));
+            }
 
             if (Responsabilite::query()->where('eleve_id', $eleve->id)->where('tuteur_id', $fiche->id)->exists()) {
                 throw new RegleMetierException("{$fiche->nomComplet()} est déjà responsable de cet élève.");
@@ -69,7 +74,7 @@ final class Responsables
                 'contact_prioritaire' => $prioritaire,
                 'prioritaire_unique' => $prioritaire ? 1 : null,
                 'responsable_financier' => (bool) ($lien['responsable_financier'] ?? $premier) || $premier,
-                'recoit_sms' => (bool) ($lien['recoit_sms'] ?? true),
+                'recoit_emails' => (bool) ($lien['recoit_emails'] ?? true),
             ]);
 
             $this->verifier($eleve);
@@ -79,7 +84,7 @@ final class Responsables
     }
 
     /**
-     * @param  array{lien: string, contact_prioritaire: bool, responsable_financier: bool, recoit_sms: bool}  $lien  l'accès au portail s'ouvre par AccesPortail
+     * @param  array{lien: string, contact_prioritaire: bool, responsable_financier: bool, recoit_emails: bool}  $lien  l'accès au portail s'ouvre par AccesPortail
      */
     public function modifierLien(Responsabilite $responsabilite, array $lien): void
     {
@@ -93,7 +98,7 @@ final class Responsables
                 'contact_prioritaire' => $lien['contact_prioritaire'],
                 'prioritaire_unique' => $lien['contact_prioritaire'] ? 1 : null,
                 'responsable_financier' => $lien['responsable_financier'],
-                'recoit_sms' => $lien['recoit_sms'],
+                'recoit_emails' => $lien['recoit_emails'],
             ]);
 
             $this->verifier($responsabilite->eleve);
@@ -145,6 +150,22 @@ final class Responsables
         if (! $liens->contains('responsable_financier', true)) {
             throw new RegleMetierException('Un élève garde au moins un responsable financier.');
         }
+    }
+
+    /**
+     * ELV-03, D21 : l'adresse saisie à l'inscription complète la fiche d'un responsable déjà
+     * connu qui n'en avait pas ; une adresse existante ne se remplace que depuis sa fiche.
+     */
+    private function completerEmail(Tuteur $fiche, string $email): void
+    {
+        $email = mb_strtolower(trim($email));
+        if ($email === '' || $fiche->email !== null) {
+            return;
+        }
+        if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            throw new RegleMetierException('L’adresse e-mail du responsable est invalide.');
+        }
+        $fiche->update(['email' => $email]);
     }
 
     /** @param  array<string, mixed>  $donnees */

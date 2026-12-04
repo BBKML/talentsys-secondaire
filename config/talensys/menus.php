@@ -17,6 +17,7 @@ return [
     ['cle' => 'classes', 'libelle' => 'Classes', 'route' => 'classes', 'icone' => 'classes', 'permission' => 'classes.voir'],
     ['cle' => 'appel', 'libelle' => 'Appel', 'route' => 'appel', 'icone' => 'valider', 'permission' => 'appels.faire'],
     ['cle' => 'vie-scolaire', 'libelle' => 'Vie scolaire', 'route' => 'vie-scolaire', 'icone' => 'alerte', 'permission' => 'absences.voir'],
+    ['cle' => 'infirmerie', 'libelle' => 'Infirmerie', 'route' => 'infirmerie', 'icone' => 'alerte', 'permission' => 'infirmerie.voir'],
     // Une seule entrée « Discipline » : la vie scolaire la consulte, l'enseignant y propose.
     ['cle' => 'discipline', 'libelle' => 'Discipline', 'route' => 'discipline', 'icone' => 'alerte', 'permission' => 'sanctions.voir'],
     ['cle' => 'discipline-propositions', 'libelle' => 'Discipline', 'route' => 'discipline', 'icone' => 'alerte', 'permission' => 'sanctions.proposer'],
@@ -36,6 +37,8 @@ return [
     ['cle' => 'resultats', 'libelle' => 'Résultats', 'route' => 'resultats', 'icone' => 'rapports', 'permission' => 'resultats.voir'],
     ['cle' => 'documents', 'libelle' => 'Documents', 'route' => 'documents', 'icone' => 'journal', 'permission' => 'documents.delivrer'],
     ['cle' => 'annonces', 'libelle' => 'Annonces', 'route' => 'annonces', 'icone' => 'journal', 'permission' => 'annonces.publier'],
+    // D21 : familles sans adresse e-mail et courriers à imprimer (secrétariat).
+    ['cle' => 'courriers', 'libelle' => 'Courriers aux familles', 'route' => 'courriers', 'icone' => 'journal', 'permission' => 'courriers.imprimer'],
     ['cle' => 'frais', 'libelle' => 'Frais scolaires', 'route' => 'frais', 'icone' => 'frais', 'permission' => 'tarifs.modifier'],
     ['cle' => 'caisse', 'libelle' => 'Caisse', 'route' => 'caisse', 'icone' => 'frais', 'permission' => 'caisse.gerer'],
     ['cle' => 'impayes', 'libelle' => 'Impayés', 'route' => 'impayes', 'icone' => 'alerte', 'permission' => 'impayes.voir'],

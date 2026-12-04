@@ -19,7 +19,7 @@
                     <x-ui.champ libelle="Dépense validée par la direction au-delà de" nom="seuilDepense" inputmode="numeric" wire:model="seuilDepense" />
                     <x-ui.champ libelle="Écart de caisse toléré jusqu'à" nom="seuilEcart" inputmode="numeric" wire:model="seuilEcart" />
                 </div>
-                <label class="flex items-center gap-2.5 text-[15px]"><input type="checkbox" wire:model="smsConfirmation" class="size-[18px] accent-encre-600"> Envoyer un message de confirmation (e-mail ou SMS) au responsable financier après chaque paiement</label>
+                <label class="flex items-center gap-2.5 text-[15px]"><input type="checkbox" wire:model="emailConfirmation" class="size-[18px] accent-encre-600"> Envoyer au responsable financier un e-mail de confirmation, avec le reçu en PDF, après chaque paiement</label>
             </div>
         </x-ui.panneau>
         <x-ui.panneau titre="Mensualités">

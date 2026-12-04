@@ -18,7 +18,7 @@ use Livewire\Component;
 
 /**
  * Annonces aux familles (POR-04) : publier pour tout l'établissement, un niveau ou une
- * classe, sur le portail et, au choix, par e-mail ou SMS (canal de l'établissement) ; retirer une annonce dépassée.
+ * classe, sur le portail et, au choix, par e-mail ; retirer une annonce dépassée.
  */
 #[Title('Annonces')]
 class Annonces extends Component
@@ -38,7 +38,7 @@ class Annonces extends Component
     {
         $this->authorize('annonces.publier');
         $this->resetErrorBag();
-        $this->annonce = ['titre' => '', 'contenu' => '', 'cible' => Annonce::ETABLISSEMENT, 'niveau_id' => null, 'classe_id' => null, 'par_sms' => false];
+        $this->annonce = ['titre' => '', 'contenu' => '', 'cible' => Annonce::ETABLISSEMENT, 'niveau_id' => null, 'classe_id' => null, 'par_email' => false];
         $this->panneau = 'publier';
     }
 
@@ -54,7 +54,7 @@ class Annonces extends Component
             return;
         }
         $this->panneau = null;
-        $this->dispatch('notifier', message: 'Annonce publiée sur le portail'.($publiee->par_sms ? ' ; '.$publiee->sms_envoyes.' message(s) mis en envoi.' : '.'));
+        $this->dispatch('notifier', message: 'Annonce publiée sur le portail'.($publiee->par_email ? ' ; '.$publiee->emails_envoyes.' message(s) mis en envoi.' : '.'));
     }
 
     public function retirer(int $annonceId, ServiceAnnonces $annonces): void
@@ -90,13 +90,16 @@ class Annonces extends Component
         $annee = AnneeScolaire::active();
         $entiteId = $entite->principale() ?? 0;
         $apercu = null;
-        if ($this->panneau === 'publier' && ($this->annonce['par_sms'] ?? false)) {
-            $texte = $annonces->texteSms((string) ($this->annonce['titre'] ?? ''), (string) ($this->annonce['contenu'] ?? ''), $entiteId);
-            $destinataires = ['destinataires' => count($annonces->numeros($this->annonce, $entiteId))];
-            // RG-POR-03 : caractères et SMS facturés, avant l'envoi.
-            $apercu = $familles->canal($entiteId) === MessagesFamilles::SMS
-                ? $compteur->compter(config('talensys.general.sms.simplifier') ? $compteur->simplifier($texte) : $texte) + $destinataires
-                : $destinataires;
+        if ($this->panneau === 'publier' && ($this->annonce['par_email'] ?? false)) {
+            $titre = (string) ($this->annonce['titre'] ?? '');
+            $contenu = (string) ($this->annonce['contenu'] ?? '');
+            $texte = $annonces->texte($titre, $contenu, $entiteId);
+            // RG-POR-03 : aperçu du message, champs remplis, et nombre de familles avant l'envoi.
+            $apercu = ['destinataires' => count($annonces->destinataires($this->annonce, $entiteId)), 'sujet' => $annonces->sujet($titre, $contenu, $entiteId), 'texte' => $texte];
+            if ($familles->canal($entiteId) === MessagesFamilles::SMS) {
+                // Passerelle SMS réactivée (D18) : caractères et SMS facturés.
+                $apercu += $compteur->compter(config('talensys.general.sms.simplifier') ? $compteur->simplifier($texte) : $texte);
+            }
         }
 
         return view('livewire.communication.annonces', [

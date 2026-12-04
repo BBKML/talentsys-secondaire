@@ -16,6 +16,7 @@
         <a href="#assiduite" class="rounded-full border border-trait bg-white px-3 py-2">Assiduité</a>
         @if ($sanctions->isNotEmpty())<a href="#discipline" class="rounded-full border border-trait bg-white px-3 py-2">Discipline</a>@endif
         @if ($finances)<a href="#paiements" class="rounded-full border border-trait bg-white px-3 py-2">Paiements</a>@endif
+        @if ($motsParents->isNotEmpty())<a href="#carnet" class="rounded-full border border-trait bg-white px-3 py-2">Carnet</a>@endif
     </nav>
 
     @if ($devoirs->isNotEmpty())
@@ -123,6 +124,29 @@
                     <li class="py-2 text-[15px]">
                         <span class="font-medium">{{ $sanction->intitule() }}</span>
                         <span class="block text-sm text-texte-2">{{ $sanction->motifDisciplinaire->libelle }} · faits du {{ $sanction->date_faits->format('d/m/Y') }}</span>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
+    @if ($motsParents->isNotEmpty())
+        <section id="carnet" class="flex flex-col gap-2 rounded-xl border border-trait bg-white p-4">
+            <h2 class="text-[18px] font-semibold">Carnet de correspondance</h2>
+            <ul class="flex flex-col divide-y divide-trait">
+                @foreach ($motsParents as $mot)
+                    <li class="flex flex-col gap-1 py-3 text-[15px]">
+                        <span class="font-semibold">{{ $mot->objet }}</span>
+                        <span class="text-sm text-texte-2">Le {{ $mot->cree_le->format('d/m/Y à H:i') }}</span>
+                        <p class="whitespace-pre-line">{{ $mot->contenu }}</p>
+                        @if ($mot->lu_le)
+                            <span class="text-sm text-succes">Lu le {{ $mot->lu_le->format('d/m/Y à H:i') }}</span>
+                        @elseif ($parent->exists)
+                            <form method="post" action="{{ route('portail.mots.lu', $mot->id) }}">
+                                @csrf
+                                <button type="submit" class="min-h-11 font-semibold text-encre-700">J’ai lu ce mot</button>
+                            </form>
+                        @endif
                     </li>
                 @endforeach
             </ul>

@@ -50,40 +50,44 @@
                     </table>
                 </div>
                 @can('impayes.relancer')
-                    <div class="flex flex-wrap items-center justify-between gap-4 border-t border-trait px-5 py-4">
-                        <div role="radiogroup" aria-label="Relancer par" class="flex flex-wrap items-center gap-4 text-[15px]">
-                            <span class="text-sm font-semibold">Relancer par</span>
-                            <label class="flex items-center gap-2"><input type="radio" value="sms" wire:model="canal" class="accent-encre-600"> SMS</label>
-                            <label class="flex items-center gap-2"><input type="radio" value="email" wire:model="canal" class="accent-encre-600"> E-mail</label>
-                        </div>
-                        <div class="flex flex-wrap gap-3">
-                            <x-ui.bouton variante="secondaire" wire:click="telechargerLettres" chargement="telechargerLettres">Lettres PDF</x-ui.bouton>
-                            <x-ui.bouton type="submit" chargement="previsualiser">Prévisualiser la relance</x-ui.bouton>
-                        </div>
+                    <div class="flex flex-wrap items-center justify-end gap-3 border-t border-trait px-5 py-4">
+                        <x-ui.bouton variante="secondaire" wire:click="telechargerLettres" chargement="telechargerLettres">Lettres PDF</x-ui.bouton>
+                        <x-ui.bouton type="submit" chargement="previsualiser">Relancer par e-mail</x-ui.bouton>
                     </div>
-                    <p class="px-5 pb-4 text-sm text-texte-2">Le message part au responsable financier (SMS : autorisé à recevoir les messages ; e-mail : adresse renseignée). Les lettres sont à imprimer et à remettre.</p>
+                    <p class="px-5 pb-4 text-sm text-texte-2">L’e-mail part au responsable financier qui a une adresse et accepte les e-mails. Les familles sans adresse sont listées à part dans l’aperçu, avec leurs lettres à imprimer.</p>
                 @endcan
             </form>
         @endif
     </x-ui.panneau>
 
-    @if ($previsualisation !== [])
+    @if ($previsualisation !== [] || $sansAdresse !== [])
         <x-ui.panneau-lateral titre="Aperçu des relances" fermer="annulerApercu">
             @error('envoi')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
             <div class="flex flex-col gap-4">
+                @if ($sansAdresse !== [])
+                    <section class="rounded-panneau border border-attention bg-attention-fond px-4 py-4">
+                        <p class="font-semibold">{{ count($sansAdresse) }} famille{{ count($sansAdresse) > 1 ? 's' : '' }} sans adresse e-mail : relance par lettre</p>
+                        <p class="mt-1 text-[15px]">{{ implode(', ', $sansAdresse) }}</p>
+                        @can('impayes.relancer')
+                            <div class="mt-3"><x-ui.bouton variante="secondaire" wire:click="lettresSansAdresse" chargement="lettresSansAdresse">Lettres PDF de ces familles</x-ui.bouton></div>
+                        @endcan
+                    </section>
+                @endif
                 @foreach ($previsualisation as $id => $apercu)
                     <article wire:key="apercu-relance-{{ $id }}" class="rounded-panneau border border-trait bg-fond px-4 py-4">
                         <p class="font-semibold">{{ $apercu['nom'] }} · {{ Montant::formater($apercu['montant']) }}</p>
-                        <p class="mt-1 text-sm text-texte-2">{{ ($apercu['canal'] ?? 'sms') === 'email' ? 'E-mail' : 'SMS' }} à {{ $apercu['destinataire'] ?? '' }} · échéance la plus ancienne : {{ $apercu['date_limite'] }}</p>
+                        <p class="mt-1 text-sm text-texte-2">E-mail à {{ $apercu['destinataire'] }} · échéance la plus ancienne : {{ $apercu['date_limite'] }}</p>
                         <p class="mt-3 whitespace-pre-line text-[15px]">{{ $apercu['message'] }}</p>
                     </article>
                 @endforeach
             </div>
             <x-slot:pied>
                 <x-ui.bouton variante="secondaire" wire:click="annulerApercu">Retour</x-ui.bouton>
-                @can('impayes.relancer')
-                    <x-ui.bouton wire:click="envoyer" chargement="envoyer">Envoyer {{ count($previsualisation) }} relance{{ count($previsualisation) > 1 ? 's' : '' }}</x-ui.bouton>
-                @endcan
+                @if ($previsualisation !== [])
+                    @can('impayes.relancer')
+                    <x-ui.bouton wire:click="envoyer" chargement="envoyer">Envoyer {{ count($previsualisation) }} relance{{ count($previsualisation) > 1 ? 's' : '' }} par e-mail</x-ui.bouton>
+                    @endcan
+                @endif
             </x-slot:pied>
         </x-ui.panneau-lateral>
     @endif

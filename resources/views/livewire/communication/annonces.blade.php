@@ -21,7 +21,7 @@
                                 </td>
                                 <td class="text-sm">{{ $ligne->libelleCible() }}</td>
                                 <td class="text-sm tabular-nums">{{ $ligne->publiee_le->format('d/m/Y H:i') }}<span class="block text-texte-2">{{ $ligne->auteur->nomComplet() }}</span></td>
-                                <td class="text-sm tabular-nums">{{ $ligne->par_sms ? $ligne->sms_envoyes : '—' }}</td>
+                                <td class="text-sm tabular-nums">{{ $ligne->par_email ? $ligne->emails_envoyes : '—' }}</td>
                                 <td>@if ($ligne->retiree_le)<x-ui.etiquette>Retirée</x-ui.etiquette>@else<x-ui.etiquette ton="succes">En ligne</x-ui.etiquette>@endif</td>
                                 <td class="text-right">
                                     @unless ($ligne->retiree_le)
@@ -71,7 +71,7 @@
                         </select>
                     </div>
                 @endif
-                <label class="flex items-center gap-2 text-[15px]"><input type="checkbox" wire:model.live="annonce.par_sms" class="size-[18px] accent-encre-600"> Envoyer aussi aux parents par {{ $canal }}</label>
+                <label class="flex items-center gap-2 text-[15px]"><input type="checkbox" wire:model.live="annonce.par_email" class="size-[18px] accent-encre-600"> Envoyer aussi aux parents par {{ $canal }}</label>
                 @if ($apercu)
                     <x-ui.alerte ton="info">
                         @if (isset($apercu['sms']))
@@ -80,6 +80,11 @@
                             {{ $apercu['destinataires'] }} famille(s) recevront l’annonce par e-mail. Les familles sans adresse e-mail la lisent sur le portail.
                         @endif
                     </x-ui.alerte>
+                    <div class="rounded-panneau border border-trait bg-fond px-4 py-3">
+                        <p class="text-sm text-texte-2">Aperçu de l’e-mail</p>
+                        <p class="mt-1 font-semibold">{{ $apercu['sujet'] }}</p>
+                        <p class="mt-2 whitespace-pre-line text-[15px]">{{ $apercu['texte'] }}</p>
+                    </div>
                 @endif
             </form>
             <x-slot:pied>

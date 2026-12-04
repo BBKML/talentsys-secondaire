@@ -72,6 +72,12 @@
                     <x-ui.champ libelle="E-mail" nom="form.email" type="email" wire:model="form.email" facultatif />
                 </div>
                 <x-ui.champ libelle="Numéro d'autorisation" nom="form.numero_autorisation" wire:model="form.numero_autorisation" facultatif />
+                <div class="flex min-w-0 flex-col gap-1.5">
+                    <label for="champ-form-reglement_interieur" class="text-sm font-semibold text-texte">Règlement intérieur <span class="font-normal text-texte-2">(facultatif)</span></label>
+                    <textarea id="champ-form-reglement_interieur" wire:model="form.reglement_interieur" rows="8" maxlength="10000" aria-describedby="reglement-interieur-aide" class="w-full rounded-[6px] border border-trait-fort bg-white px-3 py-2 text-[15px] text-texte focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
+                    <p id="reglement-interieur-aide" class="text-sm text-texte-2">Imprimé dans le carnet de correspondance. 10 000 caractères au maximum.</p>
+                    @error('form.reglement_interieur')<p class="text-sm text-erreur">{{ $message }}</p>@enderror
+                </div>
                 <div class="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
                     <x-ui.champ libelle="Signataire" nom="form.signataire_nom" wire:model="form.signataire_nom" facultatif />
                     <x-ui.champ libelle="Titre du signataire" nom="form.signataire_titre" wire:model="form.signataire_titre" facultatif placeholder="Le Proviseur" />

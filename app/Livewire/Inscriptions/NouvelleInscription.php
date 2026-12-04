@@ -56,7 +56,7 @@ class NouvelleInscription extends Component
     /** Homonyme écarté : l'utilisateur confirme qu'il s'agit d'une autre personne (RG-ELV-02). */
     public bool $autrePersonne = false;
 
-    /** @var list<array{telephone: string, nom: string, prenoms: string, lien: string, responsable_financier: bool}> */
+    /** @var list<array{telephone: string, nom: string, prenoms: string, email: string, lien: string, responsable_financier: bool}> */
     public array $responsables = [];
 
     public string $type = 'nouvelle';
@@ -225,10 +225,10 @@ class NouvelleInscription extends Component
         $this->resetErrorBag();
     }
 
-    /** @return array{telephone: string, nom: string, prenoms: string, lien: string, responsable_financier: bool} */
+    /** @return array{telephone: string, nom: string, prenoms: string, email: string, lien: string, responsable_financier: bool} */
     private function responsableVide(): array
     {
-        return ['telephone' => '', 'nom' => '', 'prenoms' => '', 'lien' => '', 'responsable_financier' => false];
+        return ['telephone' => '', 'nom' => '', 'prenoms' => '', 'email' => '', 'lien' => '', 'responsable_financier' => false];
     }
 
     /** Élève de l'entité, ou homonyme du groupe proposé à l'écran (passage collège → lycée). */

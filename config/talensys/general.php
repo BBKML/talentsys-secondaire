@@ -47,9 +47,12 @@ return [
         'entites_sans_licence' => 1,
     ],
 
-    // Passerelle SMS (POR-05) : « journal » écrit les SMS dans le journal de l'application
-    // (essais), « http » appelle l'API du fournisseur choisi (D12).
+    // Passerelle SMS (POR-05). Désactivée depuis la version 1.1 (D18) : les messages aux familles
+    // partent par e-mail. Elle reste dans le code pour un client qui la demanderait :
+    // TALENSYS_SMS_ACTIF=true fait réapparaître le choix du canal dans Paramètres › Communication.
+    // « journal » écrit les SMS dans le journal de l'application (essais), « http » appelle l'API du fournisseur.
     'sms' => [
+        'actif' => (bool) env('TALENSYS_SMS_ACTIF', false),
         'pilote' => env('TALENSYS_SMS_PILOTE', 'journal'),
         'expediteur' => env('TALENSYS_SMS_EXPEDITEUR', 'TalentSys'),
         // Remplace les lettres hors alphabet GSM (ê, ç, œ…) pour rester à 160 caractères par SMS.

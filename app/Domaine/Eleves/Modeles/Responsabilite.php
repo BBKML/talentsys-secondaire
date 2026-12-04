@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\Pivot;
  * @property bool $contact_prioritaire
  * @property int|null $prioritaire_unique
  * @property bool $responsable_financier
- * @property bool $recoit_sms
+ * @property bool $recoit_emails
  * @property bool $acces_portail
  * @property-read Tuteur $tuteur
  */
@@ -29,7 +29,7 @@ class Responsabilite extends Pivot
 
     public $incrementing = true;
 
-    protected $fillable = ['eleve_id', 'tuteur_id', 'lien', 'contact_prioritaire', 'prioritaire_unique', 'responsable_financier', 'recoit_sms', 'acces_portail'];
+    protected $fillable = ['eleve_id', 'tuteur_id', 'lien', 'contact_prioritaire', 'prioritaire_unique', 'responsable_financier', 'recoit_emails', 'acces_portail'];
 
     protected function casts(): array
     {
@@ -37,7 +37,7 @@ class Responsabilite extends Pivot
             'lien' => LienParente::class,
             'contact_prioritaire' => 'boolean',
             'responsable_financier' => 'boolean',
-            'recoit_sms' => 'boolean',
+            'recoit_emails' => 'boolean',
             'acces_portail' => 'boolean',
         ];
     }

@@ -35,6 +35,7 @@ final class Appels
         private readonly Parametres $parametres,
         private readonly NotificationsAbsences $notifications,
         private readonly Sanctions $sanctions,
+        private readonly Infirmerie $infirmerie,
     ) {}
 
     /** « demi_journee » ou « seance ». */
@@ -149,6 +150,11 @@ final class Appels
             $debut = CarbonImmutable::parse($appel->date_appel->toDateString().' '.($appel->heure_debut ?? $this->absences->debut($appel->demi_journee, $appel->entite_id)));
             foreach ($feuille as $ligne) {
                 $id = $ligne['inscription']->id;
+                if ($this->infirmerie->justifierAppelApresRenvoi($ligne['inscription'], $appel, $auteur)) {
+                    $compte['absents']++;
+
+                    continue;
+                }
                 $statut = (string) ($saisies[$id]['statut'] ?? 'present');
                 $existante = Absence::query()->lockForUpdate()->where('appel_id', $appel->id)->where('inscription_id', $id)->first();
                 if ($statut === 'present') {
@@ -182,7 +188,7 @@ final class Appels
             $appel->update(['valide_le' => now(), 'fait_par' => $auteur->id]);
         });
 
-        if ($compte['absents'] > 0 && $this->parametres->valeur('vie_scolaire.sms_absence', $appel->entite_id) === 'immediat') {
+        if ($compte['absents'] > 0 && $this->parametres->valeur('vie_scolaire.avis_absence', $appel->entite_id) === 'immediat') {
             $this->notifications->notifier($appel->entite_id, $appel->date_appel);
         }
 

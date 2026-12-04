@@ -8,6 +8,13 @@ use App\Domaine\Eleves\Modeles\DocumentDelivre;
 use App\Domaine\Eleves\Services\DocumentsEleves;
 use App\Domaine\Eleves\Services\Eleves;
 use App\Domaine\Eleves\Services\Mouvements;
+use App\Domaine\EmploisDuTemps\Modeles\Creneau;
+use App\Domaine\EmploisDuTemps\Services\EmploisDuTemps;
+use App\Domaine\Pedagogie\Modeles\Matiere;
+use App\Domaine\Pedagogie\Modeles\Niveau;
+use App\Domaine\Pedagogie\Services\Affectations;
+use App\Domaine\Pedagogie\Services\Personnels;
+use App\Domaine\Pedagogie\Services\Programmes;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Livewire\Documents\RegistreDocuments;
 use App\Livewire\Eleves\FicheEleve;
@@ -19,6 +26,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
+use Spatie\Permission\PermissionRegistrar;
 
 /** ELV-10, ELV-11, RG-ELV-08, CA-ELV-05 : documents délivrés, registre, vérification par QR. */
 class DocumentsTest extends ElevesTestCase
@@ -108,6 +116,59 @@ class DocumentsTest extends ElevesTestCase
             $this->assertStringStartsWith('%PDF', app(DocumentsEleves::class)->contenu($document));
         }
         $this->assertSame(['CA-2026-00001', 'FI-2026-00001'], [$carte->numero, $fiche->numero]);
+    }
+
+    public function test_carnet_de_correspondance_exige_un_reglement_interieur(): void
+    {
+        $inscription = $this->inscrire();
+
+        try {
+            $this->delivrer(TypeDocument::CarnetCorrespondance, $inscription);
+            $this->fail('Le carnet ne peut pas être délivré sans règlement intérieur.');
+        } catch (RegleMetierException $erreur) {
+            $this->assertStringContainsString('Renseignez le règlement intérieur', $erreur->getMessage());
+        }
+
+        $this->assertDatabaseMissing('documents_delivres', ['type' => TypeDocument::CarnetCorrespondance->value]);
+    }
+
+    public function test_carnet_imprime_photo_classe_emploi_du_temps_et_reglement(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-09-07 08:00'));
+        $inscription = $this->inscrire();
+        $image = imagecreatetruecolor(400, 500);
+        ob_start();
+        imagejpeg($image);
+        app(Eleves::class)->enregistrerPhoto($inscription->eleve, (string) ob_get_clean());
+        imagedestroy($image);
+        $this->entite->update(['reglement_interieur' => 'Respecter les horaires de l’établissement.']);
+
+        $censeur = $this->creerUtilisateur($this->entite, 'censeur', ['doit_changer_mdp' => false]);
+        app(PermissionRegistrar::class)->setPermissionsTeamId($this->entite->id);
+        $matieres = Matiere::query()->where('code', 'MATH')->firstOrFail();
+        $niveau = Niveau::query()->where('code', '6e')->firstOrFail();
+        app(Programmes::class)->definirCoefficient($this->annee, $matieres, $niveau, null, '3');
+        $personnel = app(Personnels::class)->creer([
+            'nom' => 'Kouassi', 'prenoms' => 'Awa', 'sexe' => 'F', 'fonction' => 'enseignant',
+            'statut_contrat' => 'permanent', 'charge_statutaire' => '18',
+        ], [$matieres->id]);
+        app(Affectations::class)->affecter($this->sixieme1, $matieres, $personnel);
+
+        $emplois = app(EmploisDuTemps::class);
+        $emplois->creneauxHabituels($this->entite->id, $censeur);
+        $emploi = $emplois->creer(['libelle' => 'Emploi 2026-2027', 'valide_du' => '2026-09-07'], $this->entite->id, $censeur);
+        $creneau = Creneau::query()->where('heure_debut', '07:30:00')->firstOrFail();
+        $emplois->placer($emploi, [
+            'classe_id' => $this->sixieme1->id,
+            'matiere_id' => $matieres->id,
+            'jour' => 1,
+            'creneau_id' => $creneau->id,
+        ], $censeur);
+        $emplois->publier($emploi, $censeur);
+
+        $carnet = $this->delivrer(TypeDocument::CarnetCorrespondance, $inscription->refresh());
+        $this->assertSame('CC-2026-00001', $carnet->numero);
+        $this->assertStringStartsWith('%PDF', app(DocumentsEleves::class)->contenu($carnet));
     }
 
     /** CA-ELV-05, RG-ELV-08 : la page publique confirme l'authenticité, sans rien révéler d'autre. */

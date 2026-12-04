@@ -10,65 +10,124 @@
 return [
     'test' => [
         'libelle' => 'Message de test',
-        'canal' => 'sms',
+        'canal' => 'email',
         'sujet' => 'Message de test de TalentSys',
         'variables' => ['etablissement'],
-        'contenu' => '{etablissement} : ceci est un SMS de test envoyé depuis TalentSys. Aucune action n’est nécessaire.',
-    ],
-    'relance_impaye' => [
-        'libelle' => 'Relance d’impayé',
-        'canal' => 'sms',
-        'sujet' => 'Solde à régler pour {nom}',
-        'variables' => ['nom', 'montant', 'date_limite'],
-        'contenu' => 'Bonjour, le solde échu de {nom} est de {montant}. La plus ancienne échéance est due depuis le {date_limite}. Merci de régulariser auprès de l’établissement.',
+        'contenu' => 'Bonjour,
+
+Ceci est un e-mail de test envoyé depuis TalentSys par {etablissement}. Il confirme que l’envoi des e-mails fonctionne. Aucune action n’est nécessaire.',
     ],
     'confirmation_paiement' => [
         'libelle' => 'Confirmation de paiement',
-        'canal' => 'sms',
+        'canal' => 'email',
         'sujet' => 'Paiement reçu pour {nom}',
-        'variables' => ['nom', 'montant', 'recu', 'reste'],
-        'contenu' => 'Paiement de {montant} reçu pour {nom} (reçu {recu}). Reste à payer : {reste}. Merci.',
+        'variables' => ['nom', 'montant', 'recu', 'reste', 'etablissement'],
+        'contenu' => 'Bonjour,
+
+Nous avons bien reçu votre paiement de {montant} pour {nom} (reçu n° {recu}, joint à ce message).
+
+Reste à payer pour l’année : {reste}.
+
+Merci.
+{etablissement}',
     ],
     'relance_impaye_email' => [
-        'libelle' => 'Relance d’impayé par e-mail',
+        'libelle' => 'Relance d’impayé',
         'canal' => 'email',
         'variables' => ['nom', 'montant', 'date_limite', 'etablissement'],
-        'contenu' => "Bonjour,\n\nLe solde échu de {nom} s’élève à {montant}. La plus ancienne échéance impayée date du {date_limite}.\n\nMerci de régulariser la situation auprès de la caisse ou de prendre contact avec la comptabilité pour convenir d’un échéancier.\n\n{etablissement}",
+        'contenu' => 'Bonjour,
+
+Le solde échu de {nom} s’élève à {montant}. La plus ancienne échéance impayée date du {date_limite}.
+
+Merci de régulariser la situation auprès de la caisse ou de prendre contact avec la comptabilité pour convenir d’un échéancier.
+
+{etablissement}',
     ],
     'absence_jour' => [
         'libelle' => 'Absence du jour (aux parents)',
-        'canal' => 'sms',
-        'sujet' => 'Absence de {nom}',
+        'canal' => 'email',
+        'sujet' => 'Absence de {nom} le {date}',
         'variables' => ['nom', 'date', 'detail', 'etablissement'],
-        'contenu' => 'Bonjour, {nom} a été absent(e) le {date} ({detail}). Merci de justifier cette absence auprès de la vie scolaire. {etablissement}',
+        'contenu' => 'Bonjour,
+
+{nom} a été absent(e) le {date} ({detail}).
+
+Merci de justifier cette absence auprès de la vie scolaire.
+
+{etablissement}',
+    ],
+    'infirmerie' => [
+        'libelle' => 'Information de passage à l’infirmerie (aux parents)',
+        'canal' => 'email',
+        'sujet' => 'Votre enfant {nom} est passé à l’infirmerie',
+        'variables' => ['nom', 'etablissement'],
+        'contenu' => 'Bonjour,
+
+Votre enfant {nom} est passé à l’infirmerie de l’établissement. Merci de prendre contact avec la vie scolaire.
+
+{etablissement}',
+    ],
+    'mot_parent' => [
+        'libelle' => 'Mot aux parents (carnet de correspondance)',
+        'canal' => 'email',
+        'sujet' => '{objet} — {nom}',
+        'variables' => ['nom', 'objet', 'contenu', 'etablissement'],
+        'contenu' => 'Bonjour,
+
+{contenu}
+
+Ce mot est également disponible sur le portail des familles. Merci d’en accuser réception.
+
+{etablissement}',
     ],
     'sanction' => [
         'libelle' => 'Sanction prononcée (aux parents)',
-        'canal' => 'sms',
+        'canal' => 'email',
         'sujet' => 'Sanction concernant {nom}',
         'variables' => ['nom', 'sanction', 'motif', 'etablissement'],
-        'contenu' => 'Bonjour, {nom} a reçu la sanction suivante : {sanction} (motif : {motif}). Un courrier vous est remis. {etablissement}',
+        'contenu' => 'Bonjour,
+
+{nom} a reçu la sanction suivante : {sanction} (motif : {motif}).
+
+Un courrier vous est remis. La vie scolaire se tient à votre disposition pour en parler.
+
+{etablissement}',
     ],
     'convocation_discipline' => [
         'libelle' => 'Convocation au conseil de discipline (aux parents)',
-        'canal' => 'sms',
+        'canal' => 'email',
         'sujet' => 'Convocation au conseil de discipline de {nom}',
         'variables' => ['nom', 'date', 'heure', 'etablissement'],
-        'contenu' => 'Bonjour, vous êtes convoqué(e) au conseil de discipline de {nom} le {date} à {heure}. Votre présence est importante. {etablissement}',
+        'contenu' => 'Bonjour,
+
+Vous êtes convoqué(e) au conseil de discipline de {nom}, le {date} à {heure}, dans les locaux de l’établissement.
+
+Votre présence est importante.
+
+{etablissement}',
     ],
     'code_portail' => [
         'libelle' => 'Code d’accès au portail des parents',
-        'canal' => 'sms',
+        'canal' => 'email',
         'sujet' => 'Votre accès au portail des parents',
         'variables' => ['nom', 'code', 'adresse', 'etablissement'],
-        'contenu' => 'Bonjour {nom}, votre accès au portail des parents est ouvert : {adresse}. Identifiant : votre numéro. Code : {code}, à changer à la première connexion. {etablissement}',
+        'contenu' => 'Bonjour {nom},
+
+Votre accès au portail des parents est ouvert : {adresse}
+
+Identifiant : votre numéro de téléphone.
+Code provisoire : {code}, à changer à la première connexion.
+
+{etablissement}',
     ],
     'annonce' => [
         'libelle' => 'Annonce aux familles',
-        'canal' => 'sms',
+        'canal' => 'email',
         'sujet' => '{titre}',
         'variables' => ['titre', 'contenu', 'etablissement'],
-        'contenu' => '{titre} : {contenu} {etablissement}',
+        'contenu' => '{contenu}
+
+{etablissement}',
     ],
     'sauvegarde_echouee' => [
         'libelle' => 'Sauvegarde échouée (aux administrateurs)',

@@ -10,6 +10,7 @@ enum TypeDocument: string
     case CertificatSortie = 'certificat_sortie';
     case CarteScolaire = 'carte_scolaire';
     case FicheInscription = 'fiche_inscription';
+    case CarnetCorrespondance = 'carnet_correspondance';
 
     public function libelle(): string
     {
@@ -19,6 +20,7 @@ enum TypeDocument: string
             self::CertificatSortie => 'Certificat de sortie (exeat)',
             self::CarteScolaire => 'Carte scolaire',
             self::FicheInscription => "Fiche d'inscription",
+            self::CarnetCorrespondance => 'Carnet de correspondance',
         };
     }
 
@@ -31,6 +33,7 @@ enum TypeDocument: string
             self::CertificatSortie => 'CE',
             self::CarteScolaire => 'CA',
             self::FicheInscription => 'FI',
+            self::CarnetCorrespondance => 'CC',
         };
     }
 }
