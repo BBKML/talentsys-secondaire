@@ -8,7 +8,6 @@ use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Modeles\Periode;
 use App\Domaine\Socle\Services\AnneesScolaires;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -114,12 +113,6 @@ class Annees extends Component
     {
         $this->authorize('annees.activer');
         $this->executer(fn () => $annees->activer(AnneeScolaire::query()->findOrFail($id)), 'Année activée.');
-    }
-
-    public function cloturer(int $id, AnneesScolaires $annees): void
-    {
-        $this->authorize('annees.cloturer');
-        $this->executer(fn () => $annees->cloturer(AnneeScolaire::query()->findOrFail($id), Auth::user()), 'Année clôturée : elle est désormais en lecture seule.');
     }
 
     public function demanderReouverture(int $id): void

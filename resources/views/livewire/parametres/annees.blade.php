@@ -42,10 +42,7 @@
                                         @endcan
                                     @elseif ($annee->etat === EtatAnnee::Active)
                                         @can('annees.cloturer')
-                                            <x-ui.confirmation titre="Clôturer l'année {{ $annee->libelle }} ?" confirmer="Clôturer l'année" action="cloturer({{ $annee->id }})">
-                                                <x-slot:declencheur><x-ui.bouton variante="discret" class="h-8 px-2.5">Clôturer</x-ui.bouton></x-slot:declencheur>
-                                                Elle passera en lecture seule. Seuls les encaissements d'arriérés et la délivrance de documents resteront possibles. Une réouverture exigera un motif.
-                                            </x-ui.confirmation>
+                                            <x-ui.bouton variante="discret" class="h-8 px-2.5" :href="route('parametres.cloture', $annee)">Clôturer</x-ui.bouton>
                                         @endcan
                                     @else
                                         @can('annees.rouvrir')

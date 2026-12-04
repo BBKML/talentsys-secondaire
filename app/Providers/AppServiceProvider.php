@@ -66,6 +66,7 @@ use App\Domaine\Socle\Modeles\DemandeValidation;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Modeles\JourCalendrier;
 use App\Domaine\Socle\Modeles\Periode;
+use App\Domaine\Socle\Modeles\RapportCloture;
 use App\Domaine\Socle\Modeles\Sauvegarde;
 use App\Domaine\Socle\Services\EntiteCourante;
 use App\Domaine\VieScolaire\Modeles\Absence;
@@ -131,6 +132,7 @@ class AppServiceProvider extends ServiceProvider
             'entite' => Entite::class,
             'annee_scolaire' => AnneeScolaire::class,
             'jour_calendrier' => JourCalendrier::class,
+            'rapport_cloture' => RapportCloture::class,
             'periode' => Periode::class,
             'sauvegarde' => Sauvegarde::class,
             'message_sortant' => MessageSortant::class,
