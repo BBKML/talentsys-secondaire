@@ -24,6 +24,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property CarbonImmutable|null $date_fin
  * @property int|null $salaire_base
  * @property int|null $taux_horaire
+ * @property list<array{libelle: string, montant: int, type: string}>|null $primes_fixes
+ * @property string $parts_fiscales
  * @property string|null $numero_cnps
  * @property CarbonImmutable|null $declare_cnps_le
  * @property string|null $piece_chemin
@@ -49,9 +51,9 @@ class Contrat extends Model
     public const JOURS_ALERTE = 30;
 
     /** @var list<string> */
-    protected array $nonJournalises = ['salaire_base', 'taux_horaire'];
+    protected array $nonJournalises = ['salaire_base', 'taux_horaire', 'primes_fixes'];
 
-    protected $fillable = ['entite_id', 'personnel_id', 'type', 'date_debut', 'date_fin', 'salaire_base', 'taux_horaire', 'numero_cnps',
+    protected $fillable = ['entite_id', 'personnel_id', 'type', 'date_debut', 'date_fin', 'salaire_base', 'taux_horaire', 'primes_fixes', 'parts_fiscales', 'numero_cnps',
         'declare_cnps_le', 'piece_chemin', 'statut', 'cloture_le', 'motif_fin', 'cloture_par', 'alerte_envoyee_le', 'saisi_par'];
 
     protected function casts(): array
@@ -59,6 +61,7 @@ class Contrat extends Model
         return [
             'type' => TypeContrat::class, 'date_debut' => 'immutable_date', 'date_fin' => 'immutable_date', 'declare_cnps_le' => 'immutable_date',
             'cloture_le' => 'immutable_date', 'alerte_envoyee_le' => 'immutable_datetime', 'salaire_base' => 'integer', 'taux_horaire' => 'integer',
+            'primes_fixes' => 'array', 'parts_fiscales' => 'decimal:1',
         ];
     }
 

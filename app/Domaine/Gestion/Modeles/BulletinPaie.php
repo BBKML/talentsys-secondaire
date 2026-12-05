@@ -61,6 +61,18 @@ class BulletinPaie extends Model
         return ['elements' => 'array', 'heures' => 'decimal:2', 'brut' => 'integer', 'net' => 'integer', 'version' => 'integer', 'valide_le' => 'immutable_datetime'];
     }
 
+    /** Fiche de vacation (GES-07) ou bulletin de salaire (GES-08). */
+    public function estVacation(): bool
+    {
+        return ($this->elements['nature'] ?? 'vacation') === 'vacation';
+    }
+
+    /** @return list<array{libelle: string, montant: int, type: string, fixe: bool}> */
+    public function primes(): array
+    {
+        return array_values($this->elements['primes'] ?? []);
+    }
+
     public function estFige(): bool
     {
         return $this->statut !== self::BROUILLON;

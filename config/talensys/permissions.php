@@ -170,6 +170,8 @@ return [
     'contrats.exporter' => ['module' => 'paie', 'libelle' => 'Exporter la liste des permanents déclarés à la CNPS'],
     'paie.voir' => ['module' => 'paie', 'libelle' => 'Consulter les fiches et bulletins de paie'],
     'paie.preparer' => ['module' => 'paie', 'libelle' => 'Préparer les fiches de paie, leurs retenues, leurs rectificatifs et leur paiement'],
-    'paie.valider' => ['module' => 'paie', 'libelle' => 'Valider les fiches et bulletins de paie'],
+    'paie.valider' => ['module' => 'paie', 'libelle' => 'Valider les fiches et bulletins de paie, confirmer la vérification des taux'],
+    'paie.parametrer' => ['module' => 'paie', 'libelle' => 'Modifier les taux et barèmes de la paie (CNPS, impôt sur salaire)'],
+    'paie.exporter' => ['module' => 'paie', 'libelle' => 'Exporter le livre de paie et les états de déclaration'],
     'audit.voir' => ['module' => 'audit', 'libelle' => "Consulter le journal d'audit"],
 ];

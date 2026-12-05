@@ -1,5 +1,5 @@
 @php
-    $onglets = ['contrats' => 'Contrats', 'echeances' => 'Fins de contrat', 'vacations' => 'Vacations du mois', 'cnps' => 'Déclarés à la CNPS'];
+    $onglets = ['contrats' => 'Contrats', 'echeances' => 'Fins de contrat', 'salaires' => 'Salaires du mois', 'vacations' => 'Vacations du mois', 'cnps' => 'Déclarés à la CNPS', 'taux' => 'Taux de paie'];
     $fcfa = fn (?int $montant) => \App\Domaine\Socle\Support\Montant::formater((int) $montant);
     $tonFiche = ['brouillon' => 'attention', 'valide' => 'info', 'paye' => 'succes', 'remplace' => 'neutre'];
 @endphp
@@ -10,9 +10,14 @@
                 @can('contrats.gerer')
                     <x-ui.bouton icone="plus" wire:click="nouveauContrat">Nouveau contrat</x-ui.bouton>
                 @endcan
-            @elseif ($onglet === 'vacations')
+            @elseif (in_array($onglet, ['vacations', 'salaires'], true))
+                @if ($onglet === 'salaires' && preg_match('/^\d{4}-\d{2}$/', $mois))
+                    @can('paie.exporter')
+                        <x-ui.bouton variante="secondaire" :href="route('personnel-paie.livre.excel', $mois)">Livre et états (Excel)</x-ui.bouton>
+                    @endcan
+                @endif
                 @can('paie.preparer')
-                    <x-ui.bouton wire:click="preparer" chargement="preparer">Préparer les fiches du mois</x-ui.bouton>
+                    <x-ui.bouton wire:click="preparer" chargement="preparer">{{ $onglet === 'salaires' ? 'Préparer les bulletins du mois' : 'Préparer les fiches du mois' }}</x-ui.bouton>
                 @endcan
             @elseif ($onglet === 'cnps')
                 @can('contrats.exporter')
@@ -112,6 +117,49 @@
                 </div>
             @endif
         </x-ui.panneau>
+    @elseif ($onglet === 'salaires')
+        @unless ($tauxValides)
+            <x-ui.alerte>Taux à valider par un expert-comptable : les bulletins appliquent des taux CNPS et un barème de l’impôt proposés (onglet « Taux de paie »). La mention figure sur chaque bulletin tant que le directeur n’a pas confirmé leur vérification.</x-ui.alerte>
+        @endunless
+        <div class="flex flex-wrap items-end gap-4">
+            <div class="w-56"><x-ui.champ libelle="Mois" nom="mois" type="month" wire:model.live="mois" /></div>
+            @can('paie.exporter')
+                @if (preg_match('/^\d{4}-\d{2}$/', $mois))
+                    <p class="flex flex-wrap gap-3 pb-2 text-[15px]">
+                        @foreach (\App\Domaine\Gestion\Services\LivrePaie::ETATS as $cle => $libelle)
+                            <a href="{{ route('personnel-paie.livre.pdf', [$mois, $cle]) }}" target="_blank" class="font-semibold text-encre-700">{{ $libelle }} (PDF)</a>
+                        @endforeach
+                    </p>
+                @endif
+            @endcan
+        </div>
+        <x-ui.panneau class="overflow-hidden">
+            @if ($fiches->isEmpty())
+                <x-ui.etat-vide :titre="'Aucun bulletin pour '.$libelleMois" texte="Préparez les bulletins du mois : un par membre du personnel sous contrat permanent ou temporaire." />
+            @else
+                <div class="overflow-x-auto">
+                    <table class="tableau">
+                        <thead><tr><th>Personne</th><th class="text-right">Jours</th><th class="text-right">Brut</th><th class="text-right">CNPS</th><th class="text-right">Impôt</th><th class="text-right">Retenues</th><th class="text-right">Net</th><th>Statut</th><th class="text-right"><span class="sr-only">Actions</span></th></tr></thead>
+                        <tbody>
+                            @foreach ($fiches as $f)
+                                <tr wire:key="bulletin-{{ $f->id }}">
+                                    <td class="font-semibold">{{ $f->personnel->nomComplet() }}@if ($f->version > 1) <span class="text-sm font-normal text-texte-2">rectificatif n° {{ $f->version - 1 }}</span>@endif</td>
+                                    <td class="text-right tabular-nums">{{ $f->elements['jours'] }}/{{ $f->elements['jours_mois'] }}</td>
+                                    <td class="text-right tabular-nums">{{ $fcfa($f->brut) }}</td>
+                                    <td class="text-right tabular-nums">{{ $fcfa($f->elements['cnps_salarie']) }}</td>
+                                    <td class="text-right tabular-nums">{{ $fcfa($f->elements['its']) }}</td>
+                                    <td class="text-right tabular-nums">{{ $fcfa(array_sum(array_column($f->retenues(), 'montant'))) }}</td>
+                                    <td class="text-right font-semibold tabular-nums">{{ $fcfa($f->net) }}</td>
+                                    <td><x-ui.etiquette :ton="$tonFiche[$f->statut]">{{ $f->statutEnTexte() }}</x-ui.etiquette></td>
+                                    <td class="text-right"><x-ui.bouton variante="secondaire" class="h-8 px-2.5" wire:click="ouvrirFiche({{ $f->id }})">Ouvrir</x-ui.bouton></td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                        <tfoot><tr class="font-semibold"><td colspan="6">Total du mois</td><td class="text-right tabular-nums">{{ $fcfa($fiches->sum('net')) }}</td><td colspan="2"></td></tr></tfoot>
+                    </table>
+                </div>
+            @endif
+        </x-ui.panneau>
     @elseif ($onglet === 'vacations')
         <div class="flex flex-wrap items-end gap-4">
             <div class="w-56"><x-ui.champ libelle="Mois" nom="mois" type="month" wire:model.live="mois" /></div>
@@ -143,6 +191,78 @@
                 </div>
             @endif
         </x-ui.panneau>
+    @elseif ($onglet === 'taux')
+        @if ($tauxValides)
+            <x-ui.alerte ton="succes">Taux vérifiés par un expert-comptable (confirmé par le directeur). Toute modification les remet « à valider ».</x-ui.alerte>
+        @else
+            <x-ui.alerte>Taux proposés, à faire vérifier par un expert-comptable (D22). Tant que le directeur n’a pas confirmé cette vérification, chaque bulletin porte la mention « Taux à valider ».</x-ui.alerte>
+        @endif
+        @error('taux')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
+        @php
+            $lectureSeule = ! auth()->user()->can('paie.parametrer');
+        @endphp
+        <form wire:submit="enregistrerTaux" class="flex flex-col gap-6">
+            <x-ui.panneau titre="CNPS">
+                <div class="grid grid-cols-3 gap-4 px-5 pt-1 pb-5 max-md:grid-cols-1">
+                    <x-ui.champ libelle="Retraite, part salariale (%)" nom="tauxSaisie.cnps_retraite_salarie" wire:model="tauxSaisie.cnps_retraite_salarie" :disabled="$lectureSeule" />
+                    <x-ui.champ libelle="Retraite, part patronale (%)" nom="tauxSaisie.cnps_retraite_employeur" wire:model="tauxSaisie.cnps_retraite_employeur" :disabled="$lectureSeule" />
+                    <x-ui.champ libelle="Plafond mensuel de la retraite (FCFA)" nom="tauxSaisie.cnps_retraite_plafond" inputmode="numeric" wire:model="tauxSaisie.cnps_retraite_plafond" :disabled="$lectureSeule" />
+                    <x-ui.champ libelle="Prestations familiales, employeur (%)" nom="tauxSaisie.cnps_prestations_familiales" wire:model="tauxSaisie.cnps_prestations_familiales" :disabled="$lectureSeule" />
+                    <x-ui.champ libelle="Accidents du travail, employeur (%)" nom="tauxSaisie.cnps_accident_travail" wire:model="tauxSaisie.cnps_accident_travail" :disabled="$lectureSeule" />
+                    <x-ui.champ libelle="Plafond mensuel PF et AT (FCFA)" nom="tauxSaisie.cnps_plafond_pf_at" inputmode="numeric" wire:model="tauxSaisie.cnps_plafond_pf_at" :disabled="$lectureSeule" />
+                </div>
+            </x-ui.panneau>
+            <x-ui.panneau titre="Impôt sur salaire">
+                <div class="flex flex-col gap-5 px-5 pt-1 pb-5">
+                    <fieldset class="flex flex-col gap-2">
+                        <legend class="mb-1 text-sm font-semibold">Barème mensuel par tranches (la dernière tranche est sans plafond)</legend>
+                        @foreach ($tauxSaisie['its_bareme'] ?? [] as $rang => $tranche)
+                            <div wire:key="tranche-{{ $rang }}" class="flex items-center gap-3 text-[15px]">
+                                <span class="w-28 text-texte-2">Jusqu’à</span>
+                                <input type="text" inputmode="numeric" aria-label="Plafond de la tranche {{ $rang + 1 }}" wire:model="tauxSaisie.its_bareme.{{ $rang }}.0" @disabled($lectureSeule) placeholder="au-delà" class="h-9 w-40 rounded-[6px] border border-trait-fort px-3 text-right tabular-nums">
+                                <span class="text-texte-2">FCFA :</span>
+                                <input type="text" aria-label="Taux de la tranche {{ $rang + 1 }}" wire:model="tauxSaisie.its_bareme.{{ $rang }}.1" @disabled($lectureSeule) class="h-9 w-20 rounded-[6px] border border-trait-fort px-3 text-right tabular-nums">
+                                <span class="text-texte-2">%</span>
+                            </div>
+                        @endforeach
+                        @unless ($lectureSeule)
+                            <div><x-ui.bouton variante="discret" wire:click="ajouterTranche">Ajouter une tranche</x-ui.bouton></div>
+                        @endunless
+                    </fieldset>
+                    <fieldset class="flex flex-col gap-2">
+                        <legend class="mb-1 text-sm font-semibold">Réduction pour charges de famille, par mois</legend>
+                        <div class="grid grid-cols-3 gap-3 max-md:grid-cols-1">
+                            @foreach ($tauxSaisie['its_ricf'] ?? [] as $rang => $ligne)
+                                <div wire:key="ricf-{{ $rang }}" class="flex items-center gap-2 text-[15px]">
+                                    <span class="w-20">{{ $ligne['parts'] }} part(s)</span>
+                                    <input type="text" inputmode="numeric" aria-label="Réduction pour {{ $ligne['parts'] }} part(s)" wire:model="tauxSaisie.its_ricf.{{ $rang }}.montant" @disabled($lectureSeule) class="h-9 w-32 rounded-[6px] border border-trait-fort px-3 text-right tabular-nums">
+                                    <span class="text-texte-2">FCFA</span>
+                                </div>
+                            @endforeach
+                        </div>
+                    </fieldset>
+                    <div class="grid grid-cols-3 gap-4 max-md:grid-cols-1">
+                        <x-ui.champ libelle="Transport non imposable jusqu’à (FCFA)" nom="tauxSaisie.transport_exonere" inputmode="numeric" wire:model="tauxSaisie.transport_exonere" :disabled="$lectureSeule" />
+                        <x-ui.champ libelle="Impôt, part patronale (%)" nom="tauxSaisie.its_employeur" wire:model="tauxSaisie.its_employeur" :disabled="$lectureSeule" />
+                        <x-ui.champ libelle="Taxe d’apprentissage (%)" nom="tauxSaisie.taxe_apprentissage" wire:model="tauxSaisie.taxe_apprentissage" :disabled="$lectureSeule" />
+                        <x-ui.champ libelle="Formation professionnelle continue (%)" nom="tauxSaisie.formation_continue" wire:model="tauxSaisie.formation_continue" :disabled="$lectureSeule" />
+                    </div>
+                </div>
+            </x-ui.panneau>
+            <div class="flex flex-wrap gap-3">
+                @can('paie.parametrer')
+                    <x-ui.bouton type="submit" chargement="enregistrerTaux">Enregistrer les taux</x-ui.bouton>
+                @endcan
+                @can('paie.valider')
+                    @unless ($tauxValides)
+                        <x-ui.confirmation titre="Confirmer la vérification des taux ?" confirmer="Confirmer" action="confirmerTaux">
+                            <x-slot:declencheur><x-ui.bouton>Confirmer la vérification par l’expert-comptable</x-ui.bouton></x-slot:declencheur>
+                            Confirmez seulement si un expert-comptable a vérifié ces taux et ce barème. Les bulletins validés ensuite ne porteront plus la mention « à valider ».
+                        </x-ui.confirmation>
+                    @endunless
+                @endcan
+            </div>
+        </form>
     @else
         <x-ui.panneau class="overflow-hidden">
             @if ($declares->isEmpty())
@@ -196,6 +316,25 @@
                 @else
                     <x-ui.champ libelle="Salaire de base mensuel (FCFA)" nom="contrat.salaire_base" inputmode="numeric" wire:model="contrat.salaire_base" />
                 @endif
+                @if (($contrat['type'] ?? '') !== 'vacation')
+                    <x-ui.champ libelle="Nombre de parts (impôt sur salaire)" nom="contrat.parts_fiscales" wire:model="contrat.parts_fiscales" aide="1 pour une personne seule sans enfant ; ajoutez les parts pour le conjoint et les enfants (1,5 ; 2…)." />
+                    <fieldset class="flex flex-col gap-2">
+                        <legend class="mb-1 text-sm font-semibold">Primes fixes, chaque mois <span class="font-normal text-texte-2">(facultatif)</span></legend>
+                        @foreach ($primesFixes as $rang => $ligne)
+                            <div wire:key="prime-fixe-{{ $rang }}" class="flex flex-wrap items-center gap-2">
+                                <input type="text" aria-label="Libellé de la prime {{ $rang + 1 }}" wire:model="primesFixes.{{ $rang }}.libelle" placeholder="Logement, ancienneté…" class="h-9 min-w-0 flex-1 rounded-[6px] border border-trait-fort px-3 text-[15px]">
+                                <input type="text" inputmode="numeric" aria-label="Montant de la prime {{ $rang + 1 }}" wire:model="primesFixes.{{ $rang }}.montant" placeholder="Montant" class="h-9 w-28 rounded-[6px] border border-trait-fort px-3 text-right text-[15px] tabular-nums">
+                                <select aria-label="Nature de la prime {{ $rang + 1 }}" wire:model="primesFixes.{{ $rang }}.type" class="h-9 rounded-[6px] border border-trait-fort px-2 text-[15px]">
+                                    <option value="imposable">Imposable</option>
+                                    <option value="transport">Transport</option>
+                                </select>
+                                <button type="button" class="text-sm font-semibold text-erreur" wire:click="retirerLignePrime({{ $rang }})">Retirer</button>
+                            </div>
+                        @endforeach
+                        <div><x-ui.bouton variante="discret" wire:click="ajouterLignePrime">Ajouter une prime</x-ui.bouton></div>
+                        <p class="text-sm text-texte-2">L’indemnité de transport n’est pas imposable jusqu’au plafond fixé dans « Taux de paie ».</p>
+                    </fieldset>
+                @endif
                 <div class="grid grid-cols-2 gap-4">
                     <x-ui.champ libelle="Numéro CNPS" nom="contrat.numero_cnps" wire:model="contrat.numero_cnps" facultatif />
                     <x-ui.champ libelle="Déclaré à la CNPS le" nom="contrat.declare_cnps_le" type="date" wire:model="contrat.declare_cnps_le" facultatif />
@@ -234,7 +373,7 @@
     @endif
 
     @if ($panneau === 'fiche' && $fiche)
-        <x-ui.panneau-lateral :titre="'Vacations de '.$fiche->personnel->nomComplet()">
+        <x-ui.panneau-lateral :titre="($fiche->estVacation() ? 'Vacations de ' : 'Bulletin de ').$fiche->personnel->nomComplet()">
             <div class="flex flex-col gap-5">
                 @error('panneau')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
                 <p class="flex flex-wrap items-center gap-2 text-[15px]">
@@ -242,10 +381,32 @@
                     <x-ui.etiquette :ton="$tonFiche[$fiche->statut]">{{ $fiche->statutEnTexte() }}</x-ui.etiquette>
                     @if ($fiche->version > 1)<span class="text-sm text-texte-2">Rectificatif n° {{ $fiche->version - 1 }} : {{ $fiche->motif_rectification }}</span>@endif
                 </p>
+                @if (! $fiche->estVacation() && ! ($fiche->elements['taux_valides'] ?? false))
+                    <x-ui.alerte>Taux à valider par un expert-comptable : la mention figurera sur le bulletin.</x-ui.alerte>
+                @endif
                 <dl class="grid grid-cols-[1fr_auto] gap-x-6 gap-y-2 text-[15px]">
-                    <dt class="text-texte-2">Heures effectuées ({{ $fiche->elements['seances'] ?? 0 }} séance(s))</dt><dd class="text-right tabular-nums">{{ str_replace('.', ',', (string) $fiche->heures) }} h</dd>
-                    <dt class="text-texte-2">Taux horaire</dt><dd class="text-right tabular-nums">{{ $fcfa($fiche->elements['taux_horaire'] ?? 0) }}</dd>
-                    <dt class="font-semibold">Brut</dt><dd class="text-right font-semibold tabular-nums">{{ $fcfa($fiche->brut) }}</dd>
+                    @if ($fiche->estVacation())
+                        <dt class="text-texte-2">Heures effectuées ({{ $fiche->elements['seances'] ?? 0 }} séance(s))</dt><dd class="text-right tabular-nums">{{ str_replace('.', ',', (string) $fiche->heures) }} h</dd>
+                        <dt class="text-texte-2">Taux horaire</dt><dd class="text-right tabular-nums">{{ $fcfa($fiche->elements['taux_horaire'] ?? 0) }}</dd>
+                        <dt class="font-semibold">Brut</dt><dd class="text-right font-semibold tabular-nums">{{ $fcfa($fiche->brut) }}</dd>
+                    @else
+                        <dt class="text-texte-2">Salaire de base @if ($fiche->elements['jours'] < $fiche->elements['jours_mois'])({{ $fiche->elements['jours'] }} jour(s) sur {{ $fiche->elements['jours_mois'] }})@endif</dt>
+                        <dd class="text-right tabular-nums">{{ $fcfa($fiche->elements['base_due']) }}</dd>
+                        @foreach ($fiche->primes() as $p)
+                            <dt class="text-texte-2">{{ $p['libelle'] }}{{ $p['type'] === 'transport' ? ' (transport)' : '' }}{{ $p['fixe'] ? '' : ' (ce mois-ci)' }}
+                                @if (! $p['fixe'] && ! $fiche->estFige())
+                                    @can('paie.preparer')
+                                        <button type="button" class="ml-2 text-sm font-semibold text-erreur" wire:click="retirerPrime({{ collect($fiche->primes())->take($loop->index)->where('fixe', false)->count() }})">Retirer</button>
+                                    @endcan
+                                @endif
+                            </dt>
+                            <dd class="text-right tabular-nums">{{ $fcfa($p['montant']) }}</dd>
+                        @endforeach
+                        <dt class="font-semibold">Brut</dt><dd class="text-right font-semibold tabular-nums">{{ $fcfa($fiche->brut) }}</dd>
+                        <dt class="text-texte-2">Brut imposable</dt><dd class="text-right tabular-nums">{{ $fcfa($fiche->elements['brut_imposable']) }}</dd>
+                        <dt class="text-texte-2">CNPS retraite ({{ str_replace('.', ',', $fiche->elements['taux']['cnps_retraite_salarie']) }} %)</dt><dd class="text-right tabular-nums">− {{ $fcfa($fiche->elements['cnps_salarie']) }}</dd>
+                        <dt class="text-texte-2">Impôt sur salaire ({{ str_replace('.', ',', $fiche->elements['parts']) }} part(s), réduction {{ $fcfa($fiche->elements['ricf']) }})</dt><dd class="text-right tabular-nums">− {{ $fcfa($fiche->elements['its']) }}</dd>
+                    @endif
                     @foreach ($fiche->retenues() as $rang => $r)
                         <dt class="text-texte-2">Retenue : {{ $r['libelle'] }}
                             @if (! $fiche->estFige())
@@ -257,10 +418,27 @@
                         <dd class="text-right tabular-nums">− {{ $fcfa($r['montant']) }}</dd>
                     @endforeach
                     <dt class="border-t border-trait pt-2 text-lg font-semibold">Net à payer</dt><dd class="border-t border-trait pt-2 text-right text-lg font-semibold tabular-nums">{{ $fcfa($fiche->net) }}</dd>
+                    @unless ($fiche->estVacation())
+                        <dt class="text-sm text-texte-2">Charges patronales · coût total</dt><dd class="text-right text-sm text-texte-2 tabular-nums">{{ $fcfa($fiche->elements['charges_employeur']) }} · {{ $fcfa($fiche->elements['cout_total']) }}</dd>
+                    @endunless
                 </dl>
 
                 @if (! $fiche->estFige())
                     @can('paie.preparer')
+                        @unless ($fiche->estVacation())
+                            <form wire:submit="ajouterPrime" class="flex flex-col gap-3 rounded-[10px] border border-trait p-4">
+                                <p class="text-sm font-semibold">Ajouter une prime exceptionnelle</p>
+                                <x-ui.champ libelle="Libellé" nom="prime.libelle" wire:model="prime.libelle" aide="Rappel de salaire, gratification…" />
+                                <div class="grid grid-cols-2 gap-3">
+                                    <x-ui.champ libelle="Montant (FCFA)" nom="prime.montant" inputmode="numeric" wire:model="prime.montant" />
+                                    <x-ui.selecteur libelle="Nature" nom="prime.type" wire:model="prime.type">
+                                        <option value="imposable">Imposable</option>
+                                        <option value="transport">Transport</option>
+                                    </x-ui.selecteur>
+                                </div>
+                                <div><x-ui.bouton type="submit" variante="secondaire" chargement="ajouterPrime">Ajouter la prime</x-ui.bouton></div>
+                            </form>
+                        @endunless
                         <form wire:submit="ajouterRetenue" class="flex flex-col gap-3 rounded-[10px] border border-trait p-4">
                             <p class="text-sm font-semibold">Ajouter une retenue</p>
                             <x-ui.champ libelle="Motif" nom="retenue.libelle" wire:model="retenue.libelle" aide="Avance sur salaire, absence non rattrapée…" />

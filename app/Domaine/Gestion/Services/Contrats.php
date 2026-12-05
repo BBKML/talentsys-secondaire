@@ -6,6 +6,7 @@ use App\Domaine\Communication\Notifications\NotificationInterne;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Gestion\Enums\TypeContrat;
 use App\Domaine\Gestion\Modeles\Contrat;
+use App\Domaine\Gestion\Paie\Calcul;
 use App\Domaine\Pedagogie\Modeles\Personnel;
 use App\Domaine\Socle\Documents\Pdf;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
@@ -259,11 +260,45 @@ final class Contrats
             throw new RegleMetierException('Le numéro CNPS tient en 30 caractères.');
         }
 
+        $parts = str_replace(',', '.', trim((string) ($donnees['parts_fiscales'] ?? '1')));
+        if (preg_match('/^[1-5](\.[05])?$/', $parts) !== 1) {
+            throw new RegleMetierException('Le nombre de parts va de 1 à 5, par demi-part (1 ; 1,5 ; 2…).');
+        }
+
         return [
+            'primes_fixes' => $type->estVacation() ? null : $this->primes($donnees['primes_fixes'] ?? []),
+            'parts_fiscales' => $type->estVacation() ? '1' : $parts,
             'type' => $type, 'date_debut' => $debut->toDateString(), 'date_fin' => $fin?->toDateString(),
             'salaire_base' => $type->estVacation() ? null : $montant, 'taux_horaire' => $type->estVacation() ? $montant : null,
             'numero_cnps' => $numero === '' ? null : $numero, 'declare_cnps_le' => $declare?->toDateString(),
         ];
+    }
+
+    /**
+     * Primes fixes mensuelles (GES-08) : lignes vides ignorées ; type « imposable » ou « transport ».
+     *
+     * @return list<array{libelle: string, montant: int, type: string}>
+     */
+    public function primes(mixed $lignes): array
+    {
+        $primes = [];
+        foreach (is_array($lignes) ? $lignes : [] as $ligne) {
+            $libelle = trim((string) ($ligne['libelle'] ?? ''));
+            $saisie = trim((string) ($ligne['montant'] ?? ''));
+            if ($libelle === '' && $saisie === '') {
+                continue;
+            }
+            if ($libelle === '') {
+                throw new RegleMetierException('Donnez un libellé à chaque prime (transport, logement, ancienneté…).');
+            }
+            $type = (string) ($ligne['type'] ?? Calcul::IMPOSABLE);
+            if (! in_array($type, [Calcul::IMPOSABLE, Calcul::TRANSPORT], true)) {
+                throw new RegleMetierException("Prime « $libelle » : choisissez « imposable » ou « transport ».");
+            }
+            $primes[] = ['libelle' => mb_substr($libelle, 0, 80), 'montant' => $this->montant($saisie) ?? throw new RegleMetierException("Indiquez le montant de la prime « $libelle »."), 'type' => $type];
+        }
+
+        return $primes;
     }
 
     private function montant(mixed $saisie): ?int

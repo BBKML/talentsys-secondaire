@@ -6,13 +6,14 @@ use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Gestion\Modeles\BulletinPaie;
 use App\Domaine\Gestion\Modeles\Contrat;
 use App\Domaine\Gestion\Services\Contrats;
+use App\Domaine\Gestion\Services\LivrePaie;
 use App\Domaine\Gestion\Services\Paie;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Contrats et paie (GES-06, GES-07) : liste CNPS, pièce d'un contrat, fiche de paie figée. */
+/** Contrats et paie (GES-06 à GES-08) : liste CNPS, livre de paie et états, pièce d'un contrat, bulletin figé. */
 class PaieController extends Controller
 {
     public function cnpsExcel(Request $request, Contrats $contrats): Response
@@ -28,6 +29,22 @@ class PaieController extends Controller
         return response($contrats->pdfCnps($this->utilisateur($request)), 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="declares-cnps-'.now()->format('Y-m-d').'.pdf"',
+        ]);
+    }
+
+    public function livreExcel(Request $request, string $mois, LivrePaie $livre): Response
+    {
+        return response($livre->excel($mois, $this->utilisateur($request)), 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="livre-de-paie-'.$mois.'.xlsx"',
+        ]);
+    }
+
+    public function livrePdf(Request $request, string $mois, string $etat, LivrePaie $livre): Response
+    {
+        return response($livre->pdf($mois, $etat, $this->utilisateur($request)), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.$etat.'-'.$mois.'.pdf"',
         ]);
     }
 

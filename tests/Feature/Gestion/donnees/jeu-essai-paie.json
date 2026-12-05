@@ -1,0 +1,39 @@
+{
+    "statut": "PROPOSÉ — bulletins calculés à la main avec les taux proposés du paramétrage (config/talensys/parametres.php, « paie.taux »). À remplacer par les bulletins réels validés par l'expert-comptable du client (D22, CA-GES-04) : mettre ses taux dans « taux » (ou null pour les taux proposés) et ses bulletins dans « bulletins ».",
+    "taux": null,
+    "bulletins": [
+        {
+            "libelle": "Permanent, mois complet, transport et logement, 2 parts",
+            "salaire_base": 250000, "jours": 30, "jours_mois": 30, "parts": "2",
+            "primes_fixes": [{"libelle": "Transport", "montant": 30000, "type": "transport"}, {"libelle": "Logement", "montant": 50000, "type": "imposable"}],
+            "primes_exceptionnelles": [], "retenues": [],
+            "attendu": {"brut": 330000, "brut_imposable": 300000, "cnps_salarie": 18900, "its": 28000, "net": 283100, "charges_employeur": 35125}
+        },
+        {
+            "libelle": "Permanent, ancienneté imposable, transport sous le plafond, 1,5 part",
+            "salaire_base": 150000, "jours": 30, "jours_mois": 30, "parts": "1.5",
+            "primes_fixes": [{"libelle": "Transport", "montant": 25000, "type": "transport"}, {"libelle": "Ancienneté", "montant": 7500, "type": "imposable"}],
+            "primes_exceptionnelles": [], "retenues": [],
+            "attendu": {"brut": 182500, "brut_imposable": 157500, "cnps_salarie": 9923, "its": 7700, "net": 164877, "charges_employeur": 21018}
+        },
+        {
+            "libelle": "Cadre au-dessus du plafond de la retraite, 1 part",
+            "salaire_base": 4000000, "jours": 30, "jours_mois": 30, "parts": "1",
+            "primes_fixes": [], "primes_exceptionnelles": [], "retenues": [],
+            "attendu": {"brut": 4000000, "brut_imposable": 4000000, "cnps_salarie": 212625, "its": 976000, "net": 2811375, "charges_employeur": 353300}
+        },
+        {
+            "libelle": "Arrondis au franc le plus proche",
+            "salaire_base": 123457, "jours": 30, "jours_mois": 30, "parts": "1",
+            "primes_fixes": [], "primes_exceptionnelles": [], "retenues": [],
+            "attendu": {"brut": 123457, "brut_imposable": 123457, "cnps_salarie": 7778, "its": 7753, "net": 107926, "charges_employeur": 17647}
+        },
+        {
+            "libelle": "Entrée en cours de mois (15 jours sur 30), avance retenue",
+            "salaire_base": 200000, "jours": 15, "jours_mois": 30, "parts": "1",
+            "primes_fixes": [{"libelle": "Transport", "montant": 30000, "type": "transport"}],
+            "primes_exceptionnelles": [], "retenues": [{"libelle": "Avance", "montant": 10000}],
+            "attendu": {"brut": 115000, "brut_imposable": 100000, "cnps_salarie": 6300, "its": 4000, "net": 94700, "charges_employeur": 15325}
+        }
+    ]
+}

@@ -41,7 +41,7 @@ return [
             'calendrier.voir', 'calendrier.gerer', 'inscriptions.valider_serie', 'bourses.voir', 'bourses.exporter',
             'coges.voir', 'coges.valider', 'coges.parametrer', 'reunions.voir', 'reunions.valider',
             'clubs.voir', 'activites.valider', 'stock.voir', 'stock.exporter', 'inventaires.valider', 'prets.voir',
-            'contrats.voir', 'contrats.exporter', 'paie.voir', 'paie.valider',
+            'contrats.voir', 'contrats.exporter', 'paie.voir', 'paie.valider', 'paie.exporter',
         ],
         // Menu du cahier des charges (§3, décision du client du 02/12/2026) ; ses autres écrans
         // (paramètres, utilisateurs, sauvegardes, journal, classes) restent dans « Aussi ».
@@ -79,7 +79,7 @@ return [
         'heures.voir', 'heures.exporter',
         'bourses.voir', 'bourses.gerer', 'bourses.exporter', 'coges.voir', 'stock.voir', 'stock.exporter',
         // GES-06, GES-07 : contrats et paie, validée par le directeur.
-        'contrats.voir', 'contrats.gerer', 'contrats.exporter', 'paie.voir', 'paie.preparer',
+        'contrats.voir', 'contrats.gerer', 'contrats.exporter', 'paie.voir', 'paie.preparer', 'paie.parametrer', 'paie.exporter',
     ],
         // Menu du cahier des charges (§3) ; les heures des enseignants (L6) passent dans « Aussi ».
         'menu' => ['accueil', 'eleves', 'frais', 'caisse', 'impayes', 'depenses', 'rapports'],

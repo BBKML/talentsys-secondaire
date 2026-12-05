@@ -11,6 +11,7 @@ use App\Domaine\Finances\Services\Depenses;
 use App\Domaine\Gestion\Enums\TypeContrat;
 use App\Domaine\Gestion\Modeles\BulletinPaie;
 use App\Domaine\Gestion\Modeles\Contrat;
+use App\Domaine\Gestion\Paie\Calcul;
 use App\Domaine\Socle\Documents\Pdf;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\Entite;
@@ -26,19 +27,25 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
- * Paie des vacataires (GES-07) : fiche du mois = heures effectuées (ENS-04) × taux horaire du
- * contrat, moins les retenues. Le comptable la prépare, le directeur la valide ; RG-GES-05 : validée,
- * elle est figée (PDF et empreinte) et une correction crée une fiche rectificative. Le paiement est
- * une dépense (catégorie « Rémunération des vacataires »).
+ * Paie (GES-07, GES-08). Vacataires : fiche du mois = heures effectuées (ENS-04) × taux horaire,
+ * moins les retenues (CA-GES-03). Permanents et temporaires : bulletin mensuel (salaire de base au
+ * prorata, primes, CNPS, impôt sur salaire, retenues) par `Paie\Calcul`, avec les taux de
+ * l'établissement figés dans le bulletin. Le comptable prépare, le directeur valide ; RG-GES-05 :
+ * validé, le bulletin est figé (PDF et empreinte) et une correction crée un rectificatif. Le
+ * paiement est une dépense.
  */
 final class Paie
 {
     public const CATEGORIE_VACATIONS = 'Rémunération des vacataires';
 
+    public const CATEGORIE_SALAIRES = 'Salaires du personnel';
+
     public function __construct(
         private readonly EntiteCourante $entite,
         private readonly HeuresEnseignants $heures,
         private readonly Depenses $depenses,
+        private readonly TauxPaie $taux,
+        private readonly Calcul $calcul,
         private readonly Pdf $pdf,
     ) {}
 
@@ -50,60 +57,29 @@ final class Paie
      */
     public function preparerVacations(string $mois, User $auteur): array
     {
-        $this->exigerPreparation($auteur);
-        [$debut, $fin] = $this->heures->bornes($mois);
-        if ($debut->isAfter(CarbonImmutable::today())) {
-            throw new RegleMetierException('Ce mois n’a pas commencé : aucune heure n’est encore effectuée.');
-        }
-        $entiteId = $this->entite->pourSaisie();
-        $minutes = collect($this->heures->etatMensuel($entiteId, $mois))->mapWithKeys(fn (array $l) => [$l['personnel']->id => $l]);
+        return $this->preparer($mois, true, $auteur);
+    }
 
-        return DB::transaction(function () use ($mois, $debut, $fin, $entiteId, $minutes, $auteur) {
-            $bilan = ['preparees' => 0, 'figees' => 0];
-            foreach ($this->contratsVacationDuMois($debut, $fin) as $contrat) {
-                $ligne = $minutes[$contrat->personnel_id] ?? null;
-                $courante = $this->derniere($contrat->personnel_id, $mois, true);
-                if ($courante !== null && $courante->estFige()) {
-                    $bilan['figees']++;
-
-                    continue;
-                }
-                if ($courante === null && ($ligne['minutes'] ?? 0) === 0) {
-                    continue;
-                }
-                $valeurs = $this->calculer($contrat, (int) ($ligne['minutes'] ?? 0), (int) ($ligne['effectuees'] ?? 0), $courante?->retenues() ?? []);
-                if ($courante === null) {
-                    BulletinPaie::query()->create($valeurs + [
-                        'entite_id' => $entiteId, 'personnel_id' => $contrat->personnel_id, 'contrat_id' => $contrat->id, 'mois' => $mois,
-                        'version' => 1, 'statut' => BulletinPaie::BROUILLON, 'prepare_par' => $auteur->id,
-                    ]);
-                } else {
-                    $courante->update($valeurs + ['contrat_id' => $contrat->id, 'prepare_par' => $auteur->id]);
-                }
-                $bilan['preparees']++;
-            }
-
-            return $bilan;
-        });
+    /**
+     * Prépare ou met à jour les bulletins du mois des permanents et temporaires sous contrat (GES-08),
+     * en gardant les primes exceptionnelles et les retenues déjà saisies.
+     *
+     * @return array{preparees: int, figees: int}
+     */
+    public function preparerSalaires(string $mois, User $auteur): array
+    {
+        return $this->preparer($mois, false, $auteur);
     }
 
     public function ajouterRetenue(BulletinPaie $fiche, string $libelle, string $montant, User $auteur): BulletinPaie
     {
         $this->exigerPreparation($auteur);
-        $libelle = trim($libelle);
-        $valeur = str_replace([' ', "\u{202F}", "\u{A0}"], '', $montant);
-        if ($libelle === '') {
-            throw new RegleMetierException('Indiquez le motif de la retenue (avance sur salaire, absence…).');
-        }
-        if (preg_match('/^\d{1,12}$/', $valeur) !== 1 || (int) $valeur <= 0) {
-            throw new RegleMetierException('Saisissez le montant de la retenue en francs CFA, sans décimales.');
-        }
+        $ligne = $this->ligne($libelle, $montant, 'Indiquez le motif de la retenue (avance sur salaire, absence…).', 'retenue');
 
-        return $this->modifierBrouillon($fiche, function (BulletinPaie $f) use ($libelle, $valeur) {
-            $retenues = $f->retenues();
-            $retenues[] = ['libelle' => mb_substr($libelle, 0, 120), 'montant' => (int) $valeur];
+        return $this->modifierBrouillon($fiche, function (array $saisies) use ($ligne) {
+            $saisies['retenues'][] = $ligne;
 
-            return $retenues;
+            return $saisies;
         });
     }
 
@@ -111,18 +87,36 @@ final class Paie
     {
         $this->exigerPreparation($auteur);
 
-        return $this->modifierBrouillon($fiche, function (BulletinPaie $f) use ($rang) {
-            $retenues = $f->retenues();
-            if (! isset($retenues[$rang])) {
-                throw new RegleMetierException('Cette retenue n’existe plus.');
-            }
-            unset($retenues[$rang]);
+        return $this->modifierBrouillon($fiche, fn (array $saisies) => $this->retirer($saisies, 'retenues', $rang));
+    }
 
-            return array_values($retenues);
+    /** Prime exceptionnelle du mois (GES-08) : imposable, ou transport (exonéré jusqu'au plafond). */
+    public function ajouterPrime(BulletinPaie $fiche, string $libelle, string $montant, string $type, User $auteur): BulletinPaie
+    {
+        $this->exigerPreparation($auteur);
+        $ligne = $this->ligne($libelle, $montant, 'Indiquez le libellé de la prime (rappel, gratification…).', 'prime');
+        if (! in_array($type, [Calcul::IMPOSABLE, Calcul::TRANSPORT], true)) {
+            throw new RegleMetierException('Choisissez si la prime est imposable ou une indemnité de transport.');
+        }
+
+        return $this->modifierBrouillon($fiche, function (array $saisies) use ($ligne, $type) {
+            if ($saisies['vacation']) {
+                throw new RegleMetierException('Une fiche de vacation ne porte pas de prime : seules les heures sont payées.');
+            }
+            $saisies['primes'][] = $ligne + ['type' => $type];
+
+            return $saisies;
         });
     }
 
-    /** Le directeur valide : la fiche est figée (PDF conservé avec son empreinte). */
+    public function retirerPrime(BulletinPaie $fiche, int $rang, User $auteur): BulletinPaie
+    {
+        $this->exigerPreparation($auteur);
+
+        return $this->modifierBrouillon($fiche, fn (array $saisies) => $this->retirer($saisies, 'primes', $rang));
+    }
+
+    /** Le directeur valide : le bulletin est figé (PDF conservé avec son empreinte). */
     public function valider(BulletinPaie $fiche, User $directeur): BulletinPaie
     {
         if (! $directeur->can('paie.valider')) {
@@ -136,7 +130,8 @@ final class Paie
             }
             $maintenant = CarbonImmutable::now();
             $fiche->forceFill(['statut' => BulletinPaie::VALIDE, 'valide_par' => $directeur->id, 'valide_le' => $maintenant]);
-            $contenu = $this->pdf->depuisVue('pdf.gestion.fiche-vacation', $this->donneesPdf($fiche, $directeur));
+            $vue = $fiche->estVacation() ? 'pdf.gestion.fiche-vacation' : 'pdf.gestion.bulletin-paie';
+            $contenu = $this->pdf->depuisVue($vue, $this->donneesPdf($fiche, $directeur));
             $chemin = 'paie/'.$fiche->entite_id.'/'.$fiche->mois.'/'.Str::uuid().'.pdf';
             Storage::disk('local')->put($chemin, $contenu);
             $fiche->forceFill(['pdf_chemin' => $chemin, 'empreinte_sha256' => hash('sha256', $contenu)])->save();
@@ -149,8 +144,8 @@ final class Paie
     }
 
     /**
-     * Enregistre le versement en dépense. Pour une fiche rectificative, seule la différence avec ce
-     * qui a déjà été versé pour le mois est dépensée.
+     * Enregistre le versement en dépense. Pour un rectificatif, seule la différence avec ce qui a déjà
+     * été versé pour le mois est dépensée.
      */
     public function payer(BulletinPaie $fiche, ModeReglement $mode, User $auteur): BulletinPaie
     {
@@ -168,8 +163,9 @@ final class Paie
                     ? 'Rien à verser : le montant de cette fiche a déjà été payé.'
                     : 'Trop versé de '.Montant::formater(-$montant).' : retenez-le sur la fiche d’un mois suivant.');
             }
-            $categorie = CategorieDepense::query()->firstOrCreate(['libelle' => self::CATEGORIE_VACATIONS], ['actif' => true]);
-            $depense = $this->depenses->enregistrer($categorie, 'Vacations de '.$this->moisEnTexte($fiche->mois).($fiche->version > 1 ? ' (rectificatif)' : ''),
+            $vacation = $fiche->estVacation();
+            $categorie = CategorieDepense::query()->firstOrCreate(['libelle' => $vacation ? self::CATEGORIE_VACATIONS : self::CATEGORIE_SALAIRES], ['actif' => true]);
+            $depense = $this->depenses->enregistrer($categorie, ($vacation ? 'Vacations de ' : 'Salaire de ').$this->moisEnTexte($fiche->mois).($fiche->version > 1 ? ' (rectificatif)' : ''),
                 $fiche->personnel->nomComplet(), $montant, $mode, $auteur);
             $fiche->update(['statut' => BulletinPaie::PAYE, 'depense_id' => $depense->id]);
 
@@ -177,7 +173,10 @@ final class Paie
         });
     }
 
-    /** RG-GES-05 : une fiche figée se corrige par une nouvelle version, recalculée sur les heures du moment. */
+    /**
+     * RG-GES-05 : un bulletin figé se corrige par une nouvelle version, recalculée sur les heures, le
+     * contrat et les taux du moment, avec les primes exceptionnelles et les retenues du bulletin.
+     */
     public function rectifier(BulletinPaie $fiche, string $motif, User $auteur): BulletinPaie
     {
         $this->exigerPreparation($auteur);
@@ -196,9 +195,14 @@ final class Paie
             if ($derniere !== null && $derniere->id !== $fiche->id) {
                 throw new RegleMetierException('Une fiche rectificative est déjà en préparation pour ce mois.');
             }
-            $ligne = collect($this->heures->etatMensuel($fiche->entite_id, $fiche->mois))->first(fn (array $l) => $l['personnel']->id === $fiche->personnel_id);
+            $saisies = $this->saisies($fiche);
+            if ($saisies['vacation']) {
+                $ligne = collect($this->heures->etatMensuel($fiche->entite_id, $fiche->mois))->first(fn (array $l) => $l['personnel']->id === $fiche->personnel_id);
+                $saisies['minutes'] = (int) ($ligne['minutes'] ?? 0);
+                $saisies['seances'] = (int) ($ligne['effectuees'] ?? 0);
+            }
 
-            return BulletinPaie::query()->create($this->calculer($fiche->contrat, (int) ($ligne['minutes'] ?? 0), (int) ($ligne['effectuees'] ?? 0), $fiche->retenues()) + [
+            return BulletinPaie::query()->create($this->valeurs($fiche->contrat, $fiche->mois, $saisies) + [
                 'entite_id' => $fiche->entite_id, 'personnel_id' => $fiche->personnel_id, 'contrat_id' => $fiche->contrat_id, 'mois' => $fiche->mois,
                 'version' => $fiche->version + 1, 'remplace_id' => $fiche->id, 'motif_rectification' => mb_substr($motif, 0, 255),
                 'statut' => BulletinPaie::BROUILLON, 'prepare_par' => $auteur->id,
@@ -207,16 +211,16 @@ final class Paie
     }
 
     /**
-     * Fiches de vacation du mois (dernière version de chacune).
+     * Fiches de vacation ou bulletins des permanents du mois (dernière version de chacun).
      *
      * @return Collection<int, BulletinPaie>
      */
-    public function fichesDuMois(string $mois, User $utilisateur): Collection
+    public function fichesDuMois(string $mois, User $utilisateur, bool $vacations = true): Collection
     {
         $this->exigerConsultation($utilisateur);
 
         return BulletinPaie::query()->with(['personnel', 'contrat', 'depense'])->where('mois', $mois)->where('statut', '!=', BulletinPaie::REMPLACE)
-            ->whereHas('contrat', fn (Builder $q) => $q->where('type', TypeContrat::Vacation))
+            ->whereHas('contrat', fn (Builder $q) => $vacations ? $q->where('type', TypeContrat::Vacation) : $q->where('type', '!=', TypeContrat::Vacation))
             ->get()->groupBy('personnel_id')->map(fn (Collection $fiches) => $fiches->sortByDesc('version')->first())
             ->sortBy(fn (BulletinPaie $f) => $f->personnel->nom.' '.$f->personnel->prenoms)->values();
     }
@@ -250,51 +254,161 @@ final class Paie
 
     // --- Interne ----------------------------------------------------------------------------------
 
-    /**
-     * CA-GES-03 : brut = heures effectuées × taux horaire, arrondi au franc ; net = brut − retenues.
-     *
-     * @param  list<array{libelle: string, montant: int}>  $retenues
-     * @return array<string, mixed>
-     */
-    private function calculer(Contrat $contrat, int $minutes, int $seances, array $retenues): array
+    /** @return array{preparees: int, figees: int} */
+    private function preparer(string $mois, bool $vacations, User $auteur): array
     {
-        $taux = (int) $contrat->taux_horaire;
-        $heures = BigDecimal::of($minutes)->dividedBy(60, 2, RoundingMode::HalfUp);
-        $brut = BigDecimal::of($minutes)->multipliedBy($taux)->dividedBy(60, 0, RoundingMode::HalfUp)->toInt();
-        $total = array_sum(array_column($retenues, 'montant'));
-        if ($total > $brut) {
-            throw new RegleMetierException('Les retenues ('.Montant::formater($total).') dépassent le montant brut de la fiche ('.Montant::formater($brut).').');
+        $this->exigerPreparation($auteur);
+        [$debut, $fin] = $this->heures->bornes($mois);
+        if ($debut->isAfter(CarbonImmutable::today())) {
+            throw new RegleMetierException($vacations ? 'Ce mois n’a pas commencé : aucune heure n’est encore effectuée.' : 'Ce mois n’a pas commencé.');
+        }
+        $entiteId = $this->entite->pourSaisie();
+        $heures = $vacations ? collect($this->heures->etatMensuel($entiteId, $mois))->mapWithKeys(fn (array $l) => [$l['personnel']->id => $l]) : collect();
+
+        return DB::transaction(function () use ($mois, $debut, $fin, $vacations, $entiteId, $heures, $auteur) {
+            $bilan = ['preparees' => 0, 'figees' => 0];
+            foreach ($this->contratsDuMois($debut, $fin, $vacations) as $contrat) {
+                $courante = $this->derniere($contrat->personnel_id, $mois, true);
+                if ($courante !== null && $courante->estFige()) {
+                    $bilan['figees']++;
+
+                    continue;
+                }
+                $ligne = $heures[$contrat->personnel_id] ?? null;
+                if ($vacations && $courante === null && ($ligne['minutes'] ?? 0) === 0) {
+                    continue;
+                }
+                $saisies = ($courante ? $this->saisies($courante) : ['retenues' => [], 'primes' => []])
+                    + ['vacation' => $vacations, 'minutes' => (int) ($ligne['minutes'] ?? 0), 'seances' => (int) ($ligne['effectuees'] ?? 0)];
+                $saisies['minutes'] = (int) ($ligne['minutes'] ?? 0);
+                $saisies['seances'] = (int) ($ligne['effectuees'] ?? 0);
+                $valeurs = $this->valeurs($contrat, $mois, $saisies);
+                if ($courante === null) {
+                    BulletinPaie::query()->create($valeurs + [
+                        'entite_id' => $entiteId, 'personnel_id' => $contrat->personnel_id, 'contrat_id' => $contrat->id, 'mois' => $mois,
+                        'version' => 1, 'statut' => BulletinPaie::BROUILLON, 'prepare_par' => $auteur->id,
+                    ]);
+                } else {
+                    $courante->update($valeurs + ['contrat_id' => $contrat->id, 'prepare_par' => $auteur->id]);
+                }
+                $bilan['preparees']++;
+            }
+
+            return $bilan;
+        });
+    }
+
+    /**
+     * Ce qui a été saisi sur le bulletin et se garde d'un calcul à l'autre.
+     *
+     * @return array{vacation: bool, retenues: list<array{libelle: string, montant: int}>, primes: list<array{libelle: string, montant: int, type: string}>, minutes: int, seances: int}
+     */
+    private function saisies(BulletinPaie $fiche): array
+    {
+        $elements = $fiche->elements;
+        $primes = [];
+        foreach ($elements['primes'] ?? [] as $p) {
+            if (! ($p['fixe'] ?? false)) {
+                $primes[] = ['libelle' => (string) $p['libelle'], 'montant' => (int) $p['montant'], 'type' => (string) $p['type']];
+            }
         }
 
         return [
-            'heures' => (string) $heures, 'brut' => $brut, 'net' => $brut - $total,
-            'elements' => ['nature' => 'vacation', 'minutes' => $minutes, 'seances' => $seances, 'taux_horaire' => $taux, 'retenues' => $retenues],
+            'vacation' => $fiche->estVacation(), 'retenues' => $fiche->retenues(), 'primes' => $primes,
+            'minutes' => (int) ($elements['minutes'] ?? 0), 'seances' => (int) ($elements['seances'] ?? 0),
         ];
     }
 
-    /** @param  callable(BulletinPaie): list<array{libelle: string, montant: int}>  $retenues */
-    private function modifierBrouillon(BulletinPaie $fiche, callable $retenues): BulletinPaie
+    /**
+     * Montants du bulletin d'après le contrat, le mois et les saisies.
+     *
+     * @param  array{vacation: bool, retenues: list<array{libelle: string, montant: int}>, primes: list<array{libelle: string, montant: int, type: string}>, minutes: int, seances: int}  $saisies
+     * @return array<string, mixed>
+     */
+    private function valeurs(Contrat $contrat, string $mois, array $saisies): array
     {
-        return DB::transaction(function () use ($fiche, $retenues) {
+        if ($contrat->type->estVacation()) {
+            // CA-GES-03 : brut = heures effectuées × taux horaire, arrondi au franc ; net = brut − retenues.
+            $taux = (int) $contrat->taux_horaire;
+            $minutes = $saisies['minutes'];
+            $brut = BigDecimal::of($minutes)->multipliedBy($taux)->dividedBy(60, 0, RoundingMode::HalfUp)->toInt();
+            $total = array_sum(array_column($saisies['retenues'], 'montant'));
+            if ($total > $brut) {
+                throw new RegleMetierException('Les retenues ('.Montant::formater($total).') dépassent le montant brut de la fiche ('.Montant::formater($brut).').');
+            }
+
+            return [
+                'heures' => (string) BigDecimal::of($minutes)->dividedBy(60, 2, RoundingMode::HalfUp), 'brut' => $brut, 'net' => $brut - $total,
+                'elements' => ['nature' => 'vacation', 'minutes' => $minutes, 'seances' => $saisies['seances'], 'taux_horaire' => $taux, 'retenues' => $saisies['retenues']],
+            ];
+        }
+
+        [$debut, $fin] = $this->heures->bornes($mois);
+        $finContrat = $contrat->cloture_le ?? $contrat->date_fin;
+        $du = $contrat->date_debut->max($debut);
+        $au = $finContrat === null ? $fin : $finContrat->min($fin);
+        $jours = $au->lt($du) ? 0 : (int) $du->diffInDays($au) + 1;
+        $elements = $this->calcul->bulletin($this->taux->taux($contrat->entite_id), (int) $contrat->salaire_base, $jours, $fin->day,
+            $contrat->primes_fixes ?? [], $saisies['primes'], (string) $contrat->parts_fiscales, $saisies['retenues']);
+        $elements['taux_valides'] = $this->taux->valides($contrat->entite_id);
+
+        return ['heures' => null, 'brut' => $elements['brut'], 'net' => $elements['net'], 'elements' => $elements];
+    }
+
+    /** @param  callable(array{vacation: bool, retenues: list<array{libelle: string, montant: int}>, primes: list<array{libelle: string, montant: int, type: string}>, minutes: int, seances: int}): array{vacation: bool, retenues: list<array{libelle: string, montant: int}>, primes: list<array{libelle: string, montant: int, type: string}>, minutes: int, seances: int}  $modifier */
+    private function modifierBrouillon(BulletinPaie $fiche, callable $modifier): BulletinPaie
+    {
+        return DB::transaction(function () use ($fiche, $modifier) {
             $fiche = BulletinPaie::query()->with('contrat')->lockForUpdate()->findOrFail($fiche->id);
             if ($fiche->estFige()) {
                 throw new RegleMetierException('Cette fiche est validée et figée : pour la corriger, créez une fiche rectificative.');
             }
-            $elements = $fiche->elements;
-            $fiche->update($this->calculer($fiche->contrat, (int) ($elements['minutes'] ?? 0), (int) ($elements['seances'] ?? 0), $retenues($fiche)));
+            $fiche->update($this->valeurs($fiche->contrat, $fiche->mois, $modifier($this->saisies($fiche))));
 
             return $fiche;
         });
     }
 
     /**
-     * Contrats de vacation qui couvrent au moins un jour du mois.
+     * @param  array<string, mixed>  $saisies
+     * @return array<string, mixed>
+     */
+    private function retirer(array $saisies, string $liste, int $rang): array
+    {
+        if (! isset($saisies[$liste][$rang])) {
+            throw new RegleMetierException('Cette ligne n’existe plus.');
+        }
+        unset($saisies[$liste][$rang]);
+        $saisies[$liste] = array_values($saisies[$liste]);
+
+        return $saisies;
+    }
+
+    /** @return array{libelle: string, montant: int} */
+    private function ligne(string $libelle, string $montant, string $messageLibelle, string $nature): array
+    {
+        $libelle = trim($libelle);
+        $valeur = str_replace([' ', "\u{202F}", "\u{A0}"], '', $montant);
+        if ($libelle === '') {
+            throw new RegleMetierException($messageLibelle);
+        }
+        if (preg_match('/^\d{1,12}$/', $valeur) !== 1 || (int) $valeur <= 0) {
+            throw new RegleMetierException("Saisissez le montant de la $nature en francs CFA, sans décimales.");
+        }
+
+        return ['libelle' => mb_substr($libelle, 0, 120), 'montant' => (int) $valeur];
+    }
+
+    /**
+     * Contrats (vacation, ou permanent et temporaire) qui couvrent au moins un jour du mois.
      *
      * @return Collection<int, Contrat>
      */
-    private function contratsVacationDuMois(CarbonImmutable $debut, CarbonImmutable $fin): Collection
+    private function contratsDuMois(CarbonImmutable $debut, CarbonImmutable $fin, bool $vacations): Collection
     {
-        return Contrat::query()->where('type', TypeContrat::Vacation)->where('date_debut', '<=', $fin->toDateString())
+        return Contrat::query()
+            ->when($vacations, fn (Builder $q) => $q->where('type', TypeContrat::Vacation), fn (Builder $q) => $q->where('type', '!=', TypeContrat::Vacation))
+            ->where('date_debut', '<=', $fin->toDateString())
             ->where(fn (Builder $q) => $q->whereRaw('COALESCE(cloture_le, date_fin) IS NULL')->orWhereRaw('COALESCE(cloture_le, date_fin) >= ?', [$debut->toDateString()]))
             ->orderBy('id')->get()
             // Plusieurs contrats dans le mois : le plus récent fait foi.

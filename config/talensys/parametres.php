@@ -87,4 +87,30 @@ return [
     // frais d'inscription encaissés, en pourcentage ou en montant par élève.
     'coges.actif' => false,
     'coges.quote_part' => ['mode' => 'pourcentage', 'valeur' => '0'],
+    // GES-08 (L9-d) : taux et barèmes de la paie des permanents, en pourcentages (texte décimal) et
+    // en francs CFA par mois. Valeurs ivoiriennes courantes PROPOSÉES ⚠ : à faire vérifier par un
+    // expert-comptable (D22). Tant que « paie.taux_valides » est faux, bulletins et livre de paie le
+    // signalent ; toute modification des taux le remet à faux.
+    'paie.taux' => [
+        // CNPS, retraite : parts salariale et patronale, salaire plafonné par mois.
+        'cnps_retraite_salarie' => '6.3',
+        'cnps_retraite_employeur' => '7.7',
+        'cnps_retraite_plafond' => 3375000,
+        // CNPS, à la charge de l'employeur : prestations familiales (maternité comprise) et accidents
+        // du travail, sur le salaire plafonné.
+        'cnps_prestations_familiales' => '5.75',
+        'cnps_accident_travail' => '2',
+        'cnps_plafond_pf_at' => 70000,
+        // Impôt sur salaire : barème mensuel par tranches (plafond de la tranche, taux ; null = au-delà).
+        'its_bareme' => [[75000, '0'], [240000, '16'], [800000, '21'], [2400000, '24'], [8000000, '28'], [null, '32']],
+        // Réduction d'impôt pour charges de famille, par nombre de parts, en francs par mois.
+        'its_ricf' => ['1' => 0, '1.5' => 5500, '2' => 11000, '2.5' => 16500, '3' => 22000, '3.5' => 27500, '4' => 33000, '4.5' => 38500, '5' => 44000],
+        // Indemnité de transport non imposable jusqu'à ce montant par mois.
+        'transport_exonere' => 30000,
+        // Taxes à la charge de l'employeur, sur le brut imposable.
+        'its_employeur' => '1.2',
+        'taxe_apprentissage' => '0.4',
+        'formation_continue' => '0.6',
+    ],
+    'paie.taux_valides' => false,
 ];
