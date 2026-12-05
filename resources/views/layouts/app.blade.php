@@ -101,7 +101,12 @@
             @can('eleves.voir')
                 <div class="min-w-0 flex-[1_1_240px]"><livewire:recherche /></div>
             @endcan
-            <div class="ml-auto"><livewire:notifications.cloche /></div>
+            <div class="ml-auto flex items-center gap-2">
+                <a href="{{ route('aide') }}" wire:navigate class="flex h-9 items-center gap-1.5 rounded-[6px] px-2.5 text-sm text-texte-2 hover:bg-discret hover:text-texte">
+                    <x-ui.icone nom="livre" taille="size-4" />Aide
+                </a>
+                <livewire:notifications.cloche />
+            </div>
         </div>
 
         @if ($licenceAAfficher)

@@ -31,6 +31,7 @@ use App\Http\Controllers\VerificationDocumentController;
 use App\Http\Controllers\VerificationRecuController;
 use App\Http\Controllers\VieScolaireController;
 use App\Livewire\Accueil;
+use App\Livewire\Aide;
 use App\Livewire\Audit\Journal;
 use App\Livewire\CahierTextes\MonCahier;
 use App\Livewire\CahierTextes\Suivi as SuiviCahiersTextes;
@@ -152,6 +153,8 @@ Route::middleware('auth')->group(function () {
             Route::post('/entite', ChoisirEntiteController::class)->name('entite.choisir');
 
             Route::livewire('/', Accueil::class)->name('accueil');
+            // §8 : aide dans l'application, guide court du rôle (tout compte connecté).
+            Route::livewire('/aide', Aide::class)->name('aide');
 
             Route::livewire('/parametres', Etablissement::class)->name('parametres')->middleware('can:parametres.voir');
             Route::livewire('/parametres/securite', PolitiqueDoubleAuthentification::class)->name('parametres.securite')->middleware('can:securite.parametrer');

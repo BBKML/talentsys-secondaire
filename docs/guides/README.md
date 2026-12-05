@@ -11,6 +11,9 @@
 
 ## Pour les utilisateurs (un guide court par rôle)
 
+Chaque guide se lit aussi dans l'application : lien « Aide » en haut de chaque écran. Un
+établissement qui modifie ces fichiers voit aussitôt ses changements dans l'aide.
+
 | Rôle | Guide |
 |---|---|
 | Administrateur | [administrateur.md](roles/administrateur.md) |

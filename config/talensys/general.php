@@ -2,7 +2,7 @@
 
 return [
 
-    'version' => '0.1.0',
+    'version' => '1.0.0',
 
     // Indicatif téléphonique par défaut : « 07 07 12 34 56 » devient « +2250707123456 ».
     'indicatif' => env('TALENSYS_INDICATIF', '225'),
