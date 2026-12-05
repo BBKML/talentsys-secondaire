@@ -88,6 +88,27 @@ final class Messagerie
         ]);
     }
 
+    /**
+     * CA-SOC-02 : après une coupure d'internet, les e-mails abandonnés repartent d'eux-mêmes. Ceux
+     * créés depuis moins du délai paramétré reprennent la file (5 nouvelles tentatives).
+     */
+    public function relancerAbandonnes(): int
+    {
+        $heures = (int) config('talensys.general.relance_emails_heures', 72);
+        if ($heures <= 0) {
+            return 0;
+        }
+
+        $ids = MessageSortant::query()->where('canal', 'email')->where('statut', MessageSortant::ABANDONNE)
+            ->where('created_at', '>=', now()->subHours($heures))->pluck('id');
+        foreach ($ids as $id) {
+            MessageSortant::query()->whereKey($id)->update(['statut' => MessageSortant::EN_ATTENTE]);
+            EnvoyerMessage::dispatch($id);
+        }
+
+        return $ids->count();
+    }
+
     /** @param  array{chemin: string, nom: string}|null  $pieceJointe */
     private function creer(string $canal, string $destinataire, ?string $sujet, string $texte, ?int $nbSms, ?Model $origine, ?int $entiteId, ?array $pieceJointe = null): MessageSortant
     {

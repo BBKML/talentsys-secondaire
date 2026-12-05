@@ -63,6 +63,7 @@ class ClotureAnneeTest extends EvaluationsTestCase
         return collect($this->cloture()->controles($this->annee->refresh()))->where('niveau', $niveau)->pluck('code')->values()->all();
     }
 
+    /** RG-SOC-06, CA-SOC-06 */
     public function test_rg_soc_06_conseil_non_valide_caisse_ouverte_et_demande_en_attente_bloquent_la_cloture(): void
     {
         $this->assertSame(['conseils'], $this->codes(ClotureAnnee::BLOQUANT), 'Le conseil du dernier trimestre de la 6e 1 manque ; la 6e 2, vide, ne compte pas.');
@@ -78,7 +79,9 @@ class ClotureAnneeTest extends EvaluationsTestCase
             $this->cloture()->cloturer($this->annee->refresh(), $this->admin);
             $this->fail('Une caisse ouverte doit bloquer la clôture.');
         } catch (RegleMetierException $erreur) {
-            $this->assertStringContainsString('caisse', $erreur->getMessage());
+            // CA-SOC-06 : le message nomme le caissier et la session.
+            $this->assertStringContainsString('session n° '.$session->id, $erreur->getMessage());
+            $this->assertStringContainsString($caissier->nomComplet(), $erreur->getMessage());
         }
         $this->assertSame(EtatAnnee::Active, $this->annee->refresh()->etat);
         $this->assertSame(0, app(EntiteCourante::class)->sansCloisonnement(fn () => RapportCloture::query()->count()));

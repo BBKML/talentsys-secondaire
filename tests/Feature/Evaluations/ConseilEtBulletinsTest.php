@@ -18,6 +18,8 @@ use App\Domaine\Evaluations\Services\Notes;
 use App\Domaine\Evaluations\Services\Resultats;
 use App\Domaine\Pedagogie\Modeles\Matiere;
 use App\Domaine\Pedagogie\Modeles\Niveau;
+use App\Domaine\Pedagogie\Modeles\Serie;
+use App\Domaine\Pedagogie\Services\Affectations;
 use App\Domaine\Pedagogie\Services\Programmes;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\Periode;
@@ -255,5 +257,40 @@ class ConseilEtBulletinsTest extends EvaluationsTestCase
         ])->assertOk();
 
         $this->assertSame('15.50', DecisionConseil::query()->where('inscription_id', $this->eleves[0]->id)->value('note_conduite'));
+    }
+
+    /**
+     * CA-STR-02 : passer le coefficient de mathématiques en Tle D de 5 à 6 modifie la moyenne
+     * générale provisoire de chaque élève de Tle D, et seulement d'eux.
+     */
+    public function test_ca_str_02_un_coefficient_change_la_moyenne_de_son_niveau_et_seulement_lui(): void
+    {
+        $programmes = app(Programmes::class);
+        $terminale = Niveau::query()->where('code', 'Tle')->firstOrFail();
+        $serieD = Serie::query()->where('code', 'D')->firstOrFail();
+        $programmes->definirCoefficient($this->annee, $this->maths, $terminale, $serieD, '5');
+        $programmes->definirCoefficient($this->annee, $this->espagnol, $terminale, $serieD, '2');
+        app(Affectations::class)->affecter($this->terminaleD, $this->maths, $this->kouassi);
+        app(Affectations::class)->affecter($this->terminaleD, $this->espagnol, $this->kouassi);
+        $eleve = $this->inscrire(['identite' => ['nom' => 'Diallo', 'prenoms' => 'Fanta', 'date_naissance' => '2009-04-04'],
+            'responsables' => [['telephone' => '0701010109']], 'options' => [$this->lv2Espagnol->id]], $this->terminaleD);
+        app(PermissionRegistrar::class)->setPermissionsTeamId($this->entite->id);
+        $type = TypeEvaluation::query()->where('code', 'IE')->value('id');
+        $notes = app(Notes::class);
+        $notes->saisir($this->evaluation(['classe_id' => $this->terminaleD->id, 'type_evaluation_id' => $type, 'date_evaluation' => '2026-10-07']), $eleve, '10', $this->professeur);
+        $notes->saisir($this->evaluation(['classe_id' => $this->terminaleD->id, 'matiere_id' => $this->espagnol->id, 'type_evaluation_id' => $type, 'date_evaluation' => '2026-10-07']), $eleve, '16', $this->professeur);
+
+        $moyennes = fn () => [
+            collect(app(Resultats::class)->classe($this->sixieme1, $this->trimestre)['eleves'])->pluck('moyenne')->all(),
+            app(Resultats::class)->classe($this->terminaleD, $this->trimestre)['eleves'][0]['moyenne'],
+        ];
+        // Tle D : (10 × 5 + 16 × 2) / 7 = 11,71. La 6e 1 sert de témoin.
+        [$sixieme, $avant] = $moyennes();
+        $this->assertSame('11.71', $avant);
+
+        $programmes->definirCoefficient($this->annee, $this->maths, $terminale, $serieD, '6');
+
+        // Tle D : (10 × 6 + 16 × 2) / 8 = 11,50 ; la 6e ne bouge pas.
+        $this->assertSame([$sixieme, '11.50'], $moyennes());
     }
 }

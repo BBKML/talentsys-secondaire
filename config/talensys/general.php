@@ -47,6 +47,10 @@ return [
         'entites_sans_licence' => 1,
     ],
 
+    // CA-SOC-02 (proposé, à valider) : un e-mail abandonné après ses 5 tentatives (panne d'internet)
+    // est relancé chaque heure pendant ce délai, puis laissé abandonné (adresse sans doute fausse).
+    'relance_emails_heures' => (int) env('TALENSYS_RELANCE_EMAILS_HEURES', 72),
+
     // Passerelle SMS (POR-05). Désactivée depuis la version 1.1 (D18) : les messages aux familles
     // partent par e-mail. Elle reste dans le code pour un client qui la demanderait :
     // TALENSYS_SMS_ACTIF=true fait réapparaître le choix du canal dans Paramètres › Communication.

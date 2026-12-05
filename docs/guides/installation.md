@@ -77,6 +77,7 @@ Le planificateur lance lui-même :
 | Tâche | Quand |
 |---|---|
 | Envoi des e-mails et traitements en attente | chaque minute |
+| Relance des e-mails bloqués par une coupure d'internet (pendant 72 h, proposé) | chaque heure |
 | Sauvegarde complète | chaque soir à 22 h |
 | Récapitulatif des absences aux parents | à l'heure choisie par chaque établissement |
 | Rappel des mots aux parents non lus | chaque jour à 8 h |

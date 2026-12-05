@@ -155,7 +155,7 @@ final class ClotureAnnee
         $controles = $this->controles($annee);
         $bloquants = collect($controles)->where('niveau', self::BLOQUANT);
         if ($bloquants->isNotEmpty()) {
-            throw new RegleMetierException('Clôture impossible : '.$bloquants->count().' contrôle(s) bloquant(s) à lever d’abord, par exemple « '.$bloquants->first()['message'].' ».');
+            throw new RegleMetierException('Clôture impossible, à lever d’abord : '.$bloquants->map(fn (array $c) => '« '.$c['message'].' »')->implode(' ; ').'.');
         }
         $motif = trim((string) $motif) ?: null;
 
@@ -230,10 +230,13 @@ final class ClotureAnnee
                     'message' => 'Conseil du '.mb_strtolower($derniere->libelle).' non validé : '.$manquants->pluck('nom')->implode(', ').'.'];
             }
         }
-        $sessions = SessionCaisse::query()->whereNull('cloturee_le')->count();
-        if ($sessions > 0) {
+        // CA-SOC-06 : le message nomme chaque caissier et sa session.
+        $sessions = SessionCaisse::query()->whereNull('cloturee_le')->with('caissier')->orderBy('ouverte_le')->get();
+        if ($sessions->isNotEmpty()) {
+            $detail = $sessions->map(fn (SessionCaisse $s) => 'session n° '.$s->id.' de '.$s->caissier->nomComplet()
+                .', ouverte le '.$s->ouverte_le->translatedFormat('j F Y à H:i'))->implode(' ; ');
             $controles[] = ['niveau' => self::BLOQUANT, 'code' => 'caisse', 'lien' => 'caisse',
-                'message' => $sessions.' session(s) de caisse encore ouverte(s) : clôturez-les.'];
+                'message' => 'Caisse encore ouverte ('.$detail.') : le caissier doit clôturer sa session.'];
         }
         $demandes = DemandeValidation::query()->where('statut', StatutDemande::EnAttente)->count();
         if ($demandes > 0) {
