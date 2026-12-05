@@ -30,7 +30,7 @@ return [
         'libelle' => 'Directeur',
         'permissions' => [
             'parametres.voir', 'utilisateurs.voir', 'sauvegardes.voir', 'communication.voir', 'classes.voir', 'personnel.voir',
-            'eleves.voir', 'eleves.voir_sante', 'eleves.exporter', 'documents.annuler', 'audit.voir',
+            'eleves.voir', 'eleves.voir_sante', 'eleves.exporter', 'eleves.donnees_personnelles', 'documents.annuler', 'audit.voir',
             // Finances : lecture et validation (remises, plus tard annulations et dépenses).
             'finances.voir', 'remises.valider', 'validations.voir',
             'encaissements.valider_annulation', 'depenses.voir', 'depenses.valider', 'echeanciers.valider',
@@ -62,7 +62,7 @@ return [
     ],
     'secretaire' => ['libelle' => 'Secrétaire', 'permissions' => [
         'classes.voir', 'eleves.voir', 'eleves.modifier', 'eleves.exporter', 'inscriptions.creer', 'inscriptions.modifier', 'inscriptions.changer_serie',
-        'documents.delivrer', 'documents.annuler', 'finances.voir_solde', 'bulletins.imprimer', 'absences.voir',
+        'documents.delivrer', 'documents.annuler', 'eleves.donnees_personnelles', 'finances.voir_solde', 'bulletins.imprimer', 'absences.voir',
         'portail.ouvrir', 'annonces.publier', 'courriers.imprimer', 'mots-parents.creer',
         // Secrétariat des conseils de classe : programmation, convocations.
         'conseils.voir', 'conseils.rediger', 'conseils.programmer', 'calendrier.voir',

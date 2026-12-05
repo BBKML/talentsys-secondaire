@@ -62,6 +62,7 @@ return [
     'eleves.voir_sante' => ['module' => 'eleves', 'libelle' => 'Voir et modifier les informations de santé (direction, vie scolaire)'],
     'eleves.corriger_matricule' => ['module' => 'eleves', 'libelle' => "Corriger le matricule d'un élève"],
     'eleves.exporter' => ['module' => 'eleves', 'libelle' => 'Exporter les listes de classe (Excel)'],
+    'eleves.donnees_personnelles' => ['module' => 'eleves', 'libelle' => 'Exporter les données personnelles d’un élève, à la demande de sa famille (§8)'],
 
     'inscriptions.creer' => ['module' => 'inscriptions', 'libelle' => 'Inscrire un élève'],
     'inscriptions.modifier' => ['module' => 'inscriptions', 'libelle' => 'Corriger une inscription, cocher les pièces du dossier'],

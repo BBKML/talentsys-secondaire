@@ -89,6 +89,9 @@ return [
     // §8 : fréquence de la sauvegarde automatique : « quotidienne » (22 h) ou « 6h » (4 h, 10 h,
     // 16 h et 22 h). Proposé : quotidienne ; perte maximale de 24 h, ou de 6 h avec l'option.
     'sauvegarde.frequence' => 'quotidienne',
+    // §8 : anonymisation des anciens élèves, N années après la fin de leur dernière année suivie
+    // (0 = désactivée, valeur livrée ; 10 ans proposés, à confirmer par le conseil juridique).
+    'donnees.anonymisation_annees' => 0,
     // ETB-01 : COGES des établissements publics, désactivé par défaut ; RG-ETB-02 : quote-part des
     // frais d'inscription encaissés, en pourcentage ou en montant par élève.
     'coges.actif' => false,

@@ -3,6 +3,7 @@
 namespace App\Domaine\Eleves\Modeles;
 
 use App\Domaine\Socle\Concerns\Journalise;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -20,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $email
  * @property string|null $profession
  * @property string|null $adresse
+ * @property CarbonImmutable|null $anonymise_le
  */
 class Tuteur extends Model
 {

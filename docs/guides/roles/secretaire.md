@@ -23,6 +23,13 @@ Votre menu : Accueil, Élèves, Inscriptions, Classes, Documents, Conseils de cl
 - **Annonces** : informations à tous les parents ou à une classe.
 - **Bourses** : registre des élèves boursiers.
 
+## Données personnelles
+
+Une famille demande ce que l'établissement sait sur son enfant : sur la fiche de l'élève,
+« Données personnelles (PDF) » produit le relevé à lui remettre (identité, responsables, scolarité,
+absences, sanctions, paiements). Les informations de santé n'y figurent que s'il est édité par la
+direction ou la vie scolaire.
+
 ## Conseils de classe
 
 Programmez les séances, envoyez les convocations, rédigez le procès-verbal.

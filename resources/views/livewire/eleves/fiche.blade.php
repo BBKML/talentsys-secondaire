@@ -56,6 +56,9 @@
         @can('mots-parents.creer')
             <x-ui.bouton variante="secondaire" :href="route('eleves.carnet', $eleve->id)" wire:navigate>Carnet de correspondance</x-ui.bouton>
         @endcan
+        @can('eleves.donnees_personnelles')
+            <x-ui.bouton variante="discret" :href="route('eleves.donnees-personnelles', $eleve->id)" target="_blank">Données personnelles (PDF)</x-ui.bouton>
+        @endcan
     </div>
 
     @error('fiche')

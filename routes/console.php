@@ -35,6 +35,10 @@ Schedule::command('talensys:mots-parents-non-lus')
 Schedule::command('talensys:relancer-emails')
     ->hourly()
     ->withoutOverlapping();
+// §8 : anonymisation des anciens élèves (désactivée tant que le délai vaut 0).
+Schedule::command('talensys:anonymiser-anciens')
+    ->monthlyOn(1, '03:00')
+    ->withoutOverlapping();
 // GES-06 : alerte 30 jours avant la fin d'un contrat du personnel.
 Schedule::command('talensys:contrats-echeance')
     ->dailyAt('07:30')

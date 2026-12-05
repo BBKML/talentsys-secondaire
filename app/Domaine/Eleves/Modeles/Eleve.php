@@ -28,6 +28,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property bool $droit_image
  * @property string|null $sante
  * @property string|null $contact_urgence
+ * @property CarbonImmutable|null $anonymise_le
  */
 class Eleve extends Model
 {
@@ -49,6 +50,7 @@ class Eleve extends Model
             'date_naissance' => 'immutable_date',
             'droit_image' => 'boolean',
             'sante' => 'encrypted',
+            'anonymise_le' => 'immutable_datetime',
         ];
     }
 

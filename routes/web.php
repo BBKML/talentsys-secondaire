@@ -7,6 +7,7 @@ use App\Http\Controllers\CogesController;
 use App\Http\Controllers\DeconnexionController;
 use App\Http\Controllers\DisciplineController;
 use App\Http\Controllers\DocumentEleveController;
+use App\Http\Controllers\DonneesPersonnellesController;
 use App\Http\Controllers\EmploiDuTempsController;
 use App\Http\Controllers\HeuresEnseignantsController;
 use App\Http\Controllers\ImageEntiteController;
@@ -203,6 +204,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/heures-enseignants/export', [HeuresEnseignantsController::class, 'exporter'])->name('heures-enseignants.export')->middleware('can:heures.exporter');
             Route::get('/portail/apercu/{tuteur}', [PortailController::class, 'apercu'])->name('portail.apercu')->whereNumber('tuteur');
             Route::livewire('/eleves/{eleve}', FicheEleve::class)->name('eleves.fiche')->whereNumber('eleve')->middleware('can:eleves.voir');
+            Route::get('/eleves/{eleve}/donnees-personnelles', DonneesPersonnellesController::class)->name('eleves.donnees-personnelles')->whereNumber('eleve')->middleware('can:eleves.donnees_personnelles');
             Route::get('/eleves/{eleve}/photo', PhotoEleveController::class)->name('eleves.photo')->whereNumber('eleve')->middleware('can:eleves.voir');
             Route::get('/classes/{classe}/liste/{modele}', [ListeClasseController::class, 'pdf'])->name('classes.liste')->whereNumber('classe')->middleware('can:eleves.voir');
             Route::get('/classes/{classe}/export', [ListeClasseController::class, 'excel'])->name('classes.export')->whereNumber('classe')->middleware('can:eleves.exporter');
