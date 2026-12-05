@@ -13,7 +13,7 @@ return [
             'parametres.voir', 'entites.creer', 'entites.modifier',
             'annees.creer', 'annees.modifier', 'annees.activer', 'annees.cloturer', 'annees.rouvrir',
             'utilisateurs.voir', 'utilisateurs.creer', 'utilisateurs.modifier', 'utilisateurs.activer', 'utilisateurs.reinitialiser',
-            'sauvegardes.voir', 'sauvegardes.lancer',
+            'sauvegardes.voir', 'sauvegardes.lancer', 'sauvegardes.parametrer',
             'communication.voir', 'communication.modifier', 'communication.tester', 'communication.parametrer',
             'referentiels.modifier', 'salles.modifier',
             'classes.voir', 'classes.creer', 'classes.modifier', 'programme.modifier', 'affectations.modifier',

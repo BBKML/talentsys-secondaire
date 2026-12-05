@@ -3,7 +3,7 @@
     $taille = fn (?int $octets) => $octets === null ? '—' : ($octets >= 1048576 ? number_format($octets / 1048576, 1, ',', ' ').' Mo' : number_format($octets / 1024, 0, ',', ' ').' Ko');
 @endphp
 <div class="flex flex-col gap-6" @if ($actualiser) wire:poll.5s @endif>
-    <x-ui.en-tete titre="Sauvegardes" sous-titre="Une sauvegarde automatique est faite chaque soir à 22:00. Vous pouvez en lancer une à tout moment.">
+    <x-ui.en-tete titre="Sauvegardes" :sous-titre="($frequence === '6h' ? 'Une sauvegarde automatique est faite toutes les 6 heures (4 h, 10 h, 16 h et 22 h).' : 'Une sauvegarde automatique est faite chaque soir à 22 h.').' Vous pouvez en lancer une à tout moment.'">
         <x-slot:actions>
             @can('sauvegardes.lancer')
                 <x-ui.bouton icone="sauvegarde" wire:click="lancer" chargement="lancer" :disabled="$actualiser">Sauvegarder maintenant</x-ui.bouton>
@@ -50,6 +50,16 @@
             </div>
         @endif
     </x-ui.panneau>
+
+    @can('sauvegardes.parametrer')
+        <div class="w-72">
+            <x-ui.selecteur libelle="Sauvegarde automatique" nom="frequence" wire:model.live="frequence"
+                aide="Toutes les 6 heures : au plus 6 heures de saisies perdues en cas de panne, au lieu d'une journée.">
+                <option value="quotidienne">Chaque soir à 22 h</option>
+                <option value="6h">Toutes les 6 heures</option>
+            </x-ui.selecteur>
+        </div>
+    @endcan
 
     <dl class="grid grid-cols-[minmax(0,220px)_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm max-md:grid-cols-1">
         <dt class="text-texte-2">Dossier des archives</dt><dd class="font-mono text-sm break-all">{{ $dossier }}</dd>

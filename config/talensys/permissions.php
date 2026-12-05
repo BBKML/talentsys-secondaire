@@ -34,6 +34,7 @@ return [
 
     'sauvegardes.voir' => ['module' => 'sauvegardes', 'libelle' => 'Voir les sauvegardes'],
     'sauvegardes.lancer' => ['module' => 'sauvegardes', 'libelle' => 'Lancer une sauvegarde'],
+    'sauvegardes.parametrer' => ['module' => 'sauvegardes', 'libelle' => 'Régler la fréquence des sauvegardes automatiques'],
 
     'communication.voir' => ['module' => 'parametres', 'libelle' => 'Voir les modèles de messages et le journal des envois'],
     'communication.modifier' => ['module' => 'parametres', 'libelle' => 'Modifier le texte des modèles de messages'],

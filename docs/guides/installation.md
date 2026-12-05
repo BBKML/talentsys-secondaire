@@ -78,7 +78,7 @@ Le planificateur lance lui-même :
 |---|---|
 | Envoi des e-mails et traitements en attente | chaque minute |
 | Relance des e-mails bloqués par une coupure d'internet (pendant 72 h, proposé) | chaque heure |
-| Sauvegarde complète | chaque soir à 22 h |
+| Sauvegarde complète | chaque soir à 22 h (ou toutes les 6 heures, au choix sur l'écran Sauvegardes) |
 | Récapitulatif des absences aux parents | à l'heure choisie par chaque établissement |
 | Rappel des mots aux parents non lus | chaque jour à 8 h |
 | Alerte des contrats qui se terminent dans 30 jours | chaque jour à 7 h 30 |

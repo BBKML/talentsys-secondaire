@@ -1,5 +1,6 @@
 <?php
 
+use App\Domaine\Socle\Sauvegardes\FrequenceSauvegarde;
 use Illuminate\Support\Facades\Schedule;
 
 /*
@@ -14,6 +15,11 @@ Schedule::command('queue:work --stop-when-empty --max-time=55 --tries=3')
 
 Schedule::command('talensys:sauvegarder')
     ->dailyAt('22:00')
+    ->withoutOverlapping();
+// Option « toutes les 6 heures » (§8), réglée sur l'écran Sauvegardes : 4 h, 10 h et 16 h en plus.
+Schedule::command('talensys:sauvegarder')
+    ->cron('0 '.implode(',', FrequenceSauvegarde::HEURES_SUPPLEMENTAIRES).' * * *')
+    ->when(fn () => app(FrequenceSauvegarde::class)->toutesLesSixHeures())
     ->withoutOverlapping();
 
 // VIE-05 : récapitulatif quotidien des absences aux parents, à l'heure fixée par chaque établissement.

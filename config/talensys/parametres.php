@@ -83,6 +83,12 @@ return [
     // Double authentification facultative par défaut (cahier des charges §8, décision du client du
     // 01/12/2026) : chacun peut l'activer ; l'administrateur peut l'imposer à des rôles (Paramètres › Sécurité).
     'securite.deux_facteurs.roles_obligatoires' => [],
+    // §8 : un compte qui tient la caisse est déconnecté après ce nombre de minutes sans activité
+    // (30 proposées, 0 = durée générale de la session, 2 h). La session de caisse reste ouverte.
+    'securite.inactivite_caisse_minutes' => 30,
+    // §8 : fréquence de la sauvegarde automatique : « quotidienne » (22 h) ou « 6h » (4 h, 10 h,
+    // 16 h et 22 h). Proposé : quotidienne ; perte maximale de 24 h, ou de 6 h avec l'option.
+    'sauvegarde.frequence' => 'quotidienne',
     // ETB-01 : COGES des établissements publics, désactivé par défaut ; RG-ETB-02 : quote-part des
     // frais d'inscription encaissés, en pourcentage ou en montant par élève.
     'coges.actif' => false,

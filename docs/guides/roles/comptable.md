@@ -15,6 +15,9 @@ Le caissier a la caisse, les impayés et les dépenses, sans les tarifs ni la pa
    virement). Le reçu s'imprime ; il porte un code de vérification.
 3. Le soir, comptez la caisse et fermez la session : l'écart éventuel est enregistré.
 
+Par sécurité, un compte de caisse se déconnecte après 30 minutes sans activité (réglage proposé) ;
+la session de caisse reste ouverte, il suffit de se reconnecter.
+
 Un encaissement se corrige par une **annulation**, validée par le directeur, jamais par une modification.
 
 ## Impayés et dépenses

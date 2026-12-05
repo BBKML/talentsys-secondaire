@@ -147,7 +147,7 @@ Route::middleware('auth')->group(function () {
         Route::livewire('/mot-de-passe', ChangerMotDePasse::class)->name('mot-de-passe');
         Route::livewire('/securite/deux-facteurs', DeuxFacteurs::class)->name('securite.deux-facteurs');
 
-        Route::middleware(['deuxfacteurs', 'entite'])->group(function () {
+        Route::middleware(['deuxfacteurs', 'entite', 'inactivite'])->group(function () {
             Route::post('/entite', ChoisirEntiteController::class)->name('entite.choisir');
 
             Route::livewire('/', Accueil::class)->name('accueil');

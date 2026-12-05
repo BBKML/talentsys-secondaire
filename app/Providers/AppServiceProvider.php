@@ -99,6 +99,7 @@ use App\Domaine\VieScolaire\Modeles\VisiteMedicale;
 use App\Http\Middleware\DefinirEntiteCourante;
 use App\Http\Middleware\ExigerCompteValide;
 use App\Http\Middleware\ExigerDeuxFacteurs;
+use App\Http\Middleware\ExpirerInactivite;
 use App\View\Composers\Coquille;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
@@ -135,7 +136,7 @@ class AppServiceProvider extends ServiceProvider
         // n'est pas défini : droits par établissement vides (403) et données
         // cloisonnées invisibles. Ils sont rejoués dans l'ordre de la route ; la double
         // authentification l'est aussi, sinon une action contournerait le second facteur.
-        Livewire::addPersistentMiddleware([ExigerCompteValide::class, ExigerDeuxFacteurs::class, DefinirEntiteCourante::class]);
+        Livewire::addPersistentMiddleware([ExigerCompteValide::class, ExigerDeuxFacteurs::class, DefinirEntiteCourante::class, ExpirerInactivite::class]);
 
         // Garde-fou repris du Supérieur : jamais de pile d'erreurs exposée en production.
         if ($this->app->environment('production') && config('app.debug')) {
