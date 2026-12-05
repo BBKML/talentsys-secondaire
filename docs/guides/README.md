@@ -1,0 +1,31 @@
+# Guides de TalentSys Secondaire
+
+> **Proposition à adapter.** Ces guides décrivent le fonctionnement livré. Chaque établissement les
+> complète avec ses propres règles (horaires, tarifs, circuits de validation) et, s'il le souhaite,
+> des captures d'écran.
+
+## Pour l'informaticien
+
+- [Installation](installation.md) : prérequis, réglages, installation, tâches planifiées, base de démonstration.
+- [Exploitation](exploitation.md) : sauvegardes, restauration, mises à jour, comptes, surveillance.
+
+## Pour les utilisateurs (un guide court par rôle)
+
+| Rôle | Guide |
+|---|---|
+| Administrateur | [administrateur.md](roles/administrateur.md) |
+| Directeur | [directeur.md](roles/directeur.md) |
+| Censeur | [censeur.md](roles/censeur.md) |
+| Secrétaire | [secretaire.md](roles/secretaire.md) |
+| Comptable, caissier | [comptable.md](roles/comptable.md) |
+| Surveillant général | [surveillant.md](roles/surveillant.md) |
+| Enseignant, professeur principal | [enseignant.md](roles/enseignant.md) |
+| Infirmerie, magasinier, trésorier du COGES, parents et élèves | [autres-roles.md](roles/autres-roles.md) |
+
+## Pour tous
+
+- Identifiant : votre numéro de téléphone (ou votre adresse e-mail si elle est enregistrée).
+- Premier accès : changez le mot de passe temporaire qui vous a été remis.
+- Mot de passe oublié : demandez à l'administrateur de le réinitialiser.
+- Recherche en haut de l'écran : un élève par son nom ou son matricule.
+- Les écrans qui ne sont pas dans votre menu se trouvent sous « Aussi ».

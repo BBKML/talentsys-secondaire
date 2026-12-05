@@ -1,0 +1,39 @@
+# Guide du comptable (et du caissier)
+
+Votre menu : Accueil, Élèves, Frais scolaires, Caisse, Impayés, Dépenses, Rapports.
+Le caissier a la caisse, les impayés et les dépenses, sans les tarifs ni la paie.
+
+## Avant la rentrée
+
+- **Frais scolaires** : montants par niveau (inscription, scolarité, autres frais) et échéances.
+  Les remises (enfant du personnel, fratrie…) se demandent ici et sont validées par le directeur.
+
+## Caisse, chaque jour
+
+1. Ouvrez la session de caisse avec le fonds de caisse.
+2. Encaissez : recherchez l'élève, indiquez le montant et le mode (espèces, mobile money, chèque,
+   virement). Le reçu s'imprime ; il porte un code de vérification.
+3. Le soir, comptez la caisse et fermez la session : l'écart éventuel est enregistré.
+
+Un encaissement se corrige par une **annulation**, validée par le directeur, jamais par une modification.
+
+## Impayés et dépenses
+
+- **Impayés** : liste par classe et par retard ; relance des familles par e-mail ou par courrier.
+- **Dépenses** : saisie avec la pièce justificative ; le directeur valide avant le paiement.
+
+## Personnel et paie (dans « Aussi »)
+
+1. Contrats : un contrat par membre du personnel (permanent, temporaire ou vacation), avec la
+   déclaration CNPS. Une alerte arrive 30 jours avant la fin d'un contrat.
+2. Chaque mois : préparez les fiches de vacation (à partir des heures confirmées par le censeur)
+   et les bulletins des permanents ; le directeur les valide ; vous enregistrez le paiement, qui
+   devient une dépense.
+3. Livre de paie, états CNPS et impôt : export PDF ou Excel.
+
+> **Proposé, à valider** : les taux de cotisation et d'impôt sont préremplis et marqués « à valider ».
+> Faites-les vérifier par votre expert-comptable, corrigez-les dans les réglages de la paie, puis confirmez-les.
+
+## Rapports
+
+Recettes, dépenses, situation par classe, export Excel pour la comptabilité.

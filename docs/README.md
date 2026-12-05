@@ -7,6 +7,7 @@
 | 4 | [Maquettes](maquettes/) | Design system « Encre & Craie » : fondations, composants, règles d'usage et écrans |
 | 3 | [phase-3-architecture-technique.md](phase-3-architecture-technique.md) | Pile technique, organisation du code, cloisonnement, sécurité, e-mails, installation, sauvegardes (mis à jour le 04/12/2026) |
 | 3 | [phase-3-modele-de-donnees.md](phase-3-modele-de-donnees.md) | 99 tables en DBML (72 en v1.0), contraintes, index, couverture des exigences (mis à jour le 04/12/2026) |
+| — | [guides/](guides/) | Guides d'installation, d'exploitation et un guide court par rôle (proposition du 05/12/2026, à adapter avec chaque établissement) |
 
 Les maquettes ont été produites avant l'architecture, à la demande du client, pour valider l'expérience utilisateur avant tout choix technique.
 

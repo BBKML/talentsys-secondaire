@@ -1,0 +1,26 @@
+# Guide du censeur
+
+Vous pilotez la pédagogie. Votre menu : Accueil, Suivi des notes, Conseils de classe, Classes,
+Emplois du temps, Cahiers de textes, Résultats.
+
+## À la rentrée
+
+- **Classes** : classes de l'année, programme (matières, coefficients), affectation des enseignants.
+- **Emplois du temps** : construisez celui de chaque classe ; chaque enseignant voit le sien.
+- **Calendrier** (dans « Aussi ») : congés, examens, jours fériés.
+
+## Pendant le trimestre
+
+- **Suivi des notes** : quelles classes et matières ont leurs notes, lesquelles sont en retard.
+  Vous pouvez corriger une note, avec un motif.
+- **Cahiers de textes** : consultez et visez.
+- **Heures des enseignants** (dans « Aussi ») : confirmez les heures faites ; elles servent à la
+  paie des vacataires. Saisissez les absences des enseignants.
+
+## En fin de trimestre
+
+1. Verrouillez la période quand toutes les notes sont saisies.
+2. **Conseils de classe** : programmez-les ; les enseignants préparent leurs appréciations dans
+   « Mes conseils ».
+3. Tenez le conseil, puis imprimez les bulletins.
+4. **Résultats** : comparaison des classes et des niveaux.

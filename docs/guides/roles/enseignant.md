@@ -1,0 +1,32 @@
+# Guide de l'enseignant (et du professeur principal)
+
+Votre menu : Accueil, Appel, Discipline, Notes, Emploi du temps, Cahier de textes.
+Le professeur principal a en plus « Ma classe ».
+
+## À chaque cours
+
+- **Appel** : cochez les absents et les retards de l'heure, validez.
+- **Cahier de textes** : ce qui a été fait, le travail à faire.
+
+## Notes
+
+1. **Notes** : choisissez la classe et la matière, créez l'évaluation (type, date, barème).
+2. Saisissez les notes ; « absent » ou « dispensé » si l'élève n'a pas composé.
+3. Après le verrouillage de la période par le censeur, une note ne se corrige plus que par lui.
+
+## Discipline
+
+Proposez une sanction ou écrivez un mot aux parents ; la vie scolaire décide.
+
+## Conseils de classe
+
+Avant chaque conseil, « Mes conseils » (dans « Aussi ») : appréciation de chaque élève dans votre matière.
+
+## Professeur principal
+
+**Ma classe** : vue d'ensemble de vos élèves (notes, absences, discipline), appréciation générale
+pour le conseil, désignation du chef et du sous-chef de classe.
+
+## Matériel
+
+« Mes prêts de matériel » : le matériel emprunté au magasin et sa date de retour.
