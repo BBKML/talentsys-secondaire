@@ -55,6 +55,8 @@ use App\Domaine\Finances\Modeles\Remise;
 use App\Domaine\Finances\Modeles\SessionCaisse;
 use App\Domaine\Finances\Modeles\TypeFrais;
 use App\Domaine\Gestion\Modeles\Article;
+use App\Domaine\Gestion\Modeles\BulletinPaie;
+use App\Domaine\Gestion\Modeles\Contrat;
 use App\Domaine\Gestion\Modeles\Inventaire;
 use App\Domaine\Gestion\Modeles\Magasin;
 use App\Domaine\Gestion\Modeles\MouvementStock;
@@ -180,6 +182,8 @@ class AppServiceProvider extends ServiceProvider
             'mouvement_stock' => MouvementStock::class,
             'inventaire' => Inventaire::class,
             'pret' => Pret::class,
+            'contrat' => Contrat::class,
+            'bulletin_paie' => BulletinPaie::class,
             'bourse' => Bourse::class,
             'parcours_anterieur' => ParcoursAnterieur::class,
             'mouvement_classe' => MouvementClasse::class,

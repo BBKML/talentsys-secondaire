@@ -164,5 +164,12 @@ return [
     'prets.voir' => ['module' => 'stock', 'libelle' => 'Consulter tous les prêts de matériel'],
     'prets.gerer' => ['module' => 'stock', 'libelle' => 'Enregistrer tous les prêts et leurs retours'],
     'prets.siens' => ['module' => 'stock', 'libelle' => 'Enregistrer et suivre ses propres prêts de matériel'],
+    // GES-06, GES-07 : contrats et paie (RG-GES-06 : comptable et directeur seulement).
+    'contrats.voir' => ['module' => 'paie', 'libelle' => 'Consulter les contrats du personnel et leurs salaires'],
+    'contrats.gerer' => ['module' => 'paie', 'libelle' => 'Saisir, corriger et clôturer les contrats du personnel'],
+    'contrats.exporter' => ['module' => 'paie', 'libelle' => 'Exporter la liste des permanents déclarés à la CNPS'],
+    'paie.voir' => ['module' => 'paie', 'libelle' => 'Consulter les fiches et bulletins de paie'],
+    'paie.preparer' => ['module' => 'paie', 'libelle' => 'Préparer les fiches de paie, leurs retenues, leurs rectificatifs et leur paiement'],
+    'paie.valider' => ['module' => 'paie', 'libelle' => 'Valider les fiches et bulletins de paie'],
     'audit.voir' => ['module' => 'audit', 'libelle' => "Consulter le journal d'audit"],
 ];

@@ -24,3 +24,8 @@ Schedule::command('talensys:absences-recapitulatif')
 Schedule::command('talensys:mots-parents-non-lus')
     ->dailyAt('08:00')
     ->withoutOverlapping();
+
+// GES-06 : alerte 30 jours avant la fin d'un contrat du personnel.
+Schedule::command('talensys:contrats-echeance')
+    ->dailyAt('07:30')
+    ->withoutOverlapping();

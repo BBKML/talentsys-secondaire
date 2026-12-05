@@ -57,6 +57,8 @@ return [
     ['cle' => 'stock', 'libelle' => 'Stock', 'route' => 'stock', 'icone' => 'classes', 'permission' => 'stock.voir'],
     // GES-04 : prêts de matériel.
     ['cle' => 'prets', 'libelle' => 'Prêts', 'route' => 'prets', 'icone' => 'classes', 'permission' => 'prets.voir'],
+    // GES-06, GES-07 : contrats et paie (comptable, directeur).
+    ['cle' => 'personnel-paie', 'libelle' => 'Personnel et paie', 'route' => 'personnel-paie', 'icone' => 'depenses', 'permission' => 'contrats.voir'],
     ['cle' => 'mes-prets', 'libelle' => 'Mes prêts de matériel', 'route' => 'prets', 'icone' => 'classes', 'permission' => 'prets.siens'],
     ['cle' => 'frais', 'libelle' => 'Frais scolaires', 'route' => 'frais', 'icone' => 'frais', 'permission' => 'tarifs.modifier'],
     ['cle' => 'caisse', 'libelle' => 'Caisse', 'route' => 'caisse', 'icone' => 'frais', 'permission' => 'caisse.gerer'],

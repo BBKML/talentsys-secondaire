@@ -13,6 +13,7 @@ use App\Http\Controllers\ImageEntiteController;
 use App\Http\Controllers\ListeClasseController;
 use App\Http\Controllers\ModeleImportController;
 use App\Http\Controllers\MotParentController;
+use App\Http\Controllers\PaieController;
 use App\Http\Controllers\PhotoEleveController;
 use App\Http\Controllers\PieceDepenseController;
 use App\Http\Controllers\PortailController;
@@ -72,6 +73,7 @@ use App\Livewire\Finances\Rapports;
 use App\Livewire\Finances\TypesEtModes;
 use App\Livewire\Finances\Validations;
 use App\Livewire\Gestion\FicheInventaire;
+use App\Livewire\Gestion\PersonnelPaie;
 use App\Livewire\Gestion\Prets;
 use App\Livewire\Gestion\Stock;
 use App\Livewire\Inscriptions\Import;
@@ -175,6 +177,12 @@ Route::middleware('auth')->group(function () {
             Route::livewire('/prets', Prets::class)->name('prets');
             Route::get('/stock/export', [StockController::class, 'export'])->name('stock.export')->middleware('can:stock.exporter');
             Route::get('/stock/mouvements/{mouvement}/piece', [StockController::class, 'piece'])->whereNumber('mouvement')->name('stock.piece')->middleware('can:stock.voir');
+            // GES-06, GES-07 : contrats et paie (RG-GES-06 : comptable et directeur).
+            Route::livewire('/personnel-paie', PersonnelPaie::class)->name('personnel-paie')->middleware('can:contrats.voir');
+            Route::get('/personnel-paie/cnps.xlsx', [PaieController::class, 'cnpsExcel'])->name('personnel-paie.cnps.excel')->middleware('can:contrats.exporter');
+            Route::get('/personnel-paie/cnps.pdf', [PaieController::class, 'cnpsPdf'])->name('personnel-paie.cnps.pdf')->middleware('can:contrats.exporter');
+            Route::get('/personnel-paie/contrats/{contrat}/piece', [PaieController::class, 'piece'])->whereNumber('contrat')->name('personnel-paie.piece')->middleware('can:contrats.voir');
+            Route::get('/personnel-paie/fiches/{fiche}/pdf', [PaieController::class, 'fiche'])->whereNumber('fiche')->name('personnel-paie.fiche')->middleware('can:paie.voir');
             Route::livewire('/reunions', Reunions::class)->name('reunions')->middleware('can:reunions.voir');
             Route::livewire('/clubs', Clubs::class)->name('clubs')->middleware('can:clubs.voir');
             Route::livewire('/clubs/{club}', FicheClub::class)->whereNumber('club')->name('clubs.fiche')->middleware('can:clubs.voir');

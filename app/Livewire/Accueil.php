@@ -4,6 +4,8 @@ namespace App\Livewire;
 
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Finances\Services\RapportsFinanciers;
+use App\Domaine\Gestion\Modeles\BulletinPaie;
+use App\Domaine\Gestion\Services\Contrats;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Services\DemandesValidation;
 use App\Domaine\Socle\Services\EtatSysteme;
@@ -36,6 +38,11 @@ class Accueil extends Component
             // Direction : situation financière du jour (FIN-13), sans quitter l'accueil.
             'finances' => $utilisateur->can('validations.voir') && $utilisateur->can('finances.voir')
                 ? app(RapportsFinanciers::class)->tableauDirection(AnneeScolaire::active()) : null,
+            // GES-06, GES-07 : contrats qui finissent dans 30 jours, fiches de paie à valider.
+            'paie' => $utilisateur->can('contrats.voir') ? [
+                'echeances' => app(Contrats::class)->aEcheance($utilisateur)->count(),
+                'aValider' => $utilisateur->can('paie.valider') ? BulletinPaie::query()->where('statut', BulletinPaie::BROUILLON)->count() : 0,
+            ] : null,
         ]);
     }
 }

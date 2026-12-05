@@ -22,6 +22,18 @@
         </div>
     @endcan
 
+    @if ($paie && ($paie['echeances'] || $paie['aValider']))
+        <div class="flex flex-wrap items-center justify-between gap-4 rounded-[10px] border border-attention bg-attention-fond px-5 py-4">
+            <span class="text-[15px] font-semibold">
+                {{ collect([
+                    $paie['echeances'] ? $paie['echeances'].' contrat'.($paie['echeances'] > 1 ? 's' : '').' du personnel se termine'.($paie['echeances'] > 1 ? 'nt' : '').' dans 30 jours ou moins' : null,
+                    $paie['aValider'] ? $paie['aValider'].' fiche'.($paie['aValider'] > 1 ? 's' : '').' de paie à valider' : null,
+                ])->filter()->implode(' · ') }}
+            </span>
+            <x-ui.bouton variante="secondaire" :href="route('personnel-paie', ['onglet' => $paie['echeances'] ? 'echeances' : 'vacations'])" wire:navigate>Ouvrir « Personnel et paie »</x-ui.bouton>
+        </div>
+    @endif
+
     @if ($finances)
         <x-ui.panneau titre="Finances">
             <div class="grid grid-cols-4 gap-4 px-5 pt-1 pb-5 max-lg:grid-cols-2">

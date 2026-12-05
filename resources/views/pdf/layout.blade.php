@@ -30,7 +30,8 @@
     <table class="entete" style="width: 100%;"><tr>
         <td>
             <div class="etablissement">{{ $entite->nom }}</div>
-            <div class="discret">Année scolaire {{ $annee->libelle }}</div>
+            @isset($annee)<div class="discret">Année scolaire {{ $annee->libelle }}</div>@endisset
+            @isset($sousTitre)<div class="discret">{{ $sousTitre }}</div>@endisset
         </td>
         <td style="text-align: right;"><h1>@yield('titre')</h1></td>
     </tr></table>
