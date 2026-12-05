@@ -58,6 +58,7 @@ use App\Domaine\Gestion\Modeles\Article;
 use App\Domaine\Gestion\Modeles\Inventaire;
 use App\Domaine\Gestion\Modeles\Magasin;
 use App\Domaine\Gestion\Modeles\MouvementStock;
+use App\Domaine\Gestion\Modeles\Pret;
 use App\Domaine\Pedagogie\Modeles\Affectation;
 use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Pedagogie\Modeles\Matiere;
@@ -178,6 +179,7 @@ class AppServiceProvider extends ServiceProvider
             'article' => Article::class,
             'mouvement_stock' => MouvementStock::class,
             'inventaire' => Inventaire::class,
+            'pret' => Pret::class,
             'bourse' => Bourse::class,
             'parcours_anterieur' => ParcoursAnterieur::class,
             'mouvement_classe' => MouvementClasse::class,

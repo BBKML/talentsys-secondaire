@@ -109,6 +109,9 @@
                         @if ($clubsEleve->isNotEmpty())
                             <dt class="text-texte-2">Clubs</dt><dd>{{ $clubsEleve->pluck('nom')->implode(', ') }}</dd>
                         @endif
+                        @if ($pretsEleve->isNotEmpty())
+                            <dt class="text-texte-2">Prêts en cours</dt><dd>{{ $pretsEleve->flatMap(fn ($p) => $p->lignes->filter(fn ($l) => $l->enCours() > 0)->map(fn ($l) => $l->enCours().' × '.$l->article->designation().' (retour prévu le '.$p->retour_prevu_le->format('d/m/Y H:i').')'))->implode(', ') }}</dd>
+                        @endif
                         @if ($boursesEleve->isNotEmpty())
                             <dt class="text-texte-2">Bourse</dt><dd>{{ $boursesEleve->map(fn ($b) => $b->type->libelle())->implode(', ') }}</dd>
                         @endif

@@ -186,6 +186,18 @@ final class Stock implements TraitementDemande
         });
     }
 
+    /**
+     * Entrée liée à une autre opération (retour de prêt) : pas de contrôle de disponible.
+     *
+     * @param  array<string, mixed>  $champs
+     */
+    public function reintegrer(Magasin $magasin, Article $article, TypeMouvementStock $type, int $quantite, User $auteur, array $champs = []): MouvementStock
+    {
+        $this->exigerQuantite($quantite);
+
+        return $this->creer($magasin, $article, $type, $quantite, $auteur, $champs);
+    }
+
     /** RG-GES-04 : correction d'un mouvement par le mouvement inverse ; le stock ne devient jamais négatif. */
     public function corriger(MouvementStock $mouvement, string $motif, User $auteur): MouvementStock
     {

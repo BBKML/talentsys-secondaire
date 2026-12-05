@@ -28,6 +28,7 @@ use App\Domaine\Eleves\Services\RolesClasse;
 use App\Domaine\Evaluations\Modeles\Bulletin;
 use App\Domaine\Evaluations\Services\Bulletins;
 use App\Domaine\Finances\Services\ComptesEleves;
+use App\Domaine\Gestion\Services\Prets;
 use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Pedagogie\Modeles\Serie;
 use App\Domaine\Portail\Services\AccesPortail;
@@ -618,6 +619,7 @@ class FicheEleve extends Component
             'parcours' => $this->section === 'historique' ? app(Parcours::class)->lignes($eleve) : [],
             'boursesEleve' => $inscription ? app(BoursesEleve::class)->de($inscription) : collect(),
             'clubsEleve' => $inscription ? app(ClubsEtActivites::class)->clubsDe($inscription) : collect(),
+            'pretsEleve' => $inscription ? app(Prets::class)->enCoursDe($inscription) : collect(),
             'rolesEleve' => $inscription ? app(RolesClasse::class)->rolesDe($inscription) : [],
             'serieEnAttente' => $inscription ? app(Mouvements::class)->serieEnAttente($inscription) : null,
             'typesDepart' => TypeDepart::saisissables(),

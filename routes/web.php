@@ -72,6 +72,7 @@ use App\Livewire\Finances\Rapports;
 use App\Livewire\Finances\TypesEtModes;
 use App\Livewire\Finances\Validations;
 use App\Livewire\Gestion\FicheInventaire;
+use App\Livewire\Gestion\Prets;
 use App\Livewire\Gestion\Stock;
 use App\Livewire\Inscriptions\Import;
 use App\Livewire\Inscriptions\ListeInscriptions;
@@ -170,6 +171,8 @@ Route::middleware('auth')->group(function () {
             Route::livewire('/coges', Coges::class)->name('coges')->middleware('can:coges.voir');
             Route::livewire('/stock', Stock::class)->name('stock')->middleware('can:stock.voir');
             Route::livewire('/stock/inventaires/{inventaire}', FicheInventaire::class)->whereNumber('inventaire')->name('stock.inventaire')->middleware('can:stock.voir');
+            // GES-04 : prêts (magasinier : tous ; enseignant : les siens, droits vérifiés à l'écran).
+            Route::livewire('/prets', Prets::class)->name('prets');
             Route::get('/stock/export', [StockController::class, 'export'])->name('stock.export')->middleware('can:stock.exporter');
             Route::get('/stock/mouvements/{mouvement}/piece', [StockController::class, 'piece'])->whereNumber('mouvement')->name('stock.piece')->middleware('can:stock.voir');
             Route::livewire('/reunions', Reunions::class)->name('reunions')->middleware('can:reunions.voir');

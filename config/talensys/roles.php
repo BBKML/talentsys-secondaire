@@ -40,7 +40,7 @@ return [
             'conseils.voir', 'conseils.tenir', 'conseils.programmer', 'conseils.valider',
             'calendrier.voir', 'calendrier.gerer', 'inscriptions.valider_serie', 'bourses.voir', 'bourses.exporter',
             'coges.voir', 'coges.valider', 'coges.parametrer', 'reunions.voir', 'reunions.valider',
-            'clubs.voir', 'activites.valider', 'stock.voir', 'stock.exporter', 'inventaires.valider',
+            'clubs.voir', 'activites.valider', 'stock.voir', 'stock.exporter', 'inventaires.valider', 'prets.voir',
         ],
         // Menu du cahier des charges (§3, décision du client du 02/12/2026) ; ses autres écrans
         // (paramètres, utilisateurs, sauvegardes, journal, classes) restent dans « Aussi ».
@@ -89,12 +89,12 @@ return [
         // Menu fixé : « Mes conseils » (trois fois par an, la convocation y mène) passe dans « Aussi ».
         'menu' => ['accueil', 'eleves', 'appel', 'vie-scolaire', 'discipline', 'absences-enseignants', 'conseils-classe'],
     ],
-    'enseignant' => ['libelle' => 'Enseignant', 'permissions' => ['notes.saisir', 'conseils.contribuer', 'appels.faire', 'mots-parents.creer', 'sanctions.proposer', 'emplois-du-temps.mien', 'cahier-textes.remplir', 'progressions.modifier', 'clubs.voir', 'clubs.encadrer'],
+    'enseignant' => ['libelle' => 'Enseignant', 'permissions' => ['notes.saisir', 'conseils.contribuer', 'appels.faire', 'mots-parents.creer', 'sanctions.proposer', 'emplois-du-temps.mien', 'cahier-textes.remplir', 'progressions.modifier', 'clubs.voir', 'clubs.encadrer', 'prets.siens'],
         // Menu fixé (enseignant et professeur principal ensemble : 7 entrées). « Mes conseils » ne sert
         // que trois fois par an : il passe dans « Aussi », la convocation et les rappels y mènent.
         'menu' => ['accueil', 'appel', 'discipline-propositions', 'notes', 'mon-emploi-du-temps', 'cahier-textes'],
     ],
-    'professeur_principal' => ['libelle' => 'Professeur principal', 'permissions' => ['notes.saisir', 'conseils.apprecier', 'roles-classe.gerer', 'conseils.contribuer', 'appels.faire', 'mots-parents.creer', 'sanctions.proposer', 'emplois-du-temps.mien', 'cahier-textes.remplir', 'progressions.modifier', 'clubs.voir', 'clubs.encadrer'],
+    'professeur_principal' => ['libelle' => 'Professeur principal', 'permissions' => ['notes.saisir', 'conseils.apprecier', 'roles-classe.gerer', 'conseils.contribuer', 'appels.faire', 'mots-parents.creer', 'sanctions.proposer', 'emplois-du-temps.mien', 'cahier-textes.remplir', 'progressions.modifier', 'clubs.voir', 'clubs.encadrer', 'prets.siens'],
         'menu' => ['accueil', 'appel', 'discipline-propositions', 'notes', 'ma-classe', 'mon-emploi-du-temps', 'cahier-textes'],
     ],
     'infirmier' => ['libelle' => 'Infirmier ou infirmière', 'permissions' => ['eleves.voir', 'eleves.voir_sante', 'infirmerie.voir', 'infirmerie.gerer', 'mots-parents.creer'],
@@ -105,8 +105,8 @@ return [
         'menu' => ['accueil', 'coges'],
     ],
     // GES-01 à GES-05 : magasinier (stock, remise des tenues, inventaires).
-    'magasinier' => ['libelle' => 'Magasinier', 'permissions' => ['stock.voir', 'stock.gerer', 'stock.exporter'],
-        'menu' => ['accueil', 'stock'],
+    'magasinier' => ['libelle' => 'Magasinier', 'permissions' => ['stock.voir', 'stock.gerer', 'stock.exporter', 'prets.voir', 'prets.gerer'],
+        'menu' => ['accueil', 'stock', 'prets'],
     ],
     'parent' => ['libelle' => 'Parent', 'permissions' => []],
     'eleve' => ['libelle' => 'Élève', 'permissions' => []],

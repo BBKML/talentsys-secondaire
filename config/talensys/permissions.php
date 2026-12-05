@@ -160,5 +160,9 @@ return [
     'stock.gerer' => ['module' => 'stock', 'libelle' => 'Tenir le stock : entrées, sorties, remises de tenues, inventaires'],
     'stock.exporter' => ['module' => 'stock', 'libelle' => 'Exporter le stock'],
     'inventaires.valider' => ['module' => 'stock', 'libelle' => 'Valider les écarts d’inventaire'],
+    // GES-04 : prêts de matériel (magasinier : tous ; enseignant : les siens).
+    'prets.voir' => ['module' => 'stock', 'libelle' => 'Consulter tous les prêts de matériel'],
+    'prets.gerer' => ['module' => 'stock', 'libelle' => 'Enregistrer tous les prêts et leurs retours'],
+    'prets.siens' => ['module' => 'stock', 'libelle' => 'Enregistrer et suivre ses propres prêts de matériel'],
     'audit.voir' => ['module' => 'audit', 'libelle' => "Consulter le journal d'audit"],
 ];

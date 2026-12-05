@@ -55,6 +55,9 @@ return [
     ['cle' => 'clubs', 'libelle' => 'Clubs et activités', 'route' => 'clubs', 'icone' => 'eleves', 'permission' => 'clubs.voir'],
     // GES-01 à GES-05 : stock et inventaires.
     ['cle' => 'stock', 'libelle' => 'Stock', 'route' => 'stock', 'icone' => 'classes', 'permission' => 'stock.voir'],
+    // GES-04 : prêts de matériel.
+    ['cle' => 'prets', 'libelle' => 'Prêts', 'route' => 'prets', 'icone' => 'classes', 'permission' => 'prets.voir'],
+    ['cle' => 'mes-prets', 'libelle' => 'Mes prêts de matériel', 'route' => 'prets', 'icone' => 'classes', 'permission' => 'prets.siens'],
     ['cle' => 'frais', 'libelle' => 'Frais scolaires', 'route' => 'frais', 'icone' => 'frais', 'permission' => 'tarifs.modifier'],
     ['cle' => 'caisse', 'libelle' => 'Caisse', 'route' => 'caisse', 'icone' => 'frais', 'permission' => 'caisse.gerer'],
     ['cle' => 'impayes', 'libelle' => 'Impayés', 'route' => 'impayes', 'icone' => 'alerte', 'permission' => 'impayes.voir'],
