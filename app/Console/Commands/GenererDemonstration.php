@@ -1,0 +1,36 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Domaine\Socle\Demonstration\JeuDemonstration;
+use App\Domaine\Socle\Exceptions\RegleMetierException;
+use Illuminate\Console\Command;
+
+/**
+ * Jeu de démonstration (cahier des charges §10) : groupe scolaire fictif sur trois années, pour les
+ * démonstrations et les tests de charge. Refusé en production et sur une base déjà utilisée.
+ */
+class GenererDemonstration extends Command
+{
+    protected $signature = 'talensys:demo {--eleves=1500 : Nombre d\'élèves de l\'année en cours (40 à 5 000)}';
+
+    protected $description = 'Crée un groupe scolaire fictif (collège et lycée, trois années) pour les démonstrations';
+
+    public function handle(JeuDemonstration $demo): int
+    {
+        $debut = microtime(true);
+        try {
+            $comptes = $demo->generer((int) $this->option('eleves'), fn (string $etape) => $this->components->info($etape));
+        } catch (RegleMetierException $erreur) {
+            $this->components->error($erreur->getMessage());
+
+            return self::FAILURE;
+        }
+
+        $this->components->info('Jeu de démonstration créé en '.round(microtime(true) - $debut).' s. Comptes (mot de passe '.JeuDemonstration::MOT_DE_PASSE.') :');
+        $this->table(['Établissement', 'Rôle', 'Identifiant'], array_map(fn (array $c) => [$c['entite'], $c['role'], $c['identifiant']], $comptes));
+        $this->components->warn('Données fictives : ne jamais utiliser cette base en production.');
+
+        return self::SUCCESS;
+    }
+}
