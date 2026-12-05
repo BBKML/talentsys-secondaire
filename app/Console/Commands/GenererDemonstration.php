@@ -5,6 +5,8 @@ namespace App\Console\Commands;
 use App\Domaine\Socle\Demonstration\JeuDemonstration;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Jeu de démonstration (cahier des charges §10) : groupe scolaire fictif sur trois années, pour les
@@ -19,12 +21,22 @@ class GenererDemonstration extends Command
     public function handle(JeuDemonstration $demo): int
     {
         $debut = microtime(true);
+        // Base toute neuve (aucune table) : on crée d'abord les tables. Jamais en production.
+        if (! app()->isProduction() && ! Schema::hasTable('migrations')) {
+            $this->components->info('Base vide : création des tables…');
+            $this->call('migrate', ['--force' => true]);
+        }
         try {
             $comptes = $demo->generer((int) $this->option('eleves'), fn (string $etape) => $this->components->info($etape));
         } catch (RegleMetierException $erreur) {
             $this->components->error($erreur->getMessage());
 
             return self::FAILURE;
+        }
+
+        // Comme après talensys:installer : talensys:mettre-a-jour s'applique ensuite à cette base.
+        if (! Storage::disk('local')->exists(Installer::VERROU)) {
+            Storage::disk('local')->put(Installer::VERROU, now()->toIso8601String());
         }
 
         $this->components->info('Jeu de démonstration créé en '.round(microtime(true) - $debut).' s. Comptes (mot de passe '.JeuDemonstration::MOT_DE_PASSE.') :');

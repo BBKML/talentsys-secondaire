@@ -55,6 +55,9 @@ final class JeuDemonstration
 {
     public const MOT_DE_PASSE = 'Demo-2026!';
 
+    /** @var array<int, array{0: string|null, 1: string|null, 2: bool}> Sort de chaque inscription précédente. */
+    private array $destinations = [];
+
     private const NOMS = ['Kouassi', 'Koné', 'Traoré', 'Yao', 'Kouamé', 'Ouattara', 'Bamba', 'Coulibaly', 'Diabaté', 'Konan', 'N’Guessan', 'Touré', 'Diallo', 'Kra', 'Aka',
         'Brou', 'Gnagne', 'Soro', 'Tanoh', 'Assi', 'Dosso', 'Fofana', 'Gbagbo', 'Kacou', 'Loukou', 'Méité', 'Sangaré', 'Zadi', 'Beugré', 'Djè', 'Ehui', 'Gnamien'];
 
@@ -212,15 +215,9 @@ final class JeuDemonstration
         foreach ($precedentes as $liste) {
             foreach ($liste as $ancienne) {
                 $ancienne->loadMissing(['classe.niveau', 'classe.serie']);
-                $niveau = $ancienne->classe->niveau->code;
-                $serie = $ancienne->classe->serie?->code;
-                $redouble = mt_rand(1, 100) <= 5;
-                [$cible, $serieCible] = $redouble ? [$niveau, $serie] : $this->suivant($niveau, $serie);
+                // Le sort de l'élève se tire une seule fois, pour tous les établissements du groupe.
+                [$cible, $serieCible, $redouble] = $this->destinations[$ancienne->id] ??= $this->destination($ancienne);
                 if ($cible === null || ($estCollege !== in_array($cible, ['6e', '5e', '4e', '3e'], true))) {
-                    continue;
-                }
-                // Au lycée : 60 % des 3e du collège du groupe entrent en seconde.
-                if ($niveau === '3e' && ! $redouble && mt_rand(1, 100) > 60) {
                     continue;
                 }
                 $places[$cible.'|'.$serieCible][] = [$ancienne->eleve_id, $redouble];
@@ -406,6 +403,26 @@ final class JeuDemonstration
             }
             $this->programmes->definirCoefficient($annee, Matiere::query()->where('code', $code)->firstOrFail(), $niveau, $serie, $coefficient);
         }
+    }
+
+    /**
+     * Où va l'élève l'année suivante : redoublement (5 %), classe supérieure, ou départ. Au lycée,
+     * 60 % des élèves de 3e du collège du groupe entrent en seconde ; les autres partent.
+     *
+     * @return array{0: string|null, 1: string|null, 2: bool}
+     */
+    private function destination(Inscription $ancienne): array
+    {
+        $niveau = $ancienne->classe->niveau->code;
+        $serie = $ancienne->classe->serie?->code;
+        if (mt_rand(1, 100) <= 5) {
+            return [$niveau, $serie, true];
+        }
+        if ($niveau === '3e' && mt_rand(1, 100) > 60) {
+            return [null, null, false];
+        }
+
+        return [...$this->suivant($niveau, $serie), false];
     }
 
     /** @return array{0: string|null, 1: string|null} */
