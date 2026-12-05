@@ -14,6 +14,7 @@ use App\Domaine\VieScolaire\Enums\DemiJournee;
 use App\Domaine\VieScolaire\Modeles\Appel;
 use App\Domaine\VieScolaire\Services\Absences;
 use App\Domaine\VieScolaire\Services\Appels;
+use App\Livewire\Concerns\ProposeAnnulation;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -30,6 +31,8 @@ use Throwable;
 #[Title('Appel')]
 class FaireAppel extends Component
 {
+    use ProposeAnnulation;
+
     #[Url(except: null)]
     public ?int $classe = null;
 
@@ -95,13 +98,32 @@ class FaireAppel extends Component
     {
         $this->authorize('appels.faire');
         try {
-            $compte = $appels->valider(Appel::query()->findOrFail($this->appelId), $saisies, $this->auteur());
+            $appel = Appel::query()->findOrFail($this->appelId);
+            $avant = $appels->instantane($appel);
+            $compte = $appels->valider($appel, $saisies, $this->auteur());
         } catch (RegleMetierException $erreur) {
             $this->dispatch('notifier', ton: 'erreur', message: $erreur->getMessage());
 
             return;
         }
-        $this->dispatch('notifier', message: 'Appel validé : '.$compte['absents'].' absent(s), '.$compte['retards'].' retard(s).');
+        $this->proposerAnnulation('Appel validé : '.$compte['absents'].' absent(s), '.$compte['retards'].' retard(s).', 'appel', ['appel' => $appel->id, 'avant' => $avant]);
+    }
+
+    /**
+     * UX-07 : l'appel retrouve son état d'avant la validation.
+     *
+     * @param  array{appel: int, avant: array{valide_le: string|null, fait_par: int|null, absences: list<array<string, mixed>>}}  $donnees
+     */
+    protected function annulationAppel(array $donnees): void
+    {
+        try {
+            app(Appels::class)->restaurer(Appel::query()->findOrFail($donnees['appel']), $donnees['avant'], $this->auteur());
+        } catch (RegleMetierException $erreur) {
+            $this->dispatch('notifier', ton: 'erreur', message: $erreur->getMessage());
+
+            return;
+        }
+        $this->dispatch('notifier', message: 'Validation annulée : l’appel est revenu à son état précédent.');
     }
 
     public function changer(): void

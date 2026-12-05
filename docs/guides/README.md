@@ -29,3 +29,5 @@
 - Mot de passe oublié : demandez à l'administrateur de le réinitialiser.
 - Recherche en haut de l'écran : un élève par son nom ou son matricule.
 - Les écrans qui ne sont pas dans votre menu se trouvent sous « Aussi ».
+- Une erreur juste après avoir validé un appel, justifié une absence, enregistré un retard ou
+  terminé une saisie de notes : cliquez sur « Annuler » dans le message qui s'affiche (10 secondes).

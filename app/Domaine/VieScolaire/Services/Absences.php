@@ -12,6 +12,7 @@ use App\Domaine\VieScolaire\Enums\DemiJournee;
 use App\Domaine\VieScolaire\Enums\StatutAbsence;
 use App\Domaine\VieScolaire\Enums\TypeAbsence;
 use App\Domaine\VieScolaire\Modeles\Absence;
+use App\Domaine\VieScolaire\Modeles\Appel;
 use App\Domaine\VieScolaire\Modeles\MotifAbsence;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -122,6 +123,66 @@ final class Absences
             }
 
             return $total;
+        });
+    }
+
+    /**
+     * UX-07 : état, avant justification, des lignes qu'une justification de ces absences toucherait
+     * (toutes celles des mêmes journées).
+     *
+     * @param  list<int>  $absenceIds
+     * @return list<array<string, mixed>>
+     */
+    public function instantaneJustification(array $absenceIds): array
+    {
+        $lignes = [];
+        foreach (Absence::query()->whereIn('id', $absenceIds)->get()->unique(fn (Absence $a) => $a->inscription_id.'|'.$a->date_absence->toDateString()) as $a) {
+            foreach (DB::table('absences')->where('inscription_id', $a->inscription_id)->whereDate('date_absence', $a->date_absence->toDateString())->get() as $l) {
+                $lignes[] = ['id' => $l->id, 'statut' => $l->statut, 'motif_absence_id' => $l->motif_absence_id, 'commentaire' => $l->commentaire,
+                    'justificatif_chemin' => $l->justificatif_chemin, 'traitee_par' => $l->traitee_par, 'traitee_le' => $l->traitee_le];
+            }
+        }
+
+        return $lignes;
+    }
+
+    /**
+     * UX-07 : « Annuler » une justification : les lignes retrouvent leur état d'avant.
+     *
+     * @param  list<array<string, mixed>>  $avant
+     */
+    public function restaurerJustification(array $avant, User $auteur): void
+    {
+        if (! $auteur->can('absences.gerer')) {
+            throw new RegleMetierException('Seule la vie scolaire justifie les absences.');
+        }
+        DB::transaction(function () use ($avant) {
+            foreach ($avant as $ligne) {
+                DB::table('absences')->where('id', $ligne['id'])->update(collect($ligne)->except('id')->all());
+            }
+        });
+    }
+
+    /**
+     * UX-07 : « Annuler » un retard enregistré à l'entrée. S'il venait d'une absence de l'appel,
+     * l'élève redevient absent ; sinon le retard est retiré.
+     */
+    public function annulerRetard(Absence $retard, User $auteur): void
+    {
+        if (! $auteur->can('absences.gerer')) {
+            throw new RegleMetierException('Seule la vie scolaire enregistre les retards.');
+        }
+        if ($retard->type !== TypeAbsence::Retard || $retard->statut !== StatutAbsence::NonJustifiee) {
+            throw new RegleMetierException('Ce retard a déjà été traité : corrigez-le depuis la fiche de l’élève.');
+        }
+
+        DB::transaction(function () use ($retard) {
+            $appel = $retard->appel_id !== null ? Appel::query()->find($retard->appel_id) : null;
+            if ($appel !== null) {
+                $retard->update(['type' => TypeAbsence::Absence, 'minutes' => $appel->minutes, 'heure_arrivee' => null]);
+            } else {
+                $retard->delete();
+            }
         });
     }
 

@@ -4,6 +4,7 @@ namespace App\Livewire\Evaluations;
 
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Eleves\Modeles\Inscription;
+use App\Domaine\Evaluations\Enums\EtatEvaluation;
 use App\Domaine\Evaluations\Enums\EtatNote;
 use App\Domaine\Evaluations\Modeles\Evaluation;
 use App\Domaine\Evaluations\Modeles\Note;
@@ -11,6 +12,7 @@ use App\Domaine\Evaluations\Services\Evaluations;
 use App\Domaine\Evaluations\Services\Notes;
 use App\Domaine\Evaluations\Services\Verrouillages;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
+use App\Livewire\Concerns\ProposeAnnulation;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -24,6 +26,8 @@ use Livewire\Component;
  */
 class SaisieNotes extends Component
 {
+    use ProposeAnnulation;
+
     #[Locked]
     public int $evaluationId;
 
@@ -80,7 +84,32 @@ class SaisieNotes extends Component
 
     public function terminer(Evaluations $evaluations): void
     {
-        $this->executer(fn () => $evaluations->terminer($this->evaluation(), $this->auteur()), 'Saisie terminée : les notes restent modifiables jusqu’au verrouillage de la période.');
+        $dejaTerminee = $this->evaluation()->etat === EtatEvaluation::Terminee;
+        try {
+            $evaluations->terminer($this->evaluation(), $this->auteur());
+        } catch (RegleMetierException $erreur) {
+            $this->addError('evaluation', $erreur->getMessage());
+
+            return;
+        }
+        $this->resetErrorBag();
+        $message = 'Saisie terminée : les notes restent modifiables jusqu’au verrouillage de la période.';
+        if ($dejaTerminee) {
+            $this->dispatch('notifier', message: $message);
+
+            return;
+        }
+        $this->proposerAnnulation($message, 'terminer', []);
+    }
+
+    /**
+     * UX-07 : la saisie redevient en cours.
+     *
+     * @param  array<string, mixed>  $donnees
+     */
+    protected function annulationTerminer(array $donnees): void
+    {
+        $this->executer(fn () => app(Evaluations::class)->reprendre($this->evaluation(), $this->auteur()), 'Saisie reprise : l’évaluation est de nouveau en cours.');
     }
 
     public function changerBareme(Evaluations $evaluations): void

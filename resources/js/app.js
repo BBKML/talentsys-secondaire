@@ -14,7 +14,13 @@ window.Alpine = Alpine
         ajouter(notification) {
             const id = Date.now() + Math.random()
             this.liste.push({ id, ton: 'succes', ...notification })
-            setTimeout(() => this.retirer(id), 6000)
+            // UX-07 : une action annulable reste affichée le temps de l'annulation (10 s).
+            const duree = notification.annulation ? notification.annulation.secondes * 1000 : 6000
+            setTimeout(() => this.retirer(id), duree)
+        },
+        annuler(n) {
+            this.retirer(n.id)
+            window.Livewire.find(n.annulation.composant)?.call('annuler', n.annulation.jeton)
         },
         retirer(id) {
             this.liste = this.liste.filter((n) => n.id !== id)

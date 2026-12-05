@@ -12,6 +12,10 @@ Conseils de classe.
    de l'établissement).
 3. **Absences des enseignants** : notez les absences et retards du personnel enseignant.
 
+Juste après une validation d'appel, une justification ou un retard, « Annuler » dans le message
+qui s'affiche remet les choses comme avant pendant 10 secondes. En avis « immédiat », les parents
+sont prévenus une fois ce délai passé (une minute au plus).
+
 ## Discipline
 
 - Les enseignants proposent ; vous prononcez la sanction. Les sanctions lourdes (exclusion) sont

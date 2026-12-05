@@ -7,10 +7,12 @@ use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Services\EntiteCourante;
+use App\Domaine\VieScolaire\Modeles\Absence;
 use App\Domaine\VieScolaire\Modeles\MotifAbsence;
 use App\Domaine\VieScolaire\Services\Absences;
 use App\Domaine\VieScolaire\Services\AssiduiteJour;
 use App\Domaine\VieScolaire\Services\NotificationsAbsences;
+use App\Livewire\Concerns\ProposeAnnulation;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
@@ -28,6 +30,7 @@ use Throwable;
 #[Title('Vie scolaire')]
 class VueDuJour extends Component
 {
+    use ProposeAnnulation;
     use WithFileUploads;
 
     #[Url(except: '')]
@@ -95,6 +98,7 @@ class VueDuJour extends Component
             ['justificatif.mimes' => 'Joignez une photo JPG, PNG ou un PDF.', 'justificatif.max' => 'Le justificatif ne doit pas dépasser 5 Mo.'],
         );
         try {
+            $avant = $absences->instantaneJustification($this->aJustifier);
             $chemin = $this->justificatif?->store('vie-scolaire/justificatifs', 'local');
             $nombre = $absences->justifier($this->aJustifier, (int) ($this->justification['motif'] ?? 0), $this->justification['commentaire'] ?? null,
                 is_string($chemin) ? $chemin : null, $this->auteur());
@@ -104,7 +108,36 @@ class VueDuJour extends Component
             return;
         }
         $this->panneau = null;
-        $this->dispatch('notifier', message: "$nombre absence(s) ou retard(s) justifié(s).");
+        $this->proposerAnnulation("$nombre absence(s) ou retard(s) justifié(s).", 'justification', ['avant' => $avant]);
+    }
+
+    /**
+     * UX-07 : les absences retrouvent leur état d'avant la justification.
+     *
+     * @param  array{avant: list<array<string, mixed>>}  $donnees
+     */
+    protected function annulationJustification(array $donnees): void
+    {
+        app(Absences::class)->restaurerJustification($donnees['avant'], $this->auteur());
+        $this->dispatch('notifier', message: 'Justification annulée.');
+    }
+
+    /**
+     * UX-07 : retrait du retard qui vient d'être enregistré.
+     *
+     * @param  array{absence: int}  $donnees
+     */
+    protected function annulationRetard(array $donnees): void
+    {
+        try {
+            app(Absences::class)->annulerRetard(Absence::query()->findOrFail($donnees['absence']), $this->auteur());
+        } catch (RegleMetierException $erreur) {
+            $this->dispatch('notifier', ton: 'erreur', message: $erreur->getMessage());
+
+            return;
+        }
+        $this->dernierRetard = null;
+        $this->dispatch('notifier', message: 'Retard annulé.');
     }
 
     public function prevenir(int $inscriptionId, NotificationsAbsences $notifications, EntiteCourante $entite): void
@@ -143,7 +176,7 @@ class VueDuJour extends Component
         }
         $this->dernierRetard = $absence->id;
         $this->recherche = '';
-        $this->dispatch('notifier', message: 'Retard de '.$absence->minutes.' min enregistré.');
+        $this->proposerAnnulation('Retard de '.$absence->minutes.' min enregistré.', 'retard', ['absence' => $absence->id]);
     }
 
     private function jour(): CarbonImmutable

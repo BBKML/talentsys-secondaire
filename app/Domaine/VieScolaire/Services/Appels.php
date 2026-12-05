@@ -14,6 +14,7 @@ use App\Domaine\Socle\Services\Parametres;
 use App\Domaine\VieScolaire\Enums\DemiJournee;
 use App\Domaine\VieScolaire\Enums\StatutAbsence;
 use App\Domaine\VieScolaire\Enums\TypeAbsence;
+use App\Domaine\VieScolaire\Jobs\PrevenirAbsents;
 use App\Domaine\VieScolaire\Modeles\Absence;
 use App\Domaine\VieScolaire\Modeles\Appel;
 use Carbon\CarbonImmutable;
@@ -33,7 +34,6 @@ final class Appels
         private readonly Evaluations $evaluations,
         private readonly Absences $absences,
         private readonly Parametres $parametres,
-        private readonly NotificationsAbsences $notifications,
         private readonly Sanctions $sanctions,
         private readonly Infirmerie $infirmerie,
     ) {}
@@ -188,11 +188,49 @@ final class Appels
             $appel->update(['valide_le' => now(), 'fait_par' => $auteur->id]);
         });
 
+        // Avis immédiat aux parents : il part après le délai d'annulation de l'appel (UX-07), sur
+        // l'état de ce moment-là ; un appel annulé ne prévient donc personne.
         if ($compte['absents'] > 0 && $this->parametres->valeur('vie_scolaire.avis_absence', $appel->entite_id) === 'immediat') {
-            $this->notifications->notifier($appel->entite_id, $appel->date_appel);
+            PrevenirAbsents::dispatch($appel->entite_id, $appel->date_appel->toDateString())->delay(now()->addSeconds(20))->afterCommit();
         }
 
         return $compte;
+    }
+
+    /**
+     * UX-07 : état d'un appel avant sa validation (lignes d'absence brutes), pour pouvoir l'annuler.
+     *
+     * @return array{valide_le: string|null, fait_par: int|null, absences: list<array<string, mixed>>}
+     */
+    public function instantane(Appel $appel): array
+    {
+        return [
+            'valide_le' => $appel->getRawOriginal('valide_le'),
+            'fait_par' => $appel->getRawOriginal('fait_par'),
+            'absences' => DB::table('absences')->where('appel_id', $appel->id)->orderBy('id')->get()->map(fn ($l) => (array) $l)->all(),
+        ];
+    }
+
+    /**
+     * UX-07 : « Annuler » juste après la validation : l'appel retrouve exactement son état d'avant.
+     * Les parents ne sont pas encore prévenus (l'avis part après le délai d'annulation).
+     *
+     * @param  array{valide_le: string|null, fait_par: int|null, absences: list<array<string, mixed>>}  $avant
+     */
+    public function restaurer(Appel $appel, array $avant, User $auteur): void
+    {
+        $appel->loadMissing('classe');
+        if (! $this->peutFaire($auteur, $appel->classe, $appel->date_appel)) {
+            throw new RegleMetierException('Vous ne pouvez plus modifier cet appel : la vie scolaire le corrige.');
+        }
+
+        DB::transaction(function () use ($appel, $avant) {
+            DB::table('absences')->where('appel_id', $appel->id)->delete();
+            if ($avant['absences'] !== []) {
+                DB::table('absences')->insert($avant['absences']);
+            }
+            DB::table('appels')->where('id', $appel->id)->update(['valide_le' => $avant['valide_le'], 'fait_par' => $avant['fait_par']]);
+        });
     }
 
     /** @return Builder<Affectation> */

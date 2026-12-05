@@ -246,6 +246,13 @@ final class Evaluations
         }
     }
 
+    /** UX-07 : « Annuler » juste après « Terminer » : la saisie redevient en cours. */
+    public function reprendre(Evaluation $evaluation, User $auteur): void
+    {
+        $this->exigerDroit($evaluation, $auteur);
+        $evaluation->update(['etat' => EtatEvaluation::EnSaisie, 'terminee_le' => null]);
+    }
+
     /** Une évaluation créée par erreur, tant qu'aucune note n'y est saisie. */
     public function supprimer(Evaluation $evaluation, User $auteur): void
     {
