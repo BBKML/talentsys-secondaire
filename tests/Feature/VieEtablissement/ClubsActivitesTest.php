@@ -134,8 +134,8 @@ class ClubsActivitesTest extends ElevesTestCase
         $parent->forceFill(['doit_changer_mdp' => false])->save();
         app(PermissionRegistrar::class)->setPermissionsTeamId($this->entite->id);
         $this->connecter($parent->fresh(), $this->entite);
-        $this->get(route('portail.enfant', $this->awa->eleve_id))->assertOk()->assertSee('Sortie à Grand-Bassam')->assertSee('J’autorise Aya à participer');
-        $this->post(route('portail.activites.autoriser', $participants[$this->awa->id]->id))->assertRedirect(route('portail.enfant', $this->awa->eleve_id));
+        $this->get(route('portail.enfant', ['eleve' => $this->awa->eleve_id, 'rubrique' => 'vie-scolaire']))->assertOk()->assertSee('Sortie à Grand-Bassam')->assertSee('J’autorise Aya à participer');
+        $this->post(route('portail.activites.autoriser', $participants[$this->awa->id]->id))->assertRedirect(route('portail.enfant', ['eleve' => $this->awa->eleve_id, 'rubrique' => 'vie-scolaire']));
         $this->assertSame($responsabilite->tuteur_id, $participants[$this->awa->id]->fresh()->autorisee_par);
         // Un parent ne peut pas autoriser pour l'enfant d'un autre.
         $this->post(route('portail.activites.autoriser', $participants[$this->paul->id]->id))->assertNotFound();

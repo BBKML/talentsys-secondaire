@@ -42,7 +42,7 @@
                 </div>
                 <div class="flex flex-col gap-1.5 border-t border-trait pt-4">
                     <label for="motif-retour" class="text-sm font-semibold">Renvoyer au secrétaire : ce qu’il faut reprendre</label>
-                    <textarea id="motif-retour" wire:model="motifRetour" rows="2" class="w-full rounded-[6px] border border-trait-fort bg-white px-3 py-2 text-[15px]"></textarea>
+                    <textarea id="motif-retour" wire:model="motifRetour" rows="2" class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                     <div><x-ui.bouton variante="secondaire" wire:click="renvoyerPv">Renvoyer au secrétaire</x-ui.bouton></div>
                 </div>
             @endif
@@ -70,12 +70,12 @@
             @foreach (['bilan_general' => 'Bilan général', 'bilan_pedagogique' => 'Bilan pédagogique', 'bilan_educatif' => 'Bilan éducatif', 'points_forts' => 'Points forts', 'difficultes' => 'Difficultés', 'mesures_accompagnement' => 'Mesures d’accompagnement', 'recommandations' => 'Recommandations', 'observations_finales' => 'Observations finales'] as $champ => $libelle)
                 <div class="flex flex-col gap-1.5">
                     <label for="correction-{{ $champ }}" class="text-sm font-semibold">{{ $libelle }}</label>
-                    <textarea id="correction-{{ $champ }}" wire:model="correction.textes.{{ $champ }}" rows="3" class="w-full rounded-[6px] border border-trait-fort bg-white px-3 py-2 text-[15px]"></textarea>
+                    <textarea id="correction-{{ $champ }}" wire:model="correction.textes.{{ $champ }}" rows="3" class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                 </div>
             @endforeach
             <div class="flex flex-col gap-1.5">
                 <label for="correction-motif" class="text-sm font-semibold">Motif de la correction</label>
-                <input id="correction-motif" type="text" wire:model="correction.motif" class="h-11 w-full rounded-[6px] border border-trait-fort bg-white px-3 text-[15px]">
+                <input id="correction-motif" type="text" wire:model="correction.motif" class="h-11 w-full rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
             </div>
             <div><x-ui.bouton wire:click="corrigerPv">Enregistrer la correction</x-ui.bouton></div>
         </div>

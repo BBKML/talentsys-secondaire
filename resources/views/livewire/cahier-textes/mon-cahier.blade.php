@@ -28,7 +28,7 @@
             @else
                 <ul class="flex flex-col px-5 pb-3">
                     @foreach ($seances as $s)
-                        <li wire:key="seance-{{ $s['classe']->id }}-{{ $s['matiere']->id }}-{{ $s['heure'] }}" class="flex flex-wrap items-center justify-between gap-3 border-t border-[#eef0f3] py-3 first:border-t-0">
+                        <li wire:key="seance-{{ $s['classe']->id }}-{{ $s['matiere']->id }}-{{ $s['heure'] }}" class="flex flex-wrap items-center justify-between gap-3 border-t border-trait-doux py-3 first:border-t-0">
                             <div class="flex min-w-0 flex-col gap-0.5">
                                 <span class="text-[15px]"><span class="font-semibold tabular-nums">{{ $s['heure'] }}</span> · <span class="font-semibold">{{ $s['classe']->nom }}</span> · {{ $s['matiere']->libelle }}{{ $s['salle'] ? ' · '.$s['salle'] : '' }}</span>
                                 @if ($s['page'])
@@ -55,7 +55,7 @@
         @else
             <div class="flex flex-wrap items-center gap-3">
                 <label for="choix-progression" class="text-sm font-semibold">Progression</label>
-                <select id="choix-progression" wire:model.live="progression" class="h-10 min-w-64 rounded-[6px] border border-trait-fort bg-white px-3 text-[15px]">
+                <select id="choix-progression" wire:model.live="progression" class="h-10 min-w-64 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                     @foreach ($progressions as $p)<option value="{{ $p['niveau_id'] }}-{{ $p['matiere_id'] }}">{{ $p['libelle'] }}</option>@endforeach
                 </select>
                 <span class="text-sm text-texte-2">Partagée par tous les enseignants de ce niveau et de cette matière.</span>
@@ -67,7 +67,7 @@
                 @else
                     <ol class="flex flex-col px-5 pb-3">
                         @foreach ($chapitres as $c)
-                            <li wire:key="chapitre-{{ $c->id }}" class="flex items-center justify-between gap-3 border-t border-[#eef0f3] py-2.5 first:border-t-0">
+                            <li wire:key="chapitre-{{ $c->id }}" class="flex items-center justify-between gap-3 border-t border-trait-doux py-2.5 first:border-t-0">
                                 <span class="text-[15px]"><span class="tabular-nums text-texte-2">{{ $loop->iteration }}.</span> {{ $c->titre }}@if ($c->seances_prevues) <span class="text-sm text-texte-2">· {{ $c->seances_prevues }} séance(s)</span>@endif</span>
                                 <span class="flex items-center gap-1">
                                     <x-ui.bouton variante="discret" class="h-8 px-2" wire:click="deplacer({{ $c->id }}, -1)" :disabled="$loop->first" aria-label="Monter">↑</x-ui.bouton>
@@ -89,7 +89,7 @@
                 @if ($page['libre'] ?? false)
                     <div class="flex flex-col gap-1.5">
                         <label for="champ-page-affectation" class="text-sm font-semibold">Classe et matière</label>
-                        <select id="champ-page-affectation" wire:model.live="page.affectation" class="h-10 rounded-[6px] border border-trait-fort bg-white px-3 text-[15px]">
+                        <select id="champ-page-affectation" wire:model.live="page.affectation" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                             <option value="">Choisir…</option>
                             @foreach ($affectations as $a)<option value="{{ $a->classe_id }}-{{ $a->matiere_id }}">{{ $a->classe->nom }} · {{ $a->matiere->libelle }}</option>@endforeach
                         </select>
@@ -108,7 +108,7 @@
                 @if ($chapitresPage->isNotEmpty())
                     <div class="flex flex-col gap-1.5">
                         <label for="champ-page-chapitre" class="text-sm font-semibold">Chapitre de la progression <span class="font-normal text-texte-2">(facultatif)</span></label>
-                        <select id="champ-page-chapitre" wire:model.live="page.chapitre_id" class="h-10 rounded-[6px] border border-trait-fort bg-white px-3 text-[15px]">
+                        <select id="champ-page-chapitre" wire:model.live="page.chapitre_id" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                             <option value="">Hors progression</option>
                             @foreach ($chapitresPage as $ch)<option value="{{ $ch->id }}">{{ $loop->iteration }}. {{ $ch->titre }}</option>@endforeach
                         </select>
@@ -117,11 +117,11 @@
                 <x-ui.champ libelle="Titre de la leçon" nom="page.titre" wire:model="page.titre" maxlength="150" />
                 <div class="flex flex-col gap-1.5">
                     <label for="champ-page-contenu" class="text-sm font-semibold">Contenu <span class="font-normal text-texte-2">(facultatif)</span></label>
-                    <textarea id="champ-page-contenu" wire:model="page.contenu" rows="4" class="w-full rounded-[6px] border border-trait-fort bg-white px-3 py-2 text-[15px]"></textarea>
+                    <textarea id="champ-page-contenu" wire:model="page.contenu" rows="4" class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                 </div>
                 <div class="flex flex-col gap-1.5">
                     <label for="champ-page-travail" class="text-sm font-semibold">Travail à faire <span class="font-normal text-texte-2">(facultatif, visible par les parents)</span></label>
-                    <textarea id="champ-page-travail" wire:model="page.travail" rows="3" class="w-full rounded-[6px] border border-trait-fort bg-white px-3 py-2 text-[15px]"></textarea>
+                    <textarea id="champ-page-travail" wire:model="page.travail" rows="3" class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                 </div>
                 <x-ui.champ libelle="Pour le" nom="page.travail_pour" type="date" wire:model="page.travail_pour" facultatif />
 

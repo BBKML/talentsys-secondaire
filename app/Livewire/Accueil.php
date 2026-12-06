@@ -3,12 +3,25 @@
 namespace App\Livewire;
 
 use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Eleves\Modeles\Inscription;
+use App\Domaine\EmploisDuTemps\Modeles\CoursPlanifie;
+use App\Domaine\EmploisDuTemps\Services\EmploisDuTemps;
+use App\Domaine\Evaluations\Enums\EtatEvaluation;
+use App\Domaine\Evaluations\Modeles\Evaluation;
 use App\Domaine\Finances\Services\RapportsFinanciers;
 use App\Domaine\Gestion\Modeles\BulletinPaie;
 use App\Domaine\Gestion\Services\Contrats;
+use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
+use App\Domaine\Socle\Modeles\Periode;
 use App\Domaine\Socle\Services\DemandesValidation;
+use App\Domaine\Socle\Services\EntiteCourante;
 use App\Domaine\Socle\Services\EtatSysteme;
+use App\Domaine\VieScolaire\Modeles\Appel;
+use App\Domaine\VieScolaire\Modeles\DemandeJustification;
+use App\Domaine\VieScolaire\Services\AssiduiteJour;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -35,14 +48,156 @@ class Accueil extends Component
             'aValider' => $utilisateur->can('validations.voir') ? $demandes->enAttentePour($utilisateur)->where('demandee_par', '!=', $utilisateur->id)->count() : 0,
             // L'administrateur et le directeur voient l'état du système (SOC-13).
             'etat' => $utilisateur->can('parametres.voir') ? $etatSysteme->releve() : null,
-            // Direction : situation financière du jour (FIN-13), sans quitter l'accueil.
-            'finances' => $utilisateur->can('validations.voir') && $utilisateur->can('finances.voir')
+            // Direction (FIN-13), comptabilité et caisse (rapports financiers) : situation financière du jour.
+            'finances' => ($utilisateur->can('validations.voir') && $utilisateur->can('finances.voir')) || $utilisateur->can('rapports.finances')
                 ? app(RapportsFinanciers::class)->tableauDirection(AnneeScolaire::active()) : null,
+            // Refonte UX, accueils par rôle : chaque bloc suit la permission de l'écran qu'il résume.
+            'effectif' => $utilisateur->can('eleves.voir') ? $this->effectif() : null,
+            'assiduite' => $utilisateur->can('absences.voir') ? $this->assiduite() : null,
+            'saisie' => $utilisateur->can('notes.suivre') ? $this->saisie() : null,
+            'inscriptions' => $utilisateur->can('inscriptions.creer') ? $this->inscriptions() : null,
             // GES-06, GES-07 : contrats qui finissent dans 30 jours, fiches de paie à valider.
             'paie' => $utilisateur->can('contrats.voir') ? [
                 'echeances' => app(Contrats::class)->aEcheance($utilisateur)->count(),
                 'aValider' => $utilisateur->can('paie.valider') ? BulletinPaie::query()->where('statut', BulletinPaie::BROUILLON)->count() : 0,
             ] : null,
+            // Espace Enseignant : la journée (séances, appels faits) et les évaluations encore en saisie.
+            'journee' => $this->journee($utilisateur),
         ]);
+    }
+
+    /** Élèves inscrits (inscriptions actives) dans l'année active. */
+    private function effectif(): ?int
+    {
+        $annee = AnneeScolaire::active();
+
+        return $annee ? Inscription::query()->actives()->where('annee_scolaire_id', $annee->id)->count() : null;
+    }
+
+    /**
+     * Vie scolaire du jour (résumé de l'écran « Vie scolaire », CA-VIE-04) : élèves absents ou en retard,
+     * appels non faits, absences non justifiées des 30 derniers jours.
+     *
+     * @return array{absents: int, non_faits: list<string>, en_attente: int, appels_valides: int, en_ligne: int}|null
+     */
+    private function assiduite(): ?array
+    {
+        $annee = AnneeScolaire::active();
+        $entite = app(EntiteCourante::class)->principale();
+        if ($annee === null || $entite === null) {
+            return null;
+        }
+        $vue = app(AssiduiteJour::class)->vue($annee, CarbonImmutable::today(), $entite);
+
+        return [
+            'absents' => collect($vue['absents'])->sum(fn (array $groupe) => count($groupe['eleves'])),
+            'non_faits' => $vue['non_faits'],
+            'en_attente' => count($vue['en_attente']),
+            'appels_valides' => $vue['appels_valides'],
+            // Justifications envoyées depuis le portail, à vérifier.
+            'en_ligne' => DemandeJustification::query()->where('statut', DemandeJustification::EN_ATTENTE)->count(),
+        ];
+    }
+
+    /**
+     * Saisie des notes de la période en cours (résumé du « Suivi des notes ») : part des notes saisies
+     * par classe, en une lecture groupée (le tableau complet du suivi reste dans son écran).
+     *
+     * @return array{periode: Periode, taux: ?int, classes: Collection<int, array{classe: Classe, taux: int}>}|null
+     */
+    private function saisie(): ?array
+    {
+        $annee = AnneeScolaire::active();
+        $aujourdhui = CarbonImmutable::today();
+        $periodes = $annee ? Periode::query()->where('annee_scolaire_id', $annee->id)->orderBy('ordre')->get() : collect();
+        $periode = $periodes->first(fn (Periode $p) => $p->date_debut->lte($aujourdhui) && $p->date_fin->gte($aujourdhui)) ?? $periodes->first();
+        if ($periode === null) {
+            return null;
+        }
+        $effectifs = Inscription::query()->actives()->where('annee_scolaire_id', $annee->id)
+            ->selectRaw('classe_id, COUNT(*) AS n')->groupBy('classe_id')->pluck('n', 'classe_id');
+        $parClasse = Evaluation::query()->withCount('notes')->where('periode_id', $periode->id)->get()->groupBy('classe_id');
+        $classes = Classe::query()->with('niveau')->where('annee_scolaire_id', $annee->id)->where('archivee', false)->get()
+            ->map(function (Classe $classe) use ($parClasse, $effectifs) {
+                $liste = $parClasse->get($classe->id, collect());
+                $attendues = $liste->count() * (int) $effectifs->get($classe->id, 0);
+
+                return ['classe' => $classe, 'attendues' => $attendues, 'saisies' => (int) $liste->sum('notes_count')];
+            });
+        $attendues = $classes->sum('attendues');
+
+        return [
+            'periode' => $periode,
+            'taux' => $attendues > 0 ? (int) min(100, round($classes->sum('saisies') * 100 / $attendues)) : null,
+            'classes' => $classes->filter(fn (array $c) => $c['attendues'] > 0)
+                ->map(fn (array $c) => ['classe' => $c['classe'], 'taux' => (int) min(100, round($c['saisies'] * 100 / $c['attendues']))])
+                ->sortBy('taux')->take(5)->values(),
+        ];
+    }
+
+    /**
+     * Secrétariat : inscriptions de la semaine, dossiers incomplets, dernières inscriptions.
+     *
+     * @return array{semaine: int, incomplets: int, recentes: Collection<int, Inscription>}|null
+     */
+    private function inscriptions(): ?array
+    {
+        $annee = AnneeScolaire::active();
+        if ($annee === null) {
+            return null;
+        }
+        $requete = fn () => Inscription::query()->actives()->where('annee_scolaire_id', $annee->id);
+
+        return [
+            'semaine' => $requete()->where('date_inscription', '>=', CarbonImmutable::today()->startOfWeek()->toDateString())->count(),
+            'incomplets' => $requete()->where('dossier_complet', false)->count(),
+            'recentes' => $requete()->with(['eleve', 'classe'])->orderByDesc('date_inscription')->orderByDesc('id')->limit(5)->get()->toBase(),
+        ];
+    }
+
+    /**
+     * « Aujourd'hui » de l'enseignant : lecture seule, d'après l'emploi du temps publié et ses évaluations.
+     *
+     * @return array{seances: Collection<int, array{cours: CoursPlanifie, appelFait: bool, enCours: bool, passee: bool}>, jour: CarbonImmutable, evaluations: Collection<int, Evaluation>}|null
+     */
+    private function journee(User $utilisateur): ?array
+    {
+        $personnel = $utilisateur->personnel_id;
+        if ($personnel === null || ! ($utilisateur->can('appels.faire') || $utilisateur->can('notes.saisir'))) {
+            return null;
+        }
+        $aujourdhui = CarbonImmutable::today();
+        $maintenant = now()->format('H:i:s');
+        $seances = collect();
+        $jour = $aujourdhui;
+        if ($utilisateur->can('appels.faire')) {
+            $emplois = app(EmploisDuTemps::class);
+            $cours = $emplois->seancesDuJour($personnel, $aujourdhui);
+            // Pas de cours aujourd'hui (week-end, jour libre) : les cours du prochain jour de classe, dans la semaine.
+            for ($decalage = 1; $cours->isEmpty() && $decalage <= 7; $decalage++) {
+                $jour = $aujourdhui->addDays($decalage);
+                $cours = $emplois->seancesDuJour($personnel, $jour);
+            }
+            if ($cours->isEmpty()) {
+                $jour = $aujourdhui;
+            }
+            $avenir = ! $jour->isSameDay($aujourdhui);
+            $faits = $cours->isEmpty() ? [] : Appel::query()->whereDate('date_appel', $aujourdhui)->whereIn('classe_id', $cours->pluck('classe_id')->unique())
+                ->whereNotNull('heure_debut')->get(['classe_id', 'heure_debut'])
+                ->map(fn (Appel $a) => $a->classe_id.'|'.substr((string) $a->heure_debut, 0, 5))->all();
+            $seances = $cours->map(fn (CoursPlanifie $c) => [
+                'cours' => $c,
+                'appelFait' => ! $avenir && in_array($c->classe_id.'|'.$c->creneau->debut(), $faits, true),
+                'enCours' => ! $avenir && $c->creneau->heure_debut <= $maintenant && $c->creneau->heure_fin > $maintenant,
+                'passee' => ! $avenir && $c->creneau->heure_fin <= $maintenant,
+            ]);
+        }
+        $evaluations = $utilisateur->can('notes.saisir')
+            ? Evaluation::query()->with(['classe', 'matiere', 'type'])->withCount('notes')
+                ->where('personnel_id', $personnel)->where('etat', EtatEvaluation::EnSaisie)
+                ->orderByDesc('date_evaluation')->orderByDesc('id')->limit(6)->get()
+            : collect();
+
+        return ['seances' => $seances, 'jour' => $jour, 'evaluations' => $evaluations];
     }
 }

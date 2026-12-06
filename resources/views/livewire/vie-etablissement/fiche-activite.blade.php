@@ -80,7 +80,7 @@
             @if ($gerer && $validee && $activite->statut->value !== 'annulee')
                 <form wire:submit="enregistrerBilan" class="flex flex-col gap-3">
                     <label for="bilan-activite" class="sr-only">Bilan</label>
-                    <textarea id="bilan-activite" wire:model="bilan" rows="5" class="rounded-[6px] border border-trait-fort px-3 py-2 text-[15px]" placeholder="Déroulement, résultats, dépenses réelles…"></textarea>
+                    <textarea id="bilan-activite" wire:model="bilan" rows="5" class="rounded-champ border border-trait-fort px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none" placeholder="Déroulement, résultats, dépenses réelles…"></textarea>
                     <div><x-ui.bouton type="submit" variante="secondaire" chargement="enregistrerBilan">Enregistrer le bilan</x-ui.bouton></div>
                 </form>
             @else
@@ -118,7 +118,7 @@
             <form id="form-annulation" wire:submit="annuler" class="flex flex-col gap-4">
                 @error('panneau')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
                 <label for="motif-activite" class="text-sm font-semibold">Motif de l’annulation</label>
-                <textarea id="motif-activite" wire:model="motif" rows="3" class="rounded-[6px] border border-trait-fort px-3 py-2 text-[15px]"></textarea>
+                <textarea id="motif-activite" wire:model="motif" rows="3" class="rounded-champ border border-trait-fort px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                 <p class="text-sm text-texte-2">Les frais non payés sont annulés ; ceux déjà payés restent à rembourser par la comptabilité.</p>
             </form>
             <x-slot:pied>

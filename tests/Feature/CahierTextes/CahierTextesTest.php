@@ -203,6 +203,6 @@ class CahierTextesTest extends EvaluationsTestCase
         $parent = app(AccesPortail::class)->ouvrir($responsabilite, $this->secretaire)['compte'];
         $parent->forceFill(['doit_changer_mdp' => false])->save();
         $this->connecter($parent->fresh(), $this->entite);
-        $this->get(route('portail.enfant', $this->eleves[0]->eleve_id))->assertOk()->assertSee('Travail à faire')->assertSee('Exercice 3 page 10');
+        $this->get(route('portail.enfant', ['eleve' => $this->eleves[0]->eleve_id, 'rubrique' => 'cours']))->assertOk()->assertSee('Travail à faire')->assertSee('Exercice 3 page 10');
     }
 }

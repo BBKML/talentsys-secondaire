@@ -1,10 +1,10 @@
 @props(['variante' => 'principal', 'type' => 'button', 'href' => null, 'icone' => null, 'chargement' => null])
 @php
-    $classes = 'inline-flex h-10 items-center justify-center gap-2 rounded-[6px] border px-4 text-[15px] font-semibold whitespace-nowrap transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60 '.match ($variante) {
-        'principal' => 'border-encre-600 bg-encre-600 text-white hover:border-encre-700 hover:bg-encre-700',
-        'secondaire' => 'border-trait-fort bg-white text-texte hover:bg-fond',
+    $classes = 'inline-flex h-10 items-center justify-center gap-2 rounded-champ border px-4 text-[15px] font-semibold whitespace-nowrap transition-[color,background-color,border-color,box-shadow,transform] duration-150 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60 disabled:active:translate-y-0 '.match ($variante) {
+        'principal' => 'border-encre-600 bg-encre-600 text-white shadow-pose hover:border-encre-700 hover:bg-encre-700',
+        'secondaire' => 'border-trait-fort bg-white text-texte shadow-pose hover:border-texte-3 hover:bg-survol',
         'discret' => 'border-transparent bg-transparent text-encre-700 hover:bg-encre-50',
-        'danger' => 'border-erreur bg-erreur text-white hover:opacity-90',
+        'danger' => 'border-erreur bg-erreur text-white shadow-pose hover:bg-[color-mix(in_oklab,var(--color-erreur),black_12%)]',
     };
 @endphp
 @if ($href)

@@ -6,14 +6,24 @@
         </x-slot:actions>
     </x-ui.en-tete>
 
-    <nav aria-label="Étapes de la séance" class="grid grid-cols-5 gap-2">
-        @foreach ($etapes as $numero => $libelle)
-            <button type="button" wire:click="aller({{ $numero }})" @if ($etape === $numero) aria-current="step" @endif
-                class="flex flex-col items-start rounded-[10px] border px-3 py-2 text-left {{ $etape === $numero ? 'border-encre-600 bg-encre-50' : 'border-trait bg-white hover:border-trait-fort' }}">
-                <span class="text-sm text-texte-2">Étape {{ $numero }}</span>
-                <span class="font-semibold">{{ $libelle }}</span>
-            </button>
-        @endforeach
+    {{-- Parcours de la séance : étapes numérotées, celles déjà passées cochées. --}}
+    <nav aria-label="Étapes de la séance" class="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:px-0">
+        <ol class="flex min-w-max gap-2 md:grid md:min-w-0 md:grid-cols-5">
+            @foreach ($etapes as $numero => $libelle)
+                <li>
+                    <button type="button" wire:click="aller({{ $numero }})" @if ($etape === $numero) aria-current="step" @endif
+                        class="flex w-full items-center gap-3 rounded-panneau border px-3 py-2.5 text-left transition-colors duration-150 {{ $etape === $numero ? 'border-encre-600 bg-encre-50 shadow-pose' : 'border-trait bg-white hover:border-trait-fort' }}">
+                        <span class="flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-bold {{ $etape === $numero ? 'bg-encre-600 text-white' : ($numero < $etape ? 'bg-succes-fond text-succes' : 'bg-discret text-texte-2') }}">
+                            @if ($numero < $etape)<x-ui.icone nom="valider" taille="size-4" /><span class="sr-only">{{ $numero }}</span>@else{{ $numero }}@endif
+                        </span>
+                        <span class="flex min-w-0 flex-col leading-5">
+                            <span class="text-sm text-texte-2">Étape {{ $numero }}</span>
+                            <span class="font-semibold whitespace-nowrap {{ $etape === $numero ? 'text-encre-700' : '' }}">{{ $libelle }}</span>
+                        </span>
+                    </button>
+                </li>
+            @endforeach
+        </ol>
     </nav>
 
     @error('seance')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
@@ -70,7 +80,7 @@
         @php($g = $synthese['general'])
         <section aria-label="Chiffres clés" class="grid grid-cols-2 gap-3 md:grid-cols-4">
             @foreach ([['Effectif · classés', $synthese['effectif'].' · '.$synthese['classes']], ['Moyenne de la classe', $g['moyenne'] ?? '—'], ['Réussite (≥ 10)', $g['taux'] !== null ? $g['taux'].' %' : '—'], ['Plus forte · plus faible', ($g['plus_forte'] ?? '—').' · '.($g['plus_faible'] ?? '—')]] as [$libelle, $valeur])
-                <div class="flex flex-col gap-1 rounded-[10px] border border-trait bg-white px-4 py-3">
+                <div class="flex flex-col gap-1 rounded-panneau border border-trait bg-white px-4 py-3 shadow-pose">
                     <span class="text-sm text-texte-2">{{ $libelle }}</span>
                     <span class="text-[22px] font-semibold tabular-nums">{{ $valeur }}</span>
                 </div>
@@ -105,7 +115,7 @@
         <x-ui.panneau titre="Analyse des résultats et difficultés générales">
             <div class="flex flex-col gap-3 px-5 pb-4">
                 <textarea wire:model="textes.bilan_general" rows="5" aria-label="Analyse des résultats" @disabled(! $editable)
-                    class="w-full rounded-[6px] border border-trait-fort bg-white px-3 py-2 text-[15px] disabled:bg-discret"></textarea>
+                    class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-[15px] disabled:bg-discret focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                 @if ($editable)<div><x-ui.bouton variante="secondaire" wire:click="enregistrerTextes">Enregistrer</x-ui.bouton></div>@endif
             </div>
         </x-ui.panneau>
@@ -154,7 +164,7 @@
                     <div class="flex flex-col gap-1.5">
                         <label for="texte-{{ $champ }}" class="text-sm font-semibold">{{ $libelle }}</label>
                         <textarea id="texte-{{ $champ }}" wire:model="textes.{{ $champ }}" rows="4" @disabled(! $editable)
-                            class="w-full rounded-[6px] border border-trait-fort bg-white px-3 py-2 text-[15px] disabled:bg-discret"></textarea>
+                            class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-[15px] disabled:bg-discret focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                     </div>
                 @endforeach
             </div>
@@ -183,7 +193,7 @@
             <x-ui.panneau titre="Observations finales">
                 <div class="flex flex-col gap-3 px-5 pb-4">
                     <textarea wire:model="textes.observations_finales" rows="5" aria-label="Observations finales" @disabled(! $editable)
-                        class="w-full rounded-[6px] border border-trait-fort bg-white px-3 py-2 text-[15px] disabled:bg-discret"></textarea>
+                        class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-[15px] disabled:bg-discret focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                     @if ($editable)<div><x-ui.bouton variante="secondaire" wire:click="enregistrerTextes">Enregistrer</x-ui.bouton></div>@endif
                     @if ($enCours && $peutTenir)
                         <div class="border-t border-trait pt-4">
@@ -240,7 +250,7 @@
                 <h3 class="font-semibold">Appréciation générale (bulletin)</h3>
                 <p class="text-[15px]">{{ $l['appreciation'] ?? 'Aucune appréciation.' }}</p>
                 @if ($modifiable)
-                    <textarea wire:model="appreciation" rows="2" aria-label="Nouvelle appréciation générale" placeholder="Remplacer l’appréciation…" class="w-full rounded-[6px] border border-trait-fort bg-white px-3 py-2 text-[15px]"></textarea>
+                    <textarea wire:model="appreciation" rows="2" aria-label="Nouvelle appréciation générale" placeholder="Remplacer l’appréciation…" class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                     <div><x-ui.bouton variante="secondaire" wire:click="enregistrerAppreciation">Enregistrer l’appréciation</x-ui.bouton></div>
                 @endif
             </section>
@@ -277,7 +287,7 @@
             <section aria-label="Observation confidentielle" class="flex flex-col gap-2">
                 <h3 class="font-semibold">Observation du conseil (confidentielle)</h3>
                 <p class="text-sm text-texte-2">Situation personnelle, familiale ou sociale : jamais sur le bulletin ni sur le portail.</p>
-                <textarea wire:model="observation" rows="3" aria-label="Observation confidentielle" @disabled(! $modifiable) class="w-full rounded-[6px] border border-trait-fort bg-white px-3 py-2 text-[15px] disabled:bg-discret"></textarea>
+                <textarea wire:model="observation" rows="3" aria-label="Observation confidentielle" @disabled(! $modifiable) class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-[15px] disabled:bg-discret focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                 @if ($modifiable)<div><x-ui.bouton variante="secondaire" wire:click="enregistrerObservation">Enregistrer l’observation</x-ui.bouton></div>@endif
             </section>
 

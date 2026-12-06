@@ -9,7 +9,7 @@
             wire:model.live.debounce.150ms="terme" wire:keydown.enter.prevent="ouvrirPremier"
             x-on:focus="ouvert = true" x-on:input="ouvert = true" x-on:keydown.escape="ouvert = false; $el.blur()"
             placeholder="Rechercher un élève" class="h-9 w-full border-0 bg-transparent text-[15px] outline-none">
-        <kbd class="hidden rounded border border-trait px-1.5 text-sm text-texte-3 sm:inline">Ctrl K</kbd>
+        <kbd class="hidden shrink-0 rounded border border-trait px-1.5 font-sans text-sm whitespace-nowrap text-texte-3 md:inline">Ctrl K</kbd>
     </div>
 
     @if (mb_strlen(trim($terme)) >= 2)

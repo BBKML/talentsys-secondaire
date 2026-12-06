@@ -51,8 +51,8 @@
                     <div class="flex flex-col gap-1.5">
                         <label for="couleur-libre" class="text-sm font-semibold">Ou votre couleur</label>
                         <div class="flex items-center gap-2">
-                            <input type="color" aria-label="Choisir dans la palette" wire:model.live="couleur" value="{{ $apercu ?? '#2552a8' }}" class="h-10 w-12 cursor-pointer rounded-[6px] border border-trait-fort bg-white p-1">
-                            <input id="couleur-libre" type="text" wire:model.live.debounce.400ms="couleur" maxlength="7" placeholder="#2552a8" class="h-10 w-32 rounded-[6px] border border-trait-fort bg-white px-3 font-mono text-[15px] uppercase focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+                            <input type="color" aria-label="Choisir dans la palette" wire:model.live="couleur" value="{{ $apercu ?? '#2552a8' }}" class="h-10 w-12 cursor-pointer rounded-champ border border-trait-fort bg-white p-1 focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+                            <input id="couleur-libre" type="text" wire:model.live.debounce.400ms="couleur" maxlength="7" placeholder="#2552a8" class="h-10 w-32 rounded-champ border border-trait-fort bg-white px-3 font-mono text-[15px] uppercase focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                         </div>
                     </div>
                     @if ($contraste !== null)

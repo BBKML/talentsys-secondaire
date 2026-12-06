@@ -22,20 +22,20 @@
             <input id="recherche-parents" type="search" wire:model.live.debounce.250ms="recherche" placeholder="Nom, prénoms, téléphone ou e-mail" class="h-10 w-full border-0 bg-transparent text-[15px] outline-none">
         </div>
         <label for="filtre-enfants" class="sr-only">Enfants</label>
-        <select id="filtre-enfants" wire:model.live="enfants" class="h-10 rounded-[6px] border border-trait-fort bg-white px-3 text-[15px]">
+        <select id="filtre-enfants" wire:model.live="enfants" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
             @foreach (AnnuaireParents::ENFANTS as $valeur => $libelleEnfants)
                 <option value="{{ $valeur }}">{{ $libelleEnfants }}</option>
             @endforeach
         </select>
         <label for="filtre-classe-parents" class="sr-only">Classe d'un enfant</label>
-        <select id="filtre-classe-parents" wire:model.live="classe" class="h-10 rounded-[6px] border border-trait-fort bg-white px-3 text-[15px]">
+        <select id="filtre-classe-parents" wire:model.live="classe" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
             <option value="">Toutes les classes</option>
             @foreach ($classes as $choixClasse)
                 <option value="{{ $choixClasse->id }}">{{ $choixClasse->nom }}</option>
             @endforeach
         </select>
         <label for="filtre-compte" class="sr-only">Compte du portail</label>
-        <select id="filtre-compte" wire:model.live="compte" class="h-10 rounded-[6px] border border-trait-fort bg-white px-3 text-[15px]">
+        <select id="filtre-compte" wire:model.live="compte" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
             <option value="">Tous les comptes</option>
             @foreach (AnnuaireParents::COMPTES as $valeur => $libelleCompte)
                 <option value="{{ $valeur }}">{{ $libelleCompte }}</option>

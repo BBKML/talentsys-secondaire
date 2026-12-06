@@ -114,7 +114,7 @@
                 </x-ui.selecteur>
                 <div class="flex flex-col gap-1.5">
                     <label for="description-club" class="text-sm font-semibold">Description <span class="font-normal text-texte-2">(facultatif)</span></label>
-                    <textarea id="description-club" wire:model="saisie.description" rows="3" class="rounded-[6px] border border-trait-fort px-3 py-2 text-[15px]"></textarea>
+                    <textarea id="description-club" wire:model="saisie.description" rows="3" class="rounded-champ border border-trait-fort px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                 </div>
             </form>
             <x-slot:pied>

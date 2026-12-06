@@ -17,6 +17,24 @@ final class Menu
     /** Entrées du menu principal (UX-04). */
     public const MAXIMUM = 7;
 
+    /** Barre d'onglets du smartphone : 4 écrans et « Plus », ou 5 écrans quand il n'y en a pas davantage. */
+    public const BARRE_MOBILE = 5;
+
+    /**
+     * Rubriques d'un long menu (super administrateur, rôle sans menu fixé), dans l'ordre
+     * d'affichage ; la première n'a pas de titre. Chaque entrée de menus.php en nomme une.
+     */
+    public const SECTIONS = [
+        'pilotage' => null,
+        'eleves' => 'Élèves et familles',
+        'enseignement' => 'Enseignement',
+        'vie-scolaire' => 'Vie scolaire',
+        'etablissement' => 'Vie de l’établissement',
+        'finances' => 'Finances',
+        'gestion' => 'Gestion',
+        'administration' => 'Administration',
+    ];
+
     /** @return list<array{cle: string, libelle: string, route: string, icone: string}> */
     public static function pour(User $utilisateur): array
     {
@@ -31,6 +49,70 @@ final class Menu
     public static function secondaires(User $utilisateur): array
     {
         return self::repartir($utilisateur)[1];
+    }
+
+    /**
+     * Range des entrées par rubrique (ordre de SECTIONS, puis celui du menu dans chacune).
+     *
+     * @param  list<array<string, mixed>>  $entrees
+     * @return list<array{titre: ?string, entrees: list<array<string, mixed>>}>
+     */
+    public static function groupes(array $entrees): array
+    {
+        $groupes = [];
+        foreach (self::SECTIONS as $cle => $titre) {
+            $dans = array_values(array_filter($entrees, fn (array $entree) => ($entree['section'] ?? 'pilotage') === $cle));
+            if ($dans !== []) {
+                $groupes[] = ['titre' => $titre, 'entrees' => $dans];
+            }
+        }
+
+        return $groupes;
+    }
+
+    /**
+     * Route de l'entrée à marquer comme ouverte : celle de l'écran courant ou de son parent
+     * (« eleves » pour « eleves.fiche »), la plus précise quand deux conviennent
+     * (« utilisateurs.roles » l'emporte sur « utilisateurs »). Une seule entrée est active.
+     *
+     * @param  list<array<string, mixed>>  $entrees
+     */
+    public static function routeActive(array $entrees, ?string $routeCourante): ?string
+    {
+        if ($routeCourante === null) {
+            return null;
+        }
+        $retenue = null;
+        foreach ($entrees as $entree) {
+            $route = $entree['route'];
+            $convient = $routeCourante === $route || str_starts_with($routeCourante, $route.'.');
+            if ($convient && strlen($route) > strlen($retenue ?? '')) {
+                $retenue = $route;
+            }
+        }
+
+        return $retenue;
+    }
+
+    /**
+     * Navigation du smartphone : les premiers écrans dans la barre du bas, les autres dans
+     * le panneau « Plus » (avec le compte). Tout tient dans la barre s'il y a 5 écrans au plus.
+     *
+     * @return array{barre: list<array<string, mixed>>, plus: list<array<string, mixed>>}
+     */
+    public static function mobile(User $utilisateur): array
+    {
+        [$principales, $secondaires] = self::repartir($utilisateur);
+        if (count($principales) > self::MAXIMUM) {
+            // Long menu : même ordre que le menu latéral, rangé par rubriques.
+            $principales = array_merge(...array_column(self::groupes($principales), 'entrees'));
+        }
+        $toutes = array_merge($principales, $secondaires);
+        if (count($toutes) <= self::BARRE_MOBILE) {
+            return ['barre' => $toutes, 'plus' => []];
+        }
+
+        return ['barre' => array_slice($toutes, 0, self::BARRE_MOBILE - 1), 'plus' => array_slice($toutes, self::BARRE_MOBILE - 1)];
     }
 
     /** @return array{0: list<array<string, mixed>>, 1: list<array<string, mixed>>} */

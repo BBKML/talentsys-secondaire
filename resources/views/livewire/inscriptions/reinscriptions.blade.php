@@ -3,7 +3,7 @@
         <x-slot:actions>
             @if ($annees->isNotEmpty())
                 <label for="annee-reinscriptions" class="sr-only">Réinscrire pour l'année</label>
-                <select id="annee-reinscriptions" wire:model.live="anneeId" class="h-10 rounded-[6px] border border-trait-fort bg-white px-3 text-[15px] tabular-nums">
+                <select id="annee-reinscriptions" wire:model.live="anneeId" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                     @foreach ($annees as $choixAnnee)
                         <option value="{{ $choixAnnee->id }}">Pour {{ $choixAnnee->libelle }} · {{ mb_strtolower($choixAnnee->etat->libelle()) }}</option>
                     @endforeach
@@ -21,7 +21,7 @@
     @else
         <div class="flex flex-wrap items-center gap-4">
             <label for="classe-source" class="text-[15px] text-texte-2">Élèves de {{ $source->libelle }} en</label>
-            <select id="classe-source" wire:model.live="classeSource" class="h-10 rounded-[6px] border border-trait-fort bg-white px-3 text-[15px]">
+            <select id="classe-source" wire:model.live="classeSource" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                 @foreach ($classesSource as $choixClasse)
                     <option value="{{ $choixClasse->id }}">{{ $choixClasse->nom }}</option>
                 @endforeach
@@ -71,7 +71,7 @@
                                     <td>
                                         @if (! $ligne['deja'] && $niveauVise)
                                             <label for="classe-{{ $id }}" class="sr-only">Classe de {{ $ligne['source']->eleve->prenoms }}</label>
-                                            <select id="classe-{{ $id }}" wire:model.live="choix.{{ $id }}.classe" class="h-9 w-full min-w-[160px] rounded-[6px] border border-trait-fort bg-white px-2 text-sm">
+                                            <select id="classe-{{ $id }}" wire:model.live="choix.{{ $id }}.classe" class="h-9 w-full min-w-[160px] rounded-champ border border-trait-fort bg-white px-2 text-sm focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                                                 <option value="">Choisir la classe</option>
                                                 @foreach ($possibles as $possible)
                                                     <option value="{{ $possible->id }}">{{ $possible->nom }} · {{ $effectifs->get($possible->id, 0) }}/{{ $possible->capacite }}</option>

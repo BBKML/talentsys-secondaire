@@ -10,7 +10,7 @@
 
     <div class="flex flex-wrap items-center gap-3">
         <label for="choix-classe" class="text-sm font-semibold">Classe</label>
-        <select id="choix-classe" wire:model.live="classe" class="h-10 min-w-48 rounded-[6px] border border-trait-fort bg-white px-3 text-[15px]">
+        <select id="choix-classe" wire:model.live="classe" class="h-10 min-w-48 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
             @if ($onglet === 'manquants')<option value="">Toutes les classes</option>@endif
             @foreach ($classes as $c)<option value="{{ $c->id }}">{{ $c->nom }}</option>@endforeach
         </select>
@@ -29,7 +29,7 @@
             @else
                 <ul class="flex flex-col px-5 pb-3">
                     @foreach ($pages as $p)
-                        <li wire:key="page-{{ $p->id }}" class="flex flex-wrap items-start justify-between gap-3 border-t border-[#eef0f3] py-3 first:border-t-0">
+                        <li wire:key="page-{{ $p->id }}" class="flex flex-wrap items-start justify-between gap-3 border-t border-trait-doux py-3 first:border-t-0">
                             <div class="flex min-w-0 flex-1 flex-col gap-0.5">
                                 <span class="text-sm text-texte-2">{{ ucfirst($p->date_seance->translatedFormat('D j M')) }} · {{ $p->heure() }} · {{ $p->matiere->libelle }} · {{ $p->personnel->nomComplet() }}</span>
                                 <span class="text-[15px] font-semibold">{{ $p->titre }}@if ($p->chapitre) <span class="font-normal text-texte-2">· {{ $p->chapitre->titre }}</span>@endif</span>
@@ -59,7 +59,7 @@
                     <thead><tr class="text-left text-sm text-texte-2"><th class="px-5 py-2 font-medium">Séance</th><th class="px-2 py-2 font-medium">Classe</th><th class="px-2 py-2 font-medium">Matière</th><th class="px-5 py-2 font-medium">Enseignant</th></tr></thead>
                     <tbody>
                         @foreach ($manquants as $m)
-                            <tr class="border-t border-[#eef0f3]">
+                            <tr class="border-t border-trait-doux">
                                 <td class="px-5 py-2 tabular-nums">{{ ucfirst($m['date']->translatedFormat('D j M')) }} · {{ $m['heure'] }}</td>
                                 <td class="px-2 py-2">{{ $m['classe']->nom }}</td>
                                 <td class="px-2 py-2">{{ $m['matiere']->libelle }}</td>
@@ -79,7 +79,7 @@
                     <thead><tr class="text-left text-sm text-texte-2"><th class="px-5 py-2 font-medium">Matière</th><th class="px-2 py-2 font-medium">Chapitre atteint</th><th class="px-2 py-2 font-medium">Rang</th><th class="px-5 py-2 text-right font-medium">Séances écrites</th></tr></thead>
                     <tbody>
                         @foreach ($avancement as $a)
-                            <tr class="border-t border-[#eef0f3]">
+                            <tr class="border-t border-trait-doux">
                                 <td class="px-5 py-2 font-semibold">{{ $a['matiere']->libelle }}</td>
                                 <td class="px-2 py-2">{{ $a['atteint']?->titre ?? 'Pas encore commencé' }}</td>
                                 <td class="px-2 py-2 tabular-nums">{{ $a['rang'] }} / {{ $a['chapitres'] }}</td>

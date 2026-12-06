@@ -22,14 +22,24 @@
     --color-encre-800: #183569;
     --color-encre-900: #12284f;
 
-    /* Craie : neutres légèrement bleutés. */
-    --color-fond: #f6f7f9;
-    --color-discret: #f0f2f5;
-    --color-trait: #e3e6eb;
-    --color-trait-fort: #cdd2da;
-    --color-texte: #16202e;
-    --color-texte-2: #4d5868;
-    --color-texte-3: #6b7587;
+    /* Craie (« Encre & Craie 2 ») : neutres « papier », légèrement chauds, qui font ressortir l'encre.
+       Contrastes vérifiés sur le fond : texte 16:1, texte-2 7,9:1, texte-3 4,9:1 (AA). */
+    --color-fond: #f6f6f3;
+    --color-discret: #efeeea;
+    --color-survol: #f9f9f7;
+    --color-trait-doux: #eeede9;
+    --color-trait: #e3e2dd;
+    --color-trait-fort: #cdcbc4;
+    --color-texte: #171c26;
+    --color-texte-2: #4a505c;
+    --color-texte-3: #676d79;
+
+    /* Ocre : accent unique, réservé à ce qui attend une action (« à valider », « à faire »). */
+    --color-ocre-50: #fbf5e9;
+    --color-ocre-100: #f5e7c9;
+    --color-ocre-500: #c58a2b;
+    --color-ocre-600: #a8690f;
+    --color-ocre-700: #87530b;
 
     /* États : toujours accompagnés d'un mot. */
     --color-succes: #1e7a4c;
@@ -39,9 +49,32 @@
     --color-erreur: #b42318;
     --color-erreur-fond: #fdecea;
 
+    /* Trois arrondis seulement : champ, bloc, fenêtre. */
     --radius-champ: 6px;
     --radius-panneau: 10px;
-    --shadow-flottant: 0 12px 32px rgb(22 32 46 / 0.12), 0 2px 6px rgb(22 32 46 / 0.06);
+    --radius-fenetre: 14px;
+
+    /* Une ombre pour ce qui flotte ; les blocs posés sur la page n'ont qu'un trait (et une ombre à peine visible). */
+    --shadow-pose: 0 1px 2px rgb(23 28 38 / 0.04);
+    --shadow-flottant: 0 12px 32px rgb(23 28 38 / 0.12), 0 2px 6px rgb(23 28 38 / 0.06);
+
+    /* Mouvements discrets : apparition des fenêtres, panneaux et notifications. */
+    --animate-apparition: apparition 180ms ease-out;
+    --animate-glissement: glissement 200ms ease-out;
+
+    @keyframes apparition {
+        from {
+            opacity: 0;
+            transform: translateY(4px);
+        }
+    }
+
+    @keyframes glissement {
+        from {
+            transform: translateX(24px);
+            opacity: 0;
+        }
+    }
 }
 
 @layer base {
@@ -62,6 +95,14 @@
         display: none !important;
     }
 
+    /* Smartphone : hauteur de la barre d'onglets du bas (layouts/app), que le contenu,
+       les notifications et les barres d'action collantes laissent libre. */
+    @media (width < 48rem) {
+        .coquille {
+            --barre-mobile: calc(4rem + env(safe-area-inset-bottom));
+        }
+    }
+
     @media (prefers-reduced-motion: reduce) {
         *,
         *::before,
@@ -73,27 +114,97 @@
 }
 
 @layer components {
+    /* Tableau de données. En-tête discret, lignes de 48 px, survol à peine marqué. */
     .tableau {
         @apply w-full border-collapse text-[15px];
     }
 
     .tableau th {
-        @apply border-b border-trait px-4 py-2.5 text-left text-sm font-semibold whitespace-nowrap text-texte-2;
+        @apply border-b border-trait bg-survol px-4 py-2.5 text-left text-sm font-semibold whitespace-nowrap text-texte-2;
     }
 
     .tableau td {
-        @apply h-12 border-b border-[#eef0f3] px-4 align-middle;
+        @apply h-12 border-b border-trait-doux px-4 align-middle;
     }
 
     .tableau tbody tr:last-child td {
         @apply border-b-0;
     }
 
+    .tableau tbody tr {
+        @apply transition-colors duration-100;
+    }
+
     .tableau tbody tr:hover td {
-        @apply bg-[#fafbfc];
+        @apply bg-survol;
     }
 
     .tableau .nombre {
         @apply text-right tabular-nums;
+    }
+
+    /* Smartphone : « tableau-adaptatif » transforme chaque ligne en fiche. Chaque cellule porte
+       data-libelle (le titre de sa colonne) ; la cellule « .principale » sert de titre de la fiche,
+       « .actions » se place en bas. Les colonnes « .secondaire » sont masquées sur petit écran. */
+    @media (width < 48rem) {
+        .tableau-adaptatif thead {
+            @apply sr-only;
+        }
+
+        .tableau-adaptatif,
+        .tableau-adaptatif tbody {
+            @apply block;
+        }
+
+        .tableau-adaptatif tbody tr {
+            @apply flex flex-col gap-1 border-b border-trait-doux px-4 py-3;
+        }
+
+        .tableau-adaptatif tbody tr:last-child {
+            @apply border-b-0;
+        }
+
+        .tableau-adaptatif tbody tr:hover td {
+            @apply bg-transparent;
+        }
+
+        .tableau-adaptatif td {
+            @apply flex h-auto items-baseline justify-between gap-3 border-0 p-0 text-[15px];
+        }
+
+        .tableau-adaptatif td[data-libelle]::before {
+            content: attr(data-libelle);
+            @apply shrink-0 text-sm text-texte-2;
+        }
+
+        .tableau-adaptatif td.principale {
+            @apply order-first text-base font-semibold;
+        }
+
+        .tableau-adaptatif td.principale::before {
+            content: none;
+        }
+
+        .tableau-adaptatif td.nombre {
+            @apply text-right;
+        }
+
+        .tableau-adaptatif td.actions {
+            @apply order-last justify-start pt-1;
+        }
+
+        .tableau-adaptatif td.actions::before,
+        .tableau-adaptatif td:empty {
+            @apply hidden;
+        }
+
+        .tableau-adaptatif .secondaire {
+            @apply hidden;
+        }
+    }
+
+    /* Touche de clavier affichée dans un texte d'aide (Ctrl K, Entrée…). */
+    .touche {
+        @apply inline-flex h-6 min-w-6 items-center justify-center rounded-[5px] border border-trait-fort bg-white px-1.5 font-sans text-sm leading-none text-texte-2 shadow-pose;
     }
 }

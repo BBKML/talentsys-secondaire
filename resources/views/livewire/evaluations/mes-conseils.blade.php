@@ -84,7 +84,7 @@
             </x-ui.selecteur>
             <div class="flex flex-col gap-1.5">
                 <label for="champ-signalement-texte" class="text-sm font-semibold">Ce que le conseil doit savoir</label>
-                <textarea id="champ-signalement-texte" wire:model="signalement.texte" rows="5" class="w-full rounded-[6px] border border-trait-fort bg-white px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
+                <textarea id="champ-signalement-texte" wire:model="signalement.texte" rows="5" class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
             </div>
             @error('signalement')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
             <x-slot:pied>

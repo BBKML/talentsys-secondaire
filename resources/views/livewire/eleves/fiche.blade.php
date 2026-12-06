@@ -15,22 +15,25 @@
     $feminin = $eleve->sexe === 'F';
 @endphp
 <div class="flex flex-col gap-6">
-    {{-- En-tête (ELV-01) --}}
-    <div class="flex flex-wrap items-start gap-5">
+    {{-- En-tête (ELV-01) : retour à la liste, identité, situation et actions. --}}
+    <a href="{{ route('eleves') }}" wire:navigate class="-mb-2 inline-flex w-fit items-center gap-1 text-[15px] font-medium text-encre-700 hover:underline">
+        <x-ui.icone nom="chevron-droite" taille="size-4" class="rotate-180" />Élèves
+    </a>
+    <div class="flex flex-wrap items-start gap-5 rounded-panneau border border-trait bg-white p-5 shadow-pose">
         <button type="button" @can('eleves.modifier') wire:click="ouvrirPhoto" @endcan
-            class="group relative flex h-[120px] w-24 shrink-0 items-center justify-center overflow-hidden rounded-[8px] border border-trait bg-fond"
+            class="group relative flex h-[112px] w-[90px] shrink-0 items-center justify-center overflow-hidden rounded-[10px] border border-trait {{ $feminin ? 'bg-ocre-50' : 'bg-encre-50' }}"
             aria-label="{{ $eleve->photo_chemin ? 'Photo de l’élève' : 'Ajouter une photo' }}">
             @if ($eleve->photo_chemin)
                 <img src="{{ route('eleves.photo', ['eleve' => $eleve->id, 'v' => md5((string) $eleve->photo_chemin)]) }}" alt="" class="size-full object-cover">
             @else
-                <span class="text-2xl font-semibold text-texte-3">{{ mb_substr($eleve->prenoms, 0, 1) }}{{ mb_substr($eleve->nom, 0, 1) }}</span>
+                <span class="text-2xl font-semibold {{ $feminin ? 'text-ocre-700' : 'text-encre-700' }}">{{ mb_substr($eleve->prenoms, 0, 1) }}{{ mb_substr($eleve->nom, 0, 1) }}</span>
             @endif
             @can('eleves.modifier')
-                <span class="absolute inset-x-0 bottom-0 bg-texte/60 py-1 text-center text-sm text-white opacity-0 group-hover:opacity-100">Photo</span>
+                <span class="absolute inset-x-0 bottom-0 bg-texte/60 py-1 text-center text-sm text-white opacity-0 transition-opacity group-hover:opacity-100">Photo</span>
             @endcan
         </button>
-        <div class="flex min-w-0 flex-1 flex-col gap-1.5">
-            <h1 class="text-[28px] leading-9 font-semibold">{{ $eleve->nom }} {{ $eleve->prenoms }}</h1>
+        <div class="flex min-w-0 flex-[1_1_280px] flex-col gap-1.5">
+            <h1 class="text-[28px] leading-9 font-semibold tracking-[-0.01em]">{{ $eleve->nom }} {{ $eleve->prenoms }}</h1>
             <p class="text-[15px] text-texte-2 tabular-nums">
                 Matricule {{ $eleve->matricule }}
                 @can('eleves.corriger_matricule')<button type="button" wire:click="editerMatricule" class="ml-1 text-sm font-semibold text-encre-700">Corriger</button>@endcan
@@ -50,25 +53,31 @@
                 @endif
             </div>
         </div>
-        @can('eleves.modifier')
-            <x-ui.bouton variante="secondaire" wire:click="editerIdentite">Modifier l'identité</x-ui.bouton>
-        @endcan
-        @can('mots-parents.creer')
-            <x-ui.bouton variante="secondaire" :href="route('eleves.carnet', $eleve->id)" wire:navigate>Carnet de correspondance</x-ui.bouton>
-        @endcan
-        @can('eleves.donnees_personnelles')
-            <x-ui.bouton variante="discret" :href="route('eleves.donnees-personnelles', $eleve->id)" target="_blank">Données personnelles (PDF)</x-ui.bouton>
-        @endcan
+        <div class="flex flex-wrap items-center gap-2">
+            @can('eleves.modifier')
+                <x-ui.bouton variante="secondaire" icone="crayon" wire:click="editerIdentite">Modifier l'identité</x-ui.bouton>
+            @endcan
+            @canany(['mots-parents.creer', 'eleves.donnees_personnelles'])
+                <x-ui.menu libelle="Plus">
+                    @can('mots-parents.creer')
+                        <x-ui.menu-lien :href="route('eleves.carnet', $eleve->id)" icone="courrier" wire:navigate>Carnet de correspondance</x-ui.menu-lien>
+                    @endcan
+                    @can('eleves.donnees_personnelles')
+                        <x-ui.menu-lien :href="route('eleves.donnees-personnelles', $eleve->id)" icone="document" target="_blank">Données personnelles (PDF)</x-ui.menu-lien>
+                    @endcan
+                </x-ui.menu>
+            @endcanany
+        </div>
     </div>
 
     @error('fiche')
         @unless ($panneau)<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@endunless
     @enderror
 
-    <nav aria-label="Sections de la fiche" class="flex flex-wrap gap-1 border-b border-trait">
+    <nav aria-label="Sections de la fiche" class="-mx-4 flex gap-1 overflow-x-auto border-b border-trait px-4 [scrollbar-width:none] md:mx-0 md:px-0">
         @foreach ($sections as $cle => $libelle)
             <button type="button" wire:click="$set('section', '{{ $cle }}')" @if ($section === $cle) aria-current="page" @endif
-                class="-mb-px border-b-2 px-3 py-2.5 text-[15px] {{ $section === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
+                class="-mb-px shrink-0 border-b-2 px-3 py-2.5 text-[15px] whitespace-nowrap transition-colors {{ $section === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
         @endforeach
     </nav>
 
@@ -133,7 +142,7 @@
                 @else
                     <ul class="flex flex-col px-5 pt-1 pb-4">
                         @foreach ($pieces as $ligne)
-                            <li wire:key="piece-{{ $ligne['piece']->id }}" class="flex items-center justify-between gap-3 border-t border-[#eef0f3] py-2.5 first:border-t-0">
+                            <li wire:key="piece-{{ $ligne['piece']->id }}" class="flex items-center justify-between gap-3 border-t border-trait-doux py-2.5 first:border-t-0">
                                 <label class="flex items-center gap-2.5 text-[15px]">
                                     <input type="checkbox" @checked($ligne['fournie']) wire:change="marquerPiece({{ $ligne['piece']->id }}, $event.target.checked)"
                                         @disabled(! $modifiable || ! auth()->user()->can('inscriptions.modifier')) class="size-[18px] accent-encre-600">
@@ -187,7 +196,7 @@
                         $fiche = $responsabilite->tuteur;
                         $freres = $freresEtSoeurs($responsabilite);
                     @endphp
-                    <li wire:key="responsable-{{ $responsabilite->id }}" class="flex flex-wrap items-start justify-between gap-4 border-t border-[#eef0f3] py-4 first:border-t-0">
+                    <li wire:key="responsable-{{ $responsabilite->id }}" class="flex flex-wrap items-start justify-between gap-4 border-t border-trait-doux py-4 first:border-t-0">
                         <div class="flex min-w-0 flex-col gap-1">
                             <span class="text-[15px] font-semibold">{{ $fiche->nomComplet() }} <span class="font-normal text-texte-2">· {{ $responsabilite->lien->libelle() }}</span></span>
                             <span class="text-sm tabular-nums">
@@ -525,7 +534,7 @@
                 @if ($voitSante)
                     <div class="flex flex-col gap-1.5">
                         <label for="identite-sante" class="text-sm font-semibold">Santé <span class="font-normal text-texte-2">(facultatif, visible de la direction et de la vie scolaire)</span></label>
-                        <textarea id="identite-sante" wire:model="identite.sante" rows="3" class="rounded-[6px] border border-trait-fort px-3 py-2 text-[15px]"></textarea>
+                        <textarea id="identite-sante" wire:model="identite.sante" rows="3" class="rounded-champ border border-trait-fort px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                     </div>
                 @endif
                 <label class="flex items-center gap-2.5 text-[15px]">

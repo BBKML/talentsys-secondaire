@@ -3,7 +3,7 @@
         <x-slot:actions>
             @if ($annees->isNotEmpty())
                 <label for="annee-classes" class="sr-only">Année scolaire</label>
-                <select id="annee-classes" wire:model.live="anneeId" class="h-10 rounded-[6px] border border-trait-fort bg-white px-3 text-[15px] tabular-nums">
+                <select id="annee-classes" wire:model.live="anneeId" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                     @foreach ($annees as $choix)
                         <option value="{{ $choix->id }}" @selected($choix->id === $annee?->id)>{{ $choix->libelle }} · {{ mb_strtolower($choix->etat->libelle()) }}</option>
                     @endforeach

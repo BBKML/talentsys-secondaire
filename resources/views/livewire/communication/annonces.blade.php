@@ -46,7 +46,7 @@
                 <x-ui.champ libelle="Titre" nom="annonce.titre" wire:model.live.debounce.400ms="annonce.titre" maxlength="120" placeholder="Réunion des parents de 3e" />
                 <div class="flex flex-col gap-1.5">
                     <label for="champ-annonce-contenu" class="text-sm font-semibold">Texte</label>
-                    <textarea id="champ-annonce-contenu" wire:model.live.debounce.400ms="annonce.contenu" rows="5" class="w-full rounded-[6px] border border-trait-fort bg-white px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
+                    <textarea id="champ-annonce-contenu" wire:model.live.debounce.400ms="annonce.contenu" rows="5" class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                 </div>
                 <fieldset class="flex flex-col gap-2">
                     <legend class="mb-1.5 text-sm font-semibold">Pour qui</legend>
@@ -57,7 +57,7 @@
                 @if (($annonce['cible'] ?? '') === 'niveau')
                     <div class="flex flex-col gap-1.5">
                         <label for="champ-annonce-niveau" class="text-sm font-semibold">Niveau</label>
-                        <select id="champ-annonce-niveau" wire:model.live="annonce.niveau_id" class="h-10 rounded-[6px] border border-trait-fort bg-white px-3 text-[15px]">
+                        <select id="champ-annonce-niveau" wire:model.live="annonce.niveau_id" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                             <option value="">Choisir…</option>
                             @foreach ($niveaux as $niveau)<option value="{{ $niveau->id }}">{{ $niveau->libelle }}</option>@endforeach
                         </select>
@@ -65,7 +65,7 @@
                 @elseif (($annonce['cible'] ?? '') === 'classe')
                     <div class="flex flex-col gap-1.5">
                         <label for="champ-annonce-classe" class="text-sm font-semibold">Classe</label>
-                        <select id="champ-annonce-classe" wire:model.live="annonce.classe_id" class="h-10 rounded-[6px] border border-trait-fort bg-white px-3 text-[15px]">
+                        <select id="champ-annonce-classe" wire:model.live="annonce.classe_id" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                             <option value="">Choisir…</option>
                             @foreach ($classes as $classe)<option value="{{ $classe->id }}">{{ $classe->nom }}</option>@endforeach
                         </select>

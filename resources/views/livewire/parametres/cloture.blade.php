@@ -59,7 +59,7 @@
                 <p class="text-[15px] text-texte-2">L’année passera en lecture seule pour tout le groupe. Seuls les encaissements d’arriérés et la délivrance de documents resteront possibles. Chaque établissement reçoit son rapport de fin d’année.</p>
                 <div class="flex flex-col gap-1.5">
                     <label for="motif" class="text-sm font-semibold">Commentaire (facultatif)</label>
-                    <textarea id="motif" wire:model="motif" rows="2" class="rounded-[6px] border border-trait-fort px-3 py-2 text-[15px]"></textarea>
+                    <textarea id="motif" wire:model="motif" rows="2" class="rounded-champ border border-trait-fort px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                     @error('motif')<p class="text-sm text-erreur">{{ $message }}</p>@enderror
                 </div>
                 <div>

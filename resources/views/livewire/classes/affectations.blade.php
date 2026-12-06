@@ -6,7 +6,7 @@
         <x-slot:actions>
             @if ($annees->isNotEmpty())
                 <label for="annee-affectations" class="sr-only">Année scolaire</label>
-                <select id="annee-affectations" wire:model.live="anneeId" class="h-10 rounded-[6px] border border-trait-fort bg-white px-3 text-[15px] tabular-nums">
+                <select id="annee-affectations" wire:model.live="anneeId" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                     @foreach ($annees as $choix)
                         <option value="{{ $choix->id }}">{{ $choix->libelle }} · {{ mb_strtolower($choix->etat->libelle()) }}</option>
                     @endforeach
@@ -150,7 +150,7 @@
                 @else
                     <ul class="flex flex-col px-5 pb-3">
                         @foreach ($remplacements as $remplacement)
-                            <li wire:key="remplacement-{{ $remplacement->id }}" class="flex items-center justify-between gap-3 border-t border-[#eef0f3] py-3 first:border-t-0">
+                            <li wire:key="remplacement-{{ $remplacement->id }}" class="flex items-center justify-between gap-3 border-t border-trait-doux py-3 first:border-t-0">
                                 <span class="flex flex-col gap-0.5">
                                     <span class="text-[15px] font-semibold">{{ $remplacement->classe->nom }} · {{ $remplacement->matiere->libelle_court }}</span>
                                     <span class="text-sm text-texte-2">{{ $remplacement->personnel->nomComplet() }}, du {{ $remplacement->date_debut->format('d/m/Y') }} au {{ $remplacement->date_fin?->format('d/m/Y') }}</span>

@@ -40,34 +40,34 @@
             <input id="recherche-personnel" type="search" wire:model.live.debounce.250ms="recherche" placeholder="Nom, matricule, téléphone ou e-mail" class="h-10 w-full border-0 bg-transparent text-[15px] outline-none">
         </div>
         <label for="filtre-fonction" class="sr-only">Fonction</label>
-        <select id="filtre-fonction" wire:model.live="filtreFonction" class="h-10 rounded-[6px] border border-trait-fort bg-white px-3 text-[15px]">
+        <select id="filtre-fonction" wire:model.live="filtreFonction" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
             <option value="">Toutes les fonctions</option>
             @foreach ($filtresFonction as $valeur => $libelleFonction)
                 <option value="{{ $valeur }}">{{ $libelleFonction }}</option>
             @endforeach
         </select>
         <label for="filtre-matiere" class="sr-only">Matière</label>
-        <select id="filtre-matiere" wire:model.live="filtreMatiere" class="h-10 rounded-[6px] border border-trait-fort bg-white px-3 text-[15px]">
+        <select id="filtre-matiere" wire:model.live="filtreMatiere" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
             <option value="">Toutes les matières</option>
             @foreach ($toutesMatieres as $matiere)
                 <option value="{{ $matiere->id }}">{{ $matiere->libelle_court }}</option>
             @endforeach
         </select>
         <label for="filtre-contrat" class="sr-only">Contrat</label>
-        <select id="filtre-contrat" wire:model.live="filtreContrat" class="h-10 rounded-[6px] border border-trait-fort bg-white px-3 text-[15px]">
+        <select id="filtre-contrat" wire:model.live="filtreContrat" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
             <option value="">Permanents et vacataires</option>
             @foreach ($statuts as $choix)
                 <option value="{{ $choix->value }}">{{ $choix->libelle() }}s</option>
             @endforeach
         </select>
         <label for="filtre-statut" class="sr-only">En poste ou parti</label>
-        <select id="filtre-statut" wire:model.live="filtreStatut" class="h-10 rounded-[6px] border border-trait-fort bg-white px-3 text-[15px]">
+        <select id="filtre-statut" wire:model.live="filtreStatut" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
             @foreach (\App\Domaine\Pedagogie\Services\AnnuairePersonnel::STATUTS as $valeur => $libelleStatut)
                 <option value="{{ $valeur }}">{{ $libelleStatut }}</option>
             @endforeach
         </select>
         <label for="filtre-compte" class="sr-only">Compte</label>
-        <select id="filtre-compte" wire:model.live="filtreCompte" class="h-10 rounded-[6px] border border-trait-fort bg-white px-3 text-[15px]">
+        <select id="filtre-compte" wire:model.live="filtreCompte" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
             <option value="">Tous les comptes</option>
             @foreach (\App\Domaine\Pedagogie\Services\AnnuairePersonnel::COMPTES as $valeur => $libelleCompte)
                 <option value="{{ $valeur }}">{{ $libelleCompte }}</option>

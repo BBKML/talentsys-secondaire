@@ -272,7 +272,7 @@ class ProcesVerbauxTest extends EvaluationsTestCase
 
         // Avant publication : rien.
         $this->connecter($parent->fresh(), $this->entite);
-        $this->get(route('portail.enfant', $coulibaly->eleve_id))->assertOk()->assertDontSee('Cours de soutien le mercredi');
+        $this->get(route('portail.enfant', ['eleve' => $coulibaly->eleve_id, 'rubrique' => 'notes']))->assertOk()->assertDontSee('Cours de soutien le mercredi');
 
         app(PermissionRegistrar::class)->setPermissionsTeamId($this->entite->id);
         $this->pv->soumettre($conseil, $this->secretaire);
@@ -280,7 +280,7 @@ class ProcesVerbauxTest extends EvaluationsTestCase
         app(ConseilsClasse::class)->publier($this->conseil($this->sixieme1), $this->directeur);
 
         $this->connecter($parent->fresh(), $this->entite);
-        $this->get(route('portail.enfant', $coulibaly->eleve_id))->assertOk()
+        $this->get(route('portail.enfant', ['eleve' => $coulibaly->eleve_id, 'rubrique' => 'notes']))->assertOk()
             ->assertSee('Décisions du conseil de classe')->assertSee('Avertissement de travail')
             ->assertSee('Soutien ou remédiation')->assertSee('Cours de soutien le mercredi')
             ->assertDontSee('décès')->assertDontSee('service social');

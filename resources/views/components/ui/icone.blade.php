@@ -27,5 +27,36 @@
         @case('chargement')<path d="M20 12a8 8 0 1 1-8-8"/>@break
         @case('livre')<path d="M12 7c-2-1.5-4.5-2-7-2v12c2.5 0 5 .5 7 2 2-1.5 4.5-2 7-2V5c-2.5 0-5 .5-7 2z"/><path d="M12 7v12"/>@break
         @case('calendrier')<rect x="3" y="5" width="18" height="16" rx="1.5"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M7 14h3M14 14h3M7 17.5h3"/>@break
+        @case('appel')<path d="M9 3.5h6v3H9z"/><path d="M9 5H6v16h12V5h-3"/><path d="m9 13.5 2 2 4-4"/>@break
+        @case('soleil')<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>@break
+        @case('sante')<path d="M12 20s-7.5-4.4-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.6-7.5 10-7.5 10z"/><path d="M12 10.5v4.5M9.75 12.75h4.5"/>@break
+        @case('conseil')<circle cx="12" cy="7.5" r="3"/><circle cx="5" cy="10" r="2.2"/><circle cx="19" cy="10" r="2.2"/><path d="M7 20c.5-3 2.5-5 5-5s4.5 2 5 5"/><path d="M2.5 18.5c.3-2 1.3-3.3 2.8-3.6M21.5 18.5c-.3-2-1.3-3.3-2.8-3.6"/>@break
+        @case('groupe')<path d="M3 21h18"/><path d="M5 21V8l6-4v17"/><path d="M11 21V10l8 3v8"/><path d="M8 10v.01M8 14v.01M15 15.5v.01M15 18.5v.01"/>@break
+        @case('boite')<path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/>@break
+        @case('crayon')<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>@break
+        @case('menu')<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>@break
+        @case('aide')<circle cx="12" cy="12" r="8.5"/><path d="M9.7 9.5a2.4 2.4 0 1 1 3.3 2.2c-.6.3-1 .8-1 1.5v.6"/><path d="M12 16.8v.01"/>@break
+        @case('bouclier')<path d="M12 3 5 6v5.5c0 4.3 2.9 8 7 9.5 4.1-1.5 7-5.2 7-9.5V6z"/><path d="m9 12 2 2 4-4"/>@break
+        {{-- Icônes propres à chaque module (refonte UX : une icône par écran du menu). --}}
+        @case('caisse')<rect x="3" y="6.5" width="18" height="11" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 9.5v5M17.5 9.5v5"/>@break
+        @case('document')<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13.5l1.8 1.8 3.4-3.6"/>@break
+        @case('annonce')<path d="M4 10v4h3l7 4V6L7 10z"/><path d="M17.5 9.5a3.5 3.5 0 0 1 0 5"/>@break
+        @case('courrier')<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/>@break
+        @case('horloge')<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>@break
+        @case('reunion')<circle cx="7" cy="9" r="2.5"/><circle cx="17" cy="9" r="2.5"/><path d="M2.5 18c.5-2.6 2.2-4 4.5-4s4 1.4 4.5 4M12.5 18c.5-2.6 2.2-4 4.5-4s4 1.4 4.5 4"/>@break
+        @case('bourse')<path d="M2.5 9.5 12 5l9.5 4.5L12 14z"/><path d="M6.5 11.5V16c1.5 1.5 3.3 2.2 5.5 2.2s4-.7 5.5-2.2v-4.5"/>@break
+        @case('balance')<path d="M12 4v16M7 20h10M5 7h14"/><path d="m5 7-2.5 6a2.5 2.5 0 0 0 5 0zM19 7l-2.5 6a2.5 2.5 0 0 0 5 0z"/>@break
+        @case('echange')<path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5"/>@break
+        @case('etoile')<path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"/>@break
+        @case('cle-acces')<circle cx="8" cy="15" r="4"/><path d="m11 12 8.5-8.5M16.5 6.5l2.5 2.5M14 9l2 2"/>@break
+        @case('badge')<circle cx="12" cy="9" r="5"/><path d="m8.5 13 -1.5 7.5 5-2.5 5 2.5-1.5-7.5"/>@break
+        @case('liste')<path d="M9 6.5h11M9 12h11M9 17.5h11"/><path d="m3.5 6.5 1 1 2-2M3.5 12l1 1 2-2M3.5 17.5l1 1 2-2"/>@break
+        @case('tarif')<path d="M3.5 12.5V4.5a1 1 0 0 1 1-1h8l8 8-9 9z"/><circle cx="8.5" cy="8.5" r="1.5"/>@break
+        @case('telecharger')<path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4.5 19.5h15"/>@break
+        @case('imprimer')<path d="M7 9V3.5h10V9"/><rect x="3.5" y="9" width="17" height="8" rx="2"/><path d="M7 14h10v6.5H7z"/>@break
+        @case('telephone')<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>@break
+        @case('hausse')<path d="m4 17 6-6 4 4 6-7"/><path d="M15 8h5v5"/>@break
+        @case('baisse')<path d="m4 7 6 6 4-4 6 7"/><path d="M15 16h5v-5"/>@break
+        @case('filtre')<path d="M4 6h16M7 12h10M10 18h4"/>@break
     @endswitch
 </svg>

@@ -3,7 +3,7 @@
         <x-slot:actions>
             @if ($annees->isNotEmpty())
                 <label for="annee-inscriptions" class="sr-only">Année scolaire</label>
-                <select id="annee-inscriptions" wire:model.live="anneeId" class="h-10 rounded-[6px] border border-trait-fort bg-white px-3 text-[15px] tabular-nums">
+                <select id="annee-inscriptions" wire:model.live="anneeId" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                     @foreach ($annees as $choix)
                         <option value="{{ $choix->id }}">{{ $choix->libelle }} · {{ mb_strtolower($choix->etat->libelle()) }}</option>
                     @endforeach
@@ -34,7 +34,7 @@
                 <input id="recherche-inscriptions" type="search" wire:model.live.debounce.250ms="recherche" placeholder="Nom, matricule ou téléphone d'un parent" class="h-10 w-full border-0 bg-transparent text-[15px] outline-none">
             </div>
             <label for="filtre-classe" class="sr-only">Classe</label>
-            <select id="filtre-classe" wire:model.live="classe" class="h-10 rounded-[6px] border border-trait-fort bg-white px-3 text-[15px]">
+            <select id="filtre-classe" wire:model.live="classe" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                 <option value="">Toutes les classes</option>
                 @foreach ($classes as $choixClasse)
                     <option value="{{ $choixClasse->id }}">{{ $choixClasse->nom }}</option>

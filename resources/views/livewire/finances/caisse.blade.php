@@ -9,7 +9,7 @@
     @endcan
 
     @if ($session)
-        <div class="flex flex-wrap items-center justify-between gap-4 rounded-panneau border border-succes bg-white px-5 py-4">
+        <div class="flex flex-wrap items-center justify-between gap-4 rounded-panneau border border-succes/40 bg-white px-5 py-4 shadow-pose">
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px]">
                 <x-ui.etiquette ton="succes">Caisse ouverte</x-ui.etiquette>
                 <span>Fond initial : <strong class="tabular-nums">{{ Montant::formater($session->fond_initial) }}</strong></span>
@@ -20,7 +20,7 @@
     @else
         @if ($derniereSession)
             @can('rapports.finances')
-                <div class="flex flex-wrap items-center justify-between gap-3 rounded-panneau border border-trait bg-white px-5 py-3 text-[15px]">
+                <div class="flex flex-wrap items-center justify-between gap-3 rounded-panneau border border-trait bg-white px-5 py-3 text-[15px] shadow-pose">
                     <span>Dernière caisse clôturée le {{ $derniereSession->cloturee_le->format('d/m/Y à H:i') }} · écart {{ Montant::formater((int) $derniereSession->ecart) }}</span>
                     <a class="text-sm font-semibold text-encre-700" href="{{ route('rapports.imprimer', ['rapport' => 'journal', 'session' => $derniereSession->id]) }}" target="_blank">Imprimer le rapport de caisse</a>
                 </div>
@@ -37,23 +37,7 @@
         </x-ui.panneau>
     @endif
 
-    <div class="grid grid-cols-3 gap-4 max-lg:grid-cols-1">
-        <div class="rounded-panneau border border-trait bg-white px-5 py-4">
-            <p class="text-sm text-texte-2">Encaissé aujourd'hui</p>
-            <p class="mt-1 text-[24px] leading-8 font-semibold tabular-nums">{{ Montant::formater($totalJour) }}</p>
-        </div>
-        <div class="rounded-panneau border border-trait bg-white px-5 py-4">
-            <p class="text-sm text-texte-2">Espèces encaissées</p>
-            <p class="mt-1 text-[24px] leading-8 font-semibold tabular-nums">{{ Montant::formater($especesJour) }}</p>
-            <p class="mt-1 text-sm text-texte-2">Fond compris : {{ Montant::formater($especesAttendu) }}</p>
-        </div>
-        <div class="rounded-panneau border border-trait bg-white px-5 py-4">
-            <p class="text-sm text-texte-2">Mobile Money et virements</p>
-            <p class="mt-1 text-[24px] leading-8 font-semibold tabular-nums">{{ Montant::formater($horsEspecesJour) }}</p>
-        </div>
-    </div>
-
-    <x-ui.panneau titre="Encaisser un élève">
+    <x-ui.panneau titre="Encaisser un élève" class="border-encre-200">
         <div class="px-5 pb-4">
             <x-ui.champ libelle="Rechercher un élève" nom="recherche" wire:model.live.debounce.300ms="recherche" placeholder="Nom, matricule ou téléphone du parent" />
         </div>
@@ -63,7 +47,7 @@
             <x-ui.etat-vide titre="Aucun élève trouvé" texte="Vérifiez l'orthographe, le matricule ou le téléphone du responsable." />
         @else
             <div class="overflow-x-auto">
-                <table class="tableau">
+                <table class="tableau tableau-adaptatif">
                     <thead><tr><th>Élève</th><th>Classe</th><th class="text-right">Échu</th><th class="w-px"></th></tr></thead>
                     <tbody>
                         @foreach ($resultats as $resultat)
@@ -71,16 +55,16 @@
                                 $candidat = $resultat['inscription'];
                             @endphp
                             <tr wire:key="caisse-eleve-{{ $candidat->id }}">
-                                <td class="font-medium">{{ $candidat->eleve->nomComplet() }}<span class="block text-sm font-normal text-texte-2">{{ $candidat->eleve->matricule }}</span></td>
-                                <td>{{ $candidat->classe->nom }}</td>
-                                <td class="text-right tabular-nums">
+                                <td class="principale font-medium">{{ $candidat->eleve->nomComplet() }}<span class="block text-sm font-normal text-texte-2">{{ $candidat->eleve->matricule }}</span></td>
+                                <td data-libelle="Classe">{{ $candidat->classe->nom }}</td>
+                                <td data-libelle="Échu" class="nombre">
                                     @if ($resultat['sansFrais'])
                                         <span class="text-texte-3" title="Aucun frais enregistré : réappliquez la grille tarifaire (Frais scolaires).">Aucun frais</span>
                                     @else
                                         {{ Montant::formater($resultat['echu']) }}
                                     @endif
                                 </td>
-                                <td class="text-right"><x-ui.bouton variante="discret" wire:click="selectionner({{ $candidat->id }})">Encaisser</x-ui.bouton></td>
+                                <td class="actions text-right"><x-ui.bouton variante="secondaire" class="h-9" wire:click="selectionner({{ $candidat->id }})">Encaisser</x-ui.bouton></td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -88,6 +72,23 @@
             </div>
         @endif
     </x-ui.panneau>
+
+    <div class="grid grid-cols-3 gap-3 max-lg:grid-cols-1">
+        <div class="rounded-panneau border border-trait bg-white px-5 py-4 shadow-pose">
+            <p class="text-sm text-texte-2">Encaissé aujourd'hui</p>
+            <p class="mt-1 text-[24px] leading-8 font-semibold tabular-nums">{{ Montant::formater($totalJour) }}</p>
+        </div>
+        <div class="rounded-panneau border border-trait bg-white px-5 py-4 shadow-pose">
+            <p class="text-sm text-texte-2">Espèces encaissées</p>
+            <p class="mt-1 text-[24px] leading-8 font-semibold tabular-nums">{{ Montant::formater($especesJour) }}</p>
+            <p class="mt-1 text-sm text-texte-2">Fond compris : {{ Montant::formater($especesAttendu) }}</p>
+        </div>
+        <div class="rounded-panneau border border-trait bg-white px-5 py-4 shadow-pose">
+            <p class="text-sm text-texte-2">Mobile Money et virements</p>
+            <p class="mt-1 text-[24px] leading-8 font-semibold tabular-nums">{{ Montant::formater($horsEspecesJour) }}</p>
+        </div>
+    </div>
+
 
     <x-ui.panneau titre="Derniers reçus">
         @if ($recus->isEmpty())

@@ -67,7 +67,7 @@
                 </div>
                 <div class="flex flex-col gap-1.5">
                     <label for="ordre-du-jour" class="text-sm font-semibold">Ordre du jour <span class="font-normal text-texte-2">(facultatif)</span></label>
-                    <textarea id="ordre-du-jour" wire:model="saisie.ordre_du_jour" rows="4" class="rounded-[6px] border border-trait-fort px-3 py-2 text-[15px]"></textarea>
+                    <textarea id="ordre-du-jour" wire:model="saisie.ordre_du_jour" rows="4" class="rounded-champ border border-trait-fort px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                 </div>
                 @if ($typeSaisi?->convoqueParents())
                     <fieldset>

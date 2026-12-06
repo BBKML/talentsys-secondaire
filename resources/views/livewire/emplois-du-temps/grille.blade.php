@@ -20,7 +20,7 @@
         <div class="flex flex-wrap items-center gap-3">
             @if ($versions->count() > 1)
                 <label for="choix-version" class="sr-only">Version</label>
-                <select id="choix-version" wire:model.live="emploiId" class="h-10 rounded-[6px] border border-trait-fort bg-white px-3 text-[15px]">
+                <select id="choix-version" wire:model.live="emploiId" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                     @foreach ($versions as $version)
                         <option value="{{ $version->id }}">{{ $version->libelle }} ({{ $version->periode() }}){{ $version->estPublie() ? '' : ' · brouillon' }}</option>
                     @endforeach
@@ -75,7 +75,7 @@
             @else
                 <ul class="flex flex-col px-5 pb-3">
                     @foreach ($creneaux as $ligne)
-                        <li wire:key="creneau-{{ $ligne->id }}" class="flex items-center justify-between gap-4 border-t border-[#eef0f3] py-3 first:border-t-0">
+                        <li wire:key="creneau-{{ $ligne->id }}" class="flex items-center justify-between gap-4 border-t border-trait-doux py-3 first:border-t-0">
                             <span class="text-[15px]"><span class="font-semibold">{{ $ligne->libelle }}</span> · {{ $ligne->horaire() }} <span class="text-sm text-texte-2">({{ $ligne->minutes() }} min)</span></span>
                             <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="editerCreneau({{ $ligne->id }})">Modifier</x-ui.bouton>
                         </li>
@@ -87,7 +87,7 @@
         @if ($lectureGlobale)
             <div class="flex flex-wrap items-center gap-3">
                 <label for="choix-cible" class="text-sm font-semibold">{{ ['classe' => 'Classe', 'enseignant' => 'Enseignant', 'salle' => 'Salle'][$vue] }}</label>
-                <select id="choix-cible" wire:model.live="cible" class="h-10 min-w-56 rounded-[6px] border border-trait-fort bg-white px-3 text-[15px]">
+                <select id="choix-cible" wire:model.live="cible" class="h-10 min-w-56 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                     @forelse ($choix as $id => $nom)
                         <option value="{{ $id }}">{{ $nom }}</option>
                     @empty
@@ -200,20 +200,20 @@
                 <div class="grid grid-cols-2 gap-4">
                     <div class="flex flex-col gap-1.5">
                         <label for="champ-cours-jour" class="text-sm font-semibold">Jour</label>
-                        <select id="champ-cours-jour" wire:model.live="cours.jour" class="h-10 rounded-[6px] border border-trait-fort bg-white px-3 text-[15px]">
+                        <select id="champ-cours-jour" wire:model.live="cours.jour" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                             @foreach ($jours as $numero => $libelleJour)<option value="{{ $numero }}">{{ $libelleJour }}</option>@endforeach
                         </select>
                     </div>
                     <div class="flex flex-col gap-1.5">
                         <label for="champ-cours-creneau" class="text-sm font-semibold">Créneau</label>
-                        <select id="champ-cours-creneau" wire:model.live="cours.creneau_id" class="h-10 rounded-[6px] border border-trait-fort bg-white px-3 text-[15px]">
+                        <select id="champ-cours-creneau" wire:model.live="cours.creneau_id" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                             @foreach ($creneaux as $ligne)<option value="{{ $ligne->id }}">{{ $ligne->debut() }} – {{ $ligne->fin() }}</option>@endforeach
                         </select>
                     </div>
                 </div>
                 <div class="flex flex-col gap-1.5">
                     <label for="champ-cours-matiere" class="text-sm font-semibold">Matière</label>
-                    <select id="champ-cours-matiere" wire:model.live="cours.matiere_id" class="h-10 rounded-[6px] border border-trait-fort bg-white px-3 text-[15px]">
+                    <select id="champ-cours-matiere" wire:model.live="cours.matiere_id" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                         <option value="">Choisir…</option>
                         @foreach ($placables as $affectation)
                             <option value="{{ $affectation->matiere_id }}">{{ $affectation->matiere->libelle }} — {{ $affectation->personnel->nomComplet() }}</option>
@@ -223,7 +223,7 @@
                 </div>
                 <div class="flex flex-col gap-1.5">
                     <label for="champ-cours-salle" class="text-sm font-semibold">Salle <span class="font-normal text-texte-2">(facultatif)</span></label>
-                    <select id="champ-cours-salle" wire:model.live="cours.salle_id" class="h-10 rounded-[6px] border border-trait-fort bg-white px-3 text-[15px]">
+                    <select id="champ-cours-salle" wire:model.live="cours.salle_id" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                         <option value="">Sans salle</option>
                         @foreach ($salles as $salle)<option value="{{ $salle->id }}">{{ $salle->nom }}</option>@endforeach
                     </select>

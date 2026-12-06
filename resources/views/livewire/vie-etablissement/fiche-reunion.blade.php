@@ -101,7 +101,7 @@
                 @can('reunions.gerer')
                     <form wire:submit="enregistrerPv" class="flex flex-col gap-3">
                         <label for="pv-reunion" class="text-sm font-semibold">Compte rendu</label>
-                        <textarea id="pv-reunion" wire:model="pv" rows="10" class="rounded-[6px] border border-trait-fort px-3 py-2 text-[15px]"></textarea>
+                        <textarea id="pv-reunion" wire:model="pv" rows="10" class="rounded-champ border border-trait-fort px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                         <div><x-ui.bouton type="submit" variante="secondaire" chargement="enregistrerPv">Enregistrer le procès-verbal</x-ui.bouton></div>
                     </form>
                 @else
@@ -133,7 +133,7 @@
             <form id="form-motif" wire:submit="confirmerPanneau" class="flex flex-col gap-4">
                 @error('panneau')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
                 <label for="motif-reunion" class="text-sm font-semibold">{{ $panneau === 'annulation' ? 'Motif de l’annulation' : 'Motif de la correction' }}</label>
-                <textarea id="motif-reunion" wire:model="motif" rows="3" class="rounded-[6px] border border-trait-fort px-3 py-2 text-[15px]"></textarea>
+                <textarea id="motif-reunion" wire:model="motif" rows="3" class="rounded-champ border border-trait-fort px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                 @if ($panneau === 'correction')
                     <p class="text-sm text-texte-2">La version validée reste consultable ; la nouvelle version devra être validée à son tour.</p>
                 @endif

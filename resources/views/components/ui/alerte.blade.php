@@ -1,5 +1,5 @@
 @props(['ton' => 'attention'])
-<div role="status" {{ $attributes->merge(['class' => 'flex items-start gap-3 rounded-lg px-4 py-3 text-[15px] leading-[22px] '.match ($ton) {
+<div role="status" {{ $attributes->merge(['class' => 'flex items-start gap-3 rounded-panneau px-4 py-3 text-[15px] leading-[22px] '.match ($ton) {
     'succes' => 'bg-succes-fond text-succes',
     'erreur' => 'bg-erreur-fond text-erreur',
     'info' => 'bg-encre-50 text-encre-700',

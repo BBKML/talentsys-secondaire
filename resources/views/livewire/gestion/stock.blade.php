@@ -288,7 +288,7 @@
                 <p class="text-[15px]">{{ $cibleMouvement->type->libelle() }} · {{ $cibleMouvement->article->designation() }} · {{ $cibleMouvement->quantite > 0 ? '+' : '' }}{{ $cibleMouvement->quantite }}</p>
                 <div class="flex flex-col gap-1.5">
                     <label for="motif-stock" class="text-sm font-semibold">Motif de la correction</label>
-                    <textarea id="motif-stock" wire:model="motif" rows="3" class="rounded-[6px] border border-trait-fort px-3 py-2 text-[15px]"></textarea>
+                    <textarea id="motif-stock" wire:model="motif" rows="3" class="rounded-champ border border-trait-fort px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                 </div>
                 <p class="text-sm text-texte-2">Un mouvement inverse est enregistré ; les deux restent visibles. Saisissez ensuite le mouvement juste.</p>
             </form>

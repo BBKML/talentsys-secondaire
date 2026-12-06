@@ -95,7 +95,7 @@
         <x-ui.panneau titre="Modèles de messages" class="min-w-0 flex-[1_1_420px]">
             <ul class="flex flex-col px-5 pb-3">
                 @foreach ($definitions as $cle => $definition)
-                    <li wire:key="modele-{{ $cle }}" class="flex items-start justify-between gap-4 border-t border-[#eef0f3] py-3 first:border-t-0">
+                    <li wire:key="modele-{{ $cle }}" class="flex items-start justify-between gap-4 border-t border-trait-doux py-3 first:border-t-0">
                         <div class="flex min-w-0 flex-col gap-1">
                             <span class="text-[15px] font-semibold">{{ $definition['libelle'] }} </span>
                             <span class="line-clamp-2 text-sm text-texte-2">{{ $textes[$cle] }}</span>
@@ -140,7 +140,7 @@
             <form id="form-modele" wire:submit="enregistrer" class="flex flex-col gap-4">
                 <div class="flex flex-col gap-1.5">
                     <label for="contenu" class="text-sm font-semibold">Texte du message</label>
-                    <textarea id="contenu" wire:model.live.debounce.300ms="contenu" rows="7" class="rounded-[6px] border border-trait-fort px-3 py-2 text-[15px] leading-[22px]"></textarea>
+                    <textarea id="contenu" wire:model.live.debounce.300ms="contenu" rows="7" class="rounded-champ border border-trait-fort px-3 py-2 text-[15px] leading-[22px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                     @error('contenu')<p class="text-sm text-erreur">{{ $message }}</p>@enderror
                 </div>
                 <p class="text-sm text-texte-2">Marqueurs remplacés à l'envoi : <span class="font-mono">{{ '{'.implode('}, {', $definitions[$modeleEdite]['variables']).'}' }}</span></p>

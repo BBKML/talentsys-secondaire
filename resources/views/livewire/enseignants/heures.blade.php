@@ -50,7 +50,7 @@
                         </thead>
                         <tbody>
                             @foreach ($etat as $ligne)
-                                <tr wire:key="ligne-{{ $ligne['personnel']->id }}" class="border-t border-[#eef0f3]">
+                                <tr wire:key="ligne-{{ $ligne['personnel']->id }}" class="border-t border-trait-doux">
                                     <td class="px-5 py-2">
                                         <button type="button" wire:click="ouvrirDetail({{ $ligne['personnel']->id }})" class="font-semibold text-encre-700 hover:underline">{{ $ligne['personnel']->nomComplet() }}</button>
                                         <span class="text-sm text-texte-2">· {{ $ligne['personnel']->statut_contrat->libelle() }}</span>
@@ -75,7 +75,7 @@
             @else
                 <ul class="flex flex-col px-5 pb-3">
                     @foreach ($absences as $a)
-                        <li wire:key="absence-{{ $a->id }}" class="flex flex-wrap items-center justify-between gap-3 border-t border-[#eef0f3] py-3 first:border-t-0 {{ $a->annulee_le ? 'opacity-60' : '' }}">
+                        <li wire:key="absence-{{ $a->id }}" class="flex flex-wrap items-center justify-between gap-3 border-t border-trait-doux py-3 first:border-t-0 {{ $a->annulee_le ? 'opacity-60' : '' }}">
                             <div class="flex min-w-0 flex-col gap-0.5">
                                 <span class="text-[15px]"><span class="font-semibold">{{ $a->personnel->nomComplet() }}</span> · {{ ucfirst($a->date_absence->translatedFormat('l j F')) }}</span>
                                 <span class="text-sm text-texte-2">{{ $a->plage() }}{{ $a->motif ? ' · '.$a->motif : '' }}@if ($a->rattrapages->whereNull('annule_le')->isNotEmpty()) · {{ $a->rattrapages->whereNull('annule_le')->count() }} rattrapage(s)@endif</span>
@@ -102,7 +102,7 @@
             @else
                 <ul class="flex flex-col">
                     @foreach ($detail as $s)
-                        <li wire:key="seance-{{ $s['date']->toDateString() }}-{{ $s['heure'] }}-{{ $s['classe']->id }}" class="flex items-center justify-between gap-3 border-t border-[#eef0f3] py-2.5 first:border-t-0">
+                        <li wire:key="seance-{{ $s['date']->toDateString() }}-{{ $s['heure'] }}-{{ $s['classe']->id }}" class="flex items-center justify-between gap-3 border-t border-trait-doux py-2.5 first:border-t-0">
                             <span class="flex flex-col">
                                 <span class="text-[15px]"><span class="tabular-nums">{{ ucfirst($s['date']->translatedFormat('D j')) }} · {{ $s['heure'] }}</span> · {{ $s['classe']->nom }} · {{ $s['matiere']->libelle }}</span>
                                 <span class="text-sm text-texte-2">{{ $s['minutes'] }} min{{ $s['rattrapage'] ? ' · rattrapage' : '' }}{{ $s['preuve'] ? ' · '.['appel' => 'appel validé', 'cahier' => 'cahier de textes', 'censeur' => 'confirmée par le censeur'][$s['preuve']] : '' }}</span>
@@ -135,7 +135,7 @@
                 @else
                     <div class="flex flex-col gap-1.5">
                         <label for="champ-absence-personnel" class="text-sm font-semibold">Enseignant</label>
-                        <select id="champ-absence-personnel" wire:model="absence.personnel_id" class="h-10 rounded-[6px] border border-trait-fort bg-white px-3 text-[15px]">
+                        <select id="champ-absence-personnel" wire:model="absence.personnel_id" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                             <option value="">Choisir…</option>
                             @foreach ($enseignants as $e)<option value="{{ $e->id }}">{{ $e->nomComplet() }}</option>@endforeach
                         </select>
@@ -206,7 +206,7 @@
                 @error('rattrapage')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
                 <div class="flex flex-col gap-1.5">
                     <label for="champ-rattrapage-affectation" class="text-sm font-semibold">Classe et matière</label>
-                    <select id="champ-rattrapage-affectation" wire:model="rattrapage.affectation" class="h-10 rounded-[6px] border border-trait-fort bg-white px-3 text-[15px]">
+                    <select id="champ-rattrapage-affectation" wire:model="rattrapage.affectation" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                         <option value="">Choisir…</option>
                         @foreach ($affectationsRattrapage as $af)<option value="{{ $af->classe_id }}-{{ $af->matiere_id }}">{{ $af->classe->nom }} · {{ $af->matiere->libelle }}</option>@endforeach
                     </select>

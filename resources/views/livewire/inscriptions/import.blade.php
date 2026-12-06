@@ -3,7 +3,7 @@
         <x-slot:actions>
             @if ($annees->isNotEmpty() && ! $resultat)
                 <label for="annee-import" class="sr-only">Année des inscriptions</label>
-                <select id="annee-import" wire:model.live="anneeId" class="h-10 rounded-[6px] border border-trait-fort bg-white px-3 text-[15px] tabular-nums">
+                <select id="annee-import" wire:model.live="anneeId" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                     @foreach ($annees as $choixAnnee)
                         <option value="{{ $choixAnnee->id }}">Inscriptions {{ $choixAnnee->libelle }}</option>
                     @endforeach

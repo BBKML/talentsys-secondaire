@@ -7,7 +7,7 @@
     <label for="{{ $id }}" class="text-sm font-semibold text-texte">
         {{ $libelle }} @if ($facultatif)<span class="font-normal text-texte-2">(facultatif)</span>@endif
     </label>
-    <select id="{{ $id }}" {{ $attributes->merge(['class' => 'h-10 w-full rounded-[6px] border bg-white px-3 text-[15px] text-texte focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none '.($erreur ? 'border-erreur' : 'border-trait-fort')]) }}>
+    <select id="{{ $id }}" {{ $attributes->merge(['class' => 'h-10 w-full rounded-champ border bg-white px-3 text-[15px] text-texte transition-[border-color,box-shadow] duration-150 hover:border-texte-3 focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none '.($erreur ? 'border-erreur' : 'border-trait-fort')]) }}>
         {{ $slot }}
     </select>
     @if ($erreur)

@@ -8,7 +8,7 @@
             <input id="recherche-documents" type="search" wire:model.live.debounce.250ms="recherche" placeholder="Élève ou numéro du document" class="h-10 w-full border-0 bg-transparent text-[15px] outline-none">
         </div>
         <label for="filtre-type" class="sr-only">Type de document</label>
-        <select id="filtre-type" wire:model.live="type" class="h-10 rounded-[6px] border border-trait-fort bg-white px-3 text-[15px]">
+        <select id="filtre-type" wire:model.live="type" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
             <option value="">Tous les documents</option>
             @foreach ($types as $choixType)
                 <option value="{{ $choixType->value }}">{{ $choixType->libelle() }}</option>

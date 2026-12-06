@@ -146,7 +146,7 @@
                 <x-ui.champ libelle="Lieu" nom="programme.lieu" wire:model="programme.lieu" maxlength="100" placeholder="Salle des professeurs" facultatif />
                 <div class="flex flex-col gap-1.5">
                     <label for="champ-programme-ordre" class="text-sm font-semibold">Ordre du jour</label>
-                    <textarea id="champ-programme-ordre" wire:model="programme.ordre_du_jour" rows="6" class="w-full rounded-[6px] border border-trait-fort bg-white px-3 py-2 text-[15px]"></textarea>
+                    <textarea id="champ-programme-ordre" wire:model="programme.ordre_du_jour" rows="6" class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                 </div>
                 @unless ($conseilOuvert)
                     <p class="text-sm text-texte-2">À l’enregistrement, la composition habituelle est proposée : chef d’établissement, censeur, professeur principal, professeurs de la classe et éducateur de niveau. Vous l’ajustez ensuite.</p>
@@ -171,7 +171,7 @@
                     @else
                         <ul class="flex flex-col">
                             @foreach ($membres as $m)
-                                <li wire:key="membre-{{ $m->id }}" class="flex items-center justify-between gap-3 border-t border-[#eef0f3] py-2 first:border-t-0">
+                                <li wire:key="membre-{{ $m->id }}" class="flex items-center justify-between gap-3 border-t border-trait-doux py-2 first:border-t-0">
                                     <span class="flex flex-col">
                                         <span class="text-[15px] font-semibold">{{ $m->nom() }}</span>
                                         <span class="text-sm text-texte-2">{{ $m->libelleQualite() }}{{ $m->personnel && ! $m->personnel->compte ? ' · sans compte TalentSys' : '' }}</span>

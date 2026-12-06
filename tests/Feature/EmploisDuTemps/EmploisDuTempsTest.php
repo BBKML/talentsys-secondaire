@@ -212,6 +212,6 @@ class EmploisDuTempsTest extends EvaluationsTestCase
         $parent = app(AccesPortail::class)->ouvrir($responsabilite, $this->secretaire)['compte'];
         $parent->forceFill(['doit_changer_mdp' => false])->save();
         $this->connecter($parent->fresh(), $this->entite);
-        $this->get(route('portail.enfant', $this->eleves[0]->eleve_id))->assertOk()->assertSee('Emploi du temps')->assertSee('Mathématiques');
+        $this->get(route('portail.enfant', ['eleve' => $this->eleves[0]->eleve_id, 'rubrique' => 'cours']))->assertOk()->assertSee('Emploi du temps')->assertSee('Mathématiques');
     }
 }

@@ -24,7 +24,7 @@
         @else
             <ul class="flex flex-col px-5 pb-3">
                 @foreach ($mots as $mot)
-                    <li wire:key="mot-{{ $mot->id }}" class="flex flex-wrap items-start justify-between gap-4 border-t border-[#eef0f3] py-4 first:border-t-0">
+                    <li wire:key="mot-{{ $mot->id }}" class="flex flex-wrap items-start justify-between gap-4 border-t border-trait-doux py-4 first:border-t-0">
                         <div class="flex min-w-0 flex-1 flex-col gap-1">
                             <span class="text-[15px] font-semibold">{{ $mot->objet }}</span>
                             <span class="text-sm text-texte-2">Le {{ $mot->cree_le->format('d/m/Y à H:i') }} · {{ $mot->auteur->nomComplet() }}</span>

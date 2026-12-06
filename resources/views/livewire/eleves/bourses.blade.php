@@ -131,7 +131,7 @@
                 @endunless
                 <div class="flex flex-col gap-1.5 border-t border-trait pt-4">
                     <label for="motif-annulation" class="text-sm font-semibold">Annuler cette bourse : motif</label>
-                    <textarea id="motif-annulation" wire:model="motifAnnulation" rows="2" class="rounded-[6px] border border-trait-fort px-3 py-2 text-[15px]"></textarea>
+                    <textarea id="motif-annulation" wire:model="motifAnnulation" rows="2" class="rounded-champ border border-trait-fort px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                 </div>
             </form>
             <x-slot:pied>

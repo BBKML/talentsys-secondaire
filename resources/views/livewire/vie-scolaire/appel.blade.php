@@ -53,44 +53,58 @@
         </x-ui.panneau>
     @else
         <div wire:key="appel-{{ $appel->id }}" x-data="appel(@js($etatsInitiaux))" class="flex flex-col gap-4">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h2 class="text-[17px] font-semibold">{{ $appel->classe->nom }} · {{ $appel->libelleCreneau() }}</h2>
-                    <p class="text-sm text-texte-2">{{ $appel->date_appel->translatedFormat('l j F Y') }}{{ $appel->valide_le ? ' · validé à '.$appel->valide_le->format('H:i').', modifiable' : '' }}</p>
+            <div class="flex flex-wrap items-center justify-between gap-3 rounded-panneau border border-trait bg-white px-5 py-4 shadow-pose">
+                <div class="flex min-w-0 flex-col">
+                    <h2 class="text-[19px] font-semibold">{{ $appel->classe->nom }} · {{ $appel->libelleCreneau() }}</h2>
+                    <p class="text-sm text-texte-2">{{ ucfirst($appel->date_appel->translatedFormat('l j F Y')) }}{{ $appel->valide_le ? ' · validé à '.$appel->valide_le->format('H:i').', modifiable' : '' }}</p>
                 </div>
+                @if ($feuille !== [])
+                    <div class="flex flex-wrap items-center gap-2 text-sm font-semibold" aria-live="polite">
+                        <span class="inline-flex h-7 items-center gap-1.5 rounded-full bg-succes-fond px-3 text-succes"><span class="tabular-nums" x-text="compte('present')"></span> présent(s)</span>
+                        <span class="inline-flex h-7 items-center gap-1.5 rounded-full bg-erreur-fond px-3 text-erreur"><span class="tabular-nums" x-text="compte('absent')"></span> absent(s)</span>
+                        <span class="inline-flex h-7 items-center gap-1.5 rounded-full bg-attention-fond px-3 text-attention"><span class="tabular-nums" x-text="compte('retard')"></span> retard(s)</span>
+                    </div>
+                @endif
                 <x-ui.bouton variante="discret" wire:click="changer">Changer de classe</x-ui.bouton>
             </div>
 
             @if ($feuille === [])
                 <x-ui.panneau><x-ui.etat-vide titre="Aucun élève" texte="Aucun élève n’est inscrit dans cette classe ce jour-là." /></x-ui.panneau>
             @else
-                <ul class="flex flex-col gap-2">
+                <p class="text-[15px] text-texte-2">Touchez un nom : présent, puis absent, puis en retard.</p>
+                <ul class="grid gap-2 lg:grid-cols-2">
                     @foreach ($feuille as $ligne)
                         @php($id = $ligne['inscription']->id)
                         <li wire:key="eleve-appel-{{ $id }}" class="flex items-center gap-2">
                             <button type="button" x-on:click="basculer({{ $id }})"
-                                class="flex min-h-12 flex-1 items-center justify-between gap-3 rounded-lg border px-4 py-2 text-left text-[15px]"
+                                class="flex min-h-14 flex-1 items-center gap-3 rounded-panneau border px-3 py-2 text-left text-[15px] transition-colors duration-100 active:scale-[0.995]"
                                 x-bind:class="{
-                                    'border-trait bg-white': etats[{{ $id }}] === 'present',
-                                    'border-erreur bg-erreur-fond text-erreur': etats[{{ $id }}] === 'absent',
-                                    'border-attention bg-attention-fond text-attention': etats[{{ $id }}] === 'retard',
+                                    'border-trait bg-white hover:border-trait-fort': etats[{{ $id }}] === 'present',
+                                    'border-erreur/50 bg-erreur-fond text-erreur': etats[{{ $id }}] === 'absent',
+                                    'border-attention/50 bg-attention-fond text-attention': etats[{{ $id }}] === 'retard',
                                 }">
-                                <span class="font-semibold">{{ $ligne['inscription']->eleve->nom }} {{ $ligne['inscription']->eleve->prenoms }}@if ($ligne['exclu'])<span class="block text-sm font-normal">Exclu(e) aujourd’hui</span>@endif</span>
-                                <span class="text-sm font-semibold" x-text="{ present: 'Présent', absent: '{{ $ligne['exclu'] ? 'Exclu' : 'Absent' }}', retard: 'En retard' }[etats[{{ $id }}]]"></span>
+                                <span class="flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-bold"
+                                    x-bind:class="{ 'bg-discret text-texte-2': etats[{{ $id }}] === 'present', 'bg-erreur text-white': etats[{{ $id }}] === 'absent', 'bg-attention text-white': etats[{{ $id }}] === 'retard' }"
+                                    aria-hidden="true">{{ mb_substr($ligne['inscription']->eleve->nom, 0, 1) }}{{ mb_substr($ligne['inscription']->eleve->prenoms, 0, 1) }}</span>
+                                <span class="min-w-0 flex-1 font-semibold">{{ $ligne['inscription']->eleve->nom }} {{ $ligne['inscription']->eleve->prenoms }}@if ($ligne['exclu'])<span class="block text-sm font-normal">Exclu(e) aujourd’hui</span>@endif</span>
+                                <span class="shrink-0 text-sm font-semibold" x-text="{ present: 'Présent', absent: '{{ $ligne['exclu'] ? 'Exclu' : 'Absent' }}', retard: 'En retard' }[etats[{{ $id }}]]"></span>
                             </button>
-                            @can('mots-parents.creer')
-                                <a href="{{ route('eleves.carnet', $ligne['inscription']->eleve_id) }}" wire:navigate class="shrink-0 px-2 text-sm font-semibold text-encre-700">Écrire aux responsables</a>
-                            @endcan
                             <label x-show="etats[{{ $id }}] === 'retard'" x-cloak class="flex items-center gap-1 text-sm">
-                                <input type="number" min="1" inputmode="numeric" x-model.number="minutes[{{ $id }}]" aria-label="Minutes de retard de {{ $ligne['inscription']->eleve->prenoms }}" class="h-12 w-16 rounded-md border border-trait-fort px-2 text-right tabular-nums"> min
+                                <input type="number" min="1" inputmode="numeric" x-model.number="minutes[{{ $id }}]" aria-label="Minutes de retard de {{ $ligne['inscription']->eleve->prenoms }}" class="h-14 w-16 rounded-champ border border-trait-fort bg-white px-2 text-right tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"> min
                             </label>
+                            @can('mots-parents.creer')
+                                <a href="{{ route('eleves.carnet', $ligne['inscription']->eleve_id) }}" wire:navigate title="Écrire aux responsables"
+                                    class="flex size-11 shrink-0 items-center justify-center rounded-champ text-texte-2 hover:bg-discret hover:text-encre-700">
+                                    <x-ui.icone nom="courrier" /><span class="sr-only">Écrire aux responsables</span>
+                                </a>
+                            @endcan
                         </li>
                     @endforeach
                 </ul>
 
-                <div class="sticky bottom-0 flex flex-wrap items-center justify-between gap-3 border-t border-trait bg-white/95 py-3">
+                <div class="sticky bottom-[calc(var(--barre-mobile,0px)+0.75rem)] flex flex-wrap items-center justify-between gap-3 rounded-panneau border border-trait bg-white/95 px-4 py-3 shadow-flottant backdrop-blur">
                     <span class="text-[15px]"><span class="font-semibold tabular-nums" x-text="compte('absent')"></span> absent(s) · <span class="font-semibold tabular-nums" x-text="compte('retard')"></span> retard(s)</span>
-                    <x-ui.bouton x-on:click="valider()" x-bind:disabled="envoi">Valider l’appel</x-ui.bouton>
+                    <x-ui.bouton x-on:click="valider()" x-bind:disabled="envoi" icone="valider">Valider l’appel</x-ui.bouton>
                 </div>
             @endif
         </div>

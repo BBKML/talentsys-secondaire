@@ -6,11 +6,14 @@
         ->values();
 @endphp
 <div x-data="notifications(@js($initiales))" x-on:notifier.window="ajouter($event.detail)"
-    class="pointer-events-none fixed bottom-4 left-4 z-50 flex flex-col gap-2" aria-live="polite">
+    class="pointer-events-none fixed bottom-[calc(var(--barre-mobile,0px)+1rem)] left-4 z-50 flex flex-col gap-2 max-md:right-4" aria-live="polite">
     <template x-for="n in liste" :key="n.id">
-        <div class="pointer-events-auto flex max-w-md items-center gap-3 rounded-lg px-4 py-3 text-[15px] shadow-flottant"
-            :class="n.ton === 'erreur' ? 'bg-erreur text-white' : 'bg-texte text-white'">
-            <span x-text="n.message"></span>
+        <div class="pointer-events-auto flex max-w-md animate-apparition items-center gap-3 rounded-panneau bg-texte py-3 pr-3 pl-4 text-[15px] text-white shadow-flottant">
+            <span class="flex size-6 shrink-0 items-center justify-center rounded-full" :class="n.ton === 'erreur' ? 'bg-erreur' : 'bg-succes'">
+                <template x-if="n.ton === 'erreur'"><x-ui.icone nom="alerte" taille="size-4" /></template>
+                <template x-if="n.ton !== 'erreur'"><x-ui.icone nom="valider" taille="size-4" /></template>
+            </span>
+            <span class="min-w-0 flex-1" x-text="n.message"></span>
             <template x-if="n.annulation">
                 <button type="button" class="ml-1 rounded px-2 py-1 font-semibold text-encre-200 underline hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
                     x-on:click="annuler(n)">Annuler</button>

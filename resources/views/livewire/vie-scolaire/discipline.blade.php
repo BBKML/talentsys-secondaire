@@ -176,7 +176,7 @@
                     @endif
                     <div class="flex flex-col gap-1.5">
                         <label for="sanction-description" class="text-sm font-semibold">Ce qui s’est passé <span class="font-normal text-texte-2">(facultatif)</span></label>
-                        <textarea id="sanction-description" wire:model="sanction.description" rows="4" class="rounded-[6px] border border-trait-fort px-3 py-2 text-[15px]"></textarea>
+                        <textarea id="sanction-description" wire:model="sanction.description" rows="4" class="rounded-champ border border-trait-fort px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                     </div>
                     @if ($prononce)<p class="text-sm text-texte-2">Le parent est prévenu par message ; le courrier s’imprime depuis la liste.</p>@endif
                 @else
@@ -187,7 +187,7 @@
                     </x-ui.selecteur>
                     <div class="flex flex-col gap-1.5">
                         <label for="convocation-faits" class="text-sm font-semibold">Faits reprochés</label>
-                        <textarea id="convocation-faits" wire:model="convocation.faits" rows="4" class="rounded-[6px] border border-trait-fort px-3 py-2 text-[15px]"></textarea>
+                        <textarea id="convocation-faits" wire:model="convocation.faits" rows="4" class="rounded-champ border border-trait-fort px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                     </div>
                     <div class="grid grid-cols-2 gap-4">
                         <x-ui.champ libelle="Date de la séance" nom="convocation.date" type="date" wire:model="convocation.date" />
@@ -207,7 +207,7 @@
                 @error('decision')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
                 <div class="flex flex-col gap-1.5">
                     <label for="decision" class="text-sm font-semibold">Décision et motivation</label>
-                    <textarea id="decision" wire:model="decision" rows="5" class="rounded-[6px] border border-trait-fort px-3 py-2 text-[15px]"></textarea>
+                    <textarea id="decision" wire:model="decision" rows="5" class="rounded-champ border border-trait-fort px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                 </div>
                 <label class="flex items-center gap-2.5 text-[15px]"><input type="checkbox" wire:model.live="avecSanction" class="size-[18px] accent-encre-600"> Le conseil prononce une sanction</label>
                 @if ($avecSanction)
@@ -237,7 +237,7 @@
                 @error('raison')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
                 <div class="flex flex-col gap-1.5">
                     <label for="raison" class="text-sm font-semibold">Motif</label>
-                    <textarea id="raison" wire:model="raison" rows="3" class="rounded-[6px] border border-trait-fort px-3 py-2 text-[15px]"></textarea>
+                    <textarea id="raison" wire:model="raison" rows="3" class="rounded-champ border border-trait-fort px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                 </div>
                 @if ($panneau === 'annuler')<p class="text-sm text-texte-2">Les heures d’exclusion redeviennent des absences à justifier.</p>@endif
             </form>

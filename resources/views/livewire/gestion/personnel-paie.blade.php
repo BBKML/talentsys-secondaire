@@ -219,9 +219,9 @@
                         @foreach ($tauxSaisie['its_bareme'] ?? [] as $rang => $tranche)
                             <div wire:key="tranche-{{ $rang }}" class="flex items-center gap-3 text-[15px]">
                                 <span class="w-28 text-texte-2">Jusqu’à</span>
-                                <input type="text" inputmode="numeric" aria-label="Plafond de la tranche {{ $rang + 1 }}" wire:model="tauxSaisie.its_bareme.{{ $rang }}.0" @disabled($lectureSeule) placeholder="au-delà" class="h-9 w-40 rounded-[6px] border border-trait-fort px-3 text-right tabular-nums">
+                                <input type="text" inputmode="numeric" aria-label="Plafond de la tranche {{ $rang + 1 }}" wire:model="tauxSaisie.its_bareme.{{ $rang }}.0" @disabled($lectureSeule) placeholder="au-delà" class="h-9 w-40 rounded-champ border border-trait-fort px-3 text-right tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                                 <span class="text-texte-2">FCFA :</span>
-                                <input type="text" aria-label="Taux de la tranche {{ $rang + 1 }}" wire:model="tauxSaisie.its_bareme.{{ $rang }}.1" @disabled($lectureSeule) class="h-9 w-20 rounded-[6px] border border-trait-fort px-3 text-right tabular-nums">
+                                <input type="text" aria-label="Taux de la tranche {{ $rang + 1 }}" wire:model="tauxSaisie.its_bareme.{{ $rang }}.1" @disabled($lectureSeule) class="h-9 w-20 rounded-champ border border-trait-fort px-3 text-right tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                                 <span class="text-texte-2">%</span>
                             </div>
                         @endforeach
@@ -235,7 +235,7 @@
                             @foreach ($tauxSaisie['its_ricf'] ?? [] as $rang => $ligne)
                                 <div wire:key="ricf-{{ $rang }}" class="flex items-center gap-2 text-[15px]">
                                     <span class="w-20">{{ $ligne['parts'] }} part(s)</span>
-                                    <input type="text" inputmode="numeric" aria-label="Réduction pour {{ $ligne['parts'] }} part(s)" wire:model="tauxSaisie.its_ricf.{{ $rang }}.montant" @disabled($lectureSeule) class="h-9 w-32 rounded-[6px] border border-trait-fort px-3 text-right tabular-nums">
+                                    <input type="text" inputmode="numeric" aria-label="Réduction pour {{ $ligne['parts'] }} part(s)" wire:model="tauxSaisie.its_ricf.{{ $rang }}.montant" @disabled($lectureSeule) class="h-9 w-32 rounded-champ border border-trait-fort px-3 text-right tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                                     <span class="text-texte-2">FCFA</span>
                                 </div>
                             @endforeach
@@ -322,9 +322,9 @@
                         <legend class="mb-1 text-sm font-semibold">Primes fixes, chaque mois <span class="font-normal text-texte-2">(facultatif)</span></legend>
                         @foreach ($primesFixes as $rang => $ligne)
                             <div wire:key="prime-fixe-{{ $rang }}" class="flex flex-wrap items-center gap-2">
-                                <input type="text" aria-label="Libellé de la prime {{ $rang + 1 }}" wire:model="primesFixes.{{ $rang }}.libelle" placeholder="Logement, ancienneté…" class="h-9 min-w-0 flex-1 rounded-[6px] border border-trait-fort px-3 text-[15px]">
-                                <input type="text" inputmode="numeric" aria-label="Montant de la prime {{ $rang + 1 }}" wire:model="primesFixes.{{ $rang }}.montant" placeholder="Montant" class="h-9 w-28 rounded-[6px] border border-trait-fort px-3 text-right text-[15px] tabular-nums">
-                                <select aria-label="Nature de la prime {{ $rang + 1 }}" wire:model="primesFixes.{{ $rang }}.type" class="h-9 rounded-[6px] border border-trait-fort px-2 text-[15px]">
+                                <input type="text" aria-label="Libellé de la prime {{ $rang + 1 }}" wire:model="primesFixes.{{ $rang }}.libelle" placeholder="Logement, ancienneté…" class="h-9 min-w-0 flex-1 rounded-champ border border-trait-fort px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+                                <input type="text" inputmode="numeric" aria-label="Montant de la prime {{ $rang + 1 }}" wire:model="primesFixes.{{ $rang }}.montant" placeholder="Montant" class="h-9 w-28 rounded-champ border border-trait-fort px-3 text-right text-[15px] tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+                                <select aria-label="Nature de la prime {{ $rang + 1 }}" wire:model="primesFixes.{{ $rang }}.type" class="h-9 rounded-champ border border-trait-fort px-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                                     <option value="imposable">Imposable</option>
                                     <option value="transport">Transport</option>
                                 </select>

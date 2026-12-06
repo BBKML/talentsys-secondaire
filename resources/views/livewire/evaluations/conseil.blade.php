@@ -66,7 +66,7 @@
                                         <td><input type="text" inputmode="decimal" aria-label="Note de conduite de {{ $ligne['inscription']->eleve->prenoms }}" value="{{ $ligne['note_conduite'] === null ? '' : str_replace('.', ',', rtrim(rtrim($ligne['note_conduite'], '0'), '.')) }}" wire:change="enregistrer({{ $id }}, 'note_conduite', $event.target.value)" class="h-9 w-20 rounded-md border border-trait-fort px-2 text-right tabular-nums"></td>
                                     @endif
                                     <td>
-                                        <select aria-label="Distinction" wire:change="enregistrer({{ $id }}, 'distinction', $event.target.value)" class="h-9 rounded-md border border-trait-fort bg-white px-2 text-sm">
+                                        <select aria-label="Distinction" wire:change="enregistrer({{ $id }}, 'distinction', $event.target.value)" class="h-9 rounded-champ border border-trait-fort bg-white px-2 text-sm focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                                             <option value="">Non décidée (proposée : {{ $ligne['distinction_proposee']->court() }})</option>
                                             @foreach ($distinctions as $choix)
                                                 <option value="{{ $choix->value }}" @selected($ligne['distinction_decidee'] && $ligne['distinction'] === $choix)>{{ $choix->libelle() }}</option>
@@ -74,7 +74,7 @@
                                         </select>
                                     </td>
                                     <td>
-                                        <select aria-label="Sanction de travail" wire:change="enregistrer({{ $id }}, 'sanction_travail', $event.target.value)" class="h-9 rounded-md border border-trait-fort bg-white px-2 text-sm">
+                                        <select aria-label="Sanction de travail" wire:change="enregistrer({{ $id }}, 'sanction_travail', $event.target.value)" class="h-9 rounded-champ border border-trait-fort bg-white px-2 text-sm focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                                             <option value="">Non décidée (proposée : {{ $ligne['sanction_travail_proposee']->court() }})</option>
                                             @foreach ($sanctions as $choix)
                                                 <option value="{{ $choix->value }}" @selected($ligne['sanction_travail_decidee'] && $ligne['sanction_travail'] === $choix)>{{ $choix->libelle('de travail') }}</option>
@@ -82,7 +82,7 @@
                                         </select>
                                     </td>
                                     <td>
-                                        <select aria-label="Sanction de conduite" wire:change="enregistrer({{ $id }}, 'sanction_conduite', $event.target.value)" class="h-9 rounded-md border border-trait-fort bg-white px-2 text-sm">
+                                        <select aria-label="Sanction de conduite" wire:change="enregistrer({{ $id }}, 'sanction_conduite', $event.target.value)" class="h-9 rounded-champ border border-trait-fort bg-white px-2 text-sm focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                                             @foreach ($sanctions as $choix)
                                                 <option value="{{ $choix->value }}" @selected($ligne['sanction_conduite'] === $choix)>{{ $choix->libelle('de conduite') }}</option>
                                             @endforeach
@@ -136,7 +136,7 @@
                                     <td class="whitespace-nowrap">{{ $ligne['rang'] ?? 'NC' }}</td>
                                     @if ($annuels['examen'])<td>{{ $ligne['examen']?->libelle() ?? 'attendu' }}</td>@endif
                                     <td>
-                                        <select aria-label="Décision" wire:change="enregistrer({{ $id }}, 'decision_annuelle', $event.target.value)" class="h-9 rounded-md border border-trait-fort bg-white px-2 text-sm">
+                                        <select aria-label="Décision" wire:change="enregistrer({{ $id }}, 'decision_annuelle', $event.target.value)" class="h-9 rounded-champ border border-trait-fort bg-white px-2 text-sm focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                                             <option value="">Proposée : {{ $ligne['proposition']?->court() ?? ($annuels['examen'] && ! $ligne['examen'] ? 'après l’examen' : 'aucune') }}</option>
                                             @foreach ($decisionsPossibles as $choix)
                                                 <option value="{{ $choix->value }}" @selected($ligne['choisie'] === $choix)>{{ $choix->libelle() }}</option>
@@ -145,7 +145,7 @@
                                     </td>
                                     @if ($annuels['series_suivantes']->isNotEmpty())
                                         <td>
-                                            <select aria-label="Série d’orientation" wire:change="enregistrer({{ $id }}, 'serie_orientation', $event.target.value)" class="h-9 rounded-md border border-trait-fort bg-white px-2 text-sm">
+                                            <select aria-label="Série d’orientation" wire:change="enregistrer({{ $id }}, 'serie_orientation', $event.target.value)" class="h-9 rounded-champ border border-trait-fort bg-white px-2 text-sm focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                                                 <option value="">—</option>
                                                 @foreach ($annuels['series_suivantes'] as $serie)
                                                     <option value="{{ $serie->id }}" @selected($ligne['serie_orientation_id'] === $serie->id)>{{ $serie->code }}</option>
@@ -155,7 +155,7 @@
                                     @endif
                                     <td>
                                         @if ($ligne['choisie'] !== null && $ligne['proposition'] !== null && $ligne['choisie'] !== $ligne['proposition'])
-                                            <input type="text" maxlength="255" aria-label="Motif de la décision" value="{{ $ligne['motif_ecart'] }}" wire:change="enregistrer({{ $id }}, 'motif_ecart', $event.target.value)" class="h-9 w-full min-w-56 rounded-md border px-2 text-[15px] {{ trim((string) $ligne['motif_ecart']) === '' ? 'border-erreur' : 'border-trait-fort' }}">
+                                            <input type="text" maxlength="255" aria-label="Motif de la décision" value="{{ $ligne['motif_ecart'] }}" wire:change="enregistrer({{ $id }}, 'motif_ecart', $event.target.value)" class="h-9 w-full min-w-56 rounded-champ border px-2 text-[15px] {{ trim((string) $ligne['motif_ecart']) === '' ? 'border-erreur' : 'border-trait-fort' }} focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                                         @endif
                                     </td>
                                 </tr>

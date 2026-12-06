@@ -17,7 +17,7 @@
             </div>
             @forelse ($dernieres as $notification)
                 <button type="button" wire:key="notification-{{ $notification->id }}" wire:click="ouvrir('{{ $notification->id }}')"
-                    class="flex flex-col gap-0.5 border-b border-[#eef0f3] px-4 py-3 text-left last:border-b-0 hover:bg-fond {{ $notification->read_at ? '' : 'bg-encre-50' }}">
+                    class="flex flex-col gap-0.5 border-b border-trait-doux px-4 py-3 text-left last:border-b-0 hover:bg-fond {{ $notification->read_at ? '' : 'bg-encre-50' }}">
                     <span class="text-[15px] font-semibold text-texte">{{ $notification->data['titre'] ?? 'Notification' }}</span>
                     <span class="text-sm text-texte-2">{{ $notification->data['texte'] ?? '' }}</span>
                     <span class="text-sm text-texte-3">{{ $notification->created_at->diffForHumans() }}</span>
