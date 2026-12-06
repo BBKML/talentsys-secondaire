@@ -124,4 +124,9 @@ return [
     'paie.taux_valides' => false,
     // Phase 2, module 6 : couleur principale du campus (#RRVVBB) ; vide = « Encre », la couleur d'origine.
     'apparence.couleur' => null,
+    // Bibliothèque (décision du client du 06/12/2026) : règles de prêt du CDI, réglables par le
+    // bibliothécaire. Valeurs proposées : 14 jours, 3 livres pour un élève, 5 pour le personnel.
+    'bibliotheque.duree_pret_jours' => 14,
+    'bibliotheque.emprunts_max_eleve' => 3,
+    'bibliotheque.emprunts_max_personnel' => 5,
 ];

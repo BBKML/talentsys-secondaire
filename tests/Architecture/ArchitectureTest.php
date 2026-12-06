@@ -21,6 +21,7 @@ class ArchitectureTest extends TestCase
     private const CASCADES_AUTORISEES = [
         'entite_user', 'model_has_roles', 'model_has_permissions', 'role_has_permissions',
         'niveau_serie', 'entite_personnel', 'matiere_personnel', 'inscription_option', 'tranches_plan',
+        'bibliotheque_ressource_classe',
     ];
 
     /** @return list<class-string<Model>> */

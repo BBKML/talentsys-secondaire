@@ -25,6 +25,8 @@ return [
             'securite.parametrer',
             'audit.voir',
         ],
+        // Menu fixé à ses 7 écrans d'administration ; la bibliothèque et ses autres écrans sont dans « Aussi ».
+        'menu' => ['accueil', 'parametres', 'eleves', 'classes', 'utilisateurs', 'sauvegardes', 'audit'],
     ],
     'directeur' => [
         'libelle' => 'Directeur',
@@ -94,12 +96,12 @@ return [
         // Menu fixé : « Mes conseils » (trois fois par an, la convocation y mène) passe dans « Aussi ».
         'menu' => ['accueil', 'eleves', 'appel', 'vie-scolaire', 'discipline', 'absences-enseignants', 'conseils-classe'],
     ],
-    'enseignant' => ['libelle' => 'Enseignant', 'permissions' => ['notes.saisir', 'conseils.contribuer', 'appels.faire', 'mots-parents.creer', 'sanctions.proposer', 'emplois-du-temps.mien', 'cahier-textes.remplir', 'progressions.modifier', 'clubs.voir', 'clubs.encadrer', 'prets.siens'],
+    'enseignant' => ['libelle' => 'Enseignant', 'permissions' => ['notes.saisir', 'conseils.contribuer', 'appels.faire', 'mots-parents.creer', 'sanctions.proposer', 'emplois-du-temps.mien', 'cahier-textes.remplir', 'progressions.modifier', 'clubs.voir', 'clubs.encadrer', 'prets.siens', 'bibliotheque.publier'],
         // Menu fixé (enseignant et professeur principal ensemble : 7 entrées). « Mes conseils » ne sert
         // que trois fois par an : il passe dans « Aussi », la convocation et les rappels y mènent.
         'menu' => ['accueil', 'appel', 'discipline-propositions', 'notes', 'mon-emploi-du-temps', 'cahier-textes'],
     ],
-    'professeur_principal' => ['libelle' => 'Professeur principal', 'permissions' => ['notes.saisir', 'conseils.apprecier', 'roles-classe.gerer', 'conseils.contribuer', 'appels.faire', 'mots-parents.creer', 'sanctions.proposer', 'emplois-du-temps.mien', 'cahier-textes.remplir', 'progressions.modifier', 'clubs.voir', 'clubs.encadrer', 'prets.siens'],
+    'professeur_principal' => ['libelle' => 'Professeur principal', 'permissions' => ['notes.saisir', 'conseils.apprecier', 'roles-classe.gerer', 'conseils.contribuer', 'appels.faire', 'mots-parents.creer', 'sanctions.proposer', 'emplois-du-temps.mien', 'cahier-textes.remplir', 'progressions.modifier', 'clubs.voir', 'clubs.encadrer', 'prets.siens', 'bibliotheque.publier'],
         'menu' => ['accueil', 'appel', 'discipline-propositions', 'notes', 'ma-classe', 'mon-emploi-du-temps', 'cahier-textes'],
     ],
     'infirmier' => ['libelle' => 'Infirmier ou infirmière', 'permissions' => ['eleves.voir', 'eleves.voir_sante', 'infirmerie.voir', 'infirmerie.gerer', 'mots-parents.creer'],
@@ -112,6 +114,12 @@ return [
     // GES-01 à GES-05 : magasinier (stock, remise des tenues, inventaires).
     'magasinier' => ['libelle' => 'Magasinier', 'permissions' => ['stock.voir', 'stock.gerer', 'stock.exporter', 'prets.voir', 'prets.gerer'],
         'menu' => ['accueil', 'stock', 'prets'],
+    ],
+    // Bibliothèque (décision du client du 06/12/2026) : catalogue du CDI, exemplaires, prêts et leurs
+    // règles, ressources numériques pour tout l'établissement. Il cherche l'élève emprunteur depuis la
+    // bibliothèque, sans accès aux dossiers des élèves. Les enseignants la trouvent dans « Aussi » (menu plein).
+    'bibliothecaire' => ['libelle' => 'Bibliothécaire', 'permissions' => ['bibliotheque.gerer'],
+        'menu' => ['accueil', 'bibliotheque'],
     ],
     'parent' => ['libelle' => 'Parent', 'permissions' => []],
     'eleve' => ['libelle' => 'Élève', 'permissions' => []],

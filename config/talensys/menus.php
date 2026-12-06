@@ -72,4 +72,7 @@ return [
     ['cle' => 'roles', 'libelle' => 'Rôles', 'route' => 'utilisateurs.roles', 'icone' => 'utilisateurs', 'section' => 'administration', 'permission' => 'roles.gerer'],
     ['cle' => 'sauvegardes', 'libelle' => 'Sauvegardes', 'route' => 'sauvegardes', 'icone' => 'sauvegarde', 'section' => 'administration', 'permission' => 'sauvegardes.voir'],
     ['cle' => 'audit', 'libelle' => "Journal d'audit", 'route' => 'audit', 'icone' => 'liste', 'section' => 'administration', 'permission' => 'audit.voir'],
+    // Bibliothèque (décision du client du 06/12/2026) : ouverte à tout compte connecté, dans tous les
+    // espaces ; en dernier, pour que les rôles sans menu fixé gardent leurs écrans de travail en tête.
+    ['cle' => 'bibliotheque', 'libelle' => 'Bibliothèque', 'route' => 'bibliotheque', 'icone' => 'bibliotheque', 'section' => 'etablissement', 'permission' => null],
 ];

@@ -234,6 +234,18 @@ class ActionsLivewireTest extends FeatureTestCase
         $this->actingAs($this->creerUtilisateur($entite, 'secretaire'))->withSession(['entite_id' => $entite->id])->get(route('conseils.pv', $conseil->id))->assertStatus(409);
     }
 
+    /** Bibliothèque (décision du 06/12/2026) : les droits du bibliothécaire sont rétablis à chaque action. */
+    public function test_la_bibliotheque_par_la_vraie_requete(): void
+    {
+        $entite = $this->creerEntite();
+        $this->creerAnnee();
+        $bibliothecaire = $this->creerUtilisateur($entite, 'bibliothecaire');
+
+        $reponse = $this->action($bibliothecaire, $entite, route('bibliotheque', ['onglet' => 'prets']), 'bibliotheque.bibliotheque', 'ouvrirRegles')->assertOk();
+        $this->assertStringContainsString('Durée d’un prêt', (string) $reponse->json('components.0.effects.html'));
+        $this->action($this->creerUtilisateur($entite, 'secretaire'), $entite, route('bibliotheque'), 'bibliotheque.bibliotheque', 'ouvrirRegles')->assertForbidden();
+    }
+
     public function test_la_cloche_fonctionne_sur_toutes_les_pages(): void
     {
         $entite = $this->creerEntite();

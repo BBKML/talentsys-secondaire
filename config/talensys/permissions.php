@@ -183,5 +183,9 @@ return [
     'paie.valider' => ['module' => 'paie', 'libelle' => 'Valider les fiches et bulletins de paie, confirmer la vérification des taux'],
     'paie.parametrer' => ['module' => 'paie', 'libelle' => 'Modifier les taux et barèmes de la paie (CNPS, impôt sur salaire)'],
     'paie.exporter' => ['module' => 'paie', 'libelle' => 'Exporter le livre de paie et les états de déclaration'],
+    // Bibliothèque (décision du client du 06/12/2026) : lue par tous ; le bibliothécaire tient le catalogue
+    // et les prêts, l'enseignant publie des ressources numériques pour ses classes.
+    'bibliotheque.gerer' => ['module' => 'bibliotheque', 'libelle' => 'Tenir la bibliothèque : catalogue, exemplaires, prêts et leurs règles'],
+    'bibliotheque.publier' => ['module' => 'bibliotheque', 'libelle' => 'Publier des ressources numériques pour ses classes et ses collègues'],
     'audit.voir' => ['module' => 'audit', 'libelle' => "Consulter le journal d'audit"],
 ];

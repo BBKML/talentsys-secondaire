@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Domaine\Bibliotheque\Modeles\Emprunt;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\EmploisDuTemps\Modeles\CoursPlanifie;
@@ -60,6 +61,11 @@ class Accueil extends Component
             'paie' => $utilisateur->can('contrats.voir') ? [
                 'echeances' => app(Contrats::class)->aEcheance($utilisateur)->count(),
                 'aValider' => $utilisateur->can('paie.valider') ? BulletinPaie::query()->where('statut', BulletinPaie::BROUILLON)->count() : 0,
+            ] : null,
+            // Bibliothèque : prêts en cours et en retard (bibliothécaire).
+            'bibliotheque' => $utilisateur->can('bibliotheque.gerer') ? [
+                'enCours' => Emprunt::query()->nonRendus()->count(),
+                'enRetard' => Emprunt::query()->nonRendus()->where('retour_prevu_le', '<', CarbonImmutable::today()->toDateString())->count(),
             ] : null,
             // Espace Enseignant : la journée (séances, appels faits) et les évaluations encore en saisie.
             'journee' => $this->journee($utilisateur),

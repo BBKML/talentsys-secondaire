@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\BibliothequeController;
 use App\Http\Controllers\BoursesController;
 use App\Http\Controllers\BulletinsController;
 use App\Http\Controllers\ChoisirEntiteController;
@@ -22,6 +23,7 @@ use App\Http\Controllers\ParentsController;
 use App\Http\Controllers\PersonnelController;
 use App\Http\Controllers\PhotoEleveController;
 use App\Http\Controllers\PieceDepenseController;
+use App\Http\Controllers\PortailBibliothequeController;
 use App\Http\Controllers\PortailController;
 use App\Http\Controllers\PortailProfilController;
 use App\Http\Controllers\ProfilController;
@@ -40,6 +42,7 @@ use App\Http\Controllers\VieScolaireController;
 use App\Livewire\Accueil;
 use App\Livewire\Aide;
 use App\Livewire\Audit\Journal;
+use App\Livewire\Bibliotheque\Bibliotheque;
 use App\Livewire\CahierTextes\MonCahier;
 use App\Livewire\CahierTextes\Suivi as SuiviCahiersTextes;
 use App\Livewire\Classes\Affectations;
@@ -176,6 +179,9 @@ Route::middleware('auth')->group(function () {
             Route::post('/portail/profil/photo', [PortailProfilController::class, 'changerPhoto'])->name('portail.profil.photo')->middleware('throttle:20,1');
             Route::post('/portail/profil/photo/retirer', [PortailProfilController::class, 'retirerPhoto'])->name('portail.profil.photo.retirer');
             Route::post('/portail/profil/coordonnees', [PortailProfilController::class, 'changerCoordonnees'])->name('portail.profil.coordonnees')->middleware('throttle:10,1');
+            // Bibliothèque (décision du 06/12/2026) : ce qui est publié pour tous et pour la classe des enfants.
+            Route::get('/portail/bibliotheque', [PortailBibliothequeController::class, 'index'])->name('portail.bibliotheque');
+            Route::get('/portail/bibliotheque/{ressource}/fichier', [PortailBibliothequeController::class, 'fichier'])->name('portail.bibliotheque.fichier')->whereNumber('ressource');
         });
 
         Route::livewire('/mot-de-passe', ChangerMotDePasse::class)->name('mot-de-passe');
@@ -191,6 +197,9 @@ Route::middleware('auth')->group(function () {
             Route::livewire('/aide', Aide::class)->name('aide');
             // « Mon profil » du personnel (décision du 06/12/2026) : photo et coordonnées, sur soi seulement.
             Route::livewire('/profil', Profil::class)->name('profil');
+            // Bibliothèque (décision du 06/12/2026) : ouverte à tout le personnel ; gestion et publication selon les droits.
+            Route::livewire('/bibliotheque', Bibliotheque::class)->name('bibliotheque');
+            Route::get('/bibliotheque/{ressource}/fichier', [BibliothequeController::class, 'fichier'])->name('bibliotheque.fichier')->whereNumber('ressource');
 
             Route::livewire('/parametres', Etablissement::class)->name('parametres')->middleware('can:parametres.voir');
             Route::livewire('/parametres/securite', PolitiqueDoubleAuthentification::class)->name('parametres.securite')->middleware('can:securite.parametrer');

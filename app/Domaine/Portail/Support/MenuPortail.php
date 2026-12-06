@@ -57,6 +57,8 @@ final class MenuPortail
                     'href' => route('portail.enfant', ['eleve' => $enfant['eleve']->id, 'rubrique' => $cle]), 'actif' => $rubrique === $cle];
             }
         }
+        // Bibliothèque (décision du client du 06/12/2026) : commune à tous les enfants, dans « Plus » sur smartphone.
+        $entrees[] = ['cle' => 'bibliotheque', 'libelle' => 'Bibliothèque', 'icone' => 'bibliotheque', 'href' => route('portail.bibliotheque'), 'actif' => $rubrique === 'bibliotheque'];
         $parCle = array_column($entrees, null, 'cle');
         $barre = array_slice(array_values(array_filter(array_map(fn (string $cle) => $parCle[$cle] ?? null, ['tableau', ...self::BARRE]))), 0, 4);
         $dansBarre = array_column($barre, 'cle');

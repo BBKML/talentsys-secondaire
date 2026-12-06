@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\Domaine\Bibliotheque\Modeles\Emprunt;
+use App\Domaine\Bibliotheque\Modeles\Exemplaire;
+use App\Domaine\Bibliotheque\Modeles\Ressource;
 use App\Domaine\CahierTextes\Modeles\Chapitre;
 use App\Domaine\CahierTextes\Modeles\PageCahier;
 use App\Domaine\Communication\Modeles\MessageSortant;
@@ -194,6 +197,9 @@ class AppServiceProvider extends ServiceProvider
             'mouvement_stock' => MouvementStock::class,
             'inventaire' => Inventaire::class,
             'pret' => Pret::class,
+            'ressource_bibliotheque' => Ressource::class,
+            'exemplaire_bibliotheque' => Exemplaire::class,
+            'emprunt_bibliotheque' => Emprunt::class,
             'contrat' => Contrat::class,
             'bulletin_paie' => BulletinPaie::class,
             'bourse' => Bourse::class,
