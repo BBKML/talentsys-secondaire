@@ -42,7 +42,7 @@ return [
             'coges.voir', 'coges.valider', 'coges.parametrer', 'reunions.voir', 'reunions.valider',
             'clubs.voir', 'activites.valider', 'stock.voir', 'stock.exporter', 'inventaires.valider', 'prets.voir',
             'contrats.voir', 'contrats.exporter', 'paie.voir', 'paie.valider', 'paie.exporter',
-            // Phase 2, module 5 (à valider) : tableau du groupe, limité aux campus où il est directeur.
+            // Phase 2, module 5 (validé le 06/12/2026) : tableau du groupe, limité aux campus où il est directeur.
             'groupe.voir', 'groupe.exporter',
         ],
         // Menu du cahier des charges (§3, décision du client du 02/12/2026) ; ses autres écrans

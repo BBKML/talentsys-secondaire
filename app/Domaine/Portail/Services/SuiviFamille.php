@@ -26,7 +26,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 /**
- * Suivi au quotidien pour les familles (portail, refonte UX, proposé / à valider) : la journée de
+ * Suivi au quotidien pour les familles (portail, refonte UX validée le 06/12/2026) : la journée de
  * l'enfant, ses moyennes provisoires par matière, le calendrier de l'établissement, les contacts
  * utiles et les reçus de paiement. Lecture seule : tout vient des données déjà saisies par
  * l'établissement. Le parent et l'élève voient la même chose.
@@ -179,7 +179,7 @@ final class SuiviFamille
 
     /**
      * Contacts utiles : établissement (secrétariat), professeur principal et éducateur de la classe.
-     * Le numéro personnel des enseignants n'est pas affiché (proposé / à valider).
+     * Le numéro personnel des enseignants n'est pas affiché (validé le 06/12/2026).
      *
      * @return array{etablissement: ?Entite, professeurPrincipal: ?string, educateur: ?string}
      */

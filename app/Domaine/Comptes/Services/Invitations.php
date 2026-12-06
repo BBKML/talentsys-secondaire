@@ -41,7 +41,7 @@ final class Invitations
     ];
 
     /**
-     * Rôle proposé par défaut selon la fonction, pour la création en masse (à valider) : la
+     * Rôle proposé par défaut selon la fonction, pour la création en masse (validé le 06/12/2026) : la
      * direction et les « autres » n'ont pas de rôle proposé, on le choisit ligne par ligne.
      */
     public const ROLE_PROPOSE = [

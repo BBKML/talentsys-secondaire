@@ -35,7 +35,7 @@ use Illuminate\Support\Collection;
  * notes des évaluations terminées, bulletins publiés, assiduité, sanctions et, pour un
  * responsable financier seulement, le compte (RG-POR-01). Jamais la santé (RG-POR-02).
  * Un élève qui n'est pas le sien est « introuvable » (CA-POR-01).
- * L'élève lui-même (POR-02) voit les mêmes informations (refonte UX, proposé / à valider), sans les démarches.
+ * L'élève lui-même (POR-02) voit les mêmes informations (refonte UX validée le 06/12/2026), sans les démarches.
  */
 final class Portail
 {
@@ -92,7 +92,7 @@ final class Portail
     public function enfants(User $parent): array
     {
         if ($this->estEleve($parent)) {
-            // POR-02, refonte UX (proposé / à valider) : l'élève voit les mêmes informations que ses parents,
+            // POR-02, refonte UX (validée le 06/12/2026) : l'élève voit les mêmes informations que ses parents,
             // compte de scolarité compris ; seules les démarches (autoriser, accuser lecture, justifier) restent aux parents.
             $inscription = Inscription::query()->with(['classe.niveau', 'anneeScolaire', 'eleve'])->where('eleve_id', $parent->eleve_id)
                 ->where('etat', EtatInscription::Active)->orderByDesc('annee_scolaire_id')->first();
@@ -170,7 +170,7 @@ final class Portail
                 ->orderByDesc('date_absence')->orderBy('demi_journee')->limit(60)->get(),
             'sanctions' => Sanction::query()->with(['type', 'motifDisciplinaire'])->where('inscription_id', $inscription->id)
                 ->where('statut', StatutSanction::Prononcee)->orderByDesc('date_faits')->get(),
-            // RG-POR-01 : le compte n'apparaît qu'aux responsables financiers (et à l'élève lui-même, proposé / à valider).
+            // RG-POR-01 : le compte n'apparaît qu'aux responsables financiers (et à l'élève lui-même : décision du client du 06/12/2026, il rappelle à sa famille une échéance oubliée).
             'finances' => $finances,
             'emploiDuTemps' => $this->emploiDuTemps($inscription),
             // ENS-02 : le travail à faire inscrit au cahier de textes de sa classe.
@@ -178,7 +178,7 @@ final class Portail
             'motsParents' => MotParent::query()->where('inscription_id', $inscription->id)->orderByDesc('cree_le')->limit(30)->get(),
             // ETB-04, RG-ETB-04 : sorties et activités à autoriser.
             'activites' => app(ClubsEtActivites::class)->autorisationsDe([$inscription->id]),
-            // Suivi au quotidien (refonte UX, proposé / à valider).
+            // Suivi au quotidien (refonte UX validée le 06/12/2026).
             'aujourdhui' => $suivi->aujourdhui($inscription, $devoirs, $finances),
             'moyennes' => $suivi->moyennes($inscription),
             'calendrier' => $suivi->calendrier($inscription),

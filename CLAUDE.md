@@ -25,6 +25,7 @@ Logiciel de gestion des collèges et lycées, vendu avec son code source et inst
 - Montants en entiers (`BIGINT`), notes en `DECIMAL`, calculs en `brick/math`. Jamais de `float` pour une note ou un montant.
 - Unicité sur colonne facultative : colonne générée `IFNULL(col, 0)` ; « un seul actif » : colonne `*_unique` valant 1 ou NULL.
 - Migrations livrées après la V1 : uniquement additives.
+- Nom d'une nouvelle migration : continuer la suite existante, date **et** numéro (`2026_12_25_000052_…` après `2026_12_24_000051_…`), jamais la date du jour donnée par `make:migration`. Les fichiers portent des dates en avance sur le calendrier : une migration datée d'aujourd'hui s'exécuterait avant celles dont elle dépend sur une base neuve.
 - Colonne JSON : MySQL réordonne les clés. Une empreinte de données JSON se calcule sur leur forme canonique (`Bulletins::empreinte`, clés triées), jamais sur `json_encode` brut.
 - `journal_audit.action` tient en 20 caractères.
 

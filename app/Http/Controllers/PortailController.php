@@ -28,7 +28,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Portail des parents (POR-01, P-PAR-1) et des élèves (POR-02) : pages légères, sans JavaScript, pensées pour
  * un smartphone en 3G (CA-POR-02). Le parent et l'élève y voient les mêmes informations (refonte UX,
- * proposé / à valider). Seules démarches possibles, réservées aux responsables : accuser lecture d'un mot,
+ * validée le 06/12/2026). Seules démarches possibles, réservées aux responsables : accuser lecture d'un mot,
  * autoriser une sortie, déposer une justification d'absence (que la vie scolaire accepte ou refuse).
  */
 class PortailController extends Controller

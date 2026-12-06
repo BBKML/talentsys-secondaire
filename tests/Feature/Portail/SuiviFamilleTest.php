@@ -25,6 +25,7 @@ use App\Domaine\VieScolaire\Services\Appels;
 use App\Domaine\VieScolaire\Services\JustificationsEnLigne;
 use App\Livewire\VieScolaire\VueDuJour;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -151,6 +152,37 @@ class SuiviFamilleTest extends EvaluationsTestCase
 
         $this->connecter($parent, $this->entite);
         $this->get(route('portail.enfant', ['eleve' => $this->eleves[0]->eleve_id, 'rubrique' => 'vie-scolaire']))->assertSee('Acceptée');
+    }
+
+    public function test_une_seule_demande_en_attente_par_journee_meme_en_cas_de_double_envoi(): void
+    {
+        $this->absentCeMatin($this->eleves[0]);
+        $parent = $this->parent($this->eleves[0]);
+        $motif = (int) MotifAbsence::query()->where('libelle', 'Maladie')->value('id');
+        $service = app(JustificationsEnLigne::class);
+        $premiere = $service->deposer($parent, $this->eleves[0], '2026-09-07', $motif, null, null);
+
+        // Formulaire renvoyé : la journée n'est plus proposée.
+        try {
+            $service->deposer($parent, $this->eleves[0], '2026-09-07', $motif, null, null);
+            $this->fail('Refus attendu.');
+        } catch (RegleMetierException $erreur) {
+            $this->assertStringContainsString('Choisissez une journée', $erreur->getMessage());
+        }
+
+        // Deux envois simultanés passent le contrôle ensemble : l'index unique refuse la seconde ligne.
+        try {
+            DemandeJustification::query()->create($premiere->only(['entite_id', 'inscription_id', 'date_absence', 'motif_absence_id', 'statut', 'tuteur_id', 'deposee_par']) + ['deposee_le' => now()]);
+            $this->fail('Doublon attendu.');
+        } catch (UniqueConstraintViolationException) {
+            $this->assertSame(1, DemandeJustification::query()->count());
+        }
+
+        // Après un refus, la famille peut renvoyer une justification pour la même journée.
+        $service->refuser($premiere, 'Certificat illisible.', $this->surveillant);
+        $service->deposer($parent, $this->eleves[0], '2026-09-07', $motif, 'Nouveau certificat', null);
+        $this->assertSame(1, DemandeJustification::query()->where('statut', DemandeJustification::EN_ATTENTE)->count());
+        $this->assertSame(2, DemandeJustification::query()->count());
     }
 
     public function test_justification_refusee_avec_une_reponse_a_la_famille(): void

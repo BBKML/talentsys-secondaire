@@ -10,20 +10,22 @@ use App\Domaine\VieScolaire\Modeles\Absence;
 use App\Domaine\VieScolaire\Modeles\DemandeJustification;
 use App\Domaine\VieScolaire\Modeles\MotifAbsence;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 /**
- * Justification d'absence en ligne (portail des familles, proposé / à valider) : le responsable
+ * Justification d'absence en ligne (portail des familles, validée le 06/12/2026) : le responsable
  * dépose un motif et, s'il le souhaite, la photo du justificatif ; rien ne change dans l'assiduité
  * tant que la vie scolaire n'a pas accepté. L'acceptation passe par `Absences::justifier` (VIE-03) :
  * mêmes règles, même journée entière justifiée. Un élève ne justifie pas lui-même ses absences.
  */
 final class JustificationsEnLigne
 {
-    /** Délai, en jours, pour justifier en ligne une absence (proposé / à valider). */
+    /** Délai, en jours, pour justifier en ligne une absence (proposé, validé le 06/12/2026). */
     public const DELAI_JOURS = 30;
 
     public function __construct(private readonly Absences $absences) {}
@@ -80,13 +82,26 @@ final class JustificationsEnLigne
             throw new RegleMetierException('Joignez une photo JPG ou PNG, ou un PDF, de 5 Mo au plus.');
         }
         $chemin = $piece?->store('vie-scolaire/justificatifs', 'local');
+        $chemin = is_string($chemin) ? $chemin : null;
 
-        return DemandeJustification::query()->create([
-            'entite_id' => $inscription->entite_id, 'inscription_id' => $inscription->id, 'date_absence' => $choisi->toDateString(),
-            'motif_absence_id' => $motif->id, 'commentaire' => $commentaire === '' ? null : $commentaire,
-            'justificatif_chemin' => is_string($chemin) ? $chemin : null, 'statut' => DemandeJustification::EN_ATTENTE,
-            'tuteur_id' => $parent->tuteur_id, 'deposee_par' => $parent->id, 'deposee_le' => now(),
-        ]);
+        try {
+            return DemandeJustification::query()->create([
+                'entite_id' => $inscription->entite_id, 'inscription_id' => $inscription->id, 'date_absence' => $choisi->toDateString(),
+                'motif_absence_id' => $motif->id, 'commentaire' => $commentaire === '' ? null : $commentaire,
+                'justificatif_chemin' => $chemin, 'statut' => DemandeJustification::EN_ATTENTE,
+                'tuteur_id' => $parent->tuteur_id, 'deposee_par' => $parent->id, 'deposee_le' => now(),
+            ]);
+        } catch (Throwable $erreur) {
+            // Pas de pièce orpheline sur le disque si la demande n'est pas enregistrée.
+            if ($chemin !== null) {
+                Storage::disk('local')->delete($chemin);
+            }
+            if ($erreur instanceof UniqueConstraintViolationException) {
+                // Double envoi du formulaire : la première demande suffit (index unique en_attente_unique).
+                throw new RegleMetierException('Une justification de cette journée attend déjà la vie scolaire.');
+            }
+            throw $erreur;
+        }
     }
 
     /** La vie scolaire accepte : la journée devient justifiée (VIE-03), avec la pièce jointe. */
