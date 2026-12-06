@@ -92,6 +92,7 @@ use App\Domaine\VieEtablissement\Modeles\Reunion;
 use App\Domaine\VieScolaire\Modeles\Absence;
 use App\Domaine\VieScolaire\Modeles\Appel;
 use App\Domaine\VieScolaire\Modeles\ConseilDiscipline;
+use App\Domaine\VieScolaire\Modeles\DemandeJustification;
 use App\Domaine\VieScolaire\Modeles\MotifAbsence;
 use App\Domaine\VieScolaire\Modeles\MotifDisciplinaire;
 use App\Domaine\VieScolaire\Modeles\MotParent;
@@ -222,6 +223,7 @@ class AppServiceProvider extends ServiceProvider
             'conseil_discipline' => ConseilDiscipline::class,
             'appel' => Appel::class,
             'absence' => Absence::class,
+            'demande_justification' => DemandeJustification::class,
             'session_caisse' => SessionCaisse::class,
             'encaissement' => Encaissement::class,
             'depense' => Depense::class,
