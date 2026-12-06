@@ -7,6 +7,10 @@
     <title>@yield('titre') · {{ auth()->user()?->eleve_id ? 'Portail élève' : 'Portail des parents' }}</title>
     {{-- CA-POR-02 : la feuille de style seule, sans JavaScript ni police externe. --}}
     @vite('resources/css/app.css')
+    @if ($apparenceCss ?? null)
+        {{-- Couleur du campus (Phase 2, module 6) : variables du thème, valeurs #RRVVBB vérifiées. --}}
+        <style>{!! $apparenceCss !!}</style>
+    @endif
 </head>
 <body class="bg-fond">
 @if (session(\App\Domaine\Portail\Services\Portail::APERCU) && auth()->user()?->tuteur_id === null)
@@ -20,7 +24,10 @@
 @endif
 <header class="border-b border-trait bg-white">
     <div class="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">
-        <a href="{{ route('portail') }}" class="text-[17px] font-bold text-texte no-underline">TalentSys · {{ auth()->user()?->eleve_id ? 'Élèves' : 'Parents' }}</a>
+        <a href="{{ route('portail') }}" class="flex items-center gap-2.5 text-[17px] font-bold text-texte no-underline">
+            @if ($apparenceLogo ?? null)<img src="{{ $apparenceLogo }}" alt="" class="size-8 rounded-md object-contain">@endif
+            TalentSys · {{ auth()->user()?->eleve_id ? 'Élèves' : 'Parents' }}
+        </a>
         <form method="POST" action="{{ route('deconnexion') }}">
             @csrf
             <button type="submit" class="min-h-11 px-2 text-[15px] font-medium text-encre-700">Se déconnecter</button>

@@ -7,6 +7,10 @@
     <title>{{ isset($title) ? $title.' · ' : '' }}TalentSys</title>
     @livewireStyles
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @if ($apparenceCss ?? null)
+        {{-- Couleur du campus (Phase 2, module 6) : variables du thème, valeurs #RRVVBB vérifiées. --}}
+        <style>{!! $apparenceCss !!}</style>
+    @endif
 </head>
 <body>
 <div class="grid min-h-screen grid-cols-[232px_minmax(0,1fr)] max-md:grid-cols-1">
@@ -14,7 +18,11 @@
     <aside class="flex flex-col gap-7 border-r border-trait bg-white px-4 py-5 max-md:border-r-0 max-md:border-b">
         <div class="flex flex-col gap-2 px-2">
             <a href="{{ route('accueil') }}" class="flex items-center gap-2.5" wire:navigate>
-                <span class="flex size-[30px] items-center justify-center rounded-[7px] bg-encre-600 text-white"><x-ui.icone nom="livre" taille="size-[18px]" /></span>
+                @if ($apparenceLogo ?? null)
+                    <img src="{{ $apparenceLogo }}" alt="" class="size-[30px] rounded-[7px] object-contain">
+                @else
+                    <span class="flex size-[30px] items-center justify-center rounded-[7px] bg-encre-600 text-white"><x-ui.icone nom="livre" taille="size-[18px]" /></span>
+                @endif
                 <span class="text-[17px] font-bold text-texte">TalentSys</span>
             </a>
             @if ($entitesCoquille->count() > 1)
@@ -24,7 +32,7 @@
                     <select id="entite-coquille" name="entite_id" onchange="this.form.submit()"
                         class="h-10 w-full rounded-[6px] border border-trait bg-white px-2.5 text-sm text-texte">
                         @foreach ($entitesCoquille as $entite)
-                            <option value="{{ $entite->id }}" @selected($entite->id === $entiteActiveCoquille?->id)>{{ $entite->nom }}</option>
+                            <option value="{{ $entite->id }}" @selected($entite->id === $entiteActiveCoquille?->id)>{{ $entite->nom }}@if ($entite->estSiege()) (siège)@endif</option>
                         @endforeach
                     </select>
                     <noscript><button type="submit" class="ml-2 text-sm text-encre-700">Changer</button></noscript>

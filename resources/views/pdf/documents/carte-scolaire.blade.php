@@ -8,7 +8,7 @@
         @font-face { font-family: 'Source Sans 3'; font-weight: 700; src: url('{{ $police('SourceSans3-Bold.ttf') }}') format('truetype'); }
         @page { margin: 0; }
         body { font-family: 'Source Sans 3', sans-serif; margin: 0; color: #16202e; font-size: 6.5pt; line-height: 1.25; }
-        .bandeau { background: #2552a8; color: #ffffff; padding: 4pt 6pt; font-weight: 700; font-size: 7pt; }
+        .bandeau { background: {{ app(\App\Domaine\Socle\Services\Apparence::class)->couleur($entite->id) }}; color: #ffffff; padding: 4pt 6pt; font-weight: 700; font-size: 7pt; }
         td { vertical-align: top; }
     </style>
 </head>

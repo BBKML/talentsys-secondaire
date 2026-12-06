@@ -1,0 +1,161 @@
+<?php
+
+namespace Tests\Feature\Socle;
+
+use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Socle\Exceptions\RegleMetierException;
+use App\Domaine\Socle\Modeles\Entite;
+use App\Domaine\Socle\Services\Apparence;
+use App\Domaine\Socle\Services\Entites;
+use App\Livewire\Parametres\Apparence as EcranApparence;
+use Closure;
+use Illuminate\Http\UploadedFile;
+use Livewire\Livewire;
+use Spatie\Permission\PermissionRegistrar;
+use Tests\FeatureTestCase;
+
+/**
+ * Phase 2, module 6 : logo et couleur de chaque campus. Couleur toujours lisible, appliquée à
+ * l'interface et aux listes imprimées du seul campus concerné ; logo servi sans fuite entre campus.
+ */
+class ApparenceTest extends FeatureTestCase
+{
+    private Entite $college;
+
+    private Entite $lycee;
+
+    private User $admin;
+
+    private User $adminLycee;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->stockageIsole();
+        $this->college = $this->creerEntite(['nom' => 'Collège Les Flamboyants', 'siege_unique' => 1]);
+        $this->lycee = $this->creerEntite(['nom' => 'Lycée Les Flamboyants']);
+        $this->admin = $this->creerUtilisateur($this->college, 'administrateur', ['telephone' => '+2250100000002']);
+        $this->adminLycee = $this->creerUtilisateur($this->lycee, 'administrateur', ['telephone' => '+2250100000003']);
+        app(PermissionRegistrar::class)->setPermissionsTeamId($this->college->id);
+    }
+
+    private function refuse(Closure $action, string $extrait): void
+    {
+        try {
+            $action();
+            $this->fail("Action acceptée, refus attendu : « $extrait ».");
+        } catch (RegleMetierException $erreur) {
+            $this->assertStringContainsString($extrait, $erreur->getMessage());
+        }
+    }
+
+    private function png(): string
+    {
+        $image = imagecreatetruecolor(40, 40);
+        imagefill($image, 0, 0, (int) imagecolorallocate($image, 37, 82, 168));
+        ob_start();
+        imagepng($image);
+
+        return (string) ob_get_clean();
+    }
+
+    public function test_les_teintes_proposees_sont_lisibles_et_la_palette_par_defaut_est_celle_du_theme(): void
+    {
+        foreach (array_keys(Apparence::PROPOSEES) as $hex) {
+            $this->assertGreaterThanOrEqual(4.5, Apparence::contraste($hex, '#ffffff'), "$hex trop clair.");
+        }
+
+        $css = (string) file_get_contents(resource_path('css/app.css'));
+        foreach (Apparence::palette(Apparence::DEFAUT) as $teinte => $hex) {
+            $this->assertStringContainsString("--color-encre-$teinte: $hex;", $css);
+        }
+        $palette = Apparence::palette('#0f6e5c');
+        $this->assertSame([50, 100, 200, 300, 400, 500, 600, 700, 800, 900], array_keys($palette));
+        $this->assertSame('#0f6e5c', $palette[600]);
+    }
+
+    public function test_couleur_validee_normalisee_journalisee_et_retablie(): void
+    {
+        $apparence = app(Apparence::class);
+        $this->refuse(fn () => $apparence->definirCouleur($this->college, 'vert', $this->admin), '#RRVVBB');
+        $this->refuse(fn () => $apparence->definirCouleur($this->college, '#ffcc00', $this->admin), 'trop claire');
+        $this->assertNull($apparence->css($this->college->id), 'Couleur par défaut : la feuille compilée suffit.');
+
+        $apparence->definirCouleur($this->college, ' #0F6E5C ', $this->admin);
+        $this->assertSame('#0f6e5c', $apparence->couleur($this->college->id));
+        $this->assertStringContainsString('--color-encre-600:#0f6e5c;', (string) $apparence->css($this->college->id));
+        $this->assertSame(Apparence::DEFAUT, $apparence->couleur($this->lycee->id), 'Le lycée garde sa couleur.');
+        $this->assertDatabaseHas('journal_audit', ['action' => 'apparence_modifiee', 'sujet_id' => $this->college->id]);
+
+        $apparence->definirCouleur($this->college, null, $this->admin);
+        $this->assertSame(Apparence::DEFAUT, $apparence->couleur($this->college->id));
+    }
+
+    public function test_l_ecran_enregistre_la_couleur_et_toute_l_interface_du_campus_la_prend(): void
+    {
+        $this->connecter($this->admin, $this->college);
+        Livewire::test(EcranApparence::class)
+            ->call('choisir', '#a3302a')
+            ->assertSee('lisible')
+            ->call('enregistrer')
+            ->assertHasNoErrors()
+            ->assertRedirect(route('parametres.apparence'));
+
+        $this->get(route('accueil'))->assertOk()->assertSee('--color-encre-600:#a3302a;', false);
+        $this->connecter($this->adminLycee, $this->lycee)->get(route('accueil'))->assertOk()->assertDontSee('--color-encre-600', false);
+
+        $this->connecter($this->admin, $this->college);
+        Livewire::test(EcranApparence::class)->set('couleur', '#eeeeee')->call('enregistrer')->assertHasErrors('couleur');
+        $this->assertSame('#a3302a', app(Apparence::class)->couleur($this->college->id));
+    }
+
+    public function test_seuls_les_comptes_autorises_personnalisent(): void
+    {
+        $secretaire = $this->creerUtilisateur($this->college, 'secretaire', ['telephone' => '+2250100000004']);
+        $this->connecter($secretaire, $this->college)->get(route('parametres.apparence'))->assertForbidden();
+        $this->connecter($this->admin, $this->college)->get(route('parametres.apparence'))->assertOk()->assertSee('Couleur principale')->assertSee('Apparence');
+    }
+
+    public function test_logo_depose_affiche_et_servi_sans_fuite_entre_campus(): void
+    {
+        $this->connecter($this->admin, $this->college);
+        Livewire::test(EcranApparence::class)->set('logo', UploadedFile::fake()->image('logo.png', 300, 300))->assertHasNoErrors();
+        $this->college->refresh();
+        $this->assertNotNull($this->college->logo_chemin);
+
+        $this->get(route('accueil'))->assertSee(route('apparence.logo', ['entite' => $this->college->id]), false);
+        $this->get(route('apparence.logo', ['entite' => $this->college->id]))->assertOk();
+
+        // Logo du siège : public (page de connexion) ; celle-ci l'affiche.
+        auth()->logout();
+        $this->get(route('apparence.logo', ['entite' => $this->college->id]))->assertOk();
+        $this->get(route('connexion'))->assertOk()->assertSee('Collège Les Flamboyants');
+
+        // Logo d'un campus qui n'est pas le siège : réservé à ses comptes.
+        app(Entites::class)->enregistrerImage($this->lycee, 'logo', $this->png());
+        $this->get(route('apparence.logo', ['entite' => $this->lycee->id]))->assertNotFound();
+        $this->connecter($this->admin, $this->college)->get(route('apparence.logo', ['entite' => $this->lycee->id]))->assertNotFound();
+        $this->connecter($this->adminLycee, $this->lycee)->get(route('apparence.logo', ['entite' => $this->lycee->id]))->assertOk();
+    }
+
+    public function test_le_cachet_d_un_campus_ne_se_voit_pas_depuis_un_autre(): void
+    {
+        app(Entites::class)->enregistrerImage($this->lycee, 'cachet', $this->png());
+
+        $this->connecter($this->admin, $this->college)->get(route('entites.image', ['entite' => $this->lycee->id, 'quoi' => 'cachet']))->assertNotFound();
+        $this->connecter($this->adminLycee, $this->lycee)->get(route('entites.image', ['entite' => $this->lycee->id, 'quoi' => 'cachet']))->assertOk();
+    }
+
+    public function test_les_listes_imprimees_prennent_la_couleur_et_le_logo_du_campus(): void
+    {
+        app(Apparence::class)->definirCouleur($this->college, '#6a3fa0', $this->admin);
+        app(Entites::class)->enregistrerImage($this->college, 'logo', $this->png());
+
+        $html = view('pdf.layout', ['entite' => $this->college->refresh(), 'police' => fn (string $f) => $f])->render();
+        $this->assertStringContainsString('border-bottom: 1.5pt solid #6a3fa0;', $html);
+        $this->assertStringContainsString('data:image/png;base64,', $html);
+
+        $html = view('pdf.layout', ['entite' => $this->lycee, 'police' => fn (string $f) => $f])->render();
+        $this->assertStringContainsString('border-bottom: 1.5pt solid #2552a8;', $html);
+    }
+}
