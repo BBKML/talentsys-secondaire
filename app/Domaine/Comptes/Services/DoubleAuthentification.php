@@ -21,7 +21,7 @@ final class DoubleAuthentification
     public function rolesObligatoires(): array
     {
         $roles = $this->parametres->valeur('securite.deux_facteurs.roles_obligatoires');
-        $rolesConnus = array_keys(config('talensys.roles'));
+        $rolesConnus = array_keys(app(RolesEtPermissions::class)->tous());
 
         if (! is_array($roles) || array_diff($roles, $rolesConnus) !== []) {
             throw new LogicException('La liste des rôles imposant la double authentification est invalide.');
@@ -135,7 +135,7 @@ final class DoubleAuthentification
     /** @param list<string> $roles */
     public function definirRolesObligatoires(array $roles): void
     {
-        $rolesConnus = array_keys(config('talensys.roles'));
+        $rolesConnus = array_keys(app(RolesEtPermissions::class)->tous());
         if (array_diff($roles, $rolesConnus) !== []) {
             throw new RegleMetierException('La sélection contient un rôle inconnu. Actualisez la page et réessayez.');
         }

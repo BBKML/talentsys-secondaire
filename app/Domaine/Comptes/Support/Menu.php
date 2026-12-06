@@ -3,6 +3,7 @@
 namespace App\Domaine\Comptes\Support;
 
 use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Comptes\Services\RolesEtPermissions;
 use Illuminate\Support\Facades\Route;
 
 /**
@@ -13,6 +14,9 @@ use Illuminate\Support\Facades\Route;
  */
 final class Menu
 {
+    /** Entrées du menu principal (UX-04). */
+    public const MAXIMUM = 7;
+
     /** @return list<array{cle: string, libelle: string, route: string, icone: string}> */
     public static function pour(User $utilisateur): array
     {
@@ -48,7 +52,12 @@ final class Menu
 
         $ordre = self::ordreFixe($utilisateur);
         if ($ordre === null) {
-            return [array_values($permises), []];
+            // Un rôle personnalisé n'a pas de menu fixé : 7 entrées au plus (UX-04), le reste dans « Aussi ».
+            $personnalise = $utilisateur->attributions()->flatten()->contains(fn (string $role) => app(RolesEtPermissions::class)->estPersonnalise($role));
+
+            return $personnalise
+                ? [array_values(array_slice($permises, 0, self::MAXIMUM)), array_values(array_slice($permises, self::MAXIMUM))]
+                : [array_values($permises), []];
         }
 
         $principales = [];

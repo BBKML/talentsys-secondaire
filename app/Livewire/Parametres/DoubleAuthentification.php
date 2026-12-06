@@ -3,6 +3,7 @@
 namespace App\Livewire\Parametres;
 
 use App\Domaine\Comptes\Services\DoubleAuthentification as ServiceDoubleAuthentification;
+use App\Domaine\Comptes\Services\RolesEtPermissions;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -30,7 +31,7 @@ class DoubleAuthentification extends Component
     public function render()
     {
         return view('livewire.parametres.double-authentification', [
-            'roles' => config('talensys.roles'),
+            'roles' => app(RolesEtPermissions::class)->tous(),
         ]);
     }
 }
