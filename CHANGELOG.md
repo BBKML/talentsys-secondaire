@@ -6,6 +6,37 @@ version majeure pour un changement qui demande une action de l'établissement, m
 fonction ajoutée, corrective pour une correction. La version installée s'affiche à la fin de
 `php artisan talensys:mettre-a-jour` et sur la page d'accueil de l'administrateur.
 
+## [Non publié] — future 1.1.0
+
+Fonctions ajoutées sans action demandée à l'établissement : `php artisan talensys:mettre-a-jour`
+applique les migrations (additives) et resynchronise les droits.
+
+### Fonctions
+- **Phase 2** : fiches et exports des parents ; annuaires des élèves et du personnel ; rôles
+  personnalisés et délégation de leur gestion ; gestion multi-campus (siège, responsable,
+  désactivation) ; tableau de bord consolidé du groupe ; logo et couleur de chaque campus ;
+  invitations du personnel par e-mail ; mot de passe oublié par e-mail.
+- **Refonte de l'interface** : une coquille par espace (administration, enseignant, familles),
+  navigation adaptée au smartphone, accueil propre à chaque rôle.
+- **Portail des familles** : journée de l'élève, une rubrique par page, moyennes provisoires,
+  reçus de paiement ; l'élève voit les mêmes informations que ses parents, finances comprises.
+- **Justifications d'absence en ligne** : déposées par le responsable avec un justificatif,
+  acceptées ou refusées par la vie scolaire ; une seule demande en attente par journée.
+- **Rôles livrés ajustables** : ajouter ou retirer des actions à un rôle livré, revenir à ses
+  droits d'origine ; les rôles personnalisés restent possibles.
+- **Mon profil** : chaque compte (personnel, parent, élève) choisit sa photo et tient son
+  téléphone et son adresse e-mail, après son mot de passe actuel.
+- **Bibliothèque**, dans tous les espaces : ressources numériques (manuels, cours, sujets de
+  BEPC et de BAC) publiées par le bibliothécaire ou par les enseignants pour leurs classes ;
+  catalogue papier du CDI avec ses exemplaires, prêts, retards, prolongation et règles de prêt ;
+  rôle « Bibliothécaire ». Les familles voient ce qui est publié pour tous et pour la classe de
+  leurs enfants, et les livres empruntés.
+
+### Changements visibles
+- Le menu de l'administrateur est fixé à ses 7 écrans ; la bibliothèque est dans « Aussi », comme
+  pour les enseignants (menu plein).
+- Une adresse e-mail mal formée est refusée à l'enregistrement d'un compte.
+
 ## [1.0.0] — 2026-12-05
 
 Première version commerciale, conforme au cahier des charges fonctionnel v1.1 (04/12/2026).

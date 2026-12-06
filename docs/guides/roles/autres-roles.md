@@ -1,4 +1,4 @@
-# Guides courts : infirmerie, magasin, COGES, familles
+# Guides courts : infirmerie, magasin, bibliothèque, COGES, familles
 
 ## Infirmier ou infirmière
 
@@ -15,6 +15,22 @@ Menu : Accueil, Stock, Prêts.
 - **Prêts** : matériel prêté à un enseignant, un club ou un élève, avec la date de retour prévue ;
   les retards sont signalés.
 
+## Bibliothécaire
+
+Menu : Accueil, Bibliothèque. L'accueil compte les livres prêtés et ceux en retard.
+- **Livres du CDI** : « Ajouter un livre » avec son nombre d'exemplaires ; chaque exemplaire reçoit
+  un numéro (L0012-1, L0012-2…) à coller sur le livre. « Exemplaires » : en ajouter, ou en retirer
+  un (trop abîmé, désherbage) avec le motif.
+- **Prêter** : depuis la liste des livres, ou « Nouveau prêt » ; cherchez l'élève par son nom ou
+  son matricule. Un emprunteur qui a un livre en retard le rend d'abord.
+- **Prêts en cours** : les retards en tête. « Retour » (bon état ou abîmé), « Prolonger » (une
+  fois), ou « Déclarer perdu » : l'exemplaire quitte alors le catalogue.
+- **Règles de prêt** : durée d'un prêt (14 jours proposés) et nombre de livres empruntés en même
+  temps (3 pour un élève, 5 pour le personnel proposés).
+- **Ressources numériques** : publiez manuels, cours, sujets de BEPC et de BAC (fichier de 10 Mo
+  au plus, ou lien) pour tout l'établissement, pour des classes ou pour le personnel. « Archiver »
+  retire une ressource sans l'effacer.
+
 ## Trésorier du COGES
 
 Menu : Accueil, COGES.
@@ -26,3 +42,7 @@ Menu : Accueil, COGES.
 Le secrétariat ouvre l'accès ; un lien d'activation arrive par e-mail. Sur le portail :
 notes et bulletins, absences, situation des paiements, mots de l'établissement (à marquer comme
 lus), autorisations de sortie pour les activités.
+- **Bibliothèque** : les ressources publiées pour tous et pour la classe de l'enfant (à ouvrir ou
+  télécharger), les livres du CDI disponibles, et les livres empruntés avec la date où les rendre.
+- **Mon profil** (en bas du menu) : votre photo, votre téléphone et votre adresse e-mail ; le mot de
+  passe actuel est demandé pour changer vos coordonnées. Le parent garde toujours un numéro.

@@ -2,7 +2,7 @@
 
 Gestion des collèges et lycées : inscriptions, finances, notes et bulletins, vie scolaire. Installé sur le serveur de l'établissement, utilisable sans connexion internet.
 
-> État : socle (L0), structure pédagogique (L1), élèves et inscriptions (L2) terminés ; finances (L3) terminées ; évaluations (L4) livrées : saisie des notes, relevés, appréciations, conseils de classe, bulletins de période et annuels, décisions de fin d'année, examens, résultats officiels (calculs à confirmer sur les bulletins réels). Les modules suivants arrivent lot par lot (voir `docs/`).
+> État : version 1.0.0 livrée (lots L0 à L9 du cahier des charges : socle, structure pédagogique, élèves, finances, évaluations, vie scolaire, enseignants, portails, vie de l'établissement, gestion). En préparation pour la 1.1.0 : modules de la Phase 2, refonte de l'interface, justifications d'absence en ligne, rôles ajustables, profil de chaque compte et bibliothèque (voir [CHANGELOG.md](CHANGELOG.md)). Calculs des bulletins à confirmer sur les bulletins réels (D14).
 
 ## Prérequis
 
@@ -56,11 +56,10 @@ L'archive de livraison contient déjà `vendor/` et `public/build/` : ni Compose
 
 ### SMS et e-mails
 
-Tous les messages partent par la file d'attente, avec 5 tentatives espacées (1 min, 5 min, 15 min, 1 h) ; une coupure d'internet ne bloque donc aucune action. Leur état est visible dans **Paramètres › Communication**, qui permet aussi d'envoyer un SMS de test et d'adapter le texte des messages.
+Les messages aux familles partent **par e-mail** (D18, cahier des charges v1.1) ; les familles sans adresse reçoivent les courriers importants imprimés par le secrétariat (**Courriers aux familles**). Tous les messages passent par la file d'attente, avec 5 tentatives espacées (1 min, 5 min, 15 min, 1 h), puis une relance chaque heure pendant 72 h : une coupure d'internet ne bloque donc aucune action. Leur état est visible dans **Paramètres › Communication**, qui permet aussi de tester le serveur d'e-mails et d'adapter le texte des messages.
 
-- Par défaut (`TALENSYS_SMS_PILOTE=journal`), les SMS sont seulement écrits dans `storage/logs` : mode essai.
-- Pour un vrai fournisseur : `TALENSYS_SMS_PILOTE=http`, puis l'adresse de son API, ses en-têtes et le corps JSON de la requête (`TALENSYS_SMS_HTTP_*`, exemples commentés dans `.env.example`). Aucune ligne de code n'est à écrire. Après modification du `.env` : `php artisan optimize:clear`, puis un SMS de test depuis l'écran.
-- E-mails (alertes aux administrateurs, par exemple une sauvegarde échouée) : renseigner `MAIL_*` dans le `.env` (serveur SMTP). Sans cela, les alertes restent visibles dans la cloche de l'application.
+- E-mails : renseigner `MAIL_*` dans le `.env` (serveur SMTP). Ils servent aussi aux invitations du personnel et au lien « mot de passe oublié ». Sans serveur, les alertes restent visibles dans la cloche de l'application.
+- SMS : la passerelle est conservée mais désactivée. `TALENSYS_SMS_ACTIF=true` la réactive et fait réapparaître le choix du canal ; par défaut (`TALENSYS_SMS_PILOTE=journal`) les SMS sont seulement écrits dans `storage/logs`. Pour un vrai fournisseur : `TALENSYS_SMS_PILOTE=http` et `TALENSYS_SMS_HTTP_*` (exemples dans `.env.example`), puis `php artisan optimize:clear`.
 
 ### Autres points
 

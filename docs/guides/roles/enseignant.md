@@ -27,6 +27,12 @@ Avant chaque conseil, « Mes conseils » (dans « Aussi ») : appréciation de c
 **Ma classe** : vue d'ensemble de vos élèves (notes, absences, discipline), appréciation générale
 pour le conseil, désignation du chef et du sous-chef de classe.
 
+## Bibliothèque
+
+« Bibliothèque » (dans « Aussi ») : publiez une fiche, un cours ou un sujet pour vos classes, dans
+une matière que vous y enseignez, ou pour vos collègues. Vos élèves et leurs parents la retrouvent
+dans leur portail. Vous modifiez ou archivez seulement ce que vous avez publié.
+
 ## Matériel
 
 « Mes prêts de matériel » : le matériel emprunté au magasin et sa date de retour.

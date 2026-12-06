@@ -28,7 +28,7 @@ class Aide extends Component
 
     public const TITRES = [
         'administrateur' => 'Administrateur', 'directeur' => 'Directeur', 'censeur' => 'Censeur', 'secretaire' => 'Secrétariat',
-        'comptable' => 'Comptable et caissier', 'surveillant' => 'Vie scolaire', 'enseignant' => 'Enseignant', 'autres-roles' => 'Infirmerie, magasin, COGES, familles',
+        'comptable' => 'Comptable et caissier', 'surveillant' => 'Vie scolaire', 'enseignant' => 'Enseignant', 'autres-roles' => 'Infirmerie, magasin, bibliothèque, COGES, familles',
     ];
 
     #[Url(except: '')]

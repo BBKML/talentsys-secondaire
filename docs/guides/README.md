@@ -23,13 +23,16 @@ Chaque guide se lit aussi dans l'application : lien « Aide » en haut de chaque
 | Comptable, caissier | [comptable.md](roles/comptable.md) |
 | Surveillant général | [surveillant.md](roles/surveillant.md) |
 | Enseignant, professeur principal | [enseignant.md](roles/enseignant.md) |
-| Infirmerie, magasinier, trésorier du COGES, parents et élèves | [autres-roles.md](roles/autres-roles.md) |
+| Infirmerie, magasinier, bibliothécaire, trésorier du COGES, parents et élèves | [autres-roles.md](roles/autres-roles.md) |
 
 ## Pour tous
 
 - Identifiant : votre numéro de téléphone (ou votre adresse e-mail si elle est enregistrée).
 - Premier accès : changez le mot de passe temporaire qui vous a été remis.
-- Mot de passe oublié : demandez à l'administrateur de le réinitialiser.
+- Mot de passe oublié : lien « Mot de passe oublié » de la page de connexion (il faut une adresse
+  e-mail enregistrée) ; sinon, demandez à l'administrateur de le réinitialiser.
+- Mon profil : votre photo, votre téléphone et votre adresse e-mail (menu du compte, en bas à gauche).
+- Bibliothèque : ressources numériques et livres du CDI, dans le menu ou sous « Aussi ».
 - Recherche en haut de l'écran : un élève par son nom ou son matricule.
 - Les écrans qui ne sont pas dans votre menu se trouvent sous « Aussi ».
 - Une erreur juste après avoir validé un appel, justifié une absence, enregistré un retard ou

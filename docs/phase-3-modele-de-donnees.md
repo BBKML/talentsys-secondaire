@@ -5,7 +5,7 @@
 
 **Version 1.1 (04/12/2026).** Les messages aux parents passent par e-mail (D18) ; 27 tables s'ajoutent pour le calendrier et la clôture (L0), le parcours, les rôles de classe et les bourses (L2), l'infirmerie et le carnet de correspondance (L5), la vie de l'établissement (L8, §8 bis) et la gestion (L9, §8 ter). Les colonnes déjà créées dans le code pour les lots L0 à L4 ne sont modifiées que par des migrations de renommage signalées ci-dessous. La version précédente est dans `archives/`.
 
-99 tables métier depuis la v1.1 (72 en v1.0), plus 5 tables de droits (spatie) et les tables techniques de Laravel. Le Supérieur en compte 230. La différence vient de trois choix : une seule table de comptes, aucun héritage LMD, et des référentiels partagés au niveau du groupe.
+99 tables métier depuis la v1.1 (72 en v1.0), 106 avec les ajouts d'après la v1.0 (§8 quater), plus 5 tables de droits (spatie) et les tables techniques de Laravel. Le Supérieur en compte 230. La différence vient de trois choix : une seule table de comptes, aucun héritage LMD, et des référentiels partagés au niveau du groupe.
 
 Chaque bloc de schéma est écrit en **DBML** : il se colle tel quel sur dbdiagram.io pour obtenir le diagramme complet.
 
@@ -1372,6 +1372,117 @@ Les taux de la paie (cotisations CNPS, impôt sur salaire, barèmes) sont dans `
 
 ---
 
+## 8 quater. Après la v1.0 : Phase 2, portail, profil, bibliothèque (future 1.1.0)
+
+Migrations additives 000048 à 000055. Colonnes ajoutées à des tables existantes : `entites.siege_unique`,
+`responsable_id`, `desactivee_le`, `desactivee_par`, `motif_desactivation` (multi-campus) ;
+`jetons_activation.nature` (activation, invitation, mot de passe oublié) ; `users.photo_chemin`
+(photo de profil, disque privé).
+
+```dbml
+Table roles_personnalises {
+  id bigint [pk]
+  role_id bigint [ref: - roles.id, unique]
+  libelle varchar(80) [unique]
+  description varchar(255)
+  cree_par bigint [ref: > users.id]
+  modifie_par bigint [ref: > users.id]
+}
+
+// Écart d'un rôle livré à ses droits d'origine (config/talensys/roles.php), décision du 06/12/2026.
+Table ajustements_roles {
+  id bigint [pk]
+  role varchar(125)
+  permission varchar(125)
+  sens varchar(10) [note: 'ajout | retrait']
+  modifie_par bigint [ref: > users.id]
+  indexes { (role, permission) [unique] }
+}
+
+Table demandes_justification {
+  id bigint [pk]
+  entite_id bigint [ref: > entites.id]
+  inscription_id bigint [ref: > inscriptions.id]
+  date_absence date
+  motif_absence_id bigint [ref: > motifs_absence.id]
+  commentaire varchar(500)
+  justificatif_chemin varchar(255)
+  statut varchar(20) [note: 'en_attente | acceptee | refusee']
+  en_attente_unique tinyint [note: 'générée : 1 si en attente, sinon NULL']
+  tuteur_id bigint [ref: > tuteurs.id]
+  deposee_par bigint [ref: > users.id]
+  deposee_le datetime
+  traitee_par bigint [ref: > users.id]
+  traitee_le datetime
+  motif_refus varchar(255)
+  indexes { (inscription_id, date_absence, en_attente_unique) [unique] }
+}
+
+Table bibliotheque_ressources {
+  id bigint [pk]
+  entite_id bigint [ref: > entites.id]
+  nature varchar(10) [note: 'numerique | papier']
+  titre varchar(200)
+  auteurs varchar(150)
+  editeur varchar(100)
+  annee_parution smallint
+  isbn varchar(20)
+  cote varchar(30)
+  categorie varchar(20)
+  matiere_id bigint [ref: > matieres.id]
+  niveau_id bigint [ref: > niveaux.id]
+  description text
+  fichier_chemin varchar(255)
+  fichier_nom varchar(150)
+  fichier_taille int
+  fichier_type varchar(100)
+  lien varchar(500)
+  visibilite varchar(10) [note: 'tous | personnel | classes']
+  publie_par bigint [ref: > users.id]
+  archivee_le datetime
+  archivee_par bigint [ref: > users.id]
+  motif_archivage varchar(255)
+}
+
+Table bibliotheque_ressource_classe {
+  ressource_id bigint [ref: > bibliotheque_ressources.id, note: 'CASCADE']
+  classe_id bigint [ref: > classes.id, note: 'CASCADE']
+  indexes { (ressource_id, classe_id) [pk] }
+}
+
+Table bibliotheque_exemplaires {
+  id bigint [pk]
+  entite_id bigint [ref: > entites.id]
+  ressource_id bigint [ref: > bibliotheque_ressources.id]
+  code varchar(30) [note: 'numéro d’inventaire, L0012-1']
+  etat varchar(10) [note: 'bon | abime']
+  retire_le datetime
+  retire_par bigint [ref: > users.id]
+  motif_retrait varchar(255)
+  indexes { (entite_id, code) [unique] }
+}
+
+Table bibliotheque_emprunts {
+  id bigint [pk]
+  entite_id bigint [ref: > entites.id]
+  exemplaire_id bigint [ref: > bibliotheque_exemplaires.id]
+  emprunteur_type varchar(10) [note: 'eleve | personnel']
+  inscription_id bigint [ref: > inscriptions.id]
+  personnel_id bigint [ref: > personnels.id]
+  emprunte_le datetime
+  retour_prevu_le date
+  prolongations tinyint
+  rendu_le datetime
+  issue varchar(10) [note: 'rendu | perdu']
+  etat_retour varchar(10)
+  prete_par bigint [ref: > users.id]
+  recu_par bigint [ref: > users.id]
+  observation varchar(255)
+  en_cours_unique tinyint [note: 'générée : 1 tant que le livre n’est pas rendu']
+  indexes { (exemplaire_id, en_cours_unique) [unique] }
+}
+```
+
 ## 9. Valeurs des états
 
 | Enum PHP | Valeurs |
@@ -1401,7 +1512,7 @@ Les taux de la paie (cotisations CNPS, impôt sur salaire, barèmes) sont dans `
 
 ## 10. Clés étrangères en `CASCADE` (liste fermée)
 
-`entite_user`, `entite_personnel`, `matiere_personnel`, `niveau_serie`, `inscription_option` (tables pivots) et `tranches_plan` vers `plans_paiement` (configuration enfant). **Toutes les autres clés étrangères sont en `RESTRICT`.** Un test de migration lit `information_schema` et échoue si une autre `CASCADE` apparaît.
+`entite_user`, `entite_personnel`, `matiere_personnel`, `niveau_serie`, `inscription_option`, `bibliotheque_ressource_classe` (tables pivots) et `tranches_plan` vers `plans_paiement` (configuration enfant). **Toutes les autres clés étrangères sont en `RESTRICT`.** Un test de migration lit `information_schema` et échoue si une autre `CASCADE` apparaît.
 
 ## 11. Ce qui est calculé, jamais stocké
 
