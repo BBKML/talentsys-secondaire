@@ -80,11 +80,13 @@
         </nav>
 
         <div class="flex items-center gap-2.5 border-t border-trait px-3 py-3">
-            <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-encre-50 text-sm font-bold text-encre-700" aria-hidden="true">{{ $compte?->initiales() }}</span>
-            <span class="flex min-w-0 flex-1 flex-col leading-5">
-                <span class="truncate text-[15px] font-semibold" title="{{ $compte?->nomComplet() }}">{{ $compte?->nomComplet() }}</span>
-                <span class="truncate text-sm text-texte-2">{{ $eleveConnecte ? 'Élève' : 'Parent' }}</span>
-            </span>
+            <a href="{{ route('portail.profil') }}" class="flex min-w-0 flex-1 items-center gap-2.5 rounded-champ px-1 py-1 hover:bg-discret" title="Mon profil">
+                <x-ui.avatar :utilisateur="$compte" />
+                <span class="flex min-w-0 flex-1 flex-col leading-5">
+                    <span class="truncate text-[15px] font-semibold">{{ $compte?->nomComplet() }}</span>
+                    <span class="truncate text-sm text-texte-2">{{ $eleveConnecte ? 'Élève' : 'Parent' }} · Mon profil</span>
+                </span>
+            </a>
             <form method="POST" action="{{ route('deconnexion') }}">
                 @csrf
                 <button type="submit" class="flex size-10 items-center justify-center rounded-champ text-texte-2 hover:bg-discret hover:text-texte" title="Se déconnecter">
@@ -189,11 +191,13 @@
                 </ul>
             @endif
             <div class="flex items-center gap-3 border-t border-trait px-1 pt-4">
-                <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-encre-50 text-sm font-bold text-encre-700" aria-hidden="true">{{ $compte?->initiales() }}</span>
-                <span class="flex min-w-0 flex-1 flex-col leading-5">
-                    <span class="truncate text-[15px] font-semibold">{{ $compte?->nomComplet() }}</span>
-                    <span class="text-sm text-texte-2">{{ $eleveConnecte ? 'Élève' : 'Parent' }}</span>
-                </span>
+                <a href="{{ route('portail.profil') }}" class="flex min-w-0 flex-1 items-center gap-3 rounded-champ py-1 hover:bg-discret">
+                    <x-ui.avatar :utilisateur="$compte" taille="size-10" />
+                    <span class="flex min-w-0 flex-1 flex-col leading-5">
+                        <span class="truncate text-[15px] font-semibold">{{ $compte?->nomComplet() }}</span>
+                        <span class="text-sm text-texte-2">{{ $eleveConnecte ? 'Élève' : 'Parent' }} · Mon profil</span>
+                    </span>
+                </a>
                 <form method="POST" action="{{ route('deconnexion') }}">
                     @csrf
                     <button type="submit" class="flex min-h-11 items-center gap-2 rounded-champ border border-trait px-3 text-[15px] font-medium text-texte-2 hover:bg-discret hover:text-texte">

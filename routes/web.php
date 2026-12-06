@@ -23,6 +23,8 @@ use App\Http\Controllers\PersonnelController;
 use App\Http\Controllers\PhotoEleveController;
 use App\Http\Controllers\PieceDepenseController;
 use App\Http\Controllers\PortailController;
+use App\Http\Controllers\PortailProfilController;
+use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\RapportClotureController;
 use App\Http\Controllers\RapportFinancierController;
 use App\Http\Controllers\RecuEncaissementController;
@@ -53,6 +55,7 @@ use App\Livewire\Comptes\ChangerMotDePasse;
 use App\Livewire\Comptes\Connexion;
 use App\Livewire\Comptes\DeuxFacteurs;
 use App\Livewire\Comptes\MotDePasseOublie;
+use App\Livewire\Comptes\Profil;
 use App\Livewire\Comptes\ReinitialisationMotDePasse;
 use App\Livewire\Documents\RegistreDocuments;
 use App\Livewire\Eleves\Bourses;
@@ -168,10 +171,17 @@ Route::middleware('auth')->group(function () {
             Route::post('/portail/apercu/quitter', [PortailController::class, 'quitterApercu'])->name('portail.quitter-apercu');
             Route::post('/portail/mots/{mot}/lu', [PortailController::class, 'accuserLecture'])->name('portail.mots.lu')->whereNumber('mot');
             Route::post('/portail/activites/{participant}/autoriser', [PortailController::class, 'autoriserActivite'])->name('portail.activites.autoriser')->whereNumber('participant');
+            // « Mon profil » des familles (décision du 06/12/2026) : formulaires sans JavaScript.
+            Route::get('/portail/profil', [PortailProfilController::class, 'afficher'])->name('portail.profil');
+            Route::post('/portail/profil/photo', [PortailProfilController::class, 'changerPhoto'])->name('portail.profil.photo')->middleware('throttle:20,1');
+            Route::post('/portail/profil/photo/retirer', [PortailProfilController::class, 'retirerPhoto'])->name('portail.profil.photo.retirer');
+            Route::post('/portail/profil/coordonnees', [PortailProfilController::class, 'changerCoordonnees'])->name('portail.profil.coordonnees')->middleware('throttle:10,1');
         });
 
         Route::livewire('/mot-de-passe', ChangerMotDePasse::class)->name('mot-de-passe');
         Route::livewire('/securite/deux-facteurs', DeuxFacteurs::class)->name('securite.deux-facteurs');
+        // Photo de profil : servie à son seul titulaire (et au super administrateur), dans tous les espaces.
+        Route::get('/profil/photo/{utilisateur}', [ProfilController::class, 'photo'])->name('profil.photo')->whereNumber('utilisateur');
 
         Route::middleware(['deuxfacteurs', 'entite', 'inactivite'])->group(function () {
             Route::post('/entite', ChoisirEntiteController::class)->name('entite.choisir');
@@ -179,6 +189,8 @@ Route::middleware('auth')->group(function () {
             Route::livewire('/', Accueil::class)->name('accueil');
             // §8 : aide dans l'application, guide court du rôle (tout compte connecté).
             Route::livewire('/aide', Aide::class)->name('aide');
+            // « Mon profil » du personnel (décision du 06/12/2026) : photo et coordonnées, sur soi seulement.
+            Route::livewire('/profil', Profil::class)->name('profil');
 
             Route::livewire('/parametres', Etablissement::class)->name('parametres')->middleware('can:parametres.voir');
             Route::livewire('/parametres/securite', PolitiqueDoubleAuthentification::class)->name('parametres.securite')->middleware('can:securite.parametrer');

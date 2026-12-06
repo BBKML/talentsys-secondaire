@@ -58,5 +58,8 @@
         @case('hausse')<path d="m4 17 6-6 4 4 6-7"/><path d="M15 8h5v5"/>@break
         @case('baisse')<path d="m4 7 6 6 4-4 6 7"/><path d="M15 16h5v-5"/>@break
         @case('filtre')<path d="M4 6h16M7 12h10M10 18h4"/>@break
+        @case('profil')<circle cx="12" cy="8" r="4"/><path d="M4 21c.9-4 4-6.5 8-6.5s7.1 2.5 8 6.5"/>@break
+        @case('appareil-photo')<path d="M4 8h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13.5" r="3.5"/>@break
+        @case('bibliotheque')<path d="M4 4h4v16H4zM10 4h4v16h-4z"/><path d="m16 5.2 3.6-1 3 15.5-3.6 1z"/>@break
     @endswitch
 </svg>

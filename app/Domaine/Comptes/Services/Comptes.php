@@ -405,13 +405,22 @@ final class Comptes
         }
     }
 
-    /** @return array{0: ?string, 1: ?string} */
-    private function identifiants(?string $telephone, ?string $email, ?int $saufId = null): array
+    /**
+     * Téléphone et e-mail d'un compte, normalisés et vérifiés (format, unicité). Au moins l'un des
+     * deux sert à se connecter, sauf pour un élève, qui se connecte par son matricule.
+     *
+     * @return array{0: ?string, 1: ?string}
+     */
+    public function identifiants(?string $telephone, ?string $email, ?int $saufId = null, bool $exigerUn = true): array
     {
         $telephone = Telephone::normaliser($telephone);
         $email = $email === null || trim($email) === '' ? null : mb_strtolower(trim($email));
 
-        if ($telephone === null && $email === null) {
+        if ($email !== null && filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            throw new RegleMetierException('L’adresse e-mail n’est pas valide, par exemple nom@exemple.ci.');
+        }
+
+        if ($exigerUn && $telephone === null && $email === null) {
             throw new RegleMetierException('Indiquez un téléphone ou une adresse e-mail : il servira à se connecter.');
         }
 

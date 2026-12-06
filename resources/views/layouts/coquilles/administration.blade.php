@@ -73,7 +73,7 @@
             </div>
             <button type="button" x-on:click="compte = ! compte" x-bind:aria-expanded="compte.toString()" aria-haspopup="true"
                 class="flex w-full items-center gap-2.5 rounded-champ px-2 py-1.5 text-left hover:bg-discret">
-                <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-encre-50 text-sm font-bold text-encre-700" aria-hidden="true">{{ $utilisateurCoquille->initiales() }}</span>
+                <x-ui.avatar :utilisateur="$utilisateurCoquille" />
                 <span class="flex min-w-0 flex-1 flex-col leading-5">
                     <span class="truncate text-[15px] font-semibold" title="{{ $utilisateurCoquille->nomComplet() }}">{{ $utilisateurCoquille->nomComplet() }}</span>
                     <span class="truncate text-sm text-texte-2" title="{{ $roleCoquille }}">{{ $roleCoquille }}</span>

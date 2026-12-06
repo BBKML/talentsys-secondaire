@@ -45,6 +45,8 @@ final class MenuPortail
     public static function pour(array $enfants, ?int $courant, ?string $rubrique): array
     {
         $enfant = collect($enfants)->first(fn (array $e) => $e['eleve']->id === $courant) ?? ($enfants[0] ?? null);
+        // Page hors rubrique d'un enfant (« Mon profil », « Bibliothèque ») : aucun enfant n'est sélectionné.
+        $deLEnfant = $rubrique !== null && isset(self::RUBRIQUES[$rubrique]);
         $entrees = [['cle' => 'tableau', 'libelle' => 'Tableau de bord', 'icone' => 'accueil', 'href' => route('portail'), 'actif' => $rubrique === null]];
         if ($enfant !== null) {
             foreach (self::RUBRIQUES as $cle => [$libelle, $icone]) {
@@ -65,8 +67,8 @@ final class MenuPortail
                 'nom' => $e['eleve']->prenoms.' '.$e['eleve']->nom,
                 'initiales' => mb_substr($e['eleve']->prenoms, 0, 1).mb_substr($e['eleve']->nom, 0, 1),
                 'classe' => $e['inscription']->classe->nom,
-                'href' => route('portail.enfant', ['eleve' => $e['eleve']->id] + ($rubrique !== null ? ['rubrique' => $rubrique] : [])),
-                'actif' => $rubrique !== null && $e['eleve']->id === $enfant['eleve']->id,
+                'href' => route('portail.enfant', ['eleve' => $e['eleve']->id] + ($deLEnfant ? ['rubrique' => $rubrique] : [])),
+                'actif' => $deLEnfant && $e['eleve']->id === $enfant['eleve']->id,
             ], $enfants),
             'entrees' => $entrees,
             'barre' => $barre,

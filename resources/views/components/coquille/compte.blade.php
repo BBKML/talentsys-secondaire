@@ -4,7 +4,7 @@
 <div {{ $attributes->merge(['class' => 'flex flex-col gap-1']) }}>
     @if ($identite)
     <div class="flex items-center gap-2.5 px-2 pb-1.5">
-        <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-encre-50 text-sm font-bold text-encre-700" aria-hidden="true">{{ $utilisateur->initiales() }}</span>
+        <x-ui.avatar :utilisateur="$utilisateur" />
         {{-- Plusieurs rôles : sur deux lignes, le texte entier dans l'infobulle s'il en faut plus. --}}
         <span class="flex min-w-0 flex-col">
             <span class="truncate text-[15px] font-semibold" title="{{ $utilisateur->nomComplet() }}">{{ $utilisateur->nomComplet() }}</span>
@@ -17,6 +17,9 @@
             <x-ui.icone nom="aide" taille="size-5" />Aide
         </a>
     @endif
+    <a href="{{ route('profil') }}" wire:navigate class="flex min-h-10 items-center gap-3 rounded-[6px] px-2 text-[15px] text-texte-2 hover:bg-discret hover:text-texte">
+        <x-ui.icone nom="profil" taille="size-5" />Mon profil
+    </a>
     <a href="{{ route('mot-de-passe') }}" wire:navigate class="flex min-h-10 items-center gap-3 rounded-[6px] px-2 text-[15px] text-texte-2 hover:bg-discret hover:text-texte">
         <x-ui.icone nom="cle" taille="size-5" />Mot de passe
     </a>

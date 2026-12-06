@@ -28,6 +28,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property string $prenoms
  * @property string|null $telephone
  * @property string|null $email
+ * @property string|null $photo_chemin
  * @property string $password
  * @property bool $actif
  * @property bool $doit_changer_mdp
@@ -132,6 +133,13 @@ class User extends Authenticatable
     public function initiales(): string
     {
         return mb_strtoupper(mb_substr($this->prenoms, 0, 1).mb_substr($this->nom, 0, 1));
+    }
+
+    /** Adresse de la photo de profil (privée, servie au titulaire), avec une empreinte qui change avec la photo. */
+    public function photoUrl(): ?string
+    {
+        return $this->photo_chemin === null ? null
+            : route('profil.photo', ['utilisateur' => $this->id, 'v' => substr(sha1($this->photo_chemin), 0, 10)]);
     }
 
     public function identifiantAffiche(): string
