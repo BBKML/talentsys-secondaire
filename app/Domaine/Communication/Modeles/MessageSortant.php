@@ -52,6 +52,16 @@ class MessageSortant extends Model
 
     protected $table = 'messages_sortants';
 
+    /**
+     * Texte montré dans les journaux (Phase 2, module 8) : les liens d'activation et de nouveau mot
+     * de passe y sont masqués, sinon qui consulte le journal pourrait les utiliser à la place du
+     * destinataire. Le message envoyé, lui, garde le lien complet.
+     */
+    public function contenuAffichable(): string
+    {
+        return (string) preg_replace('#/(activation|mot-de-passe)/[A-Za-z0-9]{48}#', '/$1/••••••', (string) $this->contenu);
+    }
+
     protected $fillable = [
         'entite_id', 'canal', 'destinataire', 'sujet', 'contenu', 'piece_jointe', 'piece_jointe_nom', 'nb_sms', 'statut', 'tentatives',
         'derniere_erreur', 'ref_fournisseur', 'origine_type', 'origine_id', 'envoye_le',

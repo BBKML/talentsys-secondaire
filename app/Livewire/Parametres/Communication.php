@@ -3,6 +3,7 @@
 namespace App\Livewire\Parametres;
 
 use App\Domaine\Communication\Modeles\MessageSortant;
+use App\Domaine\Communication\Services\DiagnosticEmail;
 use App\Domaine\Communication\Services\Messagerie;
 use App\Domaine\Communication\Services\MessagesFamilles;
 use App\Domaine\Communication\Services\ModelesMessages;
@@ -21,6 +22,9 @@ class Communication extends Component
     public string $numeroTest = '';
 
     public string $adresseTest = '';
+
+    /** @var array{ok: bool, message: string}|null résultat de la vérification du serveur d'envoi */
+    public ?array $verification = null;
 
     /** Canal des messages aux familles : « email », ou « sms » si la passerelle est réactivée (D18). */
     public string $canal = MessagesFamilles::EMAIL;
@@ -50,6 +54,13 @@ class Communication extends Component
         }
         $parametres->definir('communication.canal_familles', $this->canal, $entiteCourante->pourSaisie());
         $this->dispatch('notifier', message: $this->canal === MessagesFamilles::SMS ? 'Les messages aux familles partiront désormais par SMS.' : 'Les messages aux familles partiront désormais par e-mail.');
+    }
+
+    /** Phase 2, module 8 : connexion et authentification auprès du serveur SMTP, sans rien envoyer. */
+    public function verifierServeur(DiagnosticEmail $diagnostic): void
+    {
+        $this->authorize('communication.tester');
+        $this->verification = $diagnostic->verifier();
     }
 
     public function envoyerTestEmail(Messagerie $messagerie, ModelesMessages $modeles, MessagesFamilles $familles, EntiteCourante $entiteCourante): void
@@ -149,7 +160,7 @@ class Communication extends Component
         $this->modeleEdite = null;
     }
 
-    public function render(ModelesMessages $modeles, PasserelleSms $passerelle, CompteurSms $compteur, EntiteCourante $entiteCourante, Messagerie $messagerie)
+    public function render(ModelesMessages $modeles, PasserelleSms $passerelle, CompteurSms $compteur, EntiteCourante $entiteCourante, Messagerie $messagerie, DiagnosticEmail $diagnostic)
     {
         $definitions = config('talensys.messages');
         $textes = collect($definitions)->map(fn (array $definition, string $cle) => $modeles->texte($cle, $entiteCourante->principale()));
@@ -164,6 +175,8 @@ class Communication extends Component
             'smsDuMois' => $messagerie->smsDuMois($entiteCourante->principale()),
             'emailsDuMois' => $messagerie->emailsDuMois($entiteCourante->principale()),
             'serveur' => config('mail.mailers.'.config('mail.default').'.host'),
+            'reglages' => $diagnostic->reglages(),
+            'file' => $diagnostic->file(),
             'definitions' => $definitions,
             'textes' => $textes,
             'messages' => MessageSortant::query()->where('canal', '!=', MessageSortant::CANAL_COURRIER)->latest('id')->limit(30)->get(),

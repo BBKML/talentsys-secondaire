@@ -19,11 +19,32 @@
                 <div class="flex flex-col gap-3">
                     <h3 class="text-[15px] font-semibold">E-mail</h3>
                     <p class="text-[15px]">Les messages aux familles (absences, sanctions, convocations, accès au portail, annonces, confirmations de paiement) partent par e-mail, à l’adresse du responsable qui accepte les e-mails.</p>
-                    @if ($mailer === 'log' || $mailer === 'array')
-                        <x-ui.alerte ton="attention">Les e-mails ne partent pas : ils sont écrits dans le journal de l’application (MAIL_MAILER={{ $mailer }}). Renseignez le serveur d’envoi dans le fichier .env, comme décrit dans le guide d’installation.</x-ui.alerte>
-                    @else
-                        <p class="text-[15px]">Serveur : {{ $serveur ?: $mailer }} · expéditeur : {{ $expediteur }}.</p>
+                    @foreach ($reglages['alertes'] as $alerte)
+                        <x-ui.alerte ton="attention">{{ $alerte }}</x-ui.alerte>
+                    @endforeach
+                    <dl class="grid grid-cols-[minmax(0,160px)_minmax(0,1fr)] gap-x-4 gap-y-1.5 rounded-lg bg-fond px-4 py-3 text-[15px]">
+                        <dt class="text-texte-2">Mode d’envoi</dt><dd>{{ $reglages['mailer'] === 'smtp' ? 'Serveur SMTP' : $reglages['mailer'] }}</dd>
+                        @if ($reglages['mailer'] === 'smtp')
+                            <dt class="text-texte-2">Serveur</dt><dd class="break-all">{{ $reglages['hote'] ?? '—' }}@if ($reglages['port']) : {{ $reglages['port'] }}@endif</dd>
+                            <dt class="text-texte-2">Sécurité</dt><dd>{{ $reglages['chiffrement'] }}</dd>
+                        @endif
+                        <dt class="text-texte-2">Expéditeur</dt><dd class="break-all">{{ $reglages['expediteur'] }}</dd>
+                    </dl>
+                    @if ($file['en_retard'] > 0)
+                        <x-ui.alerte ton="attention">{{ $file['en_retard'] }} e-mail(s) attendent depuis plus de 10 minutes : vérifiez que la tâche planifiée (schedule:run, chaque minute) tourne sur le serveur.</x-ui.alerte>
                     @endif
+                    @if ($file['echecs'] > 0)
+                        <x-ui.alerte ton="erreur">{{ $file['echecs'] }} e-mail(s) en échec ces 7 derniers jours. Dernière erreur : {{ $file['derniere_erreur'] }}</x-ui.alerte>
+                    @endif
+                    @can('communication.tester')
+                        <div class="flex flex-wrap items-center gap-3">
+                            <x-ui.bouton variante="secondaire" wire:click="verifierServeur" chargement="verifierServeur">Vérifier la connexion au serveur</x-ui.bouton>
+                            <span wire:loading wire:target="verifierServeur" class="text-sm text-texte-2">Connexion en cours (10 secondes au plus)…</span>
+                        </div>
+                        @if ($verification)
+                            <x-ui.alerte :ton="$verification['ok'] ? 'succes' : 'erreur'">{{ $verification['message'] }}</x-ui.alerte>
+                        @endif
+                    @endcan
                     <p class="text-[15px]">Ce mois-ci : <strong class="tabular-nums">{{ $emailsDuMois }}</strong> e-mail(s) aux familles et au personnel.</p>
                     @can('communication.tester')
                         <form wire:submit="envoyerTestEmail" class="flex flex-wrap items-end gap-3">
@@ -102,7 +123,7 @@
                                 <td class="text-sm">{{ $message->canal === 'sms' ? 'SMS'.($message->nb_sms > 1 ? ' ×'.$message->nb_sms : '') : 'E-mail' }}</td>
                                 <td class="text-sm tabular-nums">{{ $message->canal === 'sms' ? \App\Domaine\Comptes\Support\Telephone::formater($message->destinataire) : $message->destinataire }}</td>
                                 <td class="max-w-[420px] text-sm text-texte-2">
-                                    <span class="line-clamp-2">{{ $message->sujet ? $message->sujet.' · ' : '' }}{{ $message->contenu }}</span>
+                                    <span class="line-clamp-2">{{ $message->sujet ? $message->sujet.' · ' : '' }}{{ $message->contenuAffichable() }}</span>
                                     @if ($message->derniere_erreur)<span class="block text-erreur">{{ \Illuminate\Support\Str::limit($message->derniere_erreur, 140) }}</span>@endif
                                 </td>
                                 <td><x-ui.etiquette :ton="$statuts[$message->statut][0]">{{ $statuts[$message->statut][1] }}</x-ui.etiquette></td>

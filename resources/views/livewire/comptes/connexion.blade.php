@@ -22,5 +22,8 @@
         <x-ui.bouton type="submit" chargement="seConnecter" class="h-11">Se connecter</x-ui.bouton>
     </form>
 
-    <p class="text-sm text-texte-2">Mot de passe oublié ? L'administrateur de l'établissement vous donnera un mot de passe temporaire.</p>
+    <p class="text-[15px] text-texte-2">
+        <a href="{{ route('mot-de-passe.oublie') }}" class="font-semibold text-encre-700 no-underline" wire:navigate>Mot de passe oublié ?</a>
+        Recevez un lien par e-mail. Sans adresse e-mail, l'administrateur de l'établissement vous donnera un mot de passe temporaire.
+    </p>
 </div>

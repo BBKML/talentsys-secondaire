@@ -7,6 +7,7 @@ use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Services\JournalAudit;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 /**
@@ -25,22 +26,26 @@ final class Activations
         private readonly JournalAudit $journal,
     ) {}
 
-    /** Émet un lien pour ce compte et renvoie son adresse complète. */
-    public function emettre(User $compte, ?User $auteur = null): string
+    /**
+     * Émet un lien pour ce compte et renvoie son adresse complète. Un compte n'a qu'un lien valable
+     * à la fois : le précédent, quelle que soit sa nature, ne fonctionne plus.
+     */
+    public function emettre(User $compte, ?User $auteur = null, string $nature = JetonActivation::ACTIVATION, ?int $minutes = null): string
     {
         $jeton = Str::random(48);
-        DB::transaction(function () use ($compte, $auteur, $jeton) {
+        DB::transaction(function () use ($compte, $auteur, $jeton, $nature, $minutes) {
             JetonActivation::query()->where('user_id', $compte->id)->whereNull('utilise_le')->whereNull('annule_le')
                 ->update(['annule_le' => now()]);
             JetonActivation::query()->create([
                 'user_id' => $compte->id,
                 'empreinte' => hash('sha256', $jeton),
-                'expire_le' => now()->addHours(self::DUREE_HEURES),
+                'nature' => $nature,
+                'expire_le' => $minutes !== null ? now()->addMinutes($minutes) : now()->addHours(self::DUREE_HEURES),
                 'emis_par' => $auteur?->id,
             ]);
         });
 
-        return route('activation', $jeton);
+        return $nature === JetonActivation::REINITIALISATION ? route('mot-de-passe.reinitialiser', $jeton) : route('activation', $jeton);
     }
 
     /** Le compte que ce lien permet d'activer, ou null s'il n'est plus valable. */
@@ -63,7 +68,13 @@ final class Activations
             $compte = $ligne->utilisateur;
             $this->comptes->changerMotDePasse($compte, $motDePasse);
             $compte->forceFill(['echecs_connexion' => 0, 'verrouille_jusqu_au' => null])->save();
-            $this->journal->noter($compte, 'activation_compte');
+            $this->journal->noter($compte, $ligne->nature === JetonActivation::REINITIALISATION ? 'mdp_reinitialise' : 'activation_compte');
+            if ($ligne->nature === JetonActivation::REINITIALISATION) {
+                // Les sessions ouvertes ailleurs avec l'ancien mot de passe sont fermées.
+                if (Schema::hasTable((string) config('session.table'))) {
+                    DB::table((string) config('session.table'))->where('user_id', $compte->id)->delete();
+                }
+            }
 
             return $compte;
         });

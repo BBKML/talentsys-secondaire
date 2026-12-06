@@ -32,13 +32,20 @@
 |---|---|
 | `APP_URL` | L'adresse du site, par exemple `https://ecole.exemple.ci` |
 | `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | La base créée pour TalentSys et son compte |
-| `MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | Le serveur d'envoi des e-mails (port 465 = SSL, 587 = STARTTLS) |
+| `MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | Le serveur d'envoi des e-mails : `MAIL_MAILER=smtp`, port 465 = SSL, 587 = STARTTLS. Pour Gmail ou Outlook, un « mot de passe d'application » |
+| `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | L'adresse et le nom d'expéditeur : une adresse de l'établissement, autorisée par ce serveur |
 | `TALENSYS_MYSQLDUMP` | Chemin complet de `mysqldump` s'il n'est pas trouvé tout seul |
 | `TALENSYS_SAUVEGARDE_COPIE` | Un second dossier (disque externe, partage réseau) qui reçoit une copie de chaque sauvegarde (facultatif) |
 | `TALENSYS_SAUVEGARDE_MOT_DE_PASSE` | Mot de passe qui chiffre les archives de sauvegarde (facultatif, conseillé) |
 | `TALENSYS_SMS_*` | Passerelle SMS, si l'établissement en a une ; sinon laissez `TALENSYS_SMS_ACTIF=false` |
 
 Laissez `APP_ENV=production` et `APP_DEBUG=false` sur un serveur réel.
+
+Après le réglage des e-mails : `php artisan config:clear`, puis dans **Paramètres → Communication**,
+cliquez sur « Vérifier la connexion au serveur » (elle n'envoie rien et explique l'erreur, le cas
+échéant), puis envoyez un e-mail d'essai. Les invitations du personnel et le « mot de passe oublié »
+en dépendent. Les identifiants du serveur restent dans `.env` : ils ne figurent ni dans la base ni
+dans les sauvegardes.
 
 ## 4. Installer
 
