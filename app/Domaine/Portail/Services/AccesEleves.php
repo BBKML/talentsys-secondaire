@@ -57,7 +57,7 @@ final class AccesEleves
     {
         $this->exigerDroit($auteur);
         $resultat = ['codes' => [], 'deja' => 0];
-        DB::transaction(function () use ($classe, &$resultat) {
+        DB::transaction(function () use ($classe, &$resultat, $auteur) {
             foreach ($this->inscrits($classe) as $inscription) {
                 $compte = $this->compte($inscription->eleve);
                 if ($compte !== null && $compte->actif) {
@@ -65,7 +65,7 @@ final class AccesEleves
 
                     continue;
                 }
-                $resultat['codes'][] = ['eleve' => $inscription->eleve, 'code' => $this->preparer($inscription, $compte)];
+                $resultat['codes'][] = ['eleve' => $inscription->eleve, 'code' => $this->preparer($inscription, $compte, $auteur)];
             }
         });
         usort($resultat['codes'], fn ($a, $b) => [$a['eleve']->nom, $a['eleve']->prenoms] <=> [$b['eleve']->nom, $b['eleve']->prenoms]);
@@ -80,7 +80,7 @@ final class AccesEleves
         $inscription = $this->inscriptionActive($eleve)
             ?? throw new RegleMetierException('L’élève n’a pas d’inscription en cours : le portail ne montre que les élèves inscrits.');
 
-        return DB::transaction(fn () => $this->preparer($inscription, $this->compte($eleve)));
+        return DB::transaction(fn () => $this->preparer($inscription, $this->compte($eleve), $auteur));
     }
 
     /** Ferme le portail de l'élève : son compte est désactivé, jamais supprimé. */
@@ -111,7 +111,7 @@ final class AccesEleves
     }
 
     /** Crée ou réactive le compte, avec un nouveau code provisoire à changer à la première connexion. */
-    private function preparer(Inscription $inscription, ?User $compte): string
+    private function preparer(Inscription $inscription, ?User $compte, User $auteur): string
     {
         if ($compte === null) {
             $code = $this->comptes->motDePasseTemporaire(8);
@@ -127,7 +127,7 @@ final class AccesEleves
             $this->journal->noter($compte, 'ouverture_portail');
         } else {
             $compte->forceFill(['actif' => true])->save();
-            $code = $this->comptes->reinitialiserMotDePasse($compte);
+            $code = $this->comptes->reinitialiserMotDePasse($compte, $auteur);
         }
         $this->rattacher($compte, $inscription->entite_id);
 

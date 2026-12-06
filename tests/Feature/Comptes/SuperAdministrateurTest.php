@@ -88,9 +88,11 @@ class SuperAdministrateurTest extends FeatureTestCase
         $ecran = Livewire::test(ListeUtilisateurs::class);
         $this->assertArrayNotHasKey('super_administrateur', $ecran->viewData('rolesDisponibles'));
 
-        // L'autre administrateur corrige le prénom : le rôle Super administrateur reste en place.
-        $ecran->call('editer', $this->admin->id)->set('prenoms', 'Ali Junior')->call('enregistrer')->assertHasNoErrors();
-        $this->assertSame('Ali Junior', $this->admin->refresh()->prenoms);
+        // Audit v1.0.0 : un administrateur ordinaire n'ouvre plus le compte d'un super administrateur,
+        // ni pour corriger son prénom ; le compte et son rôle restent intacts.
+        $prenoms = $this->admin->prenoms;
+        $ecran->call('editer', $this->admin->id)->assertSet('utilisateurEdite', null)->assertDispatched('notifier');
+        $this->assertSame($prenoms, $this->admin->refresh()->prenoms);
         $this->assertContains('super_administrateur', $this->admin->attributions()->flatten()->all());
 
         $this->connecter($this->admin, $this->college);

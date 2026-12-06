@@ -101,7 +101,7 @@ final class Personnels
 
             $compte = $personnel->compte()->first();
             if ($compte !== null && $compte->actif && ! $compte->is($auteur)) {
-                $this->comptes->changerActivation($compte, false, $auteur);
+                $this->comptes->changerActivation($compte, false, $auteur, 'personnel.modifier');
             }
         });
     }
@@ -117,7 +117,7 @@ final class Personnels
      *
      * @return array{0: User, 1: string}
      */
-    public function creerCompte(Personnel $personnel, string $role): array
+    public function creerCompte(Personnel $personnel, string $role, ?User $auteur = null): array
     {
         if ($personnel->compte()->exists()) {
             throw new RegleMetierException("{$personnel->nomComplet()} a déjà un compte.");
@@ -129,10 +129,11 @@ final class Personnels
             throw new RegleMetierException("{$personnel->nomComplet()} ne fait plus partie du personnel.");
         }
 
-        return DB::transaction(function () use ($personnel, $role) {
+        return DB::transaction(function () use ($personnel, $role, $auteur) {
             [$compte, $motDePasse] = $this->comptes->creer(
                 ['nom' => $personnel->nom, 'prenoms' => $personnel->prenoms, 'telephone' => $personnel->telephone, 'email' => $personnel->email],
                 [$this->entiteCourante->pourSaisie() => [$role]],
+                $auteur,
             );
             $compte->forceFill(['personnel_id' => $personnel->id])->save();
 

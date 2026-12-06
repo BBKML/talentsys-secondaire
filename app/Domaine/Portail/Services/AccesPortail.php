@@ -30,6 +30,8 @@ use Spatie\Permission\PermissionRegistrar;
  */
 final class AccesPortail
 {
+    public const COMPTE_DU_PERSONNEL = 'Ce responsable se connecte avec un compte qui sert aussi au personnel : son mot de passe et son activation se gèrent dans Utilisateurs, par un administrateur.';
+
     public function __construct(
         private readonly Comptes $comptes,
         private readonly EntiteCourante $entiteCourante,
@@ -76,6 +78,10 @@ final class AccesPortail
                 $compte->forceFill(['tuteur_id' => $tuteur->id])->save();
             }
             if (! $compte->actif) {
+                // Un compte du personnel désactivé ne se rouvre pas par le portail (Utilisateurs seulement).
+                if (! $compte->estParentSeulement()) {
+                    throw new RegleMetierException(self::COMPTE_DU_PERSONNEL);
+                }
                 $compte->forceFill(['actif' => true])->save();
                 $nouveau = true;
             }
@@ -207,6 +213,11 @@ final class AccesPortail
      */
     private function transmettre(User $compte, Tuteur $tuteur, ?int $entiteId, User $auteur): array
     {
+        // Lien d'activation ou code : tous deux fixent le mot de passe. Le compte d'un parent qui
+        // sert aussi au personnel (ou à un super administrateur) ne se gère pas d'ici.
+        if (! $compte->estParentSeulement()) {
+            throw new RegleMetierException(self::COMPTE_DU_PERSONNEL);
+        }
         $variables = [
             'nom' => trim($tuteur->prenoms.' '.$tuteur->nom),
             'etablissement' => (string) Entite::query()->whereKey($entiteId)->value('nom'),
@@ -227,7 +238,7 @@ final class AccesPortail
             }
         }
 
-        $code = $this->comptes->reinitialiserMotDePasse($compte);
+        $code = $this->comptes->reinitialiserMotDePasse($compte, $auteur);
         $numero = $this->familles->canal($entiteId) === MessagesFamilles::SMS ? $this->familles->adresse($tuteur, MessagesFamilles::SMS) : null;
         if ($numero !== null) {
             try {

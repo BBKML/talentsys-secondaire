@@ -7,6 +7,7 @@ use App\Domaine\Comptes\Support\Telephone;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Services\JournalAudit;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\PermissionRegistrar;
 
@@ -21,7 +22,13 @@ final class Comptes
 
     public const SUPER_ADMINISTRATEUR = 'super_administrateur';
 
-    public function __construct(private readonly JournalAudit $journal) {}
+    /** Délégation de la gestion des rôles personnalisés (Phase 2, module 3). */
+    public const GESTIONNAIRE_ROLES = 'gestionnaire_roles';
+
+    /** Rôles qu'un super administrateur seul attribue ou retire. */
+    public const ROLES_DU_SUPER_ADMINISTRATEUR = [self::SUPER_ADMINISTRATEUR, self::GESTIONNAIRE_ROLES];
+
+    public function __construct(private readonly JournalAudit $journal, private readonly RolesEtPermissions $roles) {}
 
     /**
      * @param  array{nom: string, prenoms: string, telephone?: ?string, email?: ?string}  $donnees
@@ -33,6 +40,8 @@ final class Comptes
         [$telephone, $email] = $this->identifiants($donnees['telephone'] ?? null, $donnees['email'] ?? null);
         $this->verifierAttributions($attributions);
         $this->verifierSuperAdministration([], $attributions, $auteur);
+        $this->verifierEntitesGerees(array_keys(array_filter($attributions)), $auteur, 'utilisateurs.creer');
+        $this->verifierNonDepassement([], $attributions, $auteur);
         $motDePasse = $this->motDePasseTemporaire();
 
         $utilisateur = DB::transaction(function () use ($donnees, $telephone, $email, $motDePasse, $attributions) {
@@ -61,12 +70,31 @@ final class Comptes
     public function modifier(User $utilisateur, array $donnees, array $attributions, User $auteur): void
     {
         [$telephone, $email] = $this->identifiants($donnees['telephone'] ?? null, $donnees['email'] ?? null, $utilisateur->id);
+        $this->verifierCompteProtege($utilisateur, $auteur);
+
+        // L'identité (et donc l'identifiant de connexion) ne change que si l'auteur gère tous les
+        // établissements du compte ; les rôles, eux, se règlent dans son périmètre seulement.
+        $identiteChangee = mb_strtoupper(trim($donnees['nom'])) !== $utilisateur->nom
+            || trim($donnees['prenoms']) !== $utilisateur->prenoms
+            || $telephone !== $utilisateur->telephone
+            || $email !== ($utilisateur->email === null ? null : mb_strtolower($utilisateur->email));
+        if ($identiteChangee) {
+            $this->verifierGestion($utilisateur, $auteur, 'utilisateurs.modifier');
+        }
+        $attributions = $this->limiterAuPerimetre($utilisateur->attributions()->all(), $attributions, $auteur);
+
         $this->verifierAttributions($attributions);
         $this->verifierSuperAdministration($utilisateur->attributions()->all(), $attributions, $auteur);
 
         if ($utilisateur->is($auteur) && ! $this->possedeRole($attributions, 'administrateur') && $this->estAdministrateur($utilisateur)) {
             throw new RegleMetierException("Vous ne pouvez pas retirer votre propre rôle d'administrateur.");
         }
+        // Audit Phase 2 : personne ne change ses propres rôles (auto-promotion), sauf un super administrateur.
+        if ($utilisateur->is($auteur) && ! $this->estSuperAdministrateur($auteur)
+            && $this->normaliser($attributions) !== $this->normaliser($utilisateur->attributions()->all())) {
+            throw new RegleMetierException('Vous ne pouvez pas modifier vos propres rôles : demandez-le à un autre administrateur ou au super administrateur.');
+        }
+        $this->verifierNonDepassement($utilisateur->attributions()->all(), $attributions, $auteur);
 
         DB::transaction(function () use ($utilisateur, $donnees, $telephone, $email, $attributions) {
             $utilisateur->update([
@@ -81,11 +109,17 @@ final class Comptes
         });
     }
 
-    public function changerActivation(User $utilisateur, bool $actif, User $auteur): void
+    /**
+     * $permission : le droit qui autorise ce changement. Depuis Utilisateurs, « utilisateurs.activer » ;
+     * le départ d'un membre du personnel désactive son compte au titre de « personnel.modifier ». Dans
+     * les deux cas, le compte d'un super administrateur ou d'un autre établissement reste protégé.
+     */
+    public function changerActivation(User $utilisateur, bool $actif, User $auteur, string $permission = 'utilisateurs.activer'): void
     {
         if (! $actif && $utilisateur->is($auteur)) {
             throw new RegleMetierException('Vous ne pouvez pas désactiver votre propre compte.');
         }
+        $this->verifierGestion($utilisateur, $auteur, $permission);
 
         DB::transaction(function () use ($utilisateur, $actif) {
             $utilisateur->update(['actif' => $actif]);
@@ -93,8 +127,17 @@ final class Comptes
         });
     }
 
-    public function reinitialiserMotDePasse(User $utilisateur): string
+    /**
+     * $auteur null : appel du système (ligne de commande, installation). Depuis un écran, l'auteur
+     * est toujours transmis : un compte du portail (parent ou élève seulement) se réinitialise par
+     * le secrétariat, tout autre compte par qui le gère (verifierGestion).
+     */
+    public function reinitialiserMotDePasse(User $utilisateur, ?User $auteur = null): string
     {
+        if ($auteur !== null && ! $utilisateur->estParentSeulement() && ! $utilisateur->estEleveSeulement()) {
+            $this->verifierGestion($utilisateur, $auteur, 'utilisateurs.reinitialiser');
+        }
+
         $motDePasse = $this->motDePasseTemporaire();
 
         $utilisateur->forceFill([
@@ -136,16 +179,32 @@ final class Comptes
     }
 
     /**
-     * Rôles proposés dans les écrans de comptes : le rôle Super administrateur
-     * n'est proposé qu'à un super administrateur.
+     * Rôles proposés dans les écrans de comptes, livrés puis personnalisés : le rôle Super
+     * administrateur et la délégation « Gestion des rôles » ne sont proposés qu'à un super administrateur.
      *
-     * @return array<string, array{libelle: string, permissions: list<string>}>
+     * @return array<string, array{libelle: string, permissions: list<string>, personnalise: bool, menu?: list<string>}>
      */
     public function rolesAttribuablesPar(?User $auteur): array
     {
-        $roles = config('talensys.roles');
+        $roles = $this->roles->tous();
 
-        return $this->estSuperAdministrateur($auteur) ? $roles : array_diff_key($roles, [self::SUPER_ADMINISTRATEUR => true]);
+        return $this->estSuperAdministrateur($auteur) ? $roles : array_diff_key($roles, array_flip(self::ROLES_DU_SUPER_ADMINISTRATEUR));
+    }
+
+    /**
+     * Permissions de l'auteur dans un établissement (union de ses rôles) ; toutes pour un super administrateur.
+     *
+     * @return list<string>
+     */
+    public function permissionsDans(User $auteur, int $entiteId): array
+    {
+        if ($this->estSuperAdministrateur($auteur)) {
+            return array_keys(config('talensys.permissions'));
+        }
+
+        return collect($auteur->attributions()->get($entiteId, []))
+            ->flatMap(fn (string $role) => $this->roles->permissionsDuRole($role))
+            ->unique()->values()->all();
     }
 
     /**
@@ -195,6 +254,135 @@ final class Comptes
     }
 
     /**
+     * Établissements où l'auteur exerce cette permission (ceux où l'un de ses rôles la donne) ;
+     * null : tout le groupe (super administrateur).
+     *
+     * @return list<int>|null
+     */
+    public function perimetre(User $auteur, string $permission): ?array
+    {
+        if ($this->estSuperAdministrateur($auteur)) {
+            return null;
+        }
+
+        return $auteur->attributions()
+            ->filter(fn (array $noms) => collect($noms)->contains(fn (string $nom) => in_array($permission, $this->roles->permissionsDuRole($nom), true)))
+            ->keys()->map(fn ($id) => (int) $id)->values()->all();
+    }
+
+    /**
+     * Comptes que l'auteur peut voir avec cette permission : ceux qui ont un rôle ou un
+     * rattachement dans l'un de ses établissements (tous, pour un super administrateur).
+     *
+     * @return Builder<User>
+     */
+    public function comptesVisibles(User $auteur, string $permission = 'utilisateurs.voir'): Builder
+    {
+        $perimetre = $this->perimetre($auteur, $permission);
+        $requete = User::query();
+        if ($perimetre === null) {
+            return $requete;
+        }
+
+        return $requete->where(fn (Builder $q) => $q
+            ->whereHas('entites', fn (Builder $e) => $e->whereIn('entites.id', $perimetre))
+            ->orWhereIn('id', DB::table('model_has_roles')->where('model_type', (new User)->getMorphClass())
+                ->whereIn('entite_id', $perimetre)->select('model_id')));
+    }
+
+    /** Établissements du compte : ceux de ses rôles et ceux où il est rattaché. */
+    public function entitesDu(User $compte): array
+    {
+        return collect($compte->attributions()->keys())
+            ->merge($compte->entites()->pluck('entites.id'))
+            ->map(fn ($id) => (int) $id)->unique()->values()->all();
+    }
+
+    /** Vrai si l'auteur peut agir sur ce compte (mot de passe, identité, activation). */
+    public function peutGerer(User $cible, User $auteur, string $permission): bool
+    {
+        try {
+            $this->verifierGestion($cible, $auteur, $permission);
+        } catch (RegleMetierException) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Le compte d'un super administrateur n'est géré que par un super administrateur ; tout
+     * autre compte, par qui gère tous ses établissements. Chacun garde la main sur le sien.
+     */
+    public function verifierGestion(User $cible, User $auteur, string $permission): void
+    {
+        if ($cible->is($auteur)) {
+            return;
+        }
+        $this->verifierCompteProtege($cible, $auteur);
+        $this->verifierEntitesGerees($this->entitesDu($cible), $auteur, $permission, 'Ce compte a des rôles dans un établissement que vous ne gérez pas : seul un administrateur de cet établissement ou un super administrateur peut le modifier.');
+    }
+
+    private function verifierCompteProtege(User $cible, ?User $auteur): void
+    {
+        if ($auteur !== null && ! $cible->is($auteur) && $this->estSuperAdministrateur($cible) && ! $this->estSuperAdministrateur($auteur)) {
+            throw new RegleMetierException('Seul un super administrateur peut modifier le compte d’un super administrateur.');
+        }
+    }
+
+    /** @param  list<int>  $entites */
+    private function verifierEntitesGerees(array $entites, ?User $auteur, string $permission, ?string $message = null): void
+    {
+        if ($auteur === null) {
+            return;
+        }
+        $perimetre = $this->perimetre($auteur, $permission);
+        if ($perimetre !== null && array_diff(array_map('intval', $entites), $perimetre) !== []) {
+            throw new RegleMetierException($message ?? 'Vous ne pouvez attribuer des rôles que dans les établissements que vous gérez.');
+        }
+    }
+
+    /**
+     * Rôles enregistrés : ceux choisis dans le périmètre de l'auteur, et ceux d'autres
+     * établissements laissés tels quels. Changer un rôle hors du périmètre est refusé.
+     *
+     * @param  array<int, list<string>>  $avant
+     * @param  array<int|string, list<string>>  $demandees
+     * @return array<int, list<string>>
+     */
+    private function limiterAuPerimetre(array $avant, array $demandees, User $auteur): array
+    {
+        $perimetre = $this->perimetre($auteur, 'utilisateurs.modifier');
+        if ($perimetre === null) {
+            return $demandees;
+        }
+        $trier = function (array $roles): array {
+            $roles = array_values(array_unique($roles));
+            sort($roles);
+
+            return $roles;
+        };
+
+        $resultat = [];
+        foreach (array_filter($demandees) as $entiteId => $roles) {
+            $entiteId = (int) $entiteId;
+            if (! in_array($entiteId, $perimetre, true) && $trier($roles) !== $trier($avant[$entiteId] ?? [])) {
+                throw new RegleMetierException('Vous ne pouvez attribuer des rôles que dans les établissements que vous gérez.');
+            }
+            if (in_array($entiteId, $perimetre, true)) {
+                $resultat[$entiteId] = $roles;
+            }
+        }
+        foreach ($avant as $entiteId => $roles) {
+            if (! in_array((int) $entiteId, $perimetre, true)) {
+                $resultat[(int) $entiteId] = $roles;
+            }
+        }
+
+        return $resultat;
+    }
+
+    /**
      * Seul un super administrateur donne ou retire ce rôle (ou la commande serveur) :
      * un administrateur ne peut pas s'élever lui-même.
      *
@@ -203,12 +391,17 @@ final class Comptes
      */
     private function verifierSuperAdministration(array $avant, array $apres, ?User $auteur): void
     {
-        $entitesDuRole = fn (array $attributions) => collect($attributions)
-            ->filter(fn (array $roles) => in_array(self::SUPER_ADMINISTRATEUR, $roles, true))
-            ->keys()->map(fn ($id) => (int) $id)->sort()->values()->all();
+        if ($this->estSuperAdministrateur($auteur)) {
+            return;
+        }
+        foreach (self::ROLES_DU_SUPER_ADMINISTRATEUR as $role) {
+            $entitesDuRole = fn (array $attributions) => collect($attributions)
+                ->filter(fn (array $roles) => in_array($role, $roles, true))
+                ->keys()->map(fn ($id) => (int) $id)->sort()->values()->all();
 
-        if ($entitesDuRole($avant) !== $entitesDuRole($apres) && ! $this->estSuperAdministrateur($auteur)) {
-            throw new RegleMetierException('Seul un super administrateur peut attribuer ou retirer le rôle Super administrateur.');
+            if ($entitesDuRole($avant) !== $entitesDuRole($apres)) {
+                throw new RegleMetierException('Seul un super administrateur peut attribuer ou retirer le rôle '.RolesEtPermissions::libelleRole($role).'.');
+            }
         }
     }
 
@@ -251,7 +444,7 @@ final class Comptes
             throw new RegleMetierException('Une des entités choisies n’existe pas.');
         }
 
-        $rolesConnus = array_keys(config('talensys.roles'));
+        $rolesConnus = array_keys($this->roles->tous());
         foreach ($attributions as $roles) {
             if (array_diff($roles, $rolesConnus) !== []) {
                 throw new RegleMetierException('Un des rôles choisis n’existe pas.');
@@ -283,6 +476,51 @@ final class Comptes
         $registre->setPermissionsTeamId($equipeAvant);
         $utilisateur->unsetRelation('roles')->unsetRelation('permissions');
         $this->journal->noter($utilisateur, 'attribution_roles', null, ['roles' => $attributions]);
+    }
+
+    /**
+     * Non-dépassement (Phase 2, module 3) : un rôle personnalisé n'est attribué dans un
+     * établissement que par quelqu'un qui y détient chacune de ses permissions (sauf super
+     * administrateur). Les rôles livrés suivent les règles existantes : un administrateur nomme
+     * le personnel de son établissement, y compris un directeur.
+     *
+     * @param  array<int, list<string>>  $avant
+     * @param  array<int, list<string>>  $apres
+     */
+    private function verifierNonDepassement(array $avant, array $apres, ?User $auteur): void
+    {
+        if ($auteur === null || $this->estSuperAdministrateur($auteur)) {
+            return;
+        }
+        foreach (array_filter($apres) as $entiteId => $roles) {
+            $ajoutes = array_diff($roles, $avant[$entiteId] ?? []);
+            foreach ($ajoutes as $role) {
+                if (! $this->roles->estPersonnalise($role)) {
+                    continue;
+                }
+                $manquantes = array_diff($this->roles->permissionsDuRole($role), $this->permissionsDans($auteur, (int) $entiteId));
+                if ($manquantes !== []) {
+                    throw new RegleMetierException('Vous ne pouvez pas attribuer le rôle « '.RolesEtPermissions::libelleRole($role).' » : il donne des droits que vous n’avez pas dans cet établissement.');
+                }
+            }
+        }
+    }
+
+    /**
+     * @param  array<int|string, list<string>>  $attributions
+     * @return array<int, list<string>>
+     */
+    private function normaliser(array $attributions): array
+    {
+        $normal = [];
+        foreach (array_filter($attributions) as $entiteId => $roles) {
+            $roles = array_values(array_unique($roles));
+            sort($roles);
+            $normal[(int) $entiteId] = $roles;
+        }
+        ksort($normal);
+
+        return $normal;
     }
 
     /** @param  array<int, list<string>>  $attributions */
