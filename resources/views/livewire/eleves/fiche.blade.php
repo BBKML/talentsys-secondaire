@@ -211,6 +211,9 @@
                             @endif
                         </div>
                         <div class="flex flex-wrap items-center gap-1">
+                            @can('parents.voir')
+                                <x-ui.bouton variante="discret" class="h-8 px-2.5" :href="route('parents', ['fiche' => $responsabilite->tuteur_id, 'enfants' => 'tous'])" wire:navigate>Fiche du parent</x-ui.bouton>
+                            @endcan
                             @can('portail.ouvrir')
                                 @if ($responsabilite->acces_portail)
                                     @if ($superAdministrateur)
