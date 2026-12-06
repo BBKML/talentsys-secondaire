@@ -2,17 +2,19 @@
 
 namespace App\Livewire\Eleves;
 
-use App\Domaine\Eleves\Enums\EtatInscription;
-use App\Domaine\Eleves\Modeles\Inscription;
-use App\Domaine\Eleves\Services\RechercheEleves;
+use App\Domaine\Eleves\Services\AnnuaireEleves;
 use App\Domaine\Pedagogie\Modeles\Classe;
+use App\Domaine\Pedagogie\Modeles\Niveau;
 use App\Livewire\Concerns\ChoisitUneAnnee;
 use App\Livewire\Concerns\Pagine;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
-/** Élèves de l'année, par classe : l'annuaire consulté par tous les rôles. */
+/**
+ * Élèves de l'année : l'annuaire consulté par tous les rôles. Recherche, filtres (niveau, classe,
+ * sexe, situation : inscrits, partis par motif, anciens élèves), exports Excel et PDF.
+ */
 #[Title('Élèves')]
 class ListeEleves extends Component
 {
@@ -25,36 +27,43 @@ class ListeEleves extends Component
     #[Url(except: null)]
     public ?int $classe = null;
 
-    #[Url(except: false)]
-    public bool $partis = false;
+    #[Url(except: null)]
+    public ?int $niveau = null;
+
+    #[Url(except: '')]
+    public string $sexe = '';
+
+    #[Url(except: 'inscrits')]
+    public string $statut = 'inscrits';
 
     public function updated(string $propriete): void
     {
-        if (in_array($propriete, ['recherche', 'classe', 'partis', 'anneeId'], true)) {
+        if (in_array($propriete, ['recherche', 'classe', 'niveau', 'sexe', 'statut', 'anneeId'], true)) {
             $this->resetPage();
+        }
+        // Un niveau choisi écarte une classe d'un autre niveau.
+        if ($propriete === 'niveau' && $this->classe !== null && $this->niveau !== null
+            && ! Classe::query()->whereKey($this->classe)->where('niveau_id', $this->niveau)->exists()) {
+            $this->classe = null;
         }
     }
 
-    public function render(RechercheEleves $recherche)
+    public function render(AnnuaireEleves $annuaire)
     {
         $annee = $this->annee();
-
-        $inscriptions = Inscription::query()
-            ->with(['eleve', 'classe'])
-            ->where('annee_scolaire_id', $annee->id ?? 0)
-            ->when(! $this->partis, fn ($q) => $q->where('etat', EtatInscription::Active))
-            ->when($this->classe, fn ($q) => $q->where('classe_id', $this->classe))
-            ->when(trim($this->recherche) !== '', fn ($q) => $q->whereHas('eleve', fn ($e) => $recherche->filtrer($e, $this->recherche)))
-            ->join('eleves', 'eleves.id', '=', 'inscriptions.eleve_id')
-            ->orderBy('eleves.nom')->orderBy('eleves.prenoms')
-            ->select('inscriptions.*')
-            ->paginate(50);
+        $filtres = ['recherche' => $this->recherche, 'niveau' => $this->niveau, 'classe' => $this->classe, 'sexe' => $this->sexe, 'statut' => $this->statut];
+        $classes = Classe::query()->where('annee_scolaire_id', $annee->id ?? 0)->orderBy('nom')->get(['id', 'nom', 'niveau_id']);
 
         return view('livewire.eleves.liste', [
             'annee' => $annee,
             'annees' => $this->anneesProposees(),
-            'inscriptions' => $inscriptions,
-            'classes' => Classe::query()->where('annee_scolaire_id', $annee->id ?? 0)->orderBy('nom')->get(['id', 'nom']),
+            'inscriptions' => $annuaire->requete($annee, $filtres)->paginate(50),
+            'classes' => $this->niveau ? $classes->where('niveau_id', $this->niveau)->values() : $classes,
+            'niveaux' => Niveau::query()->whereIn('id', $classes->pluck('niveau_id')->unique())->orderBy('ordre')->get(['id', 'libelle']),
+            'exportParametres' => array_filter([
+                'annee' => $annee?->id, 'q' => $this->recherche, 'niveau' => $this->niveau, 'classe' => $this->classe,
+                'sexe' => $this->sexe, 'statut' => $this->statut === 'inscrits' ? null : $this->statut,
+            ]),
         ]);
     }
 }

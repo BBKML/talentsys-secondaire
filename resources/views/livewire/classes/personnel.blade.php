@@ -5,6 +5,10 @@
 <div class="flex flex-col gap-6">
     <x-ui.en-tete titre="Classes">
         <x-slot:actions>
+            @can('personnel.exporter')
+                <x-ui.bouton variante="secondaire" :href="route('personnel.excel', $exportParametres)">Excel</x-ui.bouton>
+                <x-ui.bouton variante="secondaire" :href="route('personnel.pdf', $exportParametres)" target="_blank">PDF</x-ui.bouton>
+            @endcan
             @can('personnel.creer')
                 <x-ui.bouton icone="plus" wire:click="creer">Ajouter une personne</x-ui.bouton>
             @endcan
@@ -29,24 +33,54 @@
         </div>
     @endif
 
-    <div class="flex flex-wrap items-center gap-4">
-        <div class="flex max-w-md min-w-0 flex-[1_1_280px] items-center gap-2.5 rounded-[6px] border border-trait-fort bg-white px-3">
+    <div class="flex flex-wrap items-center gap-3">
+        <div class="flex max-w-md min-w-0 flex-[1_1_260px] items-center gap-2.5 rounded-[6px] border border-trait-fort bg-white px-3">
             <x-ui.icone nom="recherche" class="text-texte-2" />
             <label for="recherche-personnel" class="sr-only">Rechercher</label>
-            <input id="recherche-personnel" type="search" wire:model.live.debounce.250ms="recherche" placeholder="Nom ou matricule" class="h-10 w-full border-0 bg-transparent text-[15px] outline-none">
+            <input id="recherche-personnel" type="search" wire:model.live.debounce.250ms="recherche" placeholder="Nom, matricule, téléphone ou e-mail" class="h-10 w-full border-0 bg-transparent text-[15px] outline-none">
         </div>
-        @if ($nombreAnciens > 0)
-            <label class="flex items-center gap-2.5 text-sm text-texte-2">
-                <input type="checkbox" wire:model.live="afficherAnciens" class="size-4 accent-encre-600">
-                Personnes parties ({{ $nombreAnciens }})
-            </label>
-        @endif
+        <label for="filtre-fonction" class="sr-only">Fonction</label>
+        <select id="filtre-fonction" wire:model.live="filtreFonction" class="h-10 rounded-[6px] border border-trait-fort bg-white px-3 text-[15px]">
+            <option value="">Toutes les fonctions</option>
+            @foreach ($filtresFonction as $valeur => $libelleFonction)
+                <option value="{{ $valeur }}">{{ $libelleFonction }}</option>
+            @endforeach
+        </select>
+        <label for="filtre-matiere" class="sr-only">Matière</label>
+        <select id="filtre-matiere" wire:model.live="filtreMatiere" class="h-10 rounded-[6px] border border-trait-fort bg-white px-3 text-[15px]">
+            <option value="">Toutes les matières</option>
+            @foreach ($toutesMatieres as $matiere)
+                <option value="{{ $matiere->id }}">{{ $matiere->libelle_court }}</option>
+            @endforeach
+        </select>
+        <label for="filtre-contrat" class="sr-only">Contrat</label>
+        <select id="filtre-contrat" wire:model.live="filtreContrat" class="h-10 rounded-[6px] border border-trait-fort bg-white px-3 text-[15px]">
+            <option value="">Permanents et vacataires</option>
+            @foreach ($statuts as $choix)
+                <option value="{{ $choix->value }}">{{ $choix->libelle() }}s</option>
+            @endforeach
+        </select>
+        <label for="filtre-statut" class="sr-only">En poste ou parti</label>
+        <select id="filtre-statut" wire:model.live="filtreStatut" class="h-10 rounded-[6px] border border-trait-fort bg-white px-3 text-[15px]">
+            @foreach (\App\Domaine\Pedagogie\Services\AnnuairePersonnel::STATUTS as $valeur => $libelleStatut)
+                <option value="{{ $valeur }}">{{ $libelleStatut }}</option>
+            @endforeach
+        </select>
+        <label for="filtre-compte" class="sr-only">Compte</label>
+        <select id="filtre-compte" wire:model.live="filtreCompte" class="h-10 rounded-[6px] border border-trait-fort bg-white px-3 text-[15px]">
+            <option value="">Tous les comptes</option>
+            @foreach (\App\Domaine\Pedagogie\Services\AnnuairePersonnel::COMPTES as $valeur => $libelleCompte)
+                <option value="{{ $valeur }}">{{ $libelleCompte }}</option>
+            @endforeach
+        </select>
     </div>
 
     <x-ui.panneau>
         @if ($personnel->isEmpty())
             @if ($recherche !== '')
                 <x-ui.etat-vide titre="Personne ne correspond à « {{ $recherche }} »" texte="Vérifiez l'orthographe, ou cherchez par matricule." />
+            @elseif ($filtreFonction !== '' || $filtreMatiere || $filtreContrat !== '' || $filtreStatut !== 'actifs' || $filtreCompte !== '')
+                <x-ui.etat-vide titre="Personne ne correspond à ces filtres" texte="Élargissez la recherche : toutes les fonctions, toutes les matières…" />
             @else
                 <x-ui.etat-vide titre="Aucun membre du personnel" texte="Enregistrez les enseignants avec les matières qu'ils peuvent enseigner : ils pourront ensuite être affectés aux classes.">
                     @can('personnel.creer')<x-ui.bouton icone="plus" wire:click="creer">Ajouter une personne</x-ui.bouton>@endcan
@@ -63,7 +97,8 @@
                             @endphp
                             <tr wire:key="personnel-{{ $personne->id }}">
                                 <td>
-                                    <span class="font-semibold">{{ $personne->nom }} {{ $personne->prenoms }}</span>
+                                    <button type="button" wire:click="consulter({{ $personne->id }})" class="text-left font-semibold text-texte hover:text-encre-700">{{ $personne->nom }} {{ $personne->prenoms }}</button>
+                                    @unless ($personne->actif)<x-ui.etiquette class="ml-1">Parti</x-ui.etiquette>@endunless
                                     <span class="block text-sm tabular-nums text-texte-2">{{ $personne->matricule }}</span>
                                 </td>
                                 <td class="text-sm">{{ $personne->fonction->libelle() }}@if ($personne->statut_contrat->value === 'vacataire') <x-ui.etiquette class="ml-1">Vacataire</x-ui.etiquette>@endif</td>
@@ -77,8 +112,15 @@
                                         <span class="text-texte-2">0 h</span>
                                     @endif
                                 </td>
-                                <td>@if ($personne->compte)<x-ui.etiquette ton="succes">Compte</x-ui.etiquette>@else<span class="text-sm text-texte-2">—</span>@endif</td>
-                                <td class="text-right">
+                                <td>
+                                    @if ($personne->compte)
+                                        <x-ui.etiquette :ton="['attente' => 'info', 'actif' => 'succes', 'desactive' => 'attention'][$etatsCompte[$personne->id]]">{{ \App\Domaine\Pedagogie\Services\AnnuairePersonnel::COMPTES[$etatsCompte[$personne->id]] }}</x-ui.etiquette>
+                                    @else
+                                        <span class="text-sm text-texte-2">—</span>
+                                    @endif
+                                </td>
+                                <td class="text-right whitespace-nowrap">
+                                    <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="consulter({{ $personne->id }})">Fiche</x-ui.bouton>
                                     @can('personnel.modifier')
                                         <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="editer({{ $personne->id }})">Modifier</x-ui.bouton>
                                     @endcan
@@ -88,8 +130,75 @@
                     </tbody>
                 </table>
             </div>
+            @if ($personnel->hasPages())
+                <div class="border-t border-trait px-4 py-3">{{ $personnel->links() }}</div>
+            @endif
         @endif
     </x-ui.panneau>
+
+    @if ($consulte)
+        <x-ui.panneau-lateral :titre="trim($consulte->civilite.' '.$consulte->nomComplet())" fermer="fermerFiche">
+            <section class="flex flex-col gap-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    <x-ui.etiquette ton="info">{{ $consulte->fonction->libelle() }}</x-ui.etiquette>
+                    <x-ui.etiquette>{{ $consulte->statut_contrat->libelle() }}</x-ui.etiquette>
+                    @unless ($consulte->actif)<x-ui.etiquette ton="attention">Parti</x-ui.etiquette>@endunless
+                </div>
+                <dl class="grid grid-cols-[8.5rem_1fr] gap-x-3 gap-y-2 text-[15px]">
+                    <dt class="text-texte-2">Matricule</dt><dd class="tabular-nums">{{ $consulte->matricule }}</dd>
+                    <dt class="text-texte-2">Téléphone</dt><dd class="tabular-nums">{{ Telephone::formater($consulte->telephone) ?: '—' }}</dd>
+                    <dt class="text-texte-2">E-mail</dt><dd class="break-all">{{ $consulte->email ?? '—' }}</dd>
+                    <dt class="text-texte-2">Entrée</dt><dd>{{ $consulte->date_entree?->format('d/m/Y') ?? '—' }}</dd>
+                    <dt class="text-texte-2">Campus</dt><dd>{{ $consulte->entites->map(fn ($e) => $e->nom.($e->estSiege() ? ' (siège)' : ''))->implode(', ') }}</dd>
+                    @if ($consulte->charge_statutaire !== null)
+                        <dt class="text-texte-2">Heures dues</dt><dd>{{ Nombre::decimal($consulte->charge_statutaire) }} h par semaine</dd>
+                    @endif
+                </dl>
+            </section>
+
+            @if ($consulte->matieres->isNotEmpty() || $enseignements->isNotEmpty())
+                <section class="flex flex-col gap-3 border-t border-trait pt-4">
+                    <h3 class="text-[15px] font-semibold">Enseignement</h3>
+                    @if ($consulte->matieres->isNotEmpty())
+                        <p class="text-[15px]"><span class="text-texte-2">Matières :</span> {{ $consulte->matieres->pluck('libelle_court')->implode(', ') }}</p>
+                    @endif
+                    @if ($enseignements->isNotEmpty())
+                        <ul class="flex flex-col gap-1 text-[15px]">
+                            @foreach ($enseignements as $affectation)
+                                <li wire:key="affectation-{{ $affectation->id }}">{{ $affectation->classe->nom }} · {{ $affectation->matiere->libelle_court }}@if ($affectation->est_remplacement) <span class="text-texte-2">(remplacement)</span>@endif</li>
+                            @endforeach
+                        </ul>
+                    @elseif ($annee)
+                        <p class="text-sm text-texte-2">Aucune classe en {{ $annee->libelle }}.</p>
+                    @endif
+                </section>
+            @endif
+
+            <section class="flex flex-col gap-3 border-t border-trait pt-4">
+                <div class="flex items-center justify-between gap-3">
+                    <h3 class="text-[15px] font-semibold">Compte utilisateur</h3>
+                    @php
+                        $etatConsulte = \App\Domaine\Pedagogie\Services\AnnuairePersonnel::etatCompte($consulte->compte);
+                    @endphp
+                    <x-ui.etiquette :ton="['aucun' => 'neutre', 'attente' => 'info', 'actif' => 'succes', 'desactive' => 'attention'][$etatConsulte]">{{ \App\Domaine\Pedagogie\Services\AnnuairePersonnel::COMPTES[$etatConsulte] }}</x-ui.etiquette>
+                </div>
+                @if ($consulte->compte)
+                    <dl class="grid grid-cols-[8.5rem_1fr] gap-x-3 gap-y-2 text-[15px]">
+                        <dt class="text-texte-2">Identifiant</dt><dd class="tabular-nums">{{ $consulte->compte->identifiantAffiche() }}</dd>
+                        <dt class="text-texte-2">Connexion</dt><dd>{{ $consulte->compte->derniere_connexion_le?->format('d/m/Y à H:i') ?? 'Jamais connecté' }}</dd>
+                    </dl>
+                @else
+                    <p class="text-sm text-texte-2">Pas encore de compte : il se crée depuis « Modifier ».</p>
+                @endif
+            </section>
+            @can('personnel.modifier')
+                <x-slot:pied>
+                    <x-ui.bouton variante="secondaire" wire:click="fermerFiche">Fermer</x-ui.bouton>
+                    <x-ui.bouton wire:click="editer({{ $consulte->id }})">Modifier</x-ui.bouton>
+                </x-slot:pied>
+            @endcan
+        </x-ui.panneau-lateral>
+    @endif
 
     @if ($panneau)
         <x-ui.panneau-lateral :titre="$editeId ? $nom.' '.$prenoms : 'Nouvelle personne'">

@@ -2,31 +2,57 @@
 
 namespace App\Livewire\Classes;
 
+use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Comptes\Services\Comptes;
+use App\Domaine\Comptes\Services\Invitations;
 use App\Domaine\Comptes\Support\Telephone;
 use App\Domaine\Pedagogie\Enums\FonctionPersonnel;
 use App\Domaine\Pedagogie\Enums\StatutContrat;
 use App\Domaine\Pedagogie\Modeles\Matiere;
 use App\Domaine\Pedagogie\Modeles\Personnel;
 use App\Domaine\Pedagogie\Services\Affectations;
+use App\Domaine\Pedagogie\Services\AnnuairePersonnel;
 use App\Domaine\Pedagogie\Services\Personnels;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Services\EntiteCourante;
+use App\Livewire\Concerns\Pagine;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
-/** Personnel de l'établissement (STR-06) : fiche, matières, compte en un clic, départ. */
+/**
+ * Personnel de l'établissement (STR-06) : enseignants, administration, éducateurs. Recherche,
+ * filtres, fiche détaillée, exports ; fiche modifiable, matières, compte en un clic, départ.
+ */
 #[Title('Personnel')]
 class ListePersonnel extends Component
 {
+    use Pagine;
+
     #[Url(as: 'q', except: '')]
     public string $recherche = '';
 
-    public bool $afficherAnciens = false;
+    #[Url(as: 'fonction', except: '')]
+    public string $filtreFonction = '';
+
+    #[Url(as: 'matiere', except: null)]
+    public ?int $filtreMatiere = null;
+
+    #[Url(as: 'contrat', except: '')]
+    public string $filtreContrat = '';
+
+    #[Url(as: 'statut', except: 'actifs')]
+    public string $filtreStatut = 'actifs';
+
+    #[Url(as: 'compte', except: '')]
+    public string $filtreCompte = '';
+
+    /** Fiche consultée (lecture seule), dans l'adresse. */
+    #[Url(as: 'fiche', except: null)]
+    public ?int $consulteId = null;
 
     public bool $panneau = false;
 
@@ -68,6 +94,26 @@ class ListePersonnel extends Component
 
     public ?string $titulaireMotDePasse = null;
 
+    public function updated(string $propriete): void
+    {
+        if (in_array($propriete, ['recherche', 'filtreFonction', 'filtreMatiere', 'filtreContrat', 'filtreStatut', 'filtreCompte'], true)) {
+            $this->resetPage();
+        }
+    }
+
+    /** Fiche détaillée, pour tous ceux qui voient le personnel. */
+    public function consulter(int $id): void
+    {
+        $this->authorize('personnel.voir');
+        $this->fermerPanneau();
+        $this->consulteId = Personnel::query()->deLEntiteCourante()->findOrFail($id)->id;
+    }
+
+    public function fermerFiche(): void
+    {
+        $this->consulteId = null;
+    }
+
     public function creer(): void
     {
         $this->authorize('personnel.creer');
@@ -77,6 +123,7 @@ class ListePersonnel extends Component
     public function editer(int $id): void
     {
         $this->authorize('personnel.modifier');
+        $this->consulteId = null;
         $personnel = Personnel::query()->deLEntiteCourante()->with('matieres')->findOrFail($id);
 
         $this->ouvrir($personnel->id);
@@ -137,18 +184,28 @@ class ListePersonnel extends Component
         $this->authorize('utilisateurs.creer');
 
         try {
-            if (! array_key_exists($this->roleCompte, config('talensys.roles')) || $this->roleCompte === Comptes::SUPER_ADMINISTRATEUR) {
+            $auteur = Auth::user();
+            if (! $auteur instanceof User || ! array_key_exists($this->roleCompte, app(Comptes::class)->rolesAttribuablesPar($auteur))) {
                 throw new RegleMetierException('Choisissez le rôle du compte.');
             }
-            [$compte, $motDePasse] = $personnels->creerCompte($this->personnelEdite(), $this->roleCompte);
+            [$compte, $motDePasse] = $personnels->creerCompte($this->personnelEdite(), $this->roleCompte, $auteur);
         } catch (RegleMetierException $erreur) {
             $this->addError('compte', $erreur->getMessage());
 
             return;
         }
 
-        $this->motDePasseAffiche = $motDePasse;
-        $this->titulaireMotDePasse = $compte->nomComplet();
+        // Phase 2, module 7 : avec une adresse e-mail, le titulaire reçoit une invitation.
+        $suite = app(Invitations::class)->apresCreation($compte, $motDePasse, $auteur);
+        if ($suite['invite']) {
+            $this->dispatch('notifier', message: 'Compte créé. Une invitation est partie à '.$compte->email.' : le titulaire choisira lui-même son mot de passe.');
+        } else {
+            $this->motDePasseAffiche = $suite['motDePasse'];
+            $this->titulaireMotDePasse = $compte->nomComplet();
+            if ($suite['raison']) {
+                $this->dispatch('notifier', ton: 'erreur', message: $suite['raison']);
+            }
+        }
         $this->fermerPanneau();
     }
 
@@ -217,30 +274,39 @@ class ListePersonnel extends Component
             ->value('id');
     }
 
-    public function render(Affectations $affectations)
+    /** @return array<string, mixed> */
+    private function filtres(): array
     {
-        $terme = trim($this->recherche);
-        $annee = AnneeScolaire::active();
+        return [
+            'recherche' => $this->recherche, 'fonction' => $this->filtreFonction, 'matiere' => $this->filtreMatiere,
+            'contrat' => $this->filtreContrat, 'statut' => $this->filtreStatut, 'compte' => $this->filtreCompte,
+        ];
+    }
 
-        $personnel = Personnel::query()
-            ->deLEntiteCourante()
-            ->with(['matieres', 'compte'])
-            ->where('actif', ! $this->afficherAnciens)
-            ->when($terme !== '', fn ($q) => $q->where(fn ($q2) => $q2->where('nom', 'like', "%$terme%")->orWhere('prenoms', 'like', "%$terme%")->orWhere('matricule', 'like', "%$terme%")))
-            ->orderBy('nom')->orderBy('prenoms')
-            ->get();
+    public function render(Affectations $affectations, AnnuairePersonnel $annuaire)
+    {
+        $annee = AnneeScolaire::active();
+        $personnel = $annuaire->requete($this->filtres())->paginate(25);
+        $consulte = $this->consulteId ? Personnel::query()->deLEntiteCourante()->with(['matieres', 'compte', 'entites:id,nom,siege_unique'])->find($this->consulteId) : null;
 
         return view('livewire.classes.personnel', [
             'personnel' => $personnel,
+            'consulte' => $consulte,
+            'enseignements' => $consulte ? $annuaire->enseignements($consulte) : collect(),
+            'etatsCompte' => $personnel->getCollection()->mapWithKeys(fn (Personnel $p) => [$p->id => AnnuairePersonnel::etatCompte($p->compte)]),
+            'filtresFonction' => AnnuairePersonnel::fonctions(),
+            'exportParametres' => array_filter([
+                'q' => $this->recherche, 'fonction' => $this->filtreFonction, 'matiere' => $this->filtreMatiere,
+                'contrat' => $this->filtreContrat, 'statut' => $this->filtreStatut === 'actifs' ? null : $this->filtreStatut, 'compte' => $this->filtreCompte,
+            ]),
             'charges' => $annee ? $affectations->charges($annee)->keyBy(fn (array $ligne) => $ligne['personnel']->id) : collect(),
             'annee' => $annee,
             'fonctions' => FonctionPersonnel::cases(),
             'statuts' => StatutContrat::cases(),
             'toutesMatieres' => Matiere::query()->actives()->where('nature', 'normale')->ordreBulletin()->get(),
-            'roles' => array_diff_key(config('talensys.roles'), [Comptes::SUPER_ADMINISTRATEUR => true]),
+            'roles' => app(Comptes::class)->rolesAttribuablesPar(Auth::user() instanceof User ? Auth::user() : null),
             'fiche' => $this->editeId ? Personnel::query()->deLEntiteCourante()->with('compte')->find($this->editeId) : null,
             'doublon' => $this->doublonId ? Personnel::query()->find($this->doublonId) : null,
-            'nombreAnciens' => Personnel::query()->deLEntiteCourante()->where('actif', false)->count(),
         ]);
     }
 }
