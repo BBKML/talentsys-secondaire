@@ -11,6 +11,8 @@
         </x-slot:actions>
     </x-ui.en-tete>
 
+    <x-utilisateurs.onglets actif="utilisateurs" />
+
     @if ($motDePasseAffiche)
         <div class="flex flex-wrap items-center justify-between gap-4 rounded-[10px] border border-encre-100 bg-white px-5 py-4" x-data="copiable">
             <div class="flex flex-col gap-1">
@@ -66,15 +68,21 @@
                                     @endif
                                 </td>
                                 <td class="text-right whitespace-nowrap">
-                                    @can('utilisateurs.modifier')
-                                        <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="editer({{ $utilisateur->id }})">Modifier</x-ui.bouton>
-                                    @endcan
-                                    @can('utilisateurs.reinitialiser')
-                                        <x-ui.confirmation titre="Réinitialiser le mot de passe de {{ $utilisateur->nomComplet() }} ?" confirmer="Réinitialiser" action="reinitialiser({{ $utilisateur->id }})">
-                                            <x-slot:declencheur><x-ui.bouton variante="discret" class="h-8 px-2.5">Mot de passe</x-ui.bouton></x-slot:declencheur>
-                                            Un mot de passe temporaire sera créé et affiché une seule fois. L'ancien ne fonctionnera plus, et le compte sera déverrouillé.
-                                        </x-ui.confirmation>
-                                    @endcan
+                                    @if (in_array($utilisateur->id, $proteges, true))
+                                        <span class="text-sm text-texte-2">Super administrateur</span>
+                                    @else
+                                        @can('utilisateurs.modifier')
+                                            <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="editer({{ $utilisateur->id }})">Modifier</x-ui.bouton>
+                                        @endcan
+                                        @if ($geres[$utilisateur->id] ?? false)
+                                            @can('utilisateurs.reinitialiser')
+                                                <x-ui.confirmation titre="Réinitialiser le mot de passe de {{ $utilisateur->nomComplet() }} ?" confirmer="Réinitialiser" action="reinitialiser({{ $utilisateur->id }})">
+                                                    <x-slot:declencheur><x-ui.bouton variante="discret" class="h-8 px-2.5">Mot de passe</x-ui.bouton></x-slot:declencheur>
+                                                    Un mot de passe temporaire sera créé et affiché une seule fois. L'ancien ne fonctionnera plus, et le compte sera déverrouillé.
+                                                </x-ui.confirmation>
+                                            @endcan
+                                        @endif
+                                    @endif
                                 </td>
                             </tr>
                         @endforeach
@@ -100,7 +108,10 @@
 
                 <fieldset class="flex flex-col gap-3">
                     <legend class="mb-1 text-sm font-semibold">Rôles</legend>
-                    @foreach ($entites as $entite)
+                    @if ($entitesGerees->count() < $entites->count())
+                        <p class="text-sm text-texte-2">Seuls les établissements que vous gérez sont proposés ; les rôles du compte ailleurs restent inchangés.</p>
+                    @endif
+                    @foreach ($entitesGerees as $entite)
                         <div wire:key="roles-{{ $entite->id }}" class="flex flex-col gap-2 @if ($plusieursEntites) rounded-lg border border-trait p-3 @endif">
                             @if ($plusieursEntites)<span class="text-sm font-semibold">{{ $entite->nom }}</span>@endif
                             <div class="grid grid-cols-2 gap-x-4 gap-y-2 max-sm:grid-cols-1">
@@ -115,7 +126,7 @@
                     @endforeach
                 </fieldset>
 
-                @if ($compteEdite)
+                @if ($compteEdite && $activationPermise)
                     @can('utilisateurs.activer')
                         <div class="flex items-center justify-between gap-3 border-t border-trait pt-4">
                             <span class="text-sm text-texte-2">{{ $compteEdite->actif ? 'Le compte peut se connecter.' : 'Le compte est désactivé.' }}</span>

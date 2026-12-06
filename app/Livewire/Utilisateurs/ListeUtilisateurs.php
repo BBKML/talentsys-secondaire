@@ -4,6 +4,7 @@ namespace App\Livewire\Utilisateurs;
 
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Comptes\Services\Comptes;
+use App\Domaine\Comptes\Services\Invitations;
 use App\Domaine\Comptes\Support\Telephone;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\Entite;
@@ -59,7 +60,12 @@ class ListeUtilisateurs extends Component
     {
         $this->authorize('utilisateurs.modifier');
         $this->resetErrorBag();
-        $utilisateur = User::query()->findOrFail($id);
+        $utilisateur = $this->compte($id);
+        if (! $utilisateur->is($this->auteur()) && app(Comptes::class)->estSuperAdministrateur($utilisateur) && ! app(Comptes::class)->estSuperAdministrateur($this->auteur())) {
+            $this->dispatch('notifier', ton: 'erreur', message: 'Seul un super administrateur peut modifier le compte d’un super administrateur.');
+
+            return;
+        }
 
         $this->utilisateurEdite = $utilisateur->id;
         $this->nom = $utilisateur->nom;
@@ -91,12 +97,21 @@ class ListeUtilisateurs extends Component
 
         try {
             if ($this->utilisateurEdite) {
-                $comptes->modifier(User::query()->findOrFail($this->utilisateurEdite), $donnees, $attributions, Auth::user());
+                $comptes->modifier($this->compte($this->utilisateurEdite), $donnees, $attributions, $this->auteur());
                 $this->dispatch('notifier', message: 'Compte modifié.');
             } else {
-                [$utilisateur, $motDePasse] = $comptes->creer($donnees, $attributions, Auth::user());
-                $this->motDePasseAffiche = $motDePasse;
-                $this->titulaireMotDePasse = $utilisateur->nomComplet();
+                [$utilisateur, $motDePasse] = $comptes->creer($donnees, $attributions, $this->auteur());
+                // Phase 2, module 7 : avec une adresse e-mail, le titulaire reçoit une invitation.
+                $suite = app(Invitations::class)->apresCreation($utilisateur, $motDePasse, $this->auteur());
+                if ($suite['invite']) {
+                    $this->dispatch('notifier', message: 'Compte créé. Une invitation est partie à '.$utilisateur->email.' : le titulaire choisira lui-même son mot de passe.');
+                } else {
+                    $this->motDePasseAffiche = $suite['motDePasse'];
+                    $this->titulaireMotDePasse = $utilisateur->nomComplet();
+                    if ($suite['raison']) {
+                        $this->dispatch('notifier', ton: 'erreur', message: $suite['raison']);
+                    }
+                }
             }
         } catch (RegleMetierException $erreur) {
             $this->addError('compte', $erreur->getMessage());
@@ -112,7 +127,7 @@ class ListeUtilisateurs extends Component
         $this->authorize('utilisateurs.activer');
 
         try {
-            $comptes->changerActivation(User::query()->findOrFail($id), $actif, Auth::user());
+            $comptes->changerActivation($this->compte($id), $actif, $this->auteur());
             $this->dispatch('notifier', message: $actif ? 'Compte réactivé.' : 'Compte désactivé : il ne peut plus se connecter.');
         } catch (RegleMetierException $erreur) {
             $this->dispatch('notifier', ton: 'erreur', message: $erreur->getMessage());
@@ -122,9 +137,15 @@ class ListeUtilisateurs extends Component
     public function reinitialiser(int $id, Comptes $comptes): void
     {
         $this->authorize('utilisateurs.reinitialiser');
-        $utilisateur = User::query()->findOrFail($id);
+        $utilisateur = $this->compte($id);
 
-        $this->motDePasseAffiche = $comptes->reinitialiserMotDePasse($utilisateur);
+        try {
+            $this->motDePasseAffiche = $comptes->reinitialiserMotDePasse($utilisateur, $this->auteur());
+        } catch (RegleMetierException $erreur) {
+            $this->dispatch('notifier', ton: 'erreur', message: $erreur->getMessage());
+
+            return;
+        }
         $this->titulaireMotDePasse = $utilisateur->nomComplet();
     }
 
@@ -139,12 +160,29 @@ class ListeUtilisateurs extends Component
         $this->utilisateurEdite = null;
     }
 
+    /** Un compte hors du périmètre de l'auteur est introuvable (404), même par une requête forgée. */
+    private function compte(int $id): User
+    {
+        return app(Comptes::class)->comptesVisibles($this->auteur())->findOrFail($id);
+    }
+
+    private function auteur(): User
+    {
+        $utilisateur = Auth::user();
+        abort_unless($utilisateur instanceof User, 403);
+
+        return $utilisateur;
+    }
+
     public function render()
     {
         $terme = trim($this->recherche);
         $telephone = Telephone::normaliser($terme);
+        $comptes = app(Comptes::class);
+        $auteur = $this->auteur();
+        $perimetre = $comptes->perimetre($auteur, 'utilisateurs.voir');
 
-        $utilisateurs = User::query()
+        $utilisateurs = $comptes->comptesVisibles($auteur)
             ->when($terme !== '', fn ($requete) => $requete->where(function ($q) use ($terme, $telephone) {
                 $q->where('nom', 'like', "%$terme%")
                     ->orWhere('prenoms', 'like', "%$terme%")
@@ -159,17 +197,26 @@ class ListeUtilisateurs extends Component
             ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
             ->where('model_type', (new User)->getMorphClass())
             ->whereIn('model_id', $utilisateurs->pluck('id'))
+            ->when($perimetre !== null, fn ($q) => $q->whereIn('model_has_roles.entite_id', $perimetre))
             ->get(['model_id', 'model_has_roles.entite_id', 'roles.name'])
             ->groupBy('model_id');
 
         $entites = Entite::query()->actives()->orderBy('nom')->get(['id', 'nom', 'code']);
+        // Cases à cocher : les seuls établissements où l'auteur attribue des rôles.
+        $gerees = $comptes->perimetre($auteur, $this->utilisateurEdite ? 'utilisateurs.modifier' : 'utilisateurs.creer');
 
         return view('livewire.utilisateurs.liste', [
             'utilisateurs' => $utilisateurs,
             'attributions' => $attributions,
             'entites' => $entites,
-            'rolesDisponibles' => app(Comptes::class)->rolesAttribuablesPar(Auth::user()),
-            'compteEdite' => $this->utilisateurEdite ? User::query()->find($this->utilisateurEdite) : null,
+            'entitesGerees' => $gerees === null ? $entites : $entites->whereIn('id', $gerees)->values(),
+            'rolesDisponibles' => $comptes->rolesAttribuablesPar($auteur),
+            'compteEdite' => $compteEdite = ($this->utilisateurEdite ? $comptes->comptesVisibles($auteur)->find($this->utilisateurEdite) : null),
+            'activationPermise' => $compteEdite !== null && $comptes->peutGerer($compteEdite, $auteur, 'utilisateurs.activer'),
+            // Comptes que l'auteur ne peut pas gérer (super administrateur, autre établissement) : pas d'action.
+            'geres' => $utilisateurs->getCollection()->mapWithKeys(fn (User $u) => [$u->id => $comptes->peutGerer($u, $auteur, 'utilisateurs.reinitialiser')])->all(),
+            'proteges' => $comptes->estSuperAdministrateur($auteur) ? [] : $utilisateurs->getCollection()
+                ->filter(fn (User $u) => ! $u->is($auteur) && $comptes->estSuperAdministrateur($u))->pluck('id')->all(),
         ]);
     }
 }

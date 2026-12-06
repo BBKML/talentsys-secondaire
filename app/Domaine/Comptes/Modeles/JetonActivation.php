@@ -12,16 +12,23 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $id
  * @property int $user_id
  * @property string $empreinte
+ * @property string $nature activation | reinitialisation
  * @property CarbonImmutable $expire_le
  * @property CarbonImmutable|null $utilise_le
  * @property CarbonImmutable|null $annule_le
  * @property int|null $emis_par
+ * @property CarbonImmutable|null $created_at
+ * @property-read User|null $emetteur
  */
 class JetonActivation extends Model
 {
+    public const ACTIVATION = 'activation';
+
+    public const REINITIALISATION = 'reinitialisation';
+
     protected $table = 'jetons_activation';
 
-    protected $fillable = ['user_id', 'empreinte', 'expire_le', 'utilise_le', 'annule_le', 'emis_par'];
+    protected $fillable = ['user_id', 'empreinte', 'nature', 'expire_le', 'utilise_le', 'annule_le', 'emis_par'];
 
     protected function casts(): array
     {
@@ -36,6 +43,12 @@ class JetonActivation extends Model
     public function utilisateur(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function emetteur(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'emis_par');
     }
 
     public function estValable(): bool
