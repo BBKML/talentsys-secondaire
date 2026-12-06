@@ -106,6 +106,7 @@ use App\Livewire\Parametres\Salles;
 use App\Livewire\Parametres\VieScolaire as ParametresVieScolaire;
 use App\Livewire\Sauvegardes\ListeSauvegardes;
 use App\Livewire\Socle\Calendrier as CalendrierAnnee;
+use App\Livewire\Utilisateurs\DroitsRoleLivre;
 use App\Livewire\Utilisateurs\EditionRole;
 use App\Livewire\Utilisateurs\Invitations as UtilisateursInvitations;
 use App\Livewire\Utilisateurs\ListeUtilisateurs;
@@ -349,6 +350,8 @@ Route::middleware('auth')->group(function () {
             Route::livewire('/utilisateurs/roles', Roles::class)->name('utilisateurs.roles')->middleware('can:roles.gerer');
             Route::livewire('/utilisateurs/roles/nouveau', EditionRole::class)->name('utilisateurs.roles.nouveau')->middleware('can:roles.gerer');
             Route::livewire('/utilisateurs/roles/{role}', EditionRole::class)->name('utilisateurs.roles.modifier')->whereNumber('role')->middleware('can:roles.gerer');
+            // Droits d'un rôle livré, adaptés à l'établissement (décision du client du 06/12/2026).
+            Route::livewire('/utilisateurs/roles/livres/{nom}', DroitsRoleLivre::class)->name('utilisateurs.roles.livre')->where('nom', '[a-z_]+')->middleware('can:roles.gerer');
             Route::livewire('/sauvegardes', ListeSauvegardes::class)->name('sauvegardes')->middleware('can:sauvegardes.voir');
             Route::livewire('/journal', Journal::class)->name('audit')->middleware('can:audit.voir');
         });

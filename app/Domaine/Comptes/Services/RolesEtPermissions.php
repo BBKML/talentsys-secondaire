@@ -2,6 +2,7 @@
 
 namespace App\Domaine\Comptes\Services;
 
+use App\Domaine\Comptes\Modeles\AjustementRole;
 use App\Domaine\Comptes\Modeles\RolePersonnalise;
 use Illuminate\Support\Facades\Schema;
 use Spatie\Permission\Models\Permission;
@@ -10,7 +11,8 @@ use Spatie\Permission\PermissionRegistrar;
 
 /**
  * Catalogue des rôles et des permissions.
- * - Rôles livrés : config/talensys/roles.php, alignés en base par synchroniser() (idempotent).
+ * - Rôles livrés : config/talensys/roles.php, alignés en base par synchroniser() (idempotent), avec
+ *   les droits ajoutés ou retirés dans le logiciel (table ajustements_roles, décision du 06/12/2026).
  * - Rôles personnalisés (Phase 2, module 3) : composés dans le logiciel, en base seulement.
  * Toute décision de droits (périmètre d'un administrateur, non-dépassement) lit les permissions
  * d'un rôle ici, jamais directement dans la configuration.
@@ -35,8 +37,11 @@ final class RolesEtPermissions
         'autres' => 'Autres',
     ];
 
-    /** @var array<string, array{libelle: string, permissions: list<string>, personnalise: bool, menu?: list<string>}>|null */
+    /** @var array<string, array{libelle: string, permissions: list<string>, personnalise: bool, ajuste: bool, menu?: list<string>}>|null */
     private ?array $catalogue = null;
+
+    /** @var array<string, array{ajout: list<string>, retrait: list<string>}>|null */
+    private ?array $ajustements = null;
 
     /** @return array{permissions: int, roles: int} */
     public function synchroniser(): array
@@ -54,7 +59,8 @@ final class RolesEtPermissions
                 ->where('name', $nom)->where('guard_name', 'web')->first()
                 ?? Role::create(['name' => $nom, 'guard_name' => 'web']);
 
-            $role->syncPermissions($definition['permissions']);
+            // Les droits ajoutés ou retirés dans le logiciel survivent à chaque mise à jour.
+            $role->syncPermissions($this->effectives($nom, array_values($definition['permissions'])));
         }
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();
@@ -64,9 +70,9 @@ final class RolesEtPermissions
     }
 
     /**
-     * Tous les rôles : livrés puis personnalisés (par libellé).
+     * Tous les rôles : livrés (avec leurs ajustements) puis personnalisés (par libellé).
      *
-     * @return array<string, array{libelle: string, permissions: list<string>, personnalise: bool, menu?: list<string>}>
+     * @return array<string, array{libelle: string, permissions: list<string>, personnalise: bool, ajuste: bool, menu?: list<string>}>
      */
     public function tous(): array
     {
@@ -76,8 +82,12 @@ final class RolesEtPermissions
 
         $catalogue = [];
         foreach (config('talensys.roles') as $nom => $definition) {
-            $catalogue[$nom] = ['libelle' => $definition['libelle'], 'permissions' => array_values($definition['permissions']), 'personnalise' => false]
-                + (isset($definition['menu']) ? ['menu' => $definition['menu']] : []);
+            $catalogue[$nom] = [
+                'libelle' => $definition['libelle'],
+                'permissions' => $this->effectives($nom, array_values($definition['permissions'])),
+                'personnalise' => false,
+                'ajuste' => isset($this->ajustements()[$nom]),
+            ] + (isset($definition['menu']) ? ['menu' => $definition['menu']] : []);
         }
 
         // Avant la migration (mise à jour en cours) : les seuls rôles livrés.
@@ -88,6 +98,7 @@ final class RolesEtPermissions
                     'libelle' => $personnalise->libelle,
                     'permissions' => $personnalise->role->permissions->pluck('name')->sort()->values()->all(),
                     'personnalise' => true,
+                    'ajuste' => false,
                 ];
             }
         }
@@ -99,6 +110,63 @@ final class RolesEtPermissions
     public function oublier(): void
     {
         $this->catalogue = null;
+        $this->ajustements = null;
+    }
+
+    /**
+     * Droits d'un rôle livré tels que la version les définit (config/talensys/roles.php).
+     *
+     * @return list<string>
+     */
+    public function permissionsParDefaut(string $nom): array
+    {
+        return array_values(config("talensys.roles.$nom.permissions", []));
+    }
+
+    /**
+     * Écart d'un rôle livré avec sa définition : droits ajoutés et retirés dans le logiciel.
+     *
+     * @return array{ajout: list<string>, retrait: list<string>}
+     */
+    public function ajustementsDe(string $nom): array
+    {
+        return $this->ajustements()[$nom] ?? ['ajout' => [], 'retrait' => []];
+    }
+
+    /**
+     * Droits effectifs d'un rôle livré : ceux de la version, plus les ajouts, moins les retraits.
+     * Un droit qui n'existe plus dans le registre est ignoré.
+     *
+     * @param  list<string>  $parDefaut
+     * @return list<string>
+     */
+    private function effectives(string $nom, array $parDefaut): array
+    {
+        $ecart = $this->ajustementsDe($nom);
+        $registre = config('talensys.permissions');
+        $ajouts = array_values(array_filter($ecart['ajout'], fn (string $cle) => isset($registre[$cle])));
+        sort($ajouts);
+
+        return array_values(array_diff(array_values(array_unique([...$parDefaut, ...$ajouts])), $ecart['retrait']));
+    }
+
+    /** @return array<string, array{ajout: list<string>, retrait: list<string>}> */
+    private function ajustements(): array
+    {
+        if ($this->ajustements !== null) {
+            return $this->ajustements;
+        }
+        // Avant la migration (mise à jour en cours) : aucun ajustement.
+        if (! Schema::hasTable('ajustements_roles')) {
+            return $this->ajustements = [];
+        }
+        $parRole = [];
+        foreach (AjustementRole::query()->orderBy('permission')->get(['role', 'permission', 'sens']) as $ligne) {
+            $parRole[$ligne->role] ??= ['ajout' => [], 'retrait' => []];
+            $parRole[$ligne->role][$ligne->sens === AjustementRole::RETRAIT ? 'retrait' : 'ajout'][] = $ligne->permission;
+        }
+
+        return $this->ajustements = $parRole;
     }
 
     public function existe(string $nom): bool

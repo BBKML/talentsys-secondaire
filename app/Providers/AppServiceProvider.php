@@ -9,6 +9,7 @@ use App\Domaine\Communication\Modeles\ModeleMessage;
 use App\Domaine\Communication\Sms\PasserelleSms;
 use App\Domaine\Communication\Sms\PiloteHttp;
 use App\Domaine\Communication\Sms\PiloteJournal;
+use App\Domaine\Comptes\Modeles\AjustementRole;
 use App\Domaine\Comptes\Modeles\JetonActivation;
 use App\Domaine\Comptes\Modeles\RolePersonnalise;
 use App\Domaine\Comptes\Modeles\User;
@@ -156,6 +157,7 @@ class AppServiceProvider extends ServiceProvider
             'utilisateur' => User::class,
             'jeton_activation' => JetonActivation::class,
             'role_personnalise' => RolePersonnalise::class,
+            'ajustement_role' => AjustementRole::class,
             'entite' => Entite::class,
             'annee_scolaire' => AnneeScolaire::class,
             'jour_calendrier' => JourCalendrier::class,

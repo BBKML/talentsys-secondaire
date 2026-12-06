@@ -3,11 +3,10 @@
 namespace App\Livewire\Utilisateurs;
 
 use App\Domaine\Comptes\Modeles\RolePersonnalise;
-use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Comptes\Services\RolesEtPermissions;
 use App\Domaine\Comptes\Services\RolesPersonnalises;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
-use Illuminate\Support\Facades\Auth;
+use App\Livewire\Concerns\GrilleDeDroits;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -20,6 +19,8 @@ use Livewire\Component;
 #[Title('Rôle')]
 class EditionRole extends Component
 {
+    use GrilleDeDroits;
+
     public ?int $roleId = null;
 
     /** Rôle copié à la création (nom technique), dans l'adresse. */
@@ -29,9 +30,6 @@ class EditionRole extends Component
     public string $libelle = '';
 
     public string $description = '';
-
-    /** @var list<string> clés cochées */
-    public array $choisies = [];
 
     public function mount(RolesEtPermissions $roles, RolesPersonnalises $service, ?int $role = null): void
     {
@@ -54,22 +52,11 @@ class EditionRole extends Component
         }
     }
 
-    /** Coche ou décoche d'un coup les droits disponibles d'un module. */
-    public function basculerModule(string $module, RolesPersonnalises $service): void
-    {
-        $this->authorize('roles.gerer');
-        $cles = array_keys(array_merge(...array_values(RolesEtPermissions::grille()[$module]['actions'] ?? [[]])));
-        $cles = array_values(array_intersect($cles, $service->permissionsDisponibles($this->auteur())));
-        $this->choisies = array_diff($cles, $this->choisies) === []
-            ? array_values(array_diff($this->choisies, $cles))
-            : array_values(array_unique([...$this->choisies, ...$cles]));
-    }
-
     public function enregistrer(RolesPersonnalises $service): void
     {
         $this->authorize('roles.gerer');
         $donnees = ['libelle' => $this->libelle, 'description' => $this->description];
-        $choisies = array_values(array_filter($this->choisies, 'is_string'));
+        $choisies = $this->choisiesValides();
 
         try {
             if ($this->roleId !== null) {
@@ -85,14 +72,6 @@ class EditionRole extends Component
 
         session()->flash('succes', $this->roleId !== null ? 'Rôle modifié : les droits de ses titulaires changent dès maintenant.' : 'Rôle créé : attribuez-le dans Utilisateurs.');
         $this->redirectRoute('utilisateurs.roles', navigate: true);
-    }
-
-    private function auteur(): User
-    {
-        $utilisateur = Auth::user();
-        abort_unless($utilisateur instanceof User, 403);
-
-        return $utilisateur;
     }
 
     public function render(RolesPersonnalises $service)

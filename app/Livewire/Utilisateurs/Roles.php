@@ -5,6 +5,7 @@ namespace App\Livewire\Utilisateurs;
 use App\Domaine\Comptes\Modeles\RolePersonnalise;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Comptes\Services\RolesEtPermissions;
+use App\Domaine\Comptes\Services\RolesLivres;
 use App\Domaine\Comptes\Services\RolesPersonnalises;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use Illuminate\Support\Facades\Auth;
@@ -12,8 +13,9 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 /**
- * Rôles (Phase 2, module 3) : les rôles livrés, consultables et copiables, et les rôles
- * personnalisés du groupe. Réservé au super administrateur et à son délégué (roles.gerer).
+ * Rôles (Phase 2, module 3) : les rôles livrés, consultables, copiables et ajustables (décision
+ * du 06/12/2026), et les rôles personnalisés du groupe. Réservé au super administrateur et à son
+ * délégué (roles.gerer).
  */
 #[Title('Rôles')]
 class Roles extends Component
@@ -60,15 +62,18 @@ class Roles extends Component
         return $utilisateur;
     }
 
-    public function render(RolesEtPermissions $roles, RolesPersonnalises $service)
+    public function render(RolesEtPermissions $roles, RolesPersonnalises $service, RolesLivres $livres)
     {
         $catalogue = $roles->tous();
         $personnalises = RolePersonnalise::query()->with('role:id,name')->orderBy('libelle')->get();
         $grille = RolesEtPermissions::grille();
         $libelles = config('talensys.permissions');
+        $livresDuCatalogue = array_filter($catalogue, fn (array $r) => ! $r['personnalise']);
 
         return view('livewire.utilisateurs.roles', [
-            'livres' => array_filter($catalogue, fn (array $r) => ! $r['personnalise']),
+            'livres' => $livresDuCatalogue,
+            'ajustables' => array_flip(array_filter(array_keys($livresDuCatalogue), fn (string $nom) => $livres->estAjustable($nom))),
+            'ecarts' => collect(array_keys($livresDuCatalogue))->mapWithKeys(fn (string $nom) => [$nom => $roles->ajustementsDe($nom)])->all(),
             'personnalises' => $personnalises,
             'titulaires' => $personnalises->mapWithKeys(fn (RolePersonnalise $p) => [$p->id => $service->titulaires($p)]),
             'detail' => $this->consulte !== null && isset($catalogue[$this->consulte])

@@ -1,5 +1,5 @@
 <div class="flex flex-col gap-6">
-    <x-ui.en-tete titre="Rôles" sous-titre="Les rôles livrés ne se modifient pas : copiez-en un pour composer un rôle adapté à votre établissement.">
+    <x-ui.en-tete titre="Rôles" sous-titre="Adaptez les droits d'un rôle livré, ou composez un nouveau rôle à partir de l'un d'eux.">
         <x-slot:actions>
             <x-ui.bouton icone="plus" :href="route('utilisateurs.roles.nouveau')" wire:navigate>Composer un rôle</x-ui.bouton>
         </x-slot:actions>
@@ -48,11 +48,22 @@
                 <tbody>
                     @foreach ($livres as $nom => $role)
                         <tr wire:key="livre-{{ $nom }}">
-                            <td class="font-medium">{{ $role['libelle'] }}</td>
+                            <td>
+                                <span class="font-medium">{{ $role['libelle'] }}</span>
+                                @if ($role['ajuste'])
+                                    @php
+                                        $ecartRole = $ecarts[$nom];
+                                    @endphp
+                                    <x-ui.etiquette ton="info" class="ml-1.5" title="{{ count($ecartRole['ajout']) }} droit(s) ajouté(s), {{ count($ecartRole['retrait']) }} retiré(s) par rapport à la version livrée">Adapté</x-ui.etiquette>
+                                @endif
+                            </td>
                             <td class="nombre tabular-nums">{{ count($role['permissions']) ?: '—' }}</td>
                             <td class="text-right whitespace-nowrap">
                                 @if ($role['permissions'] !== [])
                                     <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="consulter('{{ $nom }}')">Droits</x-ui.bouton>
+                                    @if (isset($ajustables[$nom]))
+                                        <x-ui.bouton variante="discret" class="h-8 px-2.5" :href="route('utilisateurs.roles.livre', $nom)" wire:navigate>Modifier</x-ui.bouton>
+                                    @endif
                                     @unless (in_array($nom, \App\Domaine\Comptes\Services\Comptes::ROLES_DU_SUPER_ADMINISTRATEUR, true))
                                         <x-ui.bouton variante="discret" class="h-8 px-2.5" :href="route('utilisateurs.roles.nouveau', ['modele' => $nom])" wire:navigate>Copier</x-ui.bouton>
                                     @endunless
@@ -81,6 +92,11 @@
                 <x-slot:pied>
                     <x-ui.bouton variante="secondaire" wire:click="fermerPanneau">Fermer</x-ui.bouton>
                     <x-ui.bouton :href="route('utilisateurs.roles.modifier', $personnaliseConsulte->id)" wire:navigate>Modifier</x-ui.bouton>
+                </x-slot:pied>
+            @elseif (isset($ajustables[$consulte]))
+                <x-slot:pied>
+                    <x-ui.bouton variante="secondaire" wire:click="fermerPanneau">Fermer</x-ui.bouton>
+                    <x-ui.bouton :href="route('utilisateurs.roles.livre', $consulte)" wire:navigate>Modifier les droits</x-ui.bouton>
                 </x-slot:pied>
             @endif
         </x-ui.panneau-lateral>

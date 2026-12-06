@@ -18,7 +18,7 @@ use Spatie\Permission\PermissionRegistrar;
  * - faits de permissions du registre, jamais des permissions réservées (comptes, rôles,
  *   sécurité, établissements, sauvegardes) ;
  * - un délégué ne compose et ne modifie que des rôles faits de ses propres droits ;
- * - les rôles livrés ne se modifient pas ici : ils peuvent seulement servir de modèle.
+ * - les rôles livrés servent de modèle ; leurs droits s'ajustent avec RolesLivres.
  */
 final class RolesPersonnalises
 {
@@ -131,7 +131,7 @@ final class RolesPersonnalises
             || $auteur->attributions()->flatten()->contains(Comptes::GESTIONNAIRE_ROLES);
     }
 
-    private function exigerDroit(User $auteur): void
+    public function exigerDroit(User $auteur): void
     {
         if (! $this->peutGerer($auteur)) {
             throw new RegleMetierException('Seul un super administrateur, ou la personne à qui il a confié la gestion des rôles, compose les rôles.');
@@ -142,7 +142,7 @@ final class RolesPersonnalises
      * @param  list<string>  $permissions
      * @return list<string>
      */
-    private function verifierPermissions(array $permissions, User $auteur, ?string $message = null): array
+    public function verifierPermissions(array $permissions, User $auteur, ?string $message = null): array
     {
         $permissions = array_values(array_unique($permissions));
         sort($permissions);
