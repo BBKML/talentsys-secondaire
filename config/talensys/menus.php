@@ -10,6 +10,8 @@
 
 return [
     ['cle' => 'accueil', 'libelle' => 'Accueil', 'route' => 'accueil', 'icone' => 'accueil', 'permission' => null],
+    // Phase 2, module 5 : vue d'ensemble de tous les campus.
+    ['cle' => 'groupe', 'libelle' => 'Groupe', 'route' => 'groupe', 'icone' => 'rapports', 'permission' => 'groupe.voir'],
     ['cle' => 'validations', 'libelle' => 'À valider', 'route' => 'validations', 'icone' => 'valider', 'permission' => 'validations.voir'],
     ['cle' => 'parametres', 'libelle' => 'Paramètres', 'route' => 'parametres', 'icone' => 'reglages', 'permission' => 'parametres.voir'],
     ['cle' => 'eleves', 'libelle' => 'Élèves', 'route' => 'eleves', 'icone' => 'eleves', 'permission' => 'eleves.voir'],
@@ -67,6 +69,7 @@ return [
     ['cle' => 'depenses', 'libelle' => 'Dépenses', 'route' => 'depenses', 'icone' => 'depenses', 'permission' => 'depenses.creer'],
     ['cle' => 'rapports', 'libelle' => 'Rapports', 'route' => 'rapports', 'icone' => 'rapports', 'permission' => 'rapports.finances'],
     ['cle' => 'utilisateurs', 'libelle' => 'Utilisateurs', 'route' => 'utilisateurs', 'icone' => 'utilisateurs', 'permission' => 'utilisateurs.voir'],
+    ['cle' => 'roles', 'libelle' => 'Rôles', 'route' => 'utilisateurs.roles', 'icone' => 'utilisateurs', 'permission' => 'roles.gerer'],
     ['cle' => 'sauvegardes', 'libelle' => 'Sauvegardes', 'route' => 'sauvegardes', 'icone' => 'sauvegarde', 'permission' => 'sauvegardes.voir'],
     ['cle' => 'audit', 'libelle' => "Journal d'audit", 'route' => 'audit', 'icone' => 'journal', 'permission' => 'audit.voir'],
 ];

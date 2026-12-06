@@ -139,6 +139,38 @@ Ensuite, connectez-vous avec {identifiant}.
 
 {etablissement}',
     ],
+    // Phase 2, module 8 : mot de passe oublié (lien valable 60 minutes, à usage unique).
+    'reinitialisation_mdp' => [
+        'libelle' => 'Mot de passe oublié',
+        'canal' => 'email',
+        'sujet' => 'Choisissez un nouveau mot de passe',
+        'variables' => ['nom', 'lien', 'minutes', 'etablissement'],
+        'contenu' => 'Bonjour {nom},
+
+Une demande de nouveau mot de passe a été faite pour votre compte. Pour le choisir, ouvrez ce lien :
+{lien}
+
+Ce lien sert une seule fois et reste valable {minutes} minutes.
+Si vous n’avez rien demandé, ignorez ce message : votre mot de passe actuel reste valable.
+
+{etablissement}',
+    ],
+    // Phase 2, module 7 : invitation d'un membre du personnel (il choisit son mot de passe).
+    'invitation_personnel' => [
+        'libelle' => 'Invitation d’un membre du personnel',
+        'canal' => 'email',
+        'sujet' => 'Votre compte TalentSys — {etablissement}',
+        'variables' => ['nom', 'lien', 'identifiant', 'heures', 'etablissement'],
+        'contenu' => 'Bonjour {nom},
+
+Un compte TalentSys vient d’être créé pour vous à {etablissement}. Pour choisir votre mot de passe, ouvrez ce lien :
+{lien}
+
+Ce lien sert une seule fois et reste valable {heures} heures. Ensuite, connectez-vous avec {identifiant}.
+Si vous n’attendiez pas ce message, ignorez-le simplement.
+
+{etablissement}',
+    ],
     // Sans adresse e-mail : code remis en main propre, ou par SMS si la passerelle est réactivée.
     'code_portail' => [
         'libelle' => 'Code d’accès au portail des parents',

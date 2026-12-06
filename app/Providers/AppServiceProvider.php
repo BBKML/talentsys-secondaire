@@ -10,7 +10,9 @@ use App\Domaine\Communication\Sms\PasserelleSms;
 use App\Domaine\Communication\Sms\PiloteHttp;
 use App\Domaine\Communication\Sms\PiloteJournal;
 use App\Domaine\Comptes\Modeles\JetonActivation;
+use App\Domaine\Comptes\Modeles\RolePersonnalise;
 use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Comptes\Services\RolesEtPermissions;
 use App\Domaine\Eleves\Modeles\Bourse;
 use App\Domaine\Eleves\Modeles\DocumentDelivre;
 use App\Domaine\Eleves\Modeles\Eleve;
@@ -79,6 +81,7 @@ use App\Domaine\Socle\Modeles\JourCalendrier;
 use App\Domaine\Socle\Modeles\Periode;
 use App\Domaine\Socle\Modeles\RapportCloture;
 use App\Domaine\Socle\Modeles\Sauvegarde;
+use App\Domaine\Socle\Services\Apparence;
 use App\Domaine\Socle\Services\EntiteCourante;
 use App\Domaine\VieEtablissement\Modeles\Activite;
 use App\Domaine\VieEtablissement\Modeles\BudgetCoges;
@@ -100,6 +103,7 @@ use App\Http\Middleware\DefinirEntiteCourante;
 use App\Http\Middleware\ExigerCompteValide;
 use App\Http\Middleware\ExigerDeuxFacteurs;
 use App\Http\Middleware\ExpirerInactivite;
+use App\View\Composers\ApparenceComposer;
 use App\View\Composers\Coquille;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
@@ -121,6 +125,9 @@ class AppServiceProvider extends ServiceProvider
         // Une instance par requête (ou par tâche) : jamais partagée entre deux utilisateurs.
         $this->app->scoped(EntiteCourante::class);
         $this->app->scoped(VerificateurLicence::class);
+        $this->app->scoped(Apparence::class);
+        // Catalogue des rôles (livrés et personnalisés), lu une fois par requête.
+        $this->app->scoped(RolesEtPermissions::class);
 
         // Fournisseur de SMS choisi dans le .env (D12) ; « journal » pour les essais.
         $this->app->bind(PasserelleSms::class, fn () => match (config('talensys.general.sms.pilote')) {
@@ -147,6 +154,7 @@ class AppServiceProvider extends ServiceProvider
         Relation::enforceMorphMap([
             'utilisateur' => User::class,
             'jeton_activation' => JetonActivation::class,
+            'role_personnalise' => RolePersonnalise::class,
             'entite' => Entite::class,
             'annee_scolaire' => AnneeScolaire::class,
             'jour_calendrier' => JourCalendrier::class,
@@ -246,6 +254,8 @@ class AppServiceProvider extends ServiceProvider
         Password::defaults(fn () => Password::min((int) config('talensys.general.connexion.longueur_min_mot_de_passe'))->letters()->numbers());
 
         View::composer(['layouts.app', 'layouts::app'], Coquille::class);
+        // Phase 2, module 6 : couleur et logo du campus sur toutes les pages.
+        View::composer(['layouts.app', 'layouts::app', 'layouts.invite', 'layouts::invite', 'layouts.portail'], ApparenceComposer::class);
 
         // Complète le verrouillage du compte : limite par identifiant et par adresse IP.
         RateLimiter::for('connexion', fn (Request $requete) => Limit::perMinute(10)

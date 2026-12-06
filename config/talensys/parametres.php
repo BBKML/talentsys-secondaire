@@ -122,4 +122,6 @@ return [
         'formation_continue' => '0.6',
     ],
     'paie.taux_valides' => false,
+    // Phase 2, module 6 : couleur principale du campus (#RRVVBB) ; vide = « Encre », la couleur d'origine.
+    'apparence.couleur' => null,
 ];

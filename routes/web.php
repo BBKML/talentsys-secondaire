@@ -8,13 +8,18 @@ use App\Http\Controllers\DeconnexionController;
 use App\Http\Controllers\DisciplineController;
 use App\Http\Controllers\DocumentEleveController;
 use App\Http\Controllers\DonneesPersonnellesController;
+use App\Http\Controllers\ElevesController;
 use App\Http\Controllers\EmploiDuTempsController;
+use App\Http\Controllers\GroupeController;
 use App\Http\Controllers\HeuresEnseignantsController;
 use App\Http\Controllers\ImageEntiteController;
 use App\Http\Controllers\ListeClasseController;
+use App\Http\Controllers\LogoController;
 use App\Http\Controllers\ModeleImportController;
 use App\Http\Controllers\MotParentController;
 use App\Http\Controllers\PaieController;
+use App\Http\Controllers\ParentsController;
+use App\Http\Controllers\PersonnelController;
 use App\Http\Controllers\PhotoEleveController;
 use App\Http\Controllers\PieceDepenseController;
 use App\Http\Controllers\PortailController;
@@ -47,10 +52,13 @@ use App\Livewire\Comptes\Activation;
 use App\Livewire\Comptes\ChangerMotDePasse;
 use App\Livewire\Comptes\Connexion;
 use App\Livewire\Comptes\DeuxFacteurs;
+use App\Livewire\Comptes\MotDePasseOublie;
+use App\Livewire\Comptes\ReinitialisationMotDePasse;
 use App\Livewire\Documents\RegistreDocuments;
 use App\Livewire\Eleves\Bourses;
 use App\Livewire\Eleves\FicheEleve;
 use App\Livewire\Eleves\ListeEleves;
+use App\Livewire\Eleves\ListeParents;
 use App\Livewire\EmploisDuTemps\Grille as GrilleEmploisDuTemps;
 use App\Livewire\Enseignants\Heures as HeuresEnseignants;
 use App\Livewire\Evaluations\AppreciationsMatiere;
@@ -78,11 +86,13 @@ use App\Livewire\Gestion\FicheInventaire;
 use App\Livewire\Gestion\PersonnelPaie;
 use App\Livewire\Gestion\Prets;
 use App\Livewire\Gestion\Stock;
+use App\Livewire\Groupe\TableauDeBord;
 use App\Livewire\Inscriptions\Import;
 use App\Livewire\Inscriptions\ListeInscriptions;
 use App\Livewire\Inscriptions\NouvelleInscription;
 use App\Livewire\Inscriptions\Reinscriptions;
 use App\Livewire\Parametres\Annees;
+use App\Livewire\Parametres\Apparence as ParametresApparence;
 use App\Livewire\Parametres\Cloture;
 use App\Livewire\Parametres\Communication;
 use App\Livewire\Parametres\DoubleAuthentification as PolitiqueDoubleAuthentification;
@@ -96,7 +106,10 @@ use App\Livewire\Parametres\Salles;
 use App\Livewire\Parametres\VieScolaire as ParametresVieScolaire;
 use App\Livewire\Sauvegardes\ListeSauvegardes;
 use App\Livewire\Socle\Calendrier as CalendrierAnnee;
+use App\Livewire\Utilisateurs\EditionRole;
+use App\Livewire\Utilisateurs\Invitations as UtilisateursInvitations;
 use App\Livewire\Utilisateurs\ListeUtilisateurs;
+use App\Livewire\Utilisateurs\Roles;
 use App\Livewire\VieEtablissement\Clubs;
 use App\Livewire\VieEtablissement\Coges;
 use App\Livewire\VieEtablissement\FicheActivite;
@@ -128,8 +141,16 @@ Route::get('/verification/bulletin/{jeton}', VerificationBulletinController::cla
 Route::livewire('/activation/{jeton}', Activation::class)->name('activation')
     ->where('jeton', '[A-Za-z0-9]{48}')->middleware('throttle:30,1');
 
+// Phase 2, module 6 : logo du campus (siège public, sinon réservé aux comptes du campus).
+Route::get('/logo/{entite}', LogoController::class)->name('apparence.logo')->whereNumber('entite')->middleware('throttle:120,1');
+
+// Phase 2, module 8 : lien « mot de passe oublié » (sans connexion, débit limité).
+Route::livewire('/mot-de-passe/{jeton}', ReinitialisationMotDePasse::class)->name('mot-de-passe.reinitialiser')
+    ->where('jeton', '[A-Za-z0-9]{48}')->middleware('throttle:30,1');
+
 Route::middleware('guest')->group(function () {
     Route::livewire('/connexion', Connexion::class)->name('connexion');
+    Route::livewire('/mot-de-passe-oublie', MotDePasseOublie::class)->name('mot-de-passe.oublie')->middleware('throttle:30,1');
 });
 
 Route::middleware('auth')->group(function () {
@@ -167,11 +188,20 @@ Route::middleware('auth')->group(function () {
             Route::livewire('/parametres/salles', Salles::class)->name('parametres.salles')->middleware('can:parametres.voir');
             Route::livewire('/parametres/pieces', PiecesDossier::class)->name('parametres.pieces')->middleware('can:parametres.voir');
             Route::livewire('/parametres/communication', Communication::class)->name('parametres.communication')->middleware('can:communication.voir');
+            Route::livewire('/parametres/apparence', ParametresApparence::class)->name('parametres.apparence')->middleware('can:apparence.modifier');
             Route::livewire('/parametres/finances', ParametresFinances::class)->name('parametres.finances')->middleware('can:finances.parametrer');
             Route::livewire('/parametres/evaluations', ParametresEvaluations::class)->name('parametres.evaluations')->middleware('can:evaluations.parametrer');
             Route::livewire('/parametres/vie-scolaire', ParametresVieScolaire::class)->name('parametres.vie-scolaire')->middleware('can:vie-scolaire.parametrer');
 
             Route::livewire('/eleves', ListeEleves::class)->name('eleves')->middleware('can:eleves.voir');
+            Route::get('/eleves/excel', [ElevesController::class, 'excel'])->name('eleves.excel')->middleware('can:eleves.exporter');
+            Route::get('/eleves/pdf', [ElevesController::class, 'pdf'])->name('eleves.pdf')->middleware('can:eleves.exporter');
+            // Phase 2, module 5 : tableau de bord consolidé du groupe.
+            Route::livewire('/groupe', TableauDeBord::class)->name('groupe')->middleware('can:groupe.voir');
+            Route::get('/groupe/excel', [GroupeController::class, 'excel'])->name('groupe.excel')->middleware('can:groupe.exporter');
+            Route::livewire('/parents', ListeParents::class)->name('parents')->middleware('can:parents.voir');
+            Route::get('/parents/excel', [ParentsController::class, 'excel'])->name('parents.excel')->middleware('can:parents.exporter');
+            Route::get('/parents/pdf', [ParentsController::class, 'pdf'])->name('parents.pdf')->middleware('can:parents.exporter');
             Route::livewire('/bourses', Bourses::class)->name('bourses')->middleware('can:bourses.voir');
             Route::get('/bourses/export', [BoursesController::class, 'exporter'])->name('bourses.export')->middleware('can:bourses.exporter');
             Route::livewire('/coges', Coges::class)->name('coges')->middleware('can:coges.voir');
@@ -307,8 +337,14 @@ Route::middleware('auth')->group(function () {
             Route::livewire('/classes/programme', Programme::class)->name('classes.programme')->middleware('can:classes.voir');
             Route::livewire('/classes/affectations', Affectations::class)->name('classes.affectations')->middleware('can:classes.voir');
             Route::livewire('/classes/personnel', ListePersonnel::class)->name('classes.personnel')->middleware('can:personnel.voir');
+            Route::get('/classes/personnel/excel', [PersonnelController::class, 'excel'])->name('personnel.excel')->middleware('can:personnel.exporter');
+            Route::get('/classes/personnel/pdf', [PersonnelController::class, 'pdf'])->name('personnel.pdf')->middleware('can:personnel.exporter');
 
             Route::livewire('/utilisateurs', ListeUtilisateurs::class)->name('utilisateurs')->middleware('can:utilisateurs.voir');
+            Route::livewire('/utilisateurs/invitations', UtilisateursInvitations::class)->name('utilisateurs.invitations')->middleware('can:utilisateurs.creer');
+            Route::livewire('/utilisateurs/roles', Roles::class)->name('utilisateurs.roles')->middleware('can:roles.gerer');
+            Route::livewire('/utilisateurs/roles/nouveau', EditionRole::class)->name('utilisateurs.roles.nouveau')->middleware('can:roles.gerer');
+            Route::livewire('/utilisateurs/roles/{role}', EditionRole::class)->name('utilisateurs.roles.modifier')->whereNumber('role')->middleware('can:roles.gerer');
             Route::livewire('/sauvegardes', ListeSauvegardes::class)->name('sauvegardes')->middleware('can:sauvegardes.voir');
             Route::livewire('/journal', Journal::class)->name('audit')->middleware('can:audit.voir');
         });

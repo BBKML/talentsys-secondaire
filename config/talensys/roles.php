@@ -10,16 +10,16 @@ return [
     'administrateur' => [
         'libelle' => 'Administrateur',
         'permissions' => [
-            'parametres.voir', 'entites.creer', 'entites.modifier',
+            'parametres.voir', 'entites.creer', 'entites.modifier', 'apparence.modifier',
             'annees.creer', 'annees.modifier', 'annees.activer', 'annees.cloturer', 'annees.rouvrir',
             'utilisateurs.voir', 'utilisateurs.creer', 'utilisateurs.modifier', 'utilisateurs.activer', 'utilisateurs.reinitialiser',
             'sauvegardes.voir', 'sauvegardes.lancer', 'sauvegardes.parametrer',
             'communication.voir', 'communication.modifier', 'communication.tester', 'communication.parametrer',
             'referentiels.modifier', 'salles.modifier',
             'classes.voir', 'classes.creer', 'classes.modifier', 'programme.modifier', 'affectations.modifier',
-            'personnel.voir', 'personnel.creer', 'personnel.modifier',
+            'personnel.voir', 'personnel.creer', 'personnel.modifier', 'personnel.exporter',
             // Élèves et inscriptions : consultation (matrice des droits, §3) ; l'inscription revient au secrétariat.
-            'eleves.voir', 'eleves.corriger_matricule',
+            'eleves.voir', 'eleves.corriger_matricule', 'parents.voir',
             // Finances : lecture, et réglage des seuils (matrice §3 : administrateur L).
             'finances.voir', 'finances.parametrer', 'evaluations.parametrer', 'vie-scolaire.parametrer',
             'securite.parametrer',
@@ -29,8 +29,8 @@ return [
     'directeur' => [
         'libelle' => 'Directeur',
         'permissions' => [
-            'parametres.voir', 'utilisateurs.voir', 'sauvegardes.voir', 'communication.voir', 'classes.voir', 'personnel.voir',
-            'eleves.voir', 'eleves.voir_sante', 'eleves.exporter', 'eleves.donnees_personnelles', 'documents.annuler', 'audit.voir',
+            'parametres.voir', 'utilisateurs.voir', 'sauvegardes.voir', 'communication.voir', 'classes.voir', 'personnel.voir', 'personnel.exporter',
+            'eleves.voir', 'eleves.voir_sante', 'eleves.exporter', 'eleves.donnees_personnelles', 'parents.voir', 'parents.exporter', 'documents.annuler', 'audit.voir',
             // Finances : lecture et validation (remises, plus tard annulations et dépenses).
             'finances.voir', 'remises.valider', 'validations.voir',
             'encaissements.valider_annulation', 'depenses.voir', 'depenses.valider', 'echeanciers.valider',
@@ -42,6 +42,8 @@ return [
             'coges.voir', 'coges.valider', 'coges.parametrer', 'reunions.voir', 'reunions.valider',
             'clubs.voir', 'activites.valider', 'stock.voir', 'stock.exporter', 'inventaires.valider', 'prets.voir',
             'contrats.voir', 'contrats.exporter', 'paie.voir', 'paie.valider', 'paie.exporter',
+            // Phase 2, module 5 (à valider) : tableau du groupe, limité aux campus où il est directeur.
+            'groupe.voir', 'groupe.exporter',
         ],
         // Menu du cahier des charges (§3, décision du client du 02/12/2026) ; ses autres écrans
         // (paramètres, utilisateurs, sauvegardes, journal, classes) restent dans « Aussi ».
@@ -50,7 +52,7 @@ return [
     // Pilotage pédagogique : classes, programme, affectations (§3 du cahier des charges).
     'censeur' => ['libelle' => 'Censeur', 'permissions' => [
         'classes.voir', 'classes.creer', 'classes.modifier', 'programme.modifier', 'affectations.modifier',
-        'personnel.voir', 'personnel.creer', 'personnel.modifier', 'eleves.voir', 'eleves.exporter',
+        'personnel.voir', 'personnel.creer', 'personnel.modifier', 'personnel.exporter', 'eleves.voir', 'eleves.exporter', 'parents.voir', 'parents.exporter',
         'notes.suivre', 'notes.corriger', 'periodes.verrouiller', 'conseils.gerer', 'bulletins.imprimer', 'resultats.voir', 'absences.voir', 'sanctions.voir', 'annonces.publier',
         'emplois-du-temps.voir', 'emplois-du-temps.gerer', 'cahier-textes.voir', 'cahier-textes.viser', 'progressions.modifier',
         'heures.voir', 'heures.confirmer', 'heures.exporter', 'absences-personnel.gerer', 'conseils.voir', 'conseils.tenir', 'conseils.programmer',
@@ -61,7 +63,7 @@ return [
         'menu' => ['accueil', 'suivi-notes', 'conseils', 'classes', 'emplois-du-temps', 'cahiers-textes', 'resultats'],
     ],
     'secretaire' => ['libelle' => 'Secrétaire', 'permissions' => [
-        'classes.voir', 'eleves.voir', 'eleves.modifier', 'eleves.exporter', 'inscriptions.creer', 'inscriptions.modifier', 'inscriptions.changer_serie',
+        'classes.voir', 'eleves.voir', 'eleves.modifier', 'eleves.exporter', 'parents.voir', 'parents.exporter', 'inscriptions.creer', 'inscriptions.modifier', 'inscriptions.changer_serie',
         'documents.delivrer', 'documents.annuler', 'eleves.donnees_personnelles', 'finances.voir_solde', 'bulletins.imprimer', 'absences.voir',
         'portail.ouvrir', 'annonces.publier', 'courriers.imprimer', 'mots-parents.creer',
         // Secrétariat des conseils de classe : programmation, convocations.
@@ -72,7 +74,7 @@ return [
         'menu' => ['accueil', 'eleves', 'inscriptions', 'classes', 'documents', 'conseils-classe', 'vie-scolaire'],
     ],
     'comptable' => ['libelle' => 'Comptable', 'permissions' => [
-        'eleves.voir', 'finances.voir', 'tarifs.modifier', 'obligations.modifier', 'remises.demander',
+        'eleves.voir', 'parents.voir', 'finances.voir', 'tarifs.modifier', 'obligations.modifier', 'remises.demander',
         'encaissements.creer', 'encaissements.annuler', 'caisse.gerer', 'impayes.voir', 'impayes.relancer',
         'depenses.voir', 'depenses.creer', 'rapports.finances', 'exports.finances',
         // Paie des vacataires (ENS-04).
@@ -88,7 +90,7 @@ return [
         'eleves.voir', 'finances.voir', 'encaissements.creer', 'encaissements.annuler', 'caisse.gerer',
         'impayes.voir', 'impayes.relancer', 'depenses.voir', 'depenses.creer', 'rapports.finances', 'exports.finances',
     ]],
-    'surveillant' => ['libelle' => 'Surveillant général', 'permissions' => ['eleves.voir', 'eleves.voir_sante', 'appels.faire', 'absences.voir', 'absences.gerer', 'infirmerie.voir', 'mots-parents.creer', 'sanctions.voir', 'sanctions.prononcer', 'absences-personnel.gerer', 'conseils.voir', 'conseils.contribuer', 'roles-classe.gerer', 'reunions.voir', 'reunions.gerer', 'clubs.voir', 'clubs.gerer'],
+    'surveillant' => ['libelle' => 'Surveillant général', 'permissions' => ['eleves.voir', 'eleves.voir_sante', 'parents.voir', 'appels.faire', 'absences.voir', 'absences.gerer', 'infirmerie.voir', 'mots-parents.creer', 'sanctions.voir', 'sanctions.prononcer', 'absences-personnel.gerer', 'conseils.voir', 'conseils.contribuer', 'roles-classe.gerer', 'reunions.voir', 'reunions.gerer', 'clubs.voir', 'clubs.gerer'],
         // Menu fixé : « Mes conseils » (trois fois par an, la convocation y mène) passe dans « Aussi ».
         'menu' => ['accueil', 'eleves', 'appel', 'vie-scolaire', 'discipline', 'absences-enseignants', 'conseils-classe'],
     ],
@@ -113,6 +115,10 @@ return [
     ],
     'parent' => ['libelle' => 'Parent', 'permissions' => []],
     'eleve' => ['libelle' => 'Élève', 'permissions' => []],
+    // Délégation de la gestion des rôles personnalisés (Phase 2, décision du client du 05/12/2026 :
+    // « le super administrateur seul, sauf s'il donne la main »). Attribué par un super
+    // administrateur seulement ; la personne ne compose que des rôles faits de ses propres droits.
+    'gestionnaire_roles' => ['libelle' => 'Gestion des rôles (délégation)', 'permissions' => ['roles.gerer']],
     // Toutes les permissions du registre, y compris celles des lots à venir, dans toutes les
     // entités du groupe. Donné par `php artisan talensys:super-administrateur` ou par un autre
     // super administrateur, jamais par un simple administrateur.
