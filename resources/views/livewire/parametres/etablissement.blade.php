@@ -1,9 +1,9 @@
 <div class="flex flex-col gap-6">
-    <x-ui.en-tete titre="Paramètres">
+    <x-ui.en-tete titre="Paramètres" sous-titre="Établissements et campus du groupe : le siège, les responsables et les effectifs de chacun.">
         <x-slot:actions>
             @can('entites.creer')
-                @if ($entites->count() < $limite)
-                    <x-ui.bouton icone="plus" wire:click="creer">Ajouter une entité</x-ui.bouton>
+                @if ($total < $limite)
+                    <x-ui.bouton icone="plus" wire:click="creer">Ajouter un campus</x-ui.bouton>
                 @endif
             @endcan
         </x-slot:actions>
@@ -11,48 +11,91 @@
 
     <x-parametres.onglets />
 
-    <x-ui.panneau>
-        <div class="overflow-x-auto">
-            <table class="tableau">
-                <thead>
-                    <tr><th>Entité</th><th>Type</th><th>Contact</th><th>Signataire des documents</th><th class="w-32"><span class="sr-only">Action</span></th></tr>
-                </thead>
-                <tbody>
-                    @foreach ($entites as $entite)
-                        <tr wire:key="entite-{{ $entite->id }}">
-                            <td>
-                                <span class="font-semibold">{{ $entite->nom }}</span>
-                                <span class="block text-sm text-texte-2">{{ $entite->code }}@if ($entite->sigle) · {{ $entite->sigle }}@endif</span>
-                            </td>
-                            <td>{{ $entite->type->libelle() }}</td>
-                            <td class="text-sm">
-                                @if ($entite->telephone)<span class="block tabular-nums">{{ \App\Domaine\Comptes\Support\Telephone::formater($entite->telephone) }}</span>@endif
-                                @if ($entite->email)<span class="block text-texte-2">{{ $entite->email }}</span>@endif
-                                @if (! $entite->telephone && ! $entite->email)<span class="text-attention">À compléter</span>@endif
-                            </td>
-                            <td class="text-sm">
-                                @if ($entite->signataire_nom)
-                                    {{ $entite->signataire_nom }}<span class="block text-texte-2">{{ $entite->signataire_titre }}</span>
-                                @else
-                                    <span class="text-attention">À compléter</span>
-                                @endif
-                            </td>
-                            <td class="text-right">
-                                @can('entites.modifier')
-                                    <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="editer({{ $entite->id }})">Modifier</x-ui.bouton>
-                                @endcan
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-    </x-ui.panneau>
+    <div class="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-4">
+        @foreach ($entites as $entite)
+            @php
+                $chiffres = $effectifs[$entite->id];
+                $modifiable = in_array($entite->id, $modifiables, true);
+            @endphp
+            <article wire:key="entite-{{ $entite->id }}" @class([
+                'flex flex-col gap-4 rounded-[10px] border bg-white p-5 transition-shadow duration-200 hover:shadow-flottant',
+                'border-encre-300 ring-1 ring-encre-100' => $entite->estSiege(),
+                'border-trait' => ! $entite->estSiege() && $entite->actif,
+                'border-trait bg-fond opacity-80' => ! $entite->actif,
+            ])>
+                <header class="flex items-start justify-between gap-3">
+                    <div class="flex min-w-0 flex-col">
+                        <h2 class="truncate text-[17px] font-semibold">{{ $entite->nom }}</h2>
+                        <span class="text-sm text-texte-2">{{ $entite->code }}@if ($entite->sigle) · {{ $entite->sigle }}@endif · {{ $entite->type->libelle() }}</span>
+                    </div>
+                    <div class="flex shrink-0 flex-col items-end gap-1">
+                        @if ($entite->estSiege())<x-ui.etiquette ton="info">Siège</x-ui.etiquette>@endif
+                        @if (! $entite->actif)<x-ui.etiquette>Désactivé</x-ui.etiquette>@endif
+                    </div>
+                </header>
 
-    <p class="text-sm text-texte-2">Votre licence couvre {{ $limite }} {{ $limite > 1 ? 'entités' : 'entité' }}. Le nom, le signataire et le numéro d'autorisation apparaissent sur les documents officiels.</p>
+                <dl class="grid grid-cols-3 gap-2 text-center">
+                    <div class="rounded-lg bg-fond px-2 py-2"><dt class="text-sm text-texte-2">Élèves</dt><dd class="text-lg font-semibold tabular-nums">{{ $chiffres['eleves'] }}</dd></div>
+                    <div class="rounded-lg bg-fond px-2 py-2"><dt class="text-sm text-texte-2">Personnel</dt><dd class="text-lg font-semibold tabular-nums">{{ $chiffres['personnel'] }}</dd></div>
+                    <div class="rounded-lg bg-fond px-2 py-2"><dt class="text-sm text-texte-2">Comptes</dt><dd class="text-lg font-semibold tabular-nums">{{ $chiffres['comptes'] }}</dd></div>
+                </dl>
+
+                <div class="flex flex-col gap-1 text-sm">
+                    <span><span class="text-texte-2">Responsable :</span>
+                        @if ($entite->responsable){{ $entite->responsable->nom }} {{ $entite->responsable->prenoms }}@else<span class="text-attention">à désigner</span>@endif
+                    </span>
+                    <span><span class="text-texte-2">Contact :</span>
+                        @if ($entite->telephone || $entite->email)
+                            {{ \App\Domaine\Comptes\Support\Telephone::formater($entite->telephone) }}@if ($entite->telephone && $entite->email) · @endif{{ $entite->email }}
+                        @else<span class="text-attention">à compléter</span>@endif
+                    </span>
+                    <span><span class="text-texte-2">Signataire :</span>
+                        @if ($entite->signataire_nom){{ $entite->signataire_nom }}@if ($entite->signataire_titre), {{ $entite->signataire_titre }}@endif @else<span class="text-attention">à compléter</span>@endif
+                    </span>
+                    @if (! $entite->actif)
+                        <span class="text-texte-2">Désactivé le {{ $entite->desactivee_le?->format('d/m/Y') }} : {{ $entite->motif_desactivation }}</span>
+                    @endif
+                </div>
+
+                <footer class="mt-auto flex flex-wrap items-center gap-2 border-t border-trait pt-3">
+                    @if ($modifiable)
+                        @can('entites.modifier')
+                            <x-ui.bouton variante="secondaire" class="h-8 px-2.5" wire:click="editer({{ $entite->id }})">Modifier</x-ui.bouton>
+                        @endcan
+                    @endif
+                    @if ($administrateurGroupe)
+                        @can('entites.administrer')
+                            @if ($entite->actif && ! $entite->estSiege())
+                                <x-ui.confirmation titre="Faire de {{ $entite->nom }} le siège du groupe ?" confirmer="Désigner le siège" action="designerSiege({{ $entite->id }})">
+                                    <x-slot:declencheur><x-ui.bouton variante="discret" class="h-8 px-2.5">Désigner comme siège</x-ui.bouton></x-slot:declencheur>
+                                    Le siège actuel redeviendra un campus ordinaire. Le siège porte le tableau de bord du groupe et ne peut pas être désactivé.
+                                </x-ui.confirmation>
+                                <x-ui.confirmation titre="Désactiver {{ $entite->nom }} ?" confirmer="Désactiver" action="desactiver({{ $entite->id }})">
+                                    <x-slot:declencheur><x-ui.bouton variante="discret" class="h-8 px-2.5">Désactiver</x-ui.bouton></x-slot:declencheur>
+                                    <span class="block">Plus personne ne pourra y travailler ; rien n'est effacé et le campus pourra être réactivé. Il reste compté par la licence.</span>
+                                    @if ($chiffres['seulement_ici'] > 0)
+                                        <span class="mt-2 block font-semibold text-attention">{{ $chiffres['seulement_ici'] }} compte(s) ne travaillent que dans ce campus : ils ne pourront plus se connecter.</span>
+                                    @endif
+                                    <label for="motif-{{ $entite->id }}" class="mt-3 block text-sm font-semibold text-texte">Motif</label>
+                                    <input id="motif-{{ $entite->id }}" type="text" wire:model="motifDesactivation" maxlength="255" class="mt-1 h-10 w-full rounded-[6px] border border-trait-fort bg-white px-3 text-[15px] text-texte focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+                                </x-ui.confirmation>
+                            @elseif (! $entite->actif)
+                                <x-ui.confirmation titre="Réactiver {{ $entite->nom }} ?" confirmer="Réactiver" action="reactiver({{ $entite->id }})">
+                                    <x-slot:declencheur><x-ui.bouton variante="discret" class="h-8 px-2.5">Réactiver</x-ui.bouton></x-slot:declencheur>
+                                    Les comptes rattachés à ce campus y retrouveront l'accès avec leurs rôles.
+                                </x-ui.confirmation>
+                            @endif
+                        @endcan
+                    @endif
+                </footer>
+            </article>
+        @endforeach
+    </div>
+
+    <p class="text-sm text-texte-2">Votre licence couvre {{ $limite }} campus ; {{ $total }} {{ $total > 1 ? 'sont créés' : 'est créé' }}, désactivés compris. Le nom, le signataire et le numéro d'autorisation apparaissent sur les documents officiels.</p>
 
     @if ($panneau)
-        <x-ui.panneau-lateral :titre="$entiteEditee ? 'Modifier l’entité' : 'Nouvelle entité'">
+        <x-ui.panneau-lateral :titre="$entiteEditee ? 'Modifier le campus' : 'Nouveau campus'">
             <form id="form-entite" wire:submit="enregistrer" class="flex flex-col gap-5">
                 @unless ($entiteEditee)
                     <x-ui.champ libelle="Code" nom="form.code" wire:model="form.code" aide="Court et unique, par exemple LYC. Il ne change plus ensuite." />
@@ -83,6 +126,10 @@
                     <x-ui.champ libelle="Titre du signataire" nom="form.signataire_titre" wire:model="form.signataire_titre" facultatif placeholder="Le Proviseur" />
                 </div>
                 @if ($editee)
+                    <x-ui.selecteur libelle="Responsable du campus" nom="responsable" wire:model="responsable" aide="Un compte du personnel ayant un rôle dans ce campus. Le titre ne donne aucun droit : ce sont ses rôles qui comptent.">
+                        <option value="">Aucun pour le moment</option>
+                        @foreach ($responsablesPossibles as $possible)<option value="{{ $possible->id }}">{{ $possible->nom }} {{ $possible->prenoms }}</option>@endforeach
+                    </x-ui.selecteur>
                     <div class="grid grid-cols-2 gap-4 border-t border-trait pt-4 max-sm:grid-cols-1">
                         @foreach (['logo' => 'Logo des documents', 'cachet' => 'Cachet et signature'] as $quoi => $libelleImage)
                             <div class="flex flex-col gap-2">
@@ -103,7 +150,7 @@
             </form>
             <x-slot:pied>
                 <x-ui.bouton variante="secondaire" wire:click="fermerPanneau">Annuler</x-ui.bouton>
-                <x-ui.bouton type="submit" form="form-entite" chargement="enregistrer">{{ $entiteEditee ? 'Enregistrer' : 'Créer l’entité' }}</x-ui.bouton>
+                <x-ui.bouton type="submit" form="form-entite" chargement="enregistrer">{{ $entiteEditee ? 'Enregistrer' : 'Créer le campus' }}</x-ui.bouton>
             </x-slot:pied>
         </x-ui.panneau-lateral>
     @endif

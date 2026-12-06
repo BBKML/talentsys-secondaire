@@ -5,8 +5,10 @@ namespace App\Domaine\Socle\Modeles;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Socle\Concerns\Journalise;
 use App\Domaine\Socle\Enums\TypeEntite;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
@@ -28,6 +30,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  * @property string|null $logo_chemin
  * @property string|null $cachet_chemin
  * @property bool $actif
+ * @property int|null $siege_unique
+ * @property int|null $responsable_id
+ * @property CarbonImmutable|null $desactivee_le
+ * @property int|null $desactivee_par
+ * @property string|null $motif_desactivation
+ * @property-read User|null $responsable
  */
 class Entite extends Model
 {
@@ -38,6 +46,7 @@ class Entite extends Model
     protected $fillable = [
         'code', 'nom', 'sigle', 'type', 'adresse', 'telephone', 'email',
         'numero_autorisation', 'reglement_interieur', 'signataire_nom', 'signataire_titre', 'logo_chemin', 'cachet_chemin', 'actif',
+        'siege_unique', 'responsable_id', 'desactivee_le', 'desactivee_par', 'motif_desactivation',
     ];
 
     protected function casts(): array
@@ -45,6 +54,8 @@ class Entite extends Model
         return [
             'type' => TypeEntite::class,
             'actif' => 'boolean',
+            'siege_unique' => 'integer',
+            'desactivee_le' => 'immutable_datetime',
         ];
     }
 
@@ -52,6 +63,18 @@ class Entite extends Model
     public function utilisateurs(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'entite_user');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function responsable(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'responsable_id');
+    }
+
+    /** Campus siège du groupe (Phase 2, module 4) : un seul à la fois. */
+    public function estSiege(): bool
+    {
+        return $this->siege_unique === 1;
     }
 
     /** @param  Builder<Entite>  $requete */

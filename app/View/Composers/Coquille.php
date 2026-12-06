@@ -26,7 +26,7 @@ final class Coquille
             return;
         }
 
-        $entites = $utilisateur->entites()->where('actif', true)->orderBy('nom')->get(['entites.id', 'entites.nom']);
+        $entites = $utilisateur->entites()->where('actif', true)->orderByDesc('siege_unique')->orderBy('nom')->get(['entites.id', 'entites.nom', 'entites.siege_unique']);
         $entiteActive = $entites->firstWhere('id', $this->entiteCourante->principale());
         $roles = $utilisateur->attributions()->get($this->entiteCourante->principale(), []);
         $licence = $this->licence->etat();

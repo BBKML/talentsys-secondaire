@@ -2,6 +2,8 @@
 
 namespace App\Livewire\Parametres;
 
+use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Comptes\Services\Comptes;
 use App\Domaine\Comptes\Support\Telephone;
 use App\Domaine\Socle\Enums\TypeEntite;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
@@ -30,11 +32,17 @@ class Etablissement extends Component
 
     public mixed $cachet = null;
 
+    /** Responsable choisi dans le panneau (identifiant du compte, vide = aucun). */
+    public string $responsable = '';
+
+    public string $motifDesactivation = '';
+
     public function creer(): void
     {
         $this->authorize('entites.creer');
         $this->resetErrorBag();
         $this->entiteEditee = null;
+        $this->responsable = '';
         $this->form = array_fill_keys($this->champs(), '') + ['type' => TypeEntite::College->value];
         $this->panneau = true;
     }
@@ -43,8 +51,9 @@ class Etablissement extends Component
     {
         $this->authorize('entites.modifier');
         $this->resetErrorBag();
-        $entite = Entite::query()->findOrFail($id);
+        $entite = $this->entiteModifiable($id);
         $this->entiteEditee = $entite->id;
+        $this->responsable = (string) ($entite->responsable_id ?? '');
         $this->form = collect($this->champs())->mapWithKeys(fn (string $champ) => [$champ => (string) ($entite->{$champ} instanceof TypeEntite ? $entite->{$champ}->value : $entite->{$champ})])->all();
         $this->form['telephone'] = Telephone::formater($entite->telephone);
         $this->panneau = true;
@@ -79,7 +88,9 @@ class Etablissement extends Component
 
         try {
             if ($this->entiteEditee) {
-                $entites->modifier(Entite::query()->findOrFail($this->entiteEditee), $donnees);
+                $entite = $this->entiteModifiable($this->entiteEditee);
+                $entites->modifier($entite, $donnees, $this->auteur());
+                $entites->nommerResponsable($entite, $this->responsable === '' ? null : (int) $this->responsable, $this->auteur());
                 $message = 'Entité modifiée.';
             } else {
                 $entites->creer($donnees);
@@ -116,7 +127,7 @@ class Etablissement extends Component
         $this->validate([$propriete => ['image', 'mimes:png,jpg,jpeg', 'max:4096']]);
 
         try {
-            $entites->enregistrerImage(Entite::query()->findOrFail($this->entiteEditee), $propriete, (string) file_get_contents($this->{$propriete}->getRealPath()));
+            $entites->enregistrerImage($this->entiteModifiable($this->entiteEditee), $propriete, (string) file_get_contents($this->{$propriete}->getRealPath()));
         } catch (RegleMetierException $erreur) {
             $this->addError($propriete, $erreur->getMessage());
 
@@ -130,7 +141,53 @@ class Etablissement extends Component
     public function retirerImage(string $quoi, Entites $entites): void
     {
         $this->authorize('entites.modifier');
-        $entites->retirerImage(Entite::query()->findOrFail($this->entiteEditee), $quoi);
+        $entites->retirerImage($this->entiteModifiable((int) $this->entiteEditee), $quoi);
+    }
+
+    public function designerSiege(int $id, Entites $entites): void
+    {
+        $this->authorize('entites.administrer');
+        $this->agir(fn () => $entites->designerSiege(Entite::query()->findOrFail($id), $this->auteur()), 'Siège du groupe désigné.');
+    }
+
+    public function desactiver(int $id, Entites $entites): void
+    {
+        $this->authorize('entites.administrer');
+        $this->agir(fn () => $entites->desactiver(Entite::query()->findOrFail($id), $this->motifDesactivation, $this->auteur()), 'Campus désactivé. Il reste compté par la licence.');
+        $this->motifDesactivation = '';
+    }
+
+    public function reactiver(int $id, Entites $entites): void
+    {
+        $this->authorize('entites.administrer');
+        $this->agir(fn () => $entites->reactiver(Entite::query()->findOrFail($id), $this->auteur()), 'Campus réactivé.');
+    }
+
+    private function agir(callable $action, string $message): void
+    {
+        try {
+            $action();
+        } catch (RegleMetierException $erreur) {
+            $this->dispatch('notifier', message: $erreur->getMessage(), ton: 'erreur');
+
+            return;
+        }
+        $this->dispatch('notifier', message: $message);
+    }
+
+    /** Un compte ne modifie que les campus où il a ce droit (le super administrateur : tous). */
+    private function entiteModifiable(int $id): Entite
+    {
+        $entite = Entite::query()->findOrFail($id);
+        abort_unless(app(Entites::class)->peut($this->auteur(), $entite, 'entites.modifier'), 404);
+
+        return $entite;
+    }
+
+    private function auteur(): User
+    {
+        /** @var User */
+        return auth()->user();
     }
 
     public function fermerPanneau(): void
@@ -145,15 +202,22 @@ class Etablissement extends Component
         return ['code', 'nom', 'sigle', 'type', 'adresse', 'telephone', 'email', 'numero_autorisation', 'reglement_interieur', 'signataire_nom', 'signataire_titre'];
     }
 
-    public function render(VerificateurLicence $licence)
+    public function render(VerificateurLicence $licence, Entites $service, Comptes $comptes)
     {
-        $entites = Entite::query()->orderBy('nom')->get();
+        $entites = $service->visiblesPar($this->auteur());
+        $editee = $this->entiteEditee ? $entites->firstWhere('id', $this->entiteEditee) : null;
 
         return view('livewire.parametres.etablissement', [
             'entites' => $entites,
+            'effectifs' => $service->effectifs($entites->pluck('id')->all()),
+            'modifiables' => $entites->filter(fn (Entite $e) => $service->peut($this->auteur(), $e, 'entites.modifier'))->pluck('id')->all(),
+            'administrateurGroupe' => $comptes->estSuperAdministrateur($this->auteur()),
+            'responsablesPossibles' => $editee ? $service->responsablesPossibles($editee) : collect(),
+            // La licence compte toutes les entités, désactivées comprises.
+            'total' => Entite::query()->count(),
             'limite' => $licence->limiteEntites(),
             'types' => TypeEntite::options(),
-            'editee' => $this->entiteEditee ? $entites->firstWhere('id', $this->entiteEditee) : null,
+            'editee' => $editee,
         ]);
     }
 }
