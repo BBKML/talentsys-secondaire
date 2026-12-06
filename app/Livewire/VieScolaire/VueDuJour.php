@@ -8,9 +8,11 @@ use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Services\EntiteCourante;
 use App\Domaine\VieScolaire\Modeles\Absence;
+use App\Domaine\VieScolaire\Modeles\DemandeJustification;
 use App\Domaine\VieScolaire\Modeles\MotifAbsence;
 use App\Domaine\VieScolaire\Services\Absences;
 use App\Domaine\VieScolaire\Services\AssiduiteJour;
+use App\Domaine\VieScolaire\Services\JustificationsEnLigne;
 use App\Domaine\VieScolaire\Services\NotificationsAbsences;
 use App\Livewire\Concerns\ProposeAnnulation;
 use Carbon\CarbonImmutable;
@@ -51,6 +53,11 @@ class VueDuJour extends Component
     public array $justification = [];
 
     public ?TemporaryUploadedFile $justificatif = null;
+
+    /** Demande en ligne à refuser (panneau « refuser »). */
+    public ?int $demandeARefuser = null;
+
+    public string $motifRefus = '';
 
     public function mount(): void
     {
@@ -152,6 +159,45 @@ class VueDuJour extends Component
         $this->compteRendu($notifications->notifier($entite->pourSaisie(), $this->jour()));
     }
 
+    /** Justification envoyée par la famille depuis le portail : acceptée, l'absence devient justifiée. */
+    public function accepterDemande(int $demande, JustificationsEnLigne $justifications): void
+    {
+        $this->authorize('absences.gerer');
+        try {
+            $nombre = $justifications->accepter(DemandeJustification::query()->findOrFail($demande), $this->auteur());
+        } catch (RegleMetierException $erreur) {
+            $this->dispatch('notifier', ton: 'erreur', message: $erreur->getMessage());
+
+            return;
+        }
+        $this->dispatch('notifier', message: "Justification acceptée : $nombre absence(s) ou retard(s) justifié(s).");
+    }
+
+    public function ouvrirRefus(int $demande): void
+    {
+        $this->authorize('absences.gerer');
+        $this->resetErrorBag();
+        $this->demandeARefuser = $demande;
+        $this->motifRefus = '';
+        $this->panneau = 'refuser';
+    }
+
+    public function refuserDemande(JustificationsEnLigne $justifications): void
+    {
+        $this->authorize('absences.gerer');
+        $this->resetErrorBag();
+        try {
+            $justifications->refuser(DemandeJustification::query()->findOrFail((int) $this->demandeARefuser), $this->motifRefus, $this->auteur());
+        } catch (RegleMetierException $erreur) {
+            $this->addError('motifRefus', $erreur->getMessage());
+
+            return;
+        }
+        $this->panneau = null;
+        $this->demandeARefuser = null;
+        $this->dispatch('notifier', message: 'Justification refusée : la famille voit votre réponse sur le portail.');
+    }
+
     public function fermerPanneau(): void
     {
         $this->panneau = null;
@@ -215,6 +261,8 @@ class VueDuJour extends Component
                 : collect(),
             'motifs' => MotifAbsence::query()->where('actif', true)->orderBy('libelle')->get(),
             'aujourdhui' => $this->jour()->isToday(),
+            // Justifications déposées en ligne par les familles (portail).
+            'demandesEnLigne' => app(JustificationsEnLigne::class)->enAttente(),
         ]);
     }
 }

@@ -124,11 +124,11 @@ class PortailTest extends EvaluationsTestCase
         $this->assertFalse($this->responsabilite($inscription, '0705050505')->responsable_financier);
 
         $this->connecter($pere, $this->entite);
-        $this->get(route('portail.enfant', $inscription->eleve_id))->assertOk()->assertSee('Reste à payer')->assertDontSee('Asthme');
+        $this->get(route('portail.enfant', ['eleve' => $inscription->eleve_id, 'rubrique' => 'paiements']))->assertOk()->assertSee('Reste à payer')->assertDontSee('Asthme');
         Auth::logout();
 
         $this->connecter($mere, $this->entite);
-        $this->get(route('portail.enfant', $inscription->eleve_id))->assertOk()->assertSee('Fanta')->assertDontSee('Reste à payer')->assertDontSee('Asthme');
+        $this->get(route('portail.enfant', ['eleve' => $inscription->eleve_id, 'rubrique' => 'paiements']))->assertOk()->assertSee('Fanta')->assertDontSee('Reste à payer')->assertDontSee('Asthme');
         $this->get(route('portail'))->assertOk()->assertDontSee('Reste à payer');
     }
 
@@ -145,11 +145,11 @@ class PortailTest extends EvaluationsTestCase
 
         $parent = $this->ouvrir($this->responsabilite($inscription));
         $this->connecter($parent, $this->entite);
-        $this->get(route('portail.enfant', $inscription->eleve_id))
+        $this->get(route('portail.enfant', ['eleve' => $inscription->eleve_id, 'rubrique' => 'vie-scolaire']))
             ->assertOk()->assertSee('Carnet de correspondance')->assertSee('Rendez-vous samedi')
             ->assertSee('J’ai lu ce mot');
         $this->post(route('portail.mots.lu', $mot->id))
-            ->assertRedirect(route('portail.enfant', $inscription->eleve_id));
+            ->assertRedirect(route('portail.enfant', ['eleve' => $inscription->eleve_id, 'rubrique' => 'vie-scolaire']));
         $this->assertNotNull($mot->fresh()->lu_le);
     }
 
@@ -164,7 +164,7 @@ class PortailTest extends EvaluationsTestCase
         $this->assertCount(0, $this->messages());
         $parent = $this->ouvrir($this->responsabilite($inscription));
         $this->connecter($parent, $this->entite);
-        $this->get(route('portail.enfant', $inscription->eleve_id))->assertOk()->assertSee('Merci de vérifier la tenue réglementaire.');
+        $this->get(route('portail.enfant', ['eleve' => $inscription->eleve_id, 'rubrique' => 'vie-scolaire']))->assertOk()->assertSee('Merci de vérifier la tenue réglementaire.');
     }
 
     public function test_mot_non_lu_signale_a_son_auteur_apres_trois_jours(): void
@@ -321,7 +321,7 @@ class PortailTest extends EvaluationsTestCase
         $this->get(route('portail'))->assertForbidden();
         $this->get(route('portail.apercu', $responsabilite->tuteur_id))->assertRedirect(route('portail'));
         $this->get(route('portail'))->assertOk()->assertSee('Aperçu du super administrateur')->assertSee('Marc')->assertDontSee('Ines');
-        $this->get(route('portail.enfant', $this->eleves[0]->eleve_id))->assertOk()->assertSee('Reste à payer');
+        $this->get(route('portail.enfant', ['eleve' => $this->eleves[0]->eleve_id, 'rubrique' => 'paiements']))->assertOk()->assertSee('Reste à payer');
         $this->get(route('portail.enfant', $this->eleves[1]->eleve_id))->assertNotFound();
 
         $this->post(route('portail.quitter-apercu'))->assertRedirect(route('accueil'));

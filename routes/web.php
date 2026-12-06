@@ -162,6 +162,8 @@ Route::middleware('auth')->group(function () {
             Route::get('/portail', [PortailController::class, 'accueil'])->name('portail');
             Route::get('/portail/enfants/{eleve}', [PortailController::class, 'enfant'])->name('portail.enfant')->whereNumber('eleve');
             Route::get('/portail/bulletins/{bulletin}', [PortailController::class, 'bulletin'])->name('portail.bulletin')->whereNumber('bulletin');
+            Route::get('/portail/recus/{encaissement}', [PortailController::class, 'recu'])->name('portail.recu')->whereNumber('encaissement');
+            Route::post('/portail/enfants/{eleve}/justifications', [PortailController::class, 'justifierAbsence'])->name('portail.justifier')->whereNumber('eleve');
             Route::post('/portail/apercu/quitter', [PortailController::class, 'quitterApercu'])->name('portail.quitter-apercu');
             Route::post('/portail/mots/{mot}/lu', [PortailController::class, 'accuserLecture'])->name('portail.mots.lu')->whereNumber('mot');
             Route::post('/portail/activites/{participant}/autoriser', [PortailController::class, 'autoriserActivite'])->name('portail.activites.autoriser')->whereNumber('participant');
@@ -293,6 +295,8 @@ Route::middleware('auth')->group(function () {
                 ->whereNumber('absence')->middleware('can:absences.gerer');
             Route::get('/vie-scolaire/justificatifs/{absence}', [VieScolaireController::class, 'justificatif'])->name('vie-scolaire.justificatif')
                 ->whereNumber('absence')->middleware('can:absences.voir');
+            Route::get('/vie-scolaire/demandes-justification/{demande}/piece', [VieScolaireController::class, 'pieceDemande'])->name('vie-scolaire.demande-justificatif')
+                ->whereNumber('demande')->middleware('can:absences.voir');
             // Discipline (L5-b) : la vie scolaire y consulte, l'enseignant y propose (droits vérifiés à l'écran).
             Route::livewire('/discipline', Discipline::class)->name('discipline');
             // Annonces aux familles (L7, POR-04).

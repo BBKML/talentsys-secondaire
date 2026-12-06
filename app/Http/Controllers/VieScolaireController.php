@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Domaine\Socle\Documents\Pdf;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\VieScolaire\Modeles\Absence;
+use App\Domaine\VieScolaire\Modeles\DemandeJustification;
+use App\Domaine\VieScolaire\Services\JustificationsEnLigne;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -38,5 +40,19 @@ class VieScolaireController extends Controller
             fpassthru($flux);
             fclose($flux);
         }, 'justificatif-'.$piece->id.'.'.pathinfo($piece->justificatif_chemin, PATHINFO_EXTENSION));
+    }
+
+    /** Pièce jointe d'une justification envoyée en ligne par la famille, avant son traitement. */
+    public function pieceDemande(int $demande, JustificationsEnLigne $justifications): StreamedResponse
+    {
+        $chemin = $justifications->piece(DemandeJustification::query()->findOrFail($demande));
+        abort_if($chemin === null, 404);
+        $flux = Storage::disk('local')->readStream($chemin);
+        abort_unless(is_resource($flux), 404);
+
+        return response()->streamDownload(static function () use ($flux): void {
+            fpassthru($flux);
+            fclose($flux);
+        }, 'justificatif-demande-'.$demande.'.'.pathinfo($chemin, PATHINFO_EXTENSION));
     }
 }

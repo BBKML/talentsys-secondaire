@@ -6,19 +6,30 @@ use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Comptes\Services\Comptes;
 use App\Domaine\Eleves\Modeles\Tuteur;
 use App\Domaine\Evaluations\Services\Bulletins;
+use App\Domaine\Finances\Enums\StatutEncaissement;
+use App\Domaine\Finances\Modeles\Encaissement;
+use App\Domaine\Finances\Services\ComptesEleves;
+use App\Domaine\Finances\Services\MontantEnLettres;
 use App\Domaine\Portail\Services\Annonces;
 use App\Domaine\Portail\Services\Portail;
+use App\Domaine\Portail\Support\MenuPortail;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
+use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\VieEtablissement\Services\ClubsEtActivites;
+use App\Domaine\VieScolaire\Services\JustificationsEnLigne;
 use App\Domaine\VieScolaire\Services\MotsParents;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\URL;
+use SimpleSoftwareIO\QrCode\Facades\QrCode;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Portail des parents (POR-01, P-PAR-1) et des élèves (POR-02) : pages légères, sans JavaScript, pensées pour
- * un smartphone en 3G (CA-POR-02). Lecture seule : rien ne s'y modifie.
+ * un smartphone en 3G (CA-POR-02). Le parent et l'élève y voient les mêmes informations (refonte UX,
+ * proposé / à valider). Seules démarches possibles, réservées aux responsables : accuser lecture d'un mot,
+ * autoriser une sortie, déposer une justification d'absence (que la vie scolaire accepte ou refuse).
  */
 class PortailController extends Controller
 {
@@ -26,13 +37,12 @@ class PortailController extends Controller
     {
         $parent = $this->parent($requete);
         $enfants = $portail->enfants($parent);
-        if ($portail->estEleve($parent) && $enfants !== []) {
-            // POR-02 : l'élève va directement à sa page.
-            return redirect()->route('portail.enfant', $enfants[0]['eleve']->id);
-        }
 
+        // Même tableau de bord pour le parent et pour l'élève (refonte UX).
         return view('portail.accueil', [
             'parent' => $parent,
+            'menuPortail' => MenuPortail::pour($enfants, null, null),
+            'pourEleve' => $portail->estEleve($parent),
             'enfants' => array_map(fn (array $enfant) => $enfant + ['carte' => $portail->carte($enfant)], $enfants),
             'annonces' => $annonces->pour(collect($enfants)->pluck('inscription'), 5),
         ]);
@@ -44,11 +54,59 @@ class PortailController extends Controller
         $enfant = $portail->enfant($parent, $eleve);
 
         $pourEleve = $portail->estEleve($parent);
+        // Refonte UX : une rubrique par page, comme les écrans des autres espaces.
+        $rubrique = MenuPortail::rubrique($requete->query('rubrique'), $enfant['financier']);
 
-        return view('portail.enfant', $enfant + $portail->detail($enfant, $pourEleve) + [
+        return view('portail.enfant', $enfant + $portail->detail($enfant) + [
             'parent' => $parent,
+            'rubrique' => $rubrique,
+            'menuPortail' => MenuPortail::pour($portail->enfants($parent), $enfant['eleve']->id, $rubrique),
             'pourEleve' => $pourEleve,
-            'annonces' => $pourEleve ? collect() : $annonces->pour(collect([$enfant['inscription']]), 20),
+            // Démarches réservées à un vrai compte de responsable (ni l'élève, ni l'aperçu).
+            'peutAgir' => ! $pourEleve && $parent->exists,
+            'annonces' => $annonces->pour(collect([$enfant['inscription']]), 20),
+        ]);
+    }
+
+    /** Justification d'absence en ligne : déposée par le responsable, traitée par la vie scolaire. */
+    public function justifierAbsence(Request $requete, int $eleve, Portail $portail, JustificationsEnLigne $justifications): RedirectResponse
+    {
+        $parent = $this->parent($requete);
+        $enfant = $portail->enfant($parent, $eleve);
+        $requete->validate(
+            ['justificatif' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120']],
+            ['justificatif.mimes' => 'Joignez une photo JPG ou PNG, ou un PDF.', 'justificatif.max' => 'Le justificatif ne doit pas dépasser 5 Mo.'],
+        );
+        try {
+            $justifications->deposer($parent, $enfant['inscription'], (string) $requete->input('date'), (int) $requete->input('motif'),
+                $requete->input('commentaire'), $requete->file('justificatif'));
+        } catch (RegleMetierException $erreur) {
+            return redirect()->route('portail.enfant', ['eleve' => $eleve, 'rubrique' => 'vie-scolaire'])->with('erreur', $erreur->getMessage())->withInput();
+        }
+
+        return redirect()->route('portail.enfant', ['eleve' => $eleve, 'rubrique' => 'vie-scolaire'])->with('succes', 'Votre justification est envoyée. La vie scolaire la vérifie et vous verrez sa réponse ici.');
+    }
+
+    /** Reçu de paiement d'un de ses enfants (copie consultable, marquée « duplicata »). */
+    public function recu(Request $requete, int $encaissement, Portail $portail, MontantEnLettres $montants, ComptesEleves $comptes): View
+    {
+        $parent = $this->parent($requete);
+        $recu = Encaissement::query()->with(['inscription.eleve', 'inscription.classe', 'inscription.anneeScolaire', 'allocations.echeance.obligation.typeFrais', 'modePaiement', 'caissier'])
+            ->where('statut', StatutEncaissement::Valide)->find($encaissement);
+        abort_if($recu === null, 404);
+        $enfant = $portail->enfant($parent, $recu->inscription->eleve_id);
+        abort_unless($enfant['financier'], 404);
+        $situation = $comptes->situation($recu->inscription);
+
+        return view('finances.recu', [
+            'recu' => $recu,
+            'entite' => Entite::query()->findOrFail($recu->entite_id),
+            // Copie remise en ligne : jamais comptée comme première impression du reçu.
+            'duplicata' => true,
+            'format' => 'a5',
+            'montantEnLettres' => $montants->formater($recu->montant),
+            'soldeRestant' => $situation['reste'] + $situation['arrieres'],
+            'qrSvg' => QrCode::format('svg')->size(110)->generate(URL::temporarySignedRoute('encaissements.verification', now()->addYears(5), ['encaissement' => $recu->id])),
         ]);
     }
 
@@ -56,7 +114,7 @@ class PortailController extends Controller
     {
         $message = $mots->accuserLecture($mot, $this->parent($requete));
 
-        return redirect()->route('portail.enfant', $message->inscription->eleve_id);
+        return redirect()->route('portail.enfant', ['eleve' => $message->inscription->eleve_id, 'rubrique' => 'vie-scolaire']);
     }
 
     /** RG-ETB-04 : le responsable autorise la sortie de son enfant. */
@@ -68,7 +126,7 @@ class PortailController extends Controller
             return back()->with('erreur', $erreur->getMessage());
         }
 
-        return redirect()->route('portail.enfant', $ligne->inscription->eleve_id);
+        return redirect()->route('portail.enfant', ['eleve' => $ligne->inscription->eleve_id, 'rubrique' => 'vie-scolaire']);
     }
 
     public function bulletin(Request $requete, int $bulletin, Portail $portail, Bulletins $bulletins): Response

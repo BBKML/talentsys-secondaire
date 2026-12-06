@@ -88,6 +88,31 @@
             @endif
         </x-ui.panneau>
 
+        @if ($demandesEnLigne->isNotEmpty())
+            <x-ui.panneau titre="Justifications envoyées par les familles ({{ $demandesEnLigne->count() }})">
+                <ul class="flex flex-col divide-y divide-trait-doux">
+                    @foreach ($demandesEnLigne as $demande)
+                        <li wire:key="demande-{{ $demande->id }}" class="flex flex-wrap items-center justify-between gap-3 py-3 text-[15px]">
+                            <span class="flex min-w-0 flex-col gap-0.5">
+                                <span class="font-medium">{{ $demande->inscription->eleve->nom }} {{ $demande->inscription->eleve->prenoms }} <span class="font-normal text-texte-2">· {{ $demande->inscription->classe->nom }}</span></span>
+                                <span class="text-sm text-texte-2">Absence du {{ $demande->date_absence->format('d/m/Y') }} · {{ $demande->motif->libelle }} · envoyée par {{ $demande->tuteur->prenoms }} {{ $demande->tuteur->nom }} le {{ $demande->deposee_le->format('d/m à H:i') }}</span>
+                                @if ($demande->commentaire)<span class="text-sm">« {{ $demande->commentaire }} »</span>@endif
+                            </span>
+                            <span class="flex shrink-0 items-center gap-2">
+                                @if ($demande->justificatif_chemin)
+                                    <a href="{{ route('vie-scolaire.demande-justificatif', $demande->id) }}" target="_blank" class="inline-flex h-9 items-center gap-1.5 rounded-champ px-2.5 text-sm font-medium text-encre-700 hover:bg-encre-50"><x-ui.icone nom="document" taille="size-4" />Voir la pièce</a>
+                                @endif
+                                @if ($gestion)
+                                    <x-ui.bouton variante="secondaire" class="h-9" wire:click="ouvrirRefus({{ $demande->id }})">Refuser</x-ui.bouton>
+                                    <x-ui.bouton variante="secondaire" class="h-9" wire:click="accepterDemande({{ $demande->id }})" chargement="accepterDemande({{ $demande->id }})">Accepter</x-ui.bouton>
+                                @endif
+                            </span>
+                        </li>
+                    @endforeach
+                </ul>
+            </x-ui.panneau>
+        @endif
+
         <x-ui.panneau titre="Justificatifs en attente (30 derniers jours)">
             @if ($vue['en_attente'] === [])
                 <x-ui.etat-vide titre="Rien en attente" texte="Toutes les absences des 30 derniers jours sont justifiées." />
@@ -114,6 +139,19 @@
                 </div>
             @endif
         </x-ui.panneau>
+    @endif
+
+    @if ($panneau === 'refuser')
+        <x-ui.panneau-lateral titre="Refuser la justification">
+            <form id="form-refuser" wire:submit="refuserDemande" class="flex flex-col gap-5">
+                <p class="text-[15px] text-texte-2">L’absence reste non justifiée. La famille lit votre réponse sur le portail.</p>
+                <x-ui.champ libelle="Réponse à la famille" nom="motifRefus" wire:model="motifRefus" aide="Par exemple : « Merci d’apporter le certificat médical original. »" />
+            </form>
+            <x-slot:pied>
+                <x-ui.bouton variante="secondaire" wire:click="fermerPanneau">Annuler</x-ui.bouton>
+                <x-ui.bouton type="submit" form="form-refuser" chargement="refuserDemande">Refuser</x-ui.bouton>
+            </x-slot:pied>
+        </x-ui.panneau-lateral>
     @endif
 
     @if ($panneau === 'justifier')

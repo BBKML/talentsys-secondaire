@@ -17,8 +17,8 @@ use Tests\Feature\Evaluations\EvaluationsTestCase;
 
 /**
  * L7-c (v1.1) : portail élève (POR-02). L'élève se connecte avec son matricule et le code remis
- * sur la liste de sa classe (décision du client du 04/12/2026) ; il ne voit que ses notes
- * publiées, ses bulletins, son emploi du temps et ses devoirs (RG-POR-01, RG-POR-02).
+ * sur la liste de sa classe (décision du client du 04/12/2026). Depuis la refonte UX (proposé / à valider),
+ * il voit les mêmes informations que ses parents, jamais la santé (RG-POR-02), sans les démarches.
  */
 class PortailEleveTest extends EvaluationsTestCase
 {
@@ -58,11 +58,11 @@ class PortailEleveTest extends EvaluationsTestCase
         $this->connecter($compte, $this->entite);
 
         $this->get(route('accueil'))->assertRedirect(route('portail'));
-        $this->get(route('portail'))->assertRedirect(route('portail.enfant', $this->eleves[0]->eleve_id));
+        // Refonte UX (proposé / à valider) : même tableau de bord et mêmes informations que ses parents.
+        $this->get(route('portail'))->assertOk()->assertSee('Votre scolarité');
         $this->get(route('portail.enfant', $this->eleves[0]->eleve_id))->assertOk()
-            ->assertSee('Notes')->assertSee('14')->assertSee('Bulletins')
-            ->assertDontSee('Tous mes enfants')->assertDontSee('Assiduité')->assertDontSee('Paiements')
-            ->assertDontSee('Reste à payer')->assertDontSee('Asthme')->assertSee('Portail élève');
+            ->assertSee('Notes')->assertSee('14')->assertSee('Bulletins')->assertSee('Vie scolaire')
+            ->assertDontSee('Tous mes enfants')->assertDontSee('Asthme')->assertSee('Portail élève');
         $this->get(route('portail.enfant', $this->eleves[1]->eleve_id))->assertNotFound();
         $this->get(route('eleves'))->assertForbidden();
     }

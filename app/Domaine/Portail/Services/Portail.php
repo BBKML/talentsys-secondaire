@@ -23,8 +23,10 @@ use App\Domaine\VieEtablissement\Services\ClubsEtActivites;
 use App\Domaine\VieScolaire\Enums\StatutSanction;
 use App\Domaine\VieScolaire\Enums\TypeAbsence;
 use App\Domaine\VieScolaire\Modeles\Absence;
+use App\Domaine\VieScolaire\Modeles\MotifAbsence;
 use App\Domaine\VieScolaire\Modeles\MotParent;
 use App\Domaine\VieScolaire\Modeles\Sanction;
+use App\Domaine\VieScolaire\Services\JustificationsEnLigne;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -33,7 +35,7 @@ use Illuminate\Support\Collection;
  * notes des évaluations terminées, bulletins publiés, assiduité, sanctions et, pour un
  * responsable financier seulement, le compte (RG-POR-01). Jamais la santé (RG-POR-02).
  * Un élève qui n'est pas le sien est « introuvable » (CA-POR-01).
- * L'élève lui-même (POR-02) ne voit que ses notes, bulletins, emploi du temps et devoirs.
+ * L'élève lui-même (POR-02) voit les mêmes informations (refonte UX, proposé / à valider), sans les démarches.
  */
 final class Portail
 {
@@ -90,11 +92,12 @@ final class Portail
     public function enfants(User $parent): array
     {
         if ($this->estEleve($parent)) {
-            // POR-02 : l'élève inscrit voit sa propre fiche, sans les finances.
+            // POR-02, refonte UX (proposé / à valider) : l'élève voit les mêmes informations que ses parents,
+            // compte de scolarité compris ; seules les démarches (autoriser, accuser lecture, justifier) restent aux parents.
             $inscription = Inscription::query()->with(['classe.niveau', 'anneeScolaire', 'eleve'])->where('eleve_id', $parent->eleve_id)
                 ->where('etat', EtatInscription::Active)->orderByDesc('annee_scolaire_id')->first();
 
-            return $inscription === null ? [] : [['eleve' => $inscription->eleve, 'inscription' => $inscription, 'financier' => false]];
+            return $inscription === null ? [] : [['eleve' => $inscription->eleve, 'inscription' => $inscription, 'financier' => true]];
         }
         $enfants = [];
         foreach ($this->responsabilites($parent)->load('eleve') as $responsabilite) {
@@ -133,12 +136,14 @@ final class Portail
     public function carte(array $enfant): array
     {
         $inscription = $enfant['inscription'];
+        $finances = $enfant['financier'] ? $this->comptes->situation($inscription) : null;
 
         return [
+            'aujourdhui' => app(SuiviFamille::class)->aujourdhui($inscription, $this->cahier->devoirs(collect([$inscription])), $finances),
             'notes' => $this->notes($inscription)->take(3),
             'absences' => Absence::query()->where('inscription_id', $inscription->id)->where('type', TypeAbsence::Absence)
                 ->where('date_absence', '>=', CarbonImmutable::today()->subDays(30)->toDateString())->count(),
-            'finances' => $enfant['financier'] ? $this->comptes->situation($inscription) : null,
+            'finances' => $finances,
             'bulletins' => $this->bulletins($inscription)->count(),
         ];
     }
@@ -149,25 +154,13 @@ final class Portail
      * @param  array{eleve: Eleve, inscription: Inscription, financier: bool}  $enfant
      * @return array<string, mixed>
      */
-    public function detail(array $enfant, bool $pourEleve = false): array
+    public function detail(array $enfant): array
     {
         $inscription = $enfant['inscription'];
-        if ($pourEleve) {
-            // POR-02 : notes publiées, bulletins, emploi du temps et devoirs ; ni assiduité, ni
-            // discipline, ni carnet, ni paiements, ni santé.
-            return [
-                'notes' => $this->notes($inscription),
-                'bulletins' => $this->bulletins($inscription),
-                'conseils' => [],
-                'absences' => collect(),
-                'sanctions' => collect(),
-                'finances' => null,
-                'emploiDuTemps' => $this->emploiDuTemps($inscription),
-                'devoirs' => $this->cahier->devoirs(collect([$inscription])),
-                'motsParents' => collect(),
-                'activites' => collect(),
-            ];
-        }
+        $finances = $enfant['financier'] ? $this->comptes->situation($inscription) : null;
+        $devoirs = $this->cahier->devoirs(collect([$inscription]));
+        $suivi = app(SuiviFamille::class);
+        $justifications = app(JustificationsEnLigne::class);
 
         return [
             'notes' => $this->notes($inscription),
@@ -177,14 +170,23 @@ final class Portail
                 ->orderByDesc('date_absence')->orderBy('demi_journee')->limit(60)->get(),
             'sanctions' => Sanction::query()->with(['type', 'motifDisciplinaire'])->where('inscription_id', $inscription->id)
                 ->where('statut', StatutSanction::Prononcee)->orderByDesc('date_faits')->get(),
-            // RG-POR-01 : le compte n'apparaît qu'aux responsables financiers.
-            'finances' => $enfant['financier'] ? $this->comptes->situation($inscription) : null,
+            // RG-POR-01 : le compte n'apparaît qu'aux responsables financiers (et à l'élève lui-même, proposé / à valider).
+            'finances' => $finances,
             'emploiDuTemps' => $this->emploiDuTemps($inscription),
             // ENS-02 : le travail à faire inscrit au cahier de textes de sa classe.
-            'devoirs' => $this->cahier->devoirs(collect([$inscription])),
+            'devoirs' => $devoirs,
             'motsParents' => MotParent::query()->where('inscription_id', $inscription->id)->orderByDesc('cree_le')->limit(30)->get(),
             // ETB-04, RG-ETB-04 : sorties et activités à autoriser.
             'activites' => app(ClubsEtActivites::class)->autorisationsDe([$inscription->id]),
+            // Suivi au quotidien (refonte UX, proposé / à valider).
+            'aujourdhui' => $suivi->aujourdhui($inscription, $devoirs, $finances),
+            'moyennes' => $suivi->moyennes($inscription),
+            'calendrier' => $suivi->calendrier($inscription),
+            'contacts' => $suivi->contacts($inscription),
+            'recus' => $finances === null ? collect() : $suivi->recus($inscription),
+            'aJustifier' => $justifications->journeesAJustifier($inscription),
+            'demandesJustification' => $justifications->demandesDe($inscription),
+            'motifsAbsence' => MotifAbsence::query()->where('actif', true)->orderBy('libelle')->get(),
         ];
     }
 
