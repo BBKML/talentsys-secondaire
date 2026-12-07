@@ -60,6 +60,9 @@ class Ressource extends Model
 
     public const VISIBLE_CLASSES = 'classes';
 
+    /** Extension => lecteur de la plateforme (décision du client du 06/12/2026 : tout se lit en ligne). */
+    public const LECTURE = ['pdf' => 'pdf', 'mp4' => 'video', 'mp3' => 'audio', 'jpg' => 'image', 'jpeg' => 'image', 'png' => 'image', 'txt' => 'texte'];
+
     protected $table = 'bibliotheque_ressources';
 
     protected $fillable = ['entite_id', 'nature', 'titre', 'auteurs', 'editeur', 'annee_parution', 'isbn', 'cote', 'categorie',
@@ -98,6 +101,48 @@ class Ressource extends Model
     public function format(): ?string
     {
         return $this->fichier_nom === null ? null : mb_strtoupper(pathinfo($this->fichier_nom, PATHINFO_EXTENSION));
+    }
+
+    /**
+     * Comment le fichier se lit dans la plateforme : pdf, video, audio, image ou texte ; null pour un
+     * format qui ne s'affiche pas (fichier publié avant que la lecture en ligne soit la règle).
+     */
+    public function modeLecture(): ?string
+    {
+        return self::LECTURE[mb_strtolower((string) pathinfo((string) $this->fichier_nom, PATHINFO_EXTENSION))] ?? null;
+    }
+
+    /** Adresse du lecteur intégré d'une vidéo YouTube, Vimeo ou Dailymotion donnée en lien, sinon null. */
+    public function videoIntegree(): ?string
+    {
+        $lien = (string) $this->lien;
+        if (preg_match('~^https?://(?:www\.|m\.)?(?:youtube\.com/(?:watch\?(?:[^#]*&)?v=|embed/|shorts/|live/)|youtu\.be/)([\w-]{11})~i', $lien, $trouve)) {
+            return 'https://www.youtube-nocookie.com/embed/'.$trouve[1];
+        }
+        if (preg_match('~^https?://(?:www\.|player\.)?vimeo\.com/(?:video/)?(\d+)~i', $lien, $trouve)) {
+            return 'https://player.vimeo.com/video/'.$trouve[1];
+        }
+        if (preg_match('~^https?://(?:www\.)?(?:dailymotion\.com/video/|dai\.ly/)([a-z0-9]+)~i', $lien, $trouve)) {
+            return 'https://www.dailymotion.com/embed/video/'.$trouve[1];
+        }
+
+        return null;
+    }
+
+    /** Verbe du bouton qui ouvre la ressource : « Regarder », « Écouter » ou « Lire ». */
+    public function actionLecture(): string
+    {
+        return match (true) {
+            $this->modeLecture() === 'video', $this->fichier_chemin === null && $this->videoIntegree() !== null => 'Regarder',
+            $this->modeLecture() === 'audio' => 'Écouter',
+            default => 'Lire',
+        };
+    }
+
+    /** Icône du bouton qui ouvre la ressource. */
+    public function iconeLecture(): string
+    {
+        return in_array($this->actionLecture(), ['Regarder', 'Écouter'], true) ? 'lecture' : 'livre';
     }
 
     /** @param  Builder<Ressource>  $requete */

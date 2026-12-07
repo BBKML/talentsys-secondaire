@@ -43,6 +43,7 @@ use App\Livewire\Accueil;
 use App\Livewire\Aide;
 use App\Livewire\Audit\Journal;
 use App\Livewire\Bibliotheque\Bibliotheque;
+use App\Livewire\Bibliotheque\Lecture;
 use App\Livewire\CahierTextes\MonCahier;
 use App\Livewire\CahierTextes\Suivi as SuiviCahiersTextes;
 use App\Livewire\Classes\Affectations;
@@ -181,6 +182,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/portail/profil/coordonnees', [PortailProfilController::class, 'changerCoordonnees'])->name('portail.profil.coordonnees')->middleware('throttle:10,1');
             // Bibliothèque (décision du 06/12/2026) : ce qui est publié pour tous et pour la classe des enfants.
             Route::get('/portail/bibliotheque', [PortailBibliothequeController::class, 'index'])->name('portail.bibliotheque');
+            Route::get('/portail/bibliotheque/{ressource}/lire', [PortailBibliothequeController::class, 'lire'])->name('portail.bibliotheque.lire')->whereNumber('ressource');
             Route::get('/portail/bibliotheque/{ressource}/fichier', [PortailBibliothequeController::class, 'fichier'])->name('portail.bibliotheque.fichier')->whereNumber('ressource');
         });
 
@@ -199,6 +201,7 @@ Route::middleware('auth')->group(function () {
             Route::livewire('/profil', Profil::class)->name('profil');
             // Bibliothèque (décision du 06/12/2026) : ouverte à tout le personnel ; gestion et publication selon les droits.
             Route::livewire('/bibliotheque', Bibliotheque::class)->name('bibliotheque');
+            Route::livewire('/bibliotheque/{ressource}/lire', Lecture::class)->name('bibliotheque.lire')->whereNumber('ressource');
             Route::get('/bibliotheque/{ressource}/fichier', [BibliothequeController::class, 'fichier'])->name('bibliotheque.fichier')->whereNumber('ressource');
 
             Route::livewire('/parametres', Etablissement::class)->name('parametres')->middleware('can:parametres.voir');

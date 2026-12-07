@@ -1,15 +1,31 @@
+import { cpSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import laravel from 'laravel-vite-plugin';
 import tailwindcss from '@tailwindcss/vite';
+
+// Lecteur PDF de la bibliothèque : polices standard, décodeurs des scans (JBIG2, JPEG 2000) et profils
+// de couleur de PDF.js, copiés à côté du bundle (public/build/pdfjs) et lus par resources/js/lecteur-pdf.js.
+const ressourcesPdfJs = {
+    name: 'talensys-ressources-pdfjs',
+    apply: 'build',
+    writeBundle(options) {
+        for (const dossier of ['standard_fonts', 'cmaps', 'wasm', 'iccs']) {
+            cpSync(resolve('node_modules/pdfjs-dist', dossier), resolve(options.dir, 'pdfjs', dossier), { recursive: true });
+        }
+    },
+};
 
 // Polices et icônes livrées avec l'application : aucune ressource externe (architecture §6).
 export default defineConfig({
     plugins: [
         laravel({
-            input: ['resources/css/app.css', 'resources/js/app.js'],
+            // lecteur.js : lecteur PDF du portail des familles, qui n'a pas le bundle de l'application.
+            input: ['resources/css/app.css', 'resources/js/app.js', 'resources/js/lecteur.js'],
             refresh: true,
         }),
         tailwindcss(),
+        ressourcesPdfJs,
     ],
     server: {
         watch: {

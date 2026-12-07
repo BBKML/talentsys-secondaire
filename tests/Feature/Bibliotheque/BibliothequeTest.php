@@ -28,6 +28,11 @@ use Tests\Feature\Evaluations\EvaluationsTestCase;
  */
 class BibliothequeTest extends EvaluationsTestCase
 {
+    /** Petite vidéo MP4 et petit son MP3, reconnus comme tels par leur contenu. */
+    private const MP4 = "\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom\x00\x00\x00\x08free\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00";
+
+    private const MP3 = "ID3\x03\x00\x00\x00\x00\x00\x00\xff\xfb\x90\x64\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\xfb\x90\x64";
+
     private User $bibliothecaire;
 
     protected function setUp(): void
@@ -192,6 +197,73 @@ class BibliothequeTest extends EvaluationsTestCase
         $this->get(route('portail.bibliotheque.fichier', $sixieme2->id))->assertNotFound();
         // L'adresse du personnel lui est fermée.
         $this->get(route('bibliotheque.fichier', $personnel->id))->assertForbidden();
+    }
+
+    public function test_les_ressources_se_lisent_dans_la_plateforme(): void
+    {
+        $this->stockageIsole();
+        $this->connecter($this->bibliothecaire, $this->entite);
+        $video = $this->publier(['titre' => 'Leçon filmée', 'visibilite' => 'tous'], $this->bibliothecaire, UploadedFile::fake()->createWithContent('lecon.mp4', self::MP4));
+        $son = $this->publier(['titre' => 'Dictée enregistrée', 'visibilite' => 'tous'], $this->bibliothecaire, UploadedFile::fake()->createWithContent('dictee.mp3', self::MP3));
+        $texte = $this->publier(['titre' => 'Résumé du cours', 'visibilite' => 'tous'], $this->bibliothecaire,
+            UploadedFile::fake()->createWithContent('resume.txt', mb_convert_encoding("Leçon : le théorème de Thalès\nSi 2 < 3 et 5 > 4 & co\n", 'Windows-1252', 'UTF-8')));
+        $pdf = $this->publier(['titre' => 'Manuel de maths', 'visibilite' => 'tous'], $this->bibliothecaire);
+        $youtube = app(Catalogue::class)->publier(['titre' => 'Cours en vidéo', 'categorie' => 'cours', 'visibilite' => 'tous', 'lien' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=42'], null, $this->bibliothecaire);
+        $site = app(Catalogue::class)->publier(['titre' => 'Dictionnaire en ligne', 'categorie' => 'documentaire', 'visibilite' => 'tous', 'lien' => 'https://fr.wiktionary.org/'], null, $this->bibliothecaire);
+
+        // Seuls les formats que la plateforme sait lire ; un document Word s'enregistre en PDF.
+        $this->refuse(fn () => $this->publier(['titre' => 'Cours Word', 'visibilite' => 'tous'], $this->bibliothecaire, UploadedFile::fake()->createWithContent('cours.docx', "PK\x03\x04".str_repeat("\x00", 64))), 'Enregistrer sous › PDF');
+        $this->refuse(fn () => $this->publier(['titre' => 'Gros PDF', 'visibilite' => 'tous'], $this->bibliothecaire, UploadedFile::fake()->create('gros.pdf', 11 * 1024)), '10 Mo au plus');
+        $this->refuse(fn () => $this->publier(['titre' => 'Longue vidéo', 'visibilite' => 'tous'], $this->bibliothecaire, UploadedFile::fake()->create('longue.mp4', 51 * 1024)), '50 Mo au plus');
+
+        // La liste ouvre le lecteur, avec le bon verbe.
+        $this->get(route('bibliotheque'))->assertOk()
+            ->assertSee(route('bibliotheque.lire', $video->id), false)->assertSee('Regarder')->assertSee('Écouter')
+            ->assertDontSee(route('bibliotheque.fichier', $pdf->id), false);
+
+        $this->get(route('bibliotheque.lire', $pdf->id))->assertOk()->assertSee('Manuel de maths')
+            ->assertSee('data-lecteur-pdf="'.route('bibliotheque.fichier', $pdf->id).'"', false)->assertSee('x-data="lecteurPdf"', false);
+        $this->get(route('bibliotheque.lire', $video->id))->assertOk()->assertSee('<video controls preload="metadata" playsinline src="'.route('bibliotheque.fichier', $video->id).'"', false);
+        $this->get(route('bibliotheque.lire', $son->id))->assertOk()->assertSee('<audio controls', false);
+        $this->get(route('bibliotheque.lire', $texte->id))->assertOk()->assertSee('Leçon : le théorème de Thalès')
+            ->assertSee('Si 2 &lt; 3 et 5 &gt; 4 &amp; co', false);
+        $this->get(route('bibliotheque.lire', $youtube->id))->assertOk()->assertSee('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ', false);
+        $this->get(route('bibliotheque.lire', $site->id))->assertOk()->assertSee('fr.wiktionary.org')->assertSee('Ouvrir le site');
+
+        // Le fichier s'affiche dans la page et se lit par morceaux (avance dans une vidéo, iPhone).
+        $reponse = $this->get(route('bibliotheque.fichier', $video->id))->assertOk()->assertHeader('Content-Type', 'video/mp4')->assertHeader('Accept-Ranges', 'bytes');
+        $this->assertStringStartsWith('inline', (string) $reponse->headers->get('Content-Disposition'));
+        $morceau = $this->get(route('bibliotheque.fichier', $video->id), ['Range' => 'bytes=0-9'])->assertStatus(206);
+        $this->assertSame('bytes 0-9/'.strlen(self::MP4), $morceau->headers->get('Content-Range'));
+        $this->assertStringStartsWith('attachment', (string) $this->get(route('bibliotheque.fichier', $pdf->id).'?telecharger=1')->assertOk()->headers->get('Content-Disposition'));
+
+        // Fichier publié avant la règle (format non lisible) : il se télécharge ; ressource archivée : introuvable.
+        $pdf->forceFill(['fichier_nom' => 'ancien.docx'])->save();
+        $this->get(route('bibliotheque.lire', $pdf->id))->assertOk()->assertSee('ne s’affiche pas dans la plateforme', false);
+        $this->assertStringStartsWith('attachment', (string) $this->get(route('bibliotheque.fichier', $pdf->id))->headers->get('Content-Disposition'));
+        app(Catalogue::class)->archiver($video, 'Remplacée', $this->bibliothecaire);
+        $this->get(route('bibliotheque.lire', $video->id))->assertNotFound();
+    }
+
+    public function test_la_famille_lit_dans_son_portail(): void
+    {
+        $this->stockageIsole();
+        $this->connecter($this->bibliothecaire, $this->entite);
+        $pdf = $this->publier(['titre' => 'Annales du BEPC', 'visibilite' => 'tous'], $this->bibliothecaire);
+        $video = $this->publier(['titre' => 'Cours de la 6e 1', 'visibilite' => 'classes', 'classes' => [$this->sixieme1->id]], $this->bibliothecaire, UploadedFile::fake()->createWithContent('cours.mp4', self::MP4));
+        $personnel = $this->publier(['titre' => 'Livre du maître', 'visibilite' => 'personnel'], $this->bibliothecaire);
+        $autreClasse = $this->publier(['titre' => 'Cours de la 6e 2', 'visibilite' => 'classes', 'classes' => [$this->sixieme2->id]], $this->bibliothecaire);
+
+        $this->connecter($this->parent($this->eleves[0]), $this->entite);
+        $this->get(route('portail.bibliotheque'))->assertOk()->assertSee(route('portail.bibliotheque.lire', $pdf->id), false)->assertSee('Regarder');
+        $this->get(route('portail.bibliotheque.lire', $pdf->id))->assertOk()->assertSee('Annales du BEPC')
+            ->assertSee('data-lecteur-pdf="'.route('portail.bibliotheque.fichier', $pdf->id).'"', false);
+        $this->get(route('portail.bibliotheque.lire', $video->id))->assertOk()->assertSee('<video', false)->assertSee(route('portail.bibliotheque.fichier', $video->id), false);
+        $this->get(route('portail.bibliotheque.fichier', $video->id), ['Range' => 'bytes=4-11'])->assertStatus(206);
+        $this->get(route('portail.bibliotheque.lire', $personnel->id))->assertNotFound();
+        $this->get(route('portail.bibliotheque.lire', $autreClasse->id))->assertNotFound();
+        // Le lecteur du personnel renvoie la famille vers le sien.
+        $this->get(route('bibliotheque.lire', $pdf->id))->assertRedirect(route('portail.bibliotheque.lire', $pdf->id));
     }
 
     public function test_la_bibliotheque_est_dans_tous_les_espaces(): void

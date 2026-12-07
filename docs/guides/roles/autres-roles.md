@@ -27,9 +27,12 @@ Menu : Accueil, Bibliothèque. L'accueil compte les livres prêtés et ceux en r
   fois), ou « Déclarer perdu » : l'exemplaire quitte alors le catalogue.
 - **Règles de prêt** : durée d'un prêt (14 jours proposés) et nombre de livres empruntés en même
   temps (3 pour un élève, 5 pour le personnel proposés).
-- **Ressources numériques** : publiez manuels, cours, sujets de BEPC et de BAC (fichier de 10 Mo
-  au plus, ou lien) pour tout l'établissement, pour des classes ou pour le personnel. « Archiver »
-  retire une ressource sans l'effacer.
+- **Ressources numériques** : publiez manuels, cours, sujets de BEPC et de BAC pour tout
+  l'établissement, pour des classes ou pour le personnel. Tout se lit dans la plateforme (« Lire »,
+  « Regarder », « Écouter ») : PDF, image JPG ou PNG et texte (10 Mo au plus), vidéo MP4 et son MP3
+  (50 Mo au plus), ou lien vers une vidéo YouTube, Vimeo ou Dailymotion, qui se regarde dans la
+  page. Un document Word, PowerPoint ou Excel s'enregistre d'abord en PDF (Fichier › Enregistrer
+  sous › PDF). « Archiver » retire une ressource sans l'effacer.
 
 ## Trésorier du COGES
 
@@ -42,7 +45,9 @@ Menu : Accueil, COGES.
 Le secrétariat ouvre l'accès ; un lien d'activation arrive par e-mail. Sur le portail :
 notes et bulletins, absences, situation des paiements, mots de l'établissement (à marquer comme
 lus), autorisations de sortie pour les activités.
-- **Bibliothèque** : les ressources publiées pour tous et pour la classe de l'enfant (à ouvrir ou
-  télécharger), les livres du CDI disponibles, et les livres empruntés avec la date où les rendre.
+- **Bibliothèque** : les ressources publiées pour tous et pour la classe de l'enfant, à lire,
+  regarder ou écouter dans le portail (un PDF se lit page par page, même sur un petit téléphone ;
+  « Télécharger » le garde pour le lire sans connexion), les livres du CDI disponibles, et les
+  livres empruntés avec la date où les rendre.
 - **Mon profil** (en bas du menu) : votre photo, votre téléphone et votre adresse e-mail ; le mot de
   passe actuel est demandé pour changer vos coordonnées. Le parent garde toujours un numéro.

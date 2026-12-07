@@ -61,5 +61,7 @@
         @case('profil')<circle cx="12" cy="8" r="4"/><path d="M4 21c.9-4 4-6.5 8-6.5s7.1 2.5 8 6.5"/>@break
         @case('appareil-photo')<path d="M4 8h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13.5" r="3.5"/>@break
         @case('bibliotheque')<path d="M4 4h4v16H4zM10 4h4v16h-4z"/><path d="m16 5.2 3.6-1 3 15.5-3.6 1z"/>@break
+        @case('lecture')<path d="M8 5.5v13l10.5-6.5z"/>@break
+        @case('moins')<path d="M5 12h14"/>@break
     @endswitch
 </svg>

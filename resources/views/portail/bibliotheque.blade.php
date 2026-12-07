@@ -4,7 +4,7 @@
     @php
         $champ = 'h-11 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none';
         $intro = [
-            'numerique' => 'Manuels, cours, sujets de BEPC et de BAC… publiés par l’établissement : à lire en ligne ou à télécharger.',
+            'numerique' => 'Manuels, cours, sujets de BEPC et de BAC… publiés par l’établissement, à lire, regarder ou écouter ici même.',
             'papier' => 'Les livres du CDI et le nombre d’exemplaires disponibles. Pour emprunter, '.($pourEleve ? 'passez' : 'votre enfant passe').' à la bibliothèque.',
             'emprunts' => $pourEleve ? 'Les livres que vous avez empruntés au CDI et la date où les rendre.' : 'Les livres empruntés au CDI par '.($plusieursEnfants ? 'vos enfants' : 'votre enfant').' et la date où les rendre.',
         ];
@@ -53,16 +53,9 @@
                             <p class="text-[15px] text-texte-2">{{ $ressource->description }}</p>
                         @endif
                     </div>
-                    <div class="flex flex-wrap gap-2">
-                        @if ($ressource->fichier_chemin)
-                            <a href="{{ route('portail.bibliotheque.fichier', $ressource->id) }}" class="inline-flex min-h-11 items-center gap-2 rounded-champ border border-trait-fort bg-white px-4 font-semibold text-texte no-underline shadow-pose hover:bg-survol">
-                                <x-ui.icone nom="telecharger" taille="size-5" />Ouvrir{{ $ressource->tailleLisible() ? ' · '.$ressource->tailleLisible() : '' }}
-                            </a>
-                        @endif
-                        @if ($ressource->lien)
-                            <a href="{{ $ressource->lien }}" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 items-center rounded-champ border border-trait-fort bg-white px-4 font-semibold text-texte no-underline shadow-pose hover:bg-survol">Voir en ligne</a>
-                        @endif
-                    </div>
+                    <a href="{{ route('portail.bibliotheque.lire', $ressource->id) }}" class="inline-flex min-h-11 items-center gap-2 rounded-champ border border-trait-fort bg-white px-4 font-semibold text-texte no-underline shadow-pose hover:bg-survol">
+                        <x-ui.icone :nom="$ressource->iconeLecture()" taille="size-5" />{{ $ressource->actionLecture() }}
+                    </a>
                 </article>
             @empty
                 <p class="px-5 py-8 text-center text-[15px] text-texte-2">Aucune ressource {{ $filtres['q'] !== '' || $filtres['categorie'] !== '' ? 'ne correspond à votre recherche' : 'n’est encore publiée' }}.</p>

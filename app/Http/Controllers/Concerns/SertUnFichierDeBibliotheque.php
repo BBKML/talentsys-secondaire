@@ -4,28 +4,42 @@ namespace App\Http\Controllers\Concerns;
 
 use App\Domaine\Bibliotheque\Modeles\Ressource;
 use App\Domaine\Bibliotheque\Services\Catalogue;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 
 /**
- * Fichier d'une ressource de la bibliothèque, servi après le contrôle d'accès du contrôleur. Les PDF,
- * images, sons et vidéos s'ouvrent dans le navigateur ; les autres formats se téléchargent. Le type
- * annoncé est celui vérifié à l'envoi, et le navigateur ne le devine pas (nosniff).
+ * Fichier d'une ressource de la bibliothèque, servi après le contrôle d'accès du contrôleur, pour le
+ * lecteur de la plateforme : il s'affiche dans la page (« inline ») et se lit par morceaux (en-tête
+ * Range), ce qui permet d'avancer dans une vidéo sans la télécharger en entier — indispensable sur
+ * iPhone. Avec « ?telecharger=1 », ou pour un format que la plateforme ne sait pas lire (fichier
+ * publié avant la règle du 06/12/2026), il se télécharge. Le type annoncé est celui vérifié à l'envoi,
+ * et le navigateur ne le devine pas (nosniff).
  */
 trait SertUnFichierDeBibliotheque
 {
-    private const EN_LIGNE = ['pdf', 'jpg', 'jpeg', 'png', 'mp3', 'mp4', 'txt'];
-
-    private function servirFichier(Ressource $ressource, Catalogue $catalogue): StreamedResponse
+    private function servirFichier(Request $requete, Ressource $ressource, Catalogue $catalogue): BinaryFileResponse
     {
         $chemin = $catalogue->cheminFichier($ressource);
         abort_if($chemin === null, 404);
-        $extension = mb_strtolower(pathinfo((string) $ressource->fichier_nom, PATHINFO_EXTENSION));
+        $enLigne = $ressource->modeLecture() !== null && ! $requete->boolean('telecharger');
+        // Une vidéo regardée depuis la maison s'envoie au rythme de la connexion : sous Windows, la
+        // limite d'exécution compte ce temps. On n'allonge qu'une limite existante (0 = sans limite).
+        $limite = (int) ini_get('max_execution_time');
+        if ($limite > 0 && $limite < 1800) {
+            set_time_limit(1800);
+        }
 
-        return Storage::disk('local')->response($chemin, (string) $ressource->fichier_nom, [
+        $reponse = new BinaryFileResponse(Storage::disk('local')->path($chemin), 200, [
             'Content-Type' => (string) $ressource->fichier_type,
             'X-Content-Type-Options' => 'nosniff',
-            'Cache-Control' => 'private, max-age=3600',
-        ], in_array($extension, self::EN_LIGNE, true) ? 'inline' : 'attachment');
+        ], false);
+        $reponse->setPrivate();
+        $reponse->setMaxAge(3600);
+        $nom = (string) $ressource->fichier_nom;
+        $reponse->setContentDisposition($enLigne ? ResponseHeaderBag::DISPOSITION_INLINE : ResponseHeaderBag::DISPOSITION_ATTACHMENT, $nom, $nom);
+
+        return $reponse;
     }
 }

@@ -1,7 +1,7 @@
 @php
     $visibilites = ['tous' => 'Tout l’établissement (personnel, élèves et familles)', 'classes' => 'Des classes (leurs élèves et leurs familles)', 'personnel' => 'Le personnel seulement'];
     $sousTitres = [
-        'numerique' => 'Manuels, cours, sujets de BEPC et de BAC… à lire ou télécharger. Les élèves et leurs familles les retrouvent dans leur portail.',
+        'numerique' => 'Manuels, cours, sujets de BEPC et de BAC… à lire, regarder ou écouter dans la plateforme. Les élèves et leurs familles les retrouvent dans leur portail.',
         'papier' => 'Le catalogue du CDI : chaque livre, ses exemplaires et ceux qui sont disponibles.',
         'prets' => 'Les livres prêtés, les retards en tête. Durée d’un prêt : '.$regleActuelles['duree'].' jours ; '.$regleActuelles['eleve'].' livre(s) au plus par élève, '.$regleActuelles['personnel'].' par membre du personnel.',
         'mes-emprunts' => 'Les livres du CDI que vous avez empruntés.',
@@ -74,12 +74,7 @@
                                 @endif
                             </div>
                             <div class="flex flex-wrap items-center gap-2">
-                                @if ($ressource->fichier_chemin)
-                                    <x-ui.bouton variante="secondaire" class="h-9 px-3" icone="telecharger" :href="route('bibliotheque.fichier', $ressource->id)" target="_blank">Ouvrir</x-ui.bouton>
-                                @endif
-                                @if ($ressource->lien)
-                                    <a href="{{ $ressource->lien }}" target="_blank" rel="noopener noreferrer" class="inline-flex h-9 items-center rounded-champ border border-trait-fort bg-white px-3 text-[15px] font-semibold text-texte shadow-pose hover:bg-survol">Lien</a>
-                                @endif
+                                <x-ui.bouton variante="secondaire" class="h-9 px-3" :icone="$ressource->iconeLecture()" :href="route('bibliotheque.lire', $ressource->id)" wire:navigate>{{ $ressource->actionLecture() }}</x-ui.bouton>
                                 @if ($peutGerer || ($peutPublier && $ressource->publie_par === auth()->id()))
                                     <x-ui.bouton variante="discret" class="h-9 px-3" wire:click="ouvrirRessource({{ $ressource->id }})">Modifier</x-ui.bouton>
                                     <x-ui.bouton variante="discret" class="h-9 px-3" wire:click="ouvrirArchivage({{ $ressource->id }})">Archiver</x-ui.bouton>
@@ -218,12 +213,12 @@
                 <x-ui.champ libelle="Auteur(s)" nom="fiche.auteurs" wire:model="fiche.auteurs" facultatif />
                 <div class="flex flex-col gap-1.5">
                     <label for="champ-fichier" class="text-sm font-semibold">Fichier @if ($cible)<span class="font-normal text-texte-2">(pour le remplacer)</span>@endif</label>
-                    <input id="champ-fichier" type="file" wire:model="fichier" class="text-[15px] file:mr-3 file:min-h-10 file:rounded-champ file:border file:border-trait-fort file:bg-white file:px-3 file:font-medium">
+                    <input id="champ-fichier" type="file" wire:model="fichier" accept=".pdf,.jpg,.jpeg,.png,.txt,.mp3,.mp4" class="text-[15px] file:mr-3 file:min-h-10 file:rounded-champ file:border file:border-trait-fort file:bg-white file:px-3 file:font-medium">
                     <p wire:loading wire:target="fichier" class="text-sm text-texte-2">Envoi du fichier…</p>
                     @error('fichier')<p class="text-sm text-erreur">{{ $message }}</p>@enderror
-                    <p class="text-sm text-texte-2">PDF, Word, PowerPoint, Excel, OpenDocument, image, MP3 ou MP4 ; 10 Mo au plus.</p>
+                    <p class="text-sm text-texte-2">PDF, image JPG ou PNG, texte, son MP3 ou vidéo MP4 : tout se lit dans la plateforme. 10 Mo au plus pour un document, 50 Mo pour une vidéo ou un son. Un document Word, PowerPoint ou Excel s’enregistre d’abord en PDF (Fichier › Enregistrer sous › PDF).</p>
                 </div>
-                <x-ui.champ libelle="Lien" nom="fiche.lien" type="url" wire:model="fiche.lien" placeholder="https://…" facultatif aide="Une vidéo ou une page en ligne, à la place du fichier ou en plus." />
+                <x-ui.champ libelle="Lien" nom="fiche.lien" type="url" wire:model="fiche.lien" placeholder="https://…" facultatif aide="Une vidéo YouTube, Vimeo ou Dailymotion (elle se regarde dans la plateforme) ou une page d’un autre site ; à la place du fichier ou en plus." />
                 <fieldset class="flex flex-col gap-2">
                     <legend class="mb-1 text-sm font-semibold">Pour qui ?</legend>
                     @foreach ($visibilites as $valeur => $libelle)

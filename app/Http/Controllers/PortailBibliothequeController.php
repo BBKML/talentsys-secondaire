@@ -13,7 +13,7 @@ use App\Http\Controllers\Concerns\SertUnFichierDeBibliotheque;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Bibliothèque dans le portail des familles (décision du client du 06/12/2026) : ressources numériques
@@ -57,12 +57,45 @@ class PortailBibliothequeController extends Controller
         ]);
     }
 
-    public function fichier(Request $requete, int $ressource, Portail $portail, Catalogue $catalogue): StreamedResponse
+    /**
+     * Lecteur d'une ressource numérique (décision du client du 06/12/2026 : vidéos et fichiers se lisent
+     * dans la plateforme). Seule page du portail qui charge du JavaScript, et seulement pour un PDF.
+     */
+    public function lire(Request $requete, int $ressource, Portail $portail, Catalogue $catalogue): View
     {
-        $modele = Ressource::query()->enRayon()->where('nature', Ressource::NUMERIQUE)->findOrFail($ressource);
-        abort_unless($catalogue->visiblePourFamille($modele, $this->classes($portail->enfants($this->parent($requete)))), 404);
+        $parent = $this->parent($requete);
+        $enfants = $portail->enfants($parent);
+        $modele = $this->ressourceVisible($ressource, $enfants, $catalogue);
+        $modele->loadMissing(['matiere', 'niveau']);
 
-        return $this->servirFichier($modele, $catalogue);
+        return view('portail.bibliotheque-lecture', [
+            'parent' => $parent,
+            'menuPortail' => MenuPortail::pour($enfants, null, 'bibliotheque'),
+            'ressource' => $modele,
+            'urlFichier' => $catalogue->cheminFichier($modele) ? route('portail.bibliotheque.fichier', $modele->id) : null,
+            'texte' => $catalogue->texte($modele),
+        ]);
+    }
+
+    public function fichier(Request $requete, int $ressource, Portail $portail, Catalogue $catalogue): BinaryFileResponse
+    {
+        $modele = $this->ressourceVisible($ressource, $portail->enfants($this->parent($requete)), $catalogue);
+
+        return $this->servirFichier($requete, $modele, $catalogue);
+    }
+
+    /**
+     * Ressource numérique en rayon publiée pour tous ou pour la classe d'un enfant ; 404 sinon, sans
+     * dire si elle existe.
+     *
+     * @param  list<array<string, mixed>>  $enfants
+     */
+    private function ressourceVisible(int $id, array $enfants, Catalogue $catalogue): Ressource
+    {
+        $modele = Ressource::query()->enRayon()->where('nature', Ressource::NUMERIQUE)->findOrFail($id);
+        abort_unless($catalogue->visiblePourFamille($modele, $this->classes($enfants)), 404);
+
+        return $modele;
     }
 
     /**

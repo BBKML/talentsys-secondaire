@@ -28,7 +28,7 @@ L'archive de livraison contient déjà `vendor/` et `public/build/` : ni Compose
    ```
    L'assistant vérifie les prérequis, crée les tables, l'établissement, l'administrateur et la première année. **Notez le mot de passe temporaire affiché** : il ne sera plus montré.
 3. Faire pointer le serveur web sur le dossier `public/` (HTTPS recommandé, obligatoire si l'application est accessible depuis l'extérieur : décision D17).
-   Pour l'import initial des élèves (Inscriptions › Import Excel), autoriser des envois de 100 Mo (archive des photos) et des requêtes de 5 minutes (800 élèves s'importent en une minute environ) :
+   Pour l'import initial des élèves (Inscriptions › Import Excel), autoriser des envois de 100 Mo (archive des photos) et des requêtes de 5 minutes (800 élèves s'importent en une minute environ) ; ces 100 Mo couvrent aussi les vidéos de la bibliothèque (50 Mo au plus) :
    - PHP (`php.ini`) : `upload_max_filesize = 100M`, `post_max_size = 100M` ;
    - Nginx : `client_max_body_size 100m;` et `fastcgi_read_timeout 300;`.
 4. Planifier `php artisan schedule:run` **chaque minute** :

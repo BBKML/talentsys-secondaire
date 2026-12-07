@@ -23,3 +23,10 @@
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
 </IfModule>
+
+# Lecteur PDF de la bibliothèque : modules et décodeurs de PDF.js, pour un serveur dont la liste des
+# types est ancienne (sinon le navigateur refuse de les charger).
+<IfModule mod_mime.c>
+    AddType text/javascript .mjs
+    AddType application/wasm .wasm
+</IfModule>

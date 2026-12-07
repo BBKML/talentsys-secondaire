@@ -35,20 +35,22 @@ use Throwable;
  */
 final class Catalogue
 {
+    /** Poids maximal d'un document (PDF, image, texte). */
     public const POIDS_MAXIMUM = 10 * 1024 * 1024;
 
-    /** Extension => types reconnus par le contenu du fichier (un fichier renommé est refusé). */
+    /** Poids maximal d'une vidéo MP4 ou d'un son MP3 (une leçon filmée de 10 à 15 minutes). */
+    public const POIDS_MAXIMUM_MEDIA = 50 * 1024 * 1024;
+
+    /** Au-delà, un fichier texte n'est pas affiché dans la page : il se télécharge. */
+    public const TEXTE_AFFICHABLE = 300 * 1024;
+
+    /**
+     * Extension => types reconnus par le contenu du fichier (un fichier renommé est refusé).
+     * Seuls les formats que la plateforme sait lire sont acceptés (décision du client du 06/12/2026 :
+     * tout se lit dans la bibliothèque) ; un document Word, PowerPoint ou Excel s'enregistre en PDF.
+     */
     public const FORMATS = [
         'pdf' => ['application/pdf'],
-        'doc' => ['application/msword', 'application/vnd.ms-office', 'application/octet-stream'],
-        'docx' => ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/zip', 'application/octet-stream'],
-        'odt' => ['application/vnd.oasis.opendocument.text', 'application/zip'],
-        'ppt' => ['application/vnd.ms-powerpoint', 'application/vnd.ms-office', 'application/octet-stream'],
-        'pptx' => ['application/vnd.openxmlformats-officedocument.presentationml.presentation', 'application/zip', 'application/octet-stream'],
-        'odp' => ['application/vnd.oasis.opendocument.presentation', 'application/zip'],
-        'xls' => ['application/vnd.ms-excel', 'application/vnd.ms-office', 'application/octet-stream'],
-        'xlsx' => ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/zip', 'application/octet-stream'],
-        'ods' => ['application/vnd.oasis.opendocument.spreadsheet', 'application/zip'],
         'txt' => ['text/plain'],
         'jpg' => ['image/jpeg'],
         'jpeg' => ['image/jpeg'],
@@ -56,6 +58,12 @@ final class Catalogue
         'mp3' => ['audio/mpeg'],
         'mp4' => ['video/mp4'],
     ];
+
+    /** Formats lourds, soumis à POIDS_MAXIMUM_MEDIA. */
+    public const FORMATS_MEDIA = ['mp3', 'mp4'];
+
+    public const MESSAGE_FORMAT = 'Format non accepté : PDF, image JPG ou PNG, texte, MP3 ou MP4. Un document Word, PowerPoint ou Excel '
+        .'s’enregistre d’abord en PDF (Fichier › Enregistrer sous › PDF) pour se lire dans la plateforme.';
 
     public function __construct(private readonly EntiteCourante $entiteCourante) {}
 
@@ -303,6 +311,22 @@ final class Catalogue
     }
 
     /**
+     * Contenu d'un fichier texte à afficher dans le lecteur, converti en UTF-8 (un texte écrit sous
+     * Windows est souvent en Windows-1252) ; null s'il est absent ou trop long pour la page.
+     */
+    public function texte(Ressource $ressource): ?string
+    {
+        $chemin = $this->cheminFichier($ressource);
+        if ($chemin === null || $ressource->modeLecture() !== 'texte' || Storage::disk('local')->size($chemin) > self::TEXTE_AFFICHABLE) {
+            return null;
+        }
+        $contenu = (string) Storage::disk('local')->get($chemin);
+        $contenu = str_starts_with($contenu, "\xEF\xBB\xBF") ? substr($contenu, 3) : $contenu;
+
+        return mb_check_encoding($contenu, 'UTF-8') ? $contenu : mb_convert_encoding($contenu, 'UTF-8', 'Windows-1252');
+    }
+
+    /**
      * @param  Builder<Ressource>  $requete
      * @param  array<string, mixed>  $filtres
      * @return Builder<Ressource>
@@ -442,17 +466,23 @@ final class Catalogue
     private function stocker(UploadedFile $fichier): array
     {
         $taille = (int) $fichier->getSize();
-        if ($taille > self::POIDS_MAXIMUM) {
-            throw new RegleMetierException('Fichier trop lourd : 10 Mo au plus. Pour un document scanné, réduisez sa résolution.');
+        $extension = mb_strtolower($fichier->getClientOriginalExtension());
+        if (! isset(self::FORMATS[$extension])) {
+            throw new RegleMetierException(self::MESSAGE_FORMAT);
+        }
+        if (in_array($extension, self::FORMATS_MEDIA, true) && $taille > self::POIDS_MAXIMUM_MEDIA) {
+            throw new RegleMetierException('Fichier trop lourd : 50 Mo au plus pour une vidéo ou un son. Découpez la leçon en plusieurs parties, ou publiez-la sur YouTube et donnez son lien.');
+        }
+        if (! in_array($extension, self::FORMATS_MEDIA, true) && $taille > self::POIDS_MAXIMUM) {
+            throw new RegleMetierException('Fichier trop lourd : 10 Mo au plus pour un document. Pour un document scanné, réduisez sa résolution.');
         }
         if ($taille === 0) {
             throw new RegleMetierException('Ce fichier est vide.');
         }
-        $extension = mb_strtolower($fichier->getClientOriginalExtension());
         // Type lu dans le contenu du fichier, jamais déduit de son nom.
         $type = (string) (new finfo(FILEINFO_MIME_TYPE))->file((string) $fichier->getRealPath());
-        if (! isset(self::FORMATS[$extension]) || ! in_array($type, self::FORMATS[$extension], true)) {
-            throw new RegleMetierException('Format non accepté : PDF, Word, PowerPoint, Excel, OpenDocument, texte, image JPG ou PNG, MP3 ou MP4.');
+        if (! in_array($type, self::FORMATS[$extension], true)) {
+            throw new RegleMetierException(self::MESSAGE_FORMAT);
         }
         $nom = Str::limit(Str::ascii(pathinfo($fichier->getClientOriginalName(), PATHINFO_FILENAME)), 120, '');
         $nom = trim((string) preg_replace('/[^A-Za-z0-9 ._-]+/', '-', $nom), ' .-') ?: 'document';

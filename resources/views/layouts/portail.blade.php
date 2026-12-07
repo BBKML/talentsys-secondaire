@@ -7,6 +7,8 @@
     <title>@yield('titre') · {{ auth()->user()?->eleve_id ? 'Portail élève' : 'Portail des parents' }}</title>
     {{-- CA-POR-02 : la feuille de style seule, sans JavaScript ni police externe. --}}
     @vite('resources/css/app.css')
+    {{-- Seule exception : le lecteur PDF de la bibliothèque (resources/js/lecteur.js). --}}
+    @stack('scripts')
     @if ($apparenceCss ?? null)
         {{-- Couleur du campus (Phase 2, module 6) : variables du thème, valeurs #RRVVBB vérifiées. --}}
         <style>{!! $apparenceCss !!}</style>

@@ -31,6 +31,11 @@ applique les migrations (additives) et resynchronise les droits.
   catalogue papier du CDI avec ses exemplaires, prêts, retards, prolongation et règles de prêt ;
   rôle « Bibliothécaire ». Les familles voient ce qui est publié pour tous et pour la classe de
   leurs enfants, et les livres empruntés.
+- **Lecture dans la plateforme** (bibliothèque) : un PDF se lit page par page, zoom compris, y
+  compris sur smartphone ; une vidéo MP4 ou un son MP3 se lit avec avance rapide ; images et textes
+  s'affichent ; une vidéo YouTube, Vimeo ou Dailymotion donnée en lien se regarde dans la page.
+  Formats acceptés : ceux qui se lisent (PDF, JPG, PNG, texte, MP3, MP4) ; 10 Mo par document,
+  50 Mo par vidéo ou son. Un document Word, PowerPoint ou Excel s'enregistre d'abord en PDF.
 
 ### Changements visibles
 - Le menu de l'administrateur est fixé à ses 7 écrans ; la bibliothèque est dans « Aussi », comme

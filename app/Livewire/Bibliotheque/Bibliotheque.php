@@ -25,7 +25,7 @@ use Livewire\WithFileUploads;
 
 /**
  * Bibliothèque, espace du personnel (décision du client du 06/12/2026) : ressources numériques à lire
- * ou télécharger, catalogue papier du CDI et ses exemplaires, prêts (bibliothécaire), et les livres
+ * dans la plateforme (composant Lecture), catalogue papier du CDI et ses exemplaires, prêts (bibliothécaire), et les livres
  * empruntés par la personne. Toute écriture passe par les services Catalogue et Emprunts.
  */
 #[Title('Bibliothèque')]
@@ -130,8 +130,10 @@ class Bibliotheque extends Component
 
     public function enregistrerRessource(Catalogue $catalogue): void
     {
-        $this->validate(['fichier' => ['nullable', 'file', 'max:'.intdiv(Catalogue::POIDS_MAXIMUM, 1024)]], [
-            'fichier.max' => 'Fichier trop lourd : 10 Mo au plus.', 'fichier.uploaded' => 'Le fichier n’a pas pu être envoyé : 10 Mo au plus.',
+        // Plafond commun ici (50 Mo) ; le catalogue applique ensuite 10 Mo aux documents.
+        $this->validate(['fichier' => ['nullable', 'file', 'max:'.intdiv(Catalogue::POIDS_MAXIMUM_MEDIA, 1024)]], [
+            'fichier.max' => 'Fichier trop lourd : 50 Mo au plus pour une vidéo ou un son, 10 Mo pour un document.',
+            'fichier.uploaded' => 'Le fichier n’a pas pu être envoyé : 50 Mo au plus pour une vidéo ou un son, 10 Mo pour un document.',
         ]);
         $this->executer(function () use ($catalogue) {
             $donnees = $this->fiche + ['classes' => $this->classesChoisies];

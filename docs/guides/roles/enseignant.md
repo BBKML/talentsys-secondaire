@@ -31,7 +31,10 @@ pour le conseil, désignation du chef et du sous-chef de classe.
 
 « Bibliothèque » (dans « Aussi ») : publiez une fiche, un cours ou un sujet pour vos classes, dans
 une matière que vous y enseignez, ou pour vos collègues. Vos élèves et leurs parents la retrouvent
-dans leur portail. Vous modifiez ou archivez seulement ce que vous avez publié.
+dans leur portail, et la lisent sans quitter la plateforme. Formats : PDF, image, texte (10 Mo au
+plus), vidéo MP4 ou son MP3 (50 Mo au plus), ou le lien d'une vidéo YouTube, Vimeo ou Dailymotion.
+Un cours écrit avec Word ou PowerPoint s'enregistre d'abord en PDF (Fichier › Enregistrer sous ›
+PDF). Vous modifiez ou archivez seulement ce que vous avez publié.
 
 ## Matériel
 

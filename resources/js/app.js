@@ -363,6 +363,19 @@ window.Alpine = Alpine
     }))
 }
 
+// Lecteur PDF de la bibliothèque : PDF.js n'est téléchargé qu'à l'ouverture d'un PDF.
+window.Alpine.data('lecteurPdf', () => ({
+    arreter: null,
+    init() {
+        import('./lecteur-pdf.js').then(({ monterLecteurPdf }) => {
+            this.arreter = monterLecteurPdf(this.$el)
+        })
+    },
+    destroy() {
+        this.arreter?.()
+    },
+}))
+
 // Session expirée (419) : message en français à la place du message anglais de Livewire.
 {
     let dejaSignale = false
