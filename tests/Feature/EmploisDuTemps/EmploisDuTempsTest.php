@@ -179,6 +179,83 @@ class EmploisDuTempsTest extends EvaluationsTestCase
         $this->assertSame(['08:25:00', 55, $this->espagnol->id], [$appel->heure_debut, $appel->minutes, $appel->matiere_id]);
     }
 
+    public function test_un_cours_de_deux_heures_se_place_d_un_coup_du_debut_a_la_fin(): void
+    {
+        // Lundi, maths de 7 h 30 à 9 h 20 : deux séances, chacune comptée à l'appel et au bilan.
+        $cours = $this->placer($this->sixieme1->id, $this->maths->id, 1, 0, ['creneau_fin_id' => $this->creneaux[1]->id]);
+        $this->assertSame([$this->creneaux[0]->id, $this->creneaux[1]->id], CoursPlanifie::query()->orderBy('creneau_id')->pluck('creneau_id')->all());
+        $this->assertSame(2.0, collect($this->service->bilan($this->emploi, $this->sixieme1))->firstWhere('matiere', 'Mathématiques')['placees']);
+        $this->assertCount(2, $this->service->bloc($cours));
+
+        // Le conflit de la deuxième heure est vu, avant tout enregistrement.
+        $this->placer($this->sixieme2->id, $this->maths->id, 2, 1);
+        $bamba = ['classe_id' => $this->sixieme2->id, 'matiere_id' => $this->maths->id, 'jour' => 2, 'creneau_id' => $this->creneaux[0]->id, 'creneau_fin_id' => $this->creneaux[1]->id];
+        $this->assertStringContainsString('6e 2 a déjà Mathématiques le mardi de 08 h 25', implode(' ', $this->service->apercuConflits($this->emploi, $bamba)));
+        $this->refus(fn () => $this->service->placer($this->emploi, $bamba, $this->censeur), 'le mardi de 08 h 25');
+
+        // Pas de cours à cheval sur la pause de midi, ni de fin avant le début ; la récréation, si.
+        $this->refus(fn () => $this->placer($this->sixieme1->id, $this->espagnol->id, 3, 4, ['creneau_fin_id' => $this->creneaux[5]->id]), 'ne traverse pas la pause de 12:20 à 14:30');
+        $this->refus(fn () => $this->placer($this->sixieme1->id, $this->espagnol->id, 3, 1, ['creneau_fin_id' => $this->creneaux[0]->id]), 'La fin du cours doit venir après son début');
+        $this->placer($this->sixieme1->id, $this->espagnol->id, 3, 2, ['creneau_fin_id' => $this->creneaux[3]->id]);
+        $this->assertSame(['M1', 'M2', 'M3', 'M4', 'M5'], array_map(fn (Creneau $c) => $c->libelle, $this->service->finsPossibles($this->emploi, $this->creneaux[0]->id)));
+
+        // Déplacé au jeudi de 8 h 25 à 11 h 25 : les mêmes séances sont reprises, une troisième s'ajoute.
+        $this->service->placer($this->emploi, ['classe_id' => $this->sixieme1->id, 'matiere_id' => $this->maths->id, 'jour' => 4, 'creneau_id' => $this->creneaux[1]->id, 'creneau_fin_id' => $this->creneaux[3]->id], $this->censeur, $cours);
+        $this->assertSame(4, $cours->fresh()->jour);
+        $this->assertSame(3, CoursPlanifie::query()->where('matiere_id', $this->maths->id)->where('classe_id', $this->sixieme1->id)->where('jour', 4)->count());
+        $this->assertSame(0, CoursPlanifie::query()->where('matiere_id', $this->maths->id)->where('classe_id', $this->sixieme1->id)->where('jour', 1)->count());
+
+        // Retirer le cours retire ses trois séances, pas l'espagnol du mercredi.
+        $this->service->retirer($cours->fresh(), $this->censeur);
+        $this->assertSame(0, CoursPlanifie::query()->where('classe_id', $this->sixieme1->id)->where('matiere_id', $this->maths->id)->count());
+        $this->assertSame(2, CoursPlanifie::query()->where('classe_id', $this->sixieme1->id)->where('matiere_id', $this->espagnol->id)->count());
+    }
+
+    public function test_ecran_debut_et_fin_du_cours_grille_et_portail_en_tableau(): void
+    {
+        $this->connecter($this->censeur, $this->entite);
+        $ecran = Livewire::test(Grille::class)
+            ->call('case', 1, $this->creneaux[0]->id)
+            ->assertSet('cours.creneau_fin_id', $this->creneaux[0]->id)
+            ->assertSee('Début du cours')->assertSee('Fin du cours')
+            ->set('cours.matiere_id', $this->maths->id)
+            ->set('cours.creneau_fin_id', $this->creneaux[1]->id)
+            ->assertSee('1 h 50 · 2 séances')
+            ->call('placer')->assertHasNoErrors();
+        $this->assertSame(2, CoursPlanifie::query()->count());
+
+        // Rouvert depuis sa deuxième heure : le cours entier, de 7 h 30 à 9 h 20 ; décaler le début garde ses deux heures.
+        $seconde = CoursPlanifie::query()->where('creneau_id', $this->creneaux[1]->id)->firstOrFail();
+        $ecran->call('case', 1, $this->creneaux[1]->id, $seconde->id)
+            ->assertSet('cours.creneau_id', $this->creneaux[0]->id)
+            ->assertSet('cours.creneau_fin_id', $this->creneaux[1]->id)
+            ->set('cours.creneau_id', $this->creneaux[3]->id)
+            ->assertSet('cours.creneau_fin_id', $this->creneaux[4]->id)
+            // Avant la pause de midi, il ne reste qu'une heure.
+            ->set('cours.creneau_id', $this->creneaux[4]->id)
+            ->assertSet('cours.creneau_fin_id', $this->creneaux[4]->id)
+            ->set('cours.creneau_id', $this->creneaux[2]->id)
+            ->set('cours.creneau_fin_id', $this->creneaux[3]->id)
+            ->call('placer')->assertHasNoErrors();
+        $this->assertSame([$this->creneaux[2]->id, $this->creneaux[3]->id], CoursPlanifie::query()->orderBy('creneau_id')->pluck('creneau_id')->all());
+
+        // La grille et l'impression montrent un seul bloc, sur deux lignes.
+        $ecran->assertSeeHtml('rowspan="2"')->assertSee('09:20 – 11:25');
+        $this->get(route('emplois-du-temps.pdf', ['emploi' => $this->emploi->id, 'vue' => 'classe', 'id' => $this->sixieme1->id]))->assertOk();
+
+        // Le parent voit un tableau : jours en colonnes, le cours de deux heures d'un seul bloc.
+        $this->service->publier($this->emploi, $this->censeur);
+        $responsabilite = $this->eleves[0]->eleve->responsabilites()->firstOrFail();
+        $parent = app(AccesPortail::class)->ouvrir($responsabilite, $this->secretaire)['compte'];
+        $parent->forceFill(['doit_changer_mdp' => false])->save();
+        $this->connecter($parent->fresh(), $this->entite);
+        $this->get(route('portail.enfant', ['eleve' => $this->eleves[0]->eleve_id, 'rubrique' => 'cours']))->assertOk()
+            ->assertSee('<caption class="sr-only">Emploi du temps de la classe', false)
+            ->assertSeeInOrder(['Lundi', 'Mardi', 'Mercredi'])
+            ->assertSee('rowspan="2"', false)
+            ->assertSee('09:20 – 11:25');
+    }
+
     public function test_ecrans_impression_et_portail(): void
     {
         $this->placer($this->sixieme1->id, $this->maths->id, 1, 0);
@@ -212,6 +289,6 @@ class EmploisDuTempsTest extends EvaluationsTestCase
         $parent = app(AccesPortail::class)->ouvrir($responsabilite, $this->secretaire)['compte'];
         $parent->forceFill(['doit_changer_mdp' => false])->save();
         $this->connecter($parent->fresh(), $this->entite);
-        $this->get(route('portail.enfant', ['eleve' => $this->eleves[0]->eleve_id, 'rubrique' => 'cours']))->assertOk()->assertSee('Emploi du temps')->assertSee('Mathématiques');
+        $this->get(route('portail.enfant', ['eleve' => $this->eleves[0]->eleve_id, 'rubrique' => 'cours']))->assertOk()->assertSee('Emploi du temps')->assertSee('Maths')->assertSee($this->kouassi->nomComplet());
     }
 }

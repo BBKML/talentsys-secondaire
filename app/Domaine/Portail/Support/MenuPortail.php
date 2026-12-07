@@ -18,6 +18,9 @@ final class MenuPortail
         'cours' => ['Cours et devoirs', 'livre'],
         'vie-scolaire' => ['Vie scolaire', 'appel'],
         'paiements' => ['Paiements', 'caisse'],
+        // Demande du client du 07/12/2026 : clubs rejoints depuis le portail, pièces du dossier envoyées en ligne.
+        'clubs' => ['Clubs', 'etoile'],
+        'dossier' => ['Dossier', 'document'],
         'calendrier' => ['Calendrier', 'calendrier'],
         'contacts' => ['Contacts', 'telephone'],
     ];

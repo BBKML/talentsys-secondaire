@@ -17,7 +17,18 @@
         $assiduite && $assiduite['en_attente'] > 0 ? ['texte' => $assiduite['en_attente'].' absence'.($assiduite['en_attente'] > 1 ? 's' : '').' à justifier (30 derniers jours)', 'lien' => route('vie-scolaire'), 'action' => 'Voir les absences'] : null,
         $bibliotheque && $bibliotheque['enRetard'] > 0 ? ['texte' => $bibliotheque['enRetard'].' livre'.($bibliotheque['enRetard'] > 1 ? 's' : '').' en retard à la bibliothèque', 'lien' => route('bibliotheque', ['onglet' => 'prets']), 'action' => 'Voir les prêts'] : null,
         $inscriptions && $inscriptions['incomplets'] > 0 ? ['texte' => $inscriptions['incomplets'].' dossier'.($inscriptions['incomplets'] > 1 ? 's' : '').' d’inscription incomplet'.($inscriptions['incomplets'] > 1 ? 's' : ''), 'lien' => route('eleves'), 'action' => 'Voir les élèves'] : null,
-    ])->filter()->values();
+    ])->filter()
+        // Pièces envoyées en ligne : une ligne par élève (5 au plus), qui ouvre sa fiche.
+        ->merge(collect($piecesEnLigne)->take(5)->map(fn (array $p, int $i) => [
+            'texte' => 'Pièces envoyées en ligne : '.$p['nom'].' ('.$p['classe'].')',
+            'detail' => implode(' · ', $p['pieces']).($i === 4 && count($piecesEnLigne) > 5 ? ' — et '.(count($piecesEnLigne) - 5).' autre'.(count($piecesEnLigne) > 6 ? 's' : '').' élève'.(count($piecesEnLigne) > 6 ? 's' : '') : ''),
+            'lien' => route('eleves.fiche', $p['eleve']), 'action' => 'Vérifier',
+        ]))
+        ->merge(collect($demandesClub)->map(fn (array $d) => [
+            'texte' => $d['nombre'].' demande'.($d['nombre'] > 1 ? 's' : '').' pour entrer au club '.$d['club']->nom,
+            'lien' => route('clubs.fiche', $d['club']->id), 'action' => 'Répondre',
+        ]))
+        ->values();
     // Indicateurs du jour : un par écran que le compte peut ouvrir.
     $indicateurs = collect([
         $effectif !== null ? ['libelle' => 'Élèves inscrits', 'valeur' => number_format($effectif, 0, ',', ' '), 'detail' => $inscriptions ? $inscriptions['semaine'].' cette semaine' : null, 'lien' => route('eleves')] : null,

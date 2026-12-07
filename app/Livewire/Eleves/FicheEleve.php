@@ -11,6 +11,7 @@ use App\Domaine\Eleves\Enums\LienParente;
 use App\Domaine\Eleves\Enums\Regime;
 use App\Domaine\Eleves\Enums\TypeDepart;
 use App\Domaine\Eleves\Enums\TypeDocument;
+use App\Domaine\Eleves\Modeles\DepotPiece;
 use App\Domaine\Eleves\Modeles\DocumentDelivre;
 use App\Domaine\Eleves\Modeles\Eleve;
 use App\Domaine\Eleves\Modeles\Inscription;
@@ -23,6 +24,7 @@ use App\Domaine\Eleves\Services\Eleves;
 use App\Domaine\Eleves\Services\Inscriptions;
 use App\Domaine\Eleves\Services\Mouvements;
 use App\Domaine\Eleves\Services\Parcours;
+use App\Domaine\Eleves\Services\PiecesEnLigne;
 use App\Domaine\Eleves\Services\Responsables;
 use App\Domaine\Eleves\Services\RolesClasse;
 use App\Domaine\Evaluations\Modeles\Bulletin;
@@ -60,7 +62,7 @@ class FicheEleve extends Component
     #[Url(except: 'scolarite')]
     public string $section = 'scolarite';
 
-    /** identite, responsable, nouveau_responsable, inscription, photo, matricule */
+    /** identite, responsable, nouveau_responsable, inscription, photo, matricule, refus_piece */
     public ?string $panneau = null;
 
     /** @var array<string, mixed> */
@@ -95,6 +97,11 @@ class FicheEleve extends Component
     public string $motifAnnulation = '';
 
     public string $motifMatricule = '';
+
+    /** Pièce envoyée depuis le portail, à refuser avec un motif lu par la famille. */
+    public ?int $depotARefuser = null;
+
+    public string $motifRefusPiece = '';
 
     public function mount(int $eleve): void
     {
@@ -305,6 +312,45 @@ class FicheEleve extends Component
         } catch (RegleMetierException $erreur) {
             $this->addError('fiche', $erreur->getMessage());
         }
+    }
+
+    /** Pièce envoyée depuis le portail : acceptée, elle est reçue aujourd'hui avec son fichier. */
+    public function accepterPiece(int $depotId, PiecesEnLigne $pieces): void
+    {
+        $this->authorize('inscriptions.modifier');
+
+        try {
+            $pieces->accepter($this->depot($depotId), $this->auteur());
+        } catch (RegleMetierException $erreur) {
+            $this->addError('fiche', $erreur->getMessage());
+
+            return;
+        }
+        $this->dispatch('notifier', message: 'Pièce acceptée : elle compte comme reçue.');
+    }
+
+    public function ouvrirRefusPiece(int $depotId): void
+    {
+        $this->authorize('inscriptions.modifier');
+        $this->depotARefuser = $this->depot($depotId)->id;
+        $this->motifRefusPiece = '';
+        $this->ouvrir('refus_piece');
+    }
+
+    public function refuserPiece(PiecesEnLigne $pieces): void
+    {
+        $this->authorize('inscriptions.modifier');
+        $this->resetErrorBag();
+
+        try {
+            $pieces->refuser($this->depot((int) $this->depotARefuser), $this->motifRefusPiece, $this->auteur());
+        } catch (RegleMetierException $erreur) {
+            $this->addError('motifRefusPiece', $erreur->getMessage());
+
+            return;
+        }
+        $this->dispatch('notifier', message: 'Pièce refusée : la famille lit votre motif sur son portail.');
+        $this->fermerPanneau();
     }
 
     /** P-SEC-5 : changer de classe, dans le même niveau et la même série. */
@@ -521,6 +567,7 @@ class FicheEleve extends Component
         $this->panneau = null;
         $this->responsabiliteId = null;
         $this->anterieurId = null;
+        $this->depotARefuser = null;
     }
 
     /** Exécute une action du domaine : message de succès, ou erreur affichée dans le panneau. */
@@ -547,6 +594,14 @@ class FicheEleve extends Component
     private function eleve(): Eleve
     {
         return Eleve::query()->visibles()->findOrFail($this->eleveId);
+    }
+
+    /** Pièce envoyée pour l'inscription affichée, jamais celle d'un autre élève. */
+    private function depot(int $id): DepotPiece
+    {
+        $inscription = $this->inscriptionCourante() ?? abort(404);
+
+        return DepotPiece::query()->where('inscription_id', $inscription->id)->findOrFail($id);
     }
 
     private function responsabilite(int $id): Responsabilite
@@ -646,6 +701,8 @@ class FicheEleve extends Component
             'typesDocument' => TypeDocument::cases(),
             'documentAAnnulerFiche' => $this->panneau === 'annulation' && $this->documentAAnnuler ? DocumentDelivre::query()->find($this->documentAAnnuler) : null,
             'pieces' => $inscription ? $inscriptions->pieces($inscription) : collect(),
+            'piecesEnvoyees' => $inscription ? app(PiecesEnLigne::class)->enAttente($inscription)->keyBy('piece_requise_id') : collect(),
+            'depotARefuserFiche' => $this->panneau === 'refus_piece' && $this->depotARefuser ? DepotPiece::query()->with('pieceRequise')->find($this->depotARefuser) : null,
             'responsabilites' => $eleve->responsabilites->sortByDesc('contact_prioritaire')->values(),
             'freresEtSoeurs' => fn (Responsabilite $r) => $responsables->enfants($r->tuteur)['visibles']->where('id', '!=', $eleve->id),
             'optionsProposees' => $inscription && $this->panneau === 'inscription' ? $inscriptions->optionsProposees($inscription->classe) : collect(),

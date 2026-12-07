@@ -10,20 +10,80 @@ use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Pedagogie\Modeles\Niveau;
 use App\Domaine\Portail\Modeles\Annonce;
+use App\Domaine\Portail\Modeles\FichierAnnonce;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Modeles\Entite;
+use finfo;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * Annonces aux familles (POR-04) : tout l'établissement, un niveau ou une classe de
  * l'année active ; affichées sur le portail et, au choix, envoyées par e-mail au contact
  * prioritaire de chaque élève visé (un seul e-mail par adresse, même pour plusieurs enfants).
+ * Pièces jointes (demande du client du 07/12/2026) : documents, images, sons, vidéos, archives,
+ * ouverts ou téléchargés depuis le portail ; l'e-mail les annonce sans les joindre.
  */
 final class Annonces
 {
+    /** Pièces jointes par annonce. */
+    public const FICHIERS_MAXIMUM = 5;
+
+    public const POIDS_MAXIMUM = 20 * 1024 * 1024;
+
+    /** Un son ou une vidéo filmée au téléphone. */
+    public const POIDS_MAXIMUM_MEDIA = 50 * 1024 * 1024;
+
+    /**
+     * Formats acceptés : extension => [type servi, s'ouvre dans le navigateur]. Le type servi ne
+     * vient jamais du fichier envoyé ; un programme, un script ou une page web n'est jamais accepté.
+     */
+    public const FORMATS = [
+        'pdf' => ['application/pdf', true],
+        'doc' => ['application/msword', false],
+        'docx' => ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', false],
+        'xls' => ['application/vnd.ms-excel', false],
+        'xlsx' => ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', false],
+        'ppt' => ['application/vnd.ms-powerpoint', false],
+        'pptx' => ['application/vnd.openxmlformats-officedocument.presentationml.presentation', false],
+        'odt' => ['application/vnd.oasis.opendocument.text', false],
+        'ods' => ['application/vnd.oasis.opendocument.spreadsheet', false],
+        'odp' => ['application/vnd.oasis.opendocument.presentation', false],
+        'rtf' => ['application/rtf', false],
+        'txt' => ['text/plain; charset=UTF-8', true],
+        'csv' => ['text/csv; charset=UTF-8', false],
+        'jpg' => ['image/jpeg', true],
+        'jpeg' => ['image/jpeg', true],
+        'png' => ['image/png', true],
+        'gif' => ['image/gif', true],
+        'webp' => ['image/webp', true],
+        'mp3' => ['audio/mpeg', true],
+        'm4a' => ['audio/mp4', true],
+        'wav' => ['audio/wav', true],
+        'ogg' => ['audio/ogg', true],
+        'aac' => ['audio/aac', true],
+        'mp4' => ['video/mp4', true],
+        'mov' => ['video/quicktime', true],
+        'webm' => ['video/webm', true],
+        '3gp' => ['video/3gpp', true],
+        'zip' => ['application/zip', false],
+    ];
+
+    private const MEDIAS = ['mp3', 'm4a', 'wav', 'ogg', 'aac', 'mp4', 'mov', 'webm', '3gp'];
+
+    /** Contenus refusés quelle que soit l'extension annoncée : ce qui s'exécute ou s'affiche comme une page. */
+    private const CONTENUS_REFUSES = ['text/html', 'application/xhtml+xml', 'image/svg+xml', 'application/javascript', 'text/javascript',
+        'application/x-dosexec', 'application/x-msdownload', 'application/x-executable', 'application/x-sharedlib', 'application/x-mach-binary',
+        'text/x-php', 'application/x-php', 'text/x-shellscript', 'application/x-sh', 'application/java-archive', 'text/x-python', 'application/x-msi'];
+
+    public const MESSAGE_FORMAT = 'Format non accepté. Joignez un document (PDF, Word, Excel, PowerPoint, texte), une image, un son, une vidéo ou une archive ZIP.';
+
     public function __construct(
         private readonly ModelesMessages $modeles,
         private readonly MessagesFamilles $familles,
@@ -31,8 +91,9 @@ final class Annonces
 
     /**
      * @param  array<string, mixed>  $donnees  titre, contenu, cible, niveau_id, classe_id, par_email
+     * @param  list<UploadedFile>  $fichiers  pièces jointes
      */
-    public function publier(array $donnees, int $entiteId, User $auteur): Annonce
+    public function publier(array $donnees, int $entiteId, User $auteur, array $fichiers = []): Annonce
     {
         if (! $auteur->can('annonces.publier')) {
             throw new RegleMetierException('Votre rôle ne permet pas de publier une annonce.');
@@ -47,19 +108,98 @@ final class Annonces
             throw new RegleMetierException('Écrivez le texte de l’annonce (2 000 caractères au plus).');
         }
         [$cible, $niveauId, $classeId] = $this->cible($donnees, $annee, $entiteId);
+        if (count($fichiers) > self::FICHIERS_MAXIMUM) {
+            throw new RegleMetierException('Joignez '.self::FICHIERS_MAXIMUM.' fichiers au plus.');
+        }
+        array_map(fn (UploadedFile $f) => $this->verifierFichier($f), $fichiers);
+        $stockes = [];
 
-        return DB::transaction(function () use ($entiteId, $annee, $titre, $contenu, $cible, $niveauId, $classeId, $donnees, $auteur) {
-            $annonce = Annonce::query()->create([
-                'entite_id' => $entiteId, 'annee_scolaire_id' => $annee->id, 'titre' => $titre, 'contenu' => $contenu,
-                'cible' => $cible, 'niveau_id' => $niveauId, 'classe_id' => $classeId, 'par_email' => (bool) ($donnees['par_email'] ?? false), 'emails_envoyes' => 0,
-                'publiee_par' => $auteur->id, 'publiee_le' => now(),
-            ]);
-            if ($annonce->par_email) {
-                $annonce->update(['emails_envoyes' => $this->envoyer($annonce)]);
-            }
+        try {
+            return DB::transaction(function () use ($entiteId, $annee, $titre, $contenu, $cible, $niveauId, $classeId, $donnees, $auteur, $fichiers, &$stockes) {
+                $annonce = Annonce::query()->create([
+                    'entite_id' => $entiteId, 'annee_scolaire_id' => $annee->id, 'titre' => $titre, 'contenu' => $contenu,
+                    'cible' => $cible, 'niveau_id' => $niveauId, 'classe_id' => $classeId, 'par_email' => (bool) ($donnees['par_email'] ?? false), 'emails_envoyes' => 0,
+                    'publiee_par' => $auteur->id, 'publiee_le' => now(),
+                ]);
+                foreach ($fichiers as $ordre => $fichier) {
+                    $ligne = $this->stocker($fichier, $annonce);
+                    $stockes[] = $ligne['chemin'];
+                    FichierAnnonce::query()->create($ligne + ['entite_id' => $entiteId, 'annonce_id' => $annonce->id, 'ordre' => $ordre]);
+                }
+                if ($annonce->par_email) {
+                    $annonce->update(['emails_envoyes' => $this->envoyer($annonce)]);
+                }
 
-            return $annonce;
-        });
+                return $annonce;
+            });
+        } catch (Throwable $erreur) {
+            // Annonce non publiée : aucun fichier ne reste sur le disque.
+            Storage::disk('local')->delete($stockes);
+            throw $erreur;
+        }
+    }
+
+    /**
+     * La pièce jointe, si la famille de l'un de ces élèves voit son annonce (portail).
+     *
+     * @param  Collection<int, Inscription>  $inscriptions
+     */
+    public function fichierPour(int $fichierId, Collection $inscriptions): ?FichierAnnonce
+    {
+        $fichier = FichierAnnonce::query()->find($fichierId);
+        if ($fichier === null) {
+            return null;
+        }
+        $visibles = $this->pour($inscriptions, 1000)->pluck('id');
+
+        return $visibles->contains($fichier->annonce_id) ? $fichier : null;
+    }
+
+    /**
+     * Type servi d'une pièce jointe, et si elle s'ouvre dans le navigateur (sinon, téléchargée).
+     *
+     * @return array{0: string, 1: bool}
+     */
+    public static function service(FichierAnnonce $fichier): array
+    {
+        $extension = mb_strtolower(pathinfo($fichier->nom, PATHINFO_EXTENSION));
+
+        return self::FORMATS[$extension] ?? ['application/octet-stream', false];
+    }
+
+    private function verifierFichier(UploadedFile $fichier): void
+    {
+        $extension = mb_strtolower($fichier->getClientOriginalExtension());
+        $taille = (int) $fichier->getSize();
+        if (! isset(self::FORMATS[$extension])) {
+            throw new RegleMetierException(self::MESSAGE_FORMAT.' « '.$fichier->getClientOriginalName().' » n’est pas accepté.');
+        }
+        if ($taille === 0) {
+            throw new RegleMetierException('« '.$fichier->getClientOriginalName().' » est vide.');
+        }
+        $media = in_array($extension, self::MEDIAS, true);
+        if ($taille > ($media ? self::POIDS_MAXIMUM_MEDIA : self::POIDS_MAXIMUM)) {
+            throw new RegleMetierException('« '.$fichier->getClientOriginalName().' » est trop lourd : '.($media ? '50 Mo au plus pour un son ou une vidéo.' : '20 Mo au plus par fichier.'));
+        }
+        // Type lu dans le contenu : ce qui s'exécute est refusé, même renommé en .pdf ou .jpg.
+        $type = (string) (new finfo(FILEINFO_MIME_TYPE))->file((string) $fichier->getRealPath());
+        if (in_array($type, self::CONTENUS_REFUSES, true)) {
+            throw new RegleMetierException('« '.$fichier->getClientOriginalName().' » contient un programme ou une page web : il n’est pas accepté.');
+        }
+    }
+
+    /** @return array{chemin: string, nom: string, taille: int, type: string} */
+    private function stocker(UploadedFile $fichier, Annonce $annonce): array
+    {
+        $extension = mb_strtolower($fichier->getClientOriginalExtension());
+        $nom = Str::limit(Str::ascii(pathinfo($fichier->getClientOriginalName(), PATHINFO_FILENAME)), 120, '');
+        $nom = trim((string) preg_replace('/[^A-Za-z0-9 ._-]+/', '-', $nom), ' .-') ?: 'piece-jointe';
+        $chemin = $fichier->storeAs('annonces/'.$annonce->entite_id.'/'.$annonce->id, Str::uuid().'.'.$extension, 'local');
+        if ($chemin === false) {
+            throw new RegleMetierException('« '.$fichier->getClientOriginalName().' » n’a pas pu être enregistré : réessayez.');
+        }
+
+        return ['chemin' => $chemin, 'nom' => $nom.'.'.$extension, 'taille' => (int) $fichier->getSize(), 'type' => self::FORMATS[$extension][0]];
     }
 
     public function retirer(Annonce $annonce, User $auteur): void
@@ -106,7 +246,7 @@ final class Annonces
             return new Collection;
         }
 
-        return Annonce::query()->whereNull('retiree_le')
+        return Annonce::query()->with('fichiers')->whereNull('retiree_le')
             ->where(function (Builder $q) use ($inscriptions) {
                 foreach ($inscriptions as $inscription) {
                     $q->orWhere(fn (Builder $a) => $a->where('entite_id', $inscription->entite_id)->where('annee_scolaire_id', $inscription->annee_scolaire_id)
@@ -143,7 +283,9 @@ final class Annonces
     private function envoyer(Annonce $annonce): int
     {
         $adresses = $this->destinatairesPour($this->eleves($annonce->entite_id, $annonce->annee_scolaire_id, $annonce->cible, $annonce->niveau_id, $annonce->classe_id));
-        $variables = $this->variables($annonce->titre, $annonce->contenu, $annonce->entite_id);
+        $noms = $annonce->fichiers()->pluck('nom')->all();
+        $contenu = $annonce->contenu.($noms === [] ? '' : "\n\nPièces jointes, à ouvrir sur le portail : ".implode(', ', $noms).'.');
+        $variables = $this->variables($annonce->titre, $contenu, $annonce->entite_id);
         $envoyes = 0;
         foreach ($adresses as $adresse) {
             try {

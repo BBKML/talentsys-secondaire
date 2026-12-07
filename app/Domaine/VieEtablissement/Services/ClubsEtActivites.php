@@ -18,6 +18,7 @@ use App\Domaine\VieEtablissement\Enums\StatutReunion;
 use App\Domaine\VieEtablissement\Enums\TypeActivite;
 use App\Domaine\VieEtablissement\Modeles\Activite;
 use App\Domaine\VieEtablissement\Modeles\Club;
+use App\Domaine\VieEtablissement\Modeles\DemandeClub;
 use App\Domaine\VieEtablissement\Modeles\MembreClub;
 use App\Domaine\VieEtablissement\Modeles\ParticipantActivite;
 use Carbon\CarbonImmutable;
@@ -123,6 +124,9 @@ final class ClubsEtActivites
         }
 
         return DB::transaction(function () use ($club, $inscription, $auteur, $cotisation) {
+            // Ajouté à la main alors qu'il l'avait demandé au portail : sa demande reçoit sa réponse.
+            DemandeClub::query()->where('club_id', $club->id)->where('inscription_id', $inscription->id)->where('statut', DemandeClub::EN_ATTENTE)->get()
+                ->each(fn (DemandeClub $demande) => $demande->update(['statut' => DemandeClub::ACCEPTEE, 'traitee_par' => $auteur->id, 'traitee_le' => now()]));
             $obligation = $club->type_frais_id !== null && $cotisation
                 ? $this->obligations->ajouterFrais($inscription, TypeFrais::query()->findOrFail($club->type_frais_id), $auteur)
                 : null;

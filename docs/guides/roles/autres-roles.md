@@ -49,6 +49,16 @@ lus), autorisations de sortie pour les activités.
   regarder ou écouter dans le portail (un PDF se lit page par page, même sur un petit téléphone ;
   « Télécharger » le garde pour le lire sans connexion), les livres du CDI disponibles, et les
   livres empruntés avec la date où les rendre.
+- **Emploi du temps** : le tableau de la semaine de la classe (jours en colonnes, heures en lignes),
+  aujourd'hui en évidence ; sur téléphone, le tableau défile de côté.
+- **Dossier** : les pièces du dossier d'inscription et leur état. Une pièce manquante ou refusée
+  s'envoie en photo (JPG, PNG) ou en PDF, 8 Mo au plus : inutile de vous déplacer. Le secrétariat
+  la vérifie ; un refus est accompagné de son motif.
+- **Clubs** : l'élève demande, depuis son propre portail, à rejoindre un club (avec un message
+  s'il le souhaite) ; l'encadreur ou la vie scolaire répond. Accepté, il voit les activités à venir
+  du club, et la cotisation du club s'ajoute aux frais de la famille. Les parents voient la demande
+  et la réponse.
+- **Annonces** : leurs pièces jointes (document, image, son, vidéo) s'ouvrent ou se téléchargent.
 - **Mon profil** (en bas du menu) : votre photo, votre téléphone et votre adresse e-mail ; le mot de
   passe actuel est demandé pour changer vos coordonnées. Le parent garde toujours un numéro. La photo
   d'un parent est vue par le personnel de l'établissement (fiche de l'enfant, annuaire des parents),

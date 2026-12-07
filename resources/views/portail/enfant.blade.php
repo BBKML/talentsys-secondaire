@@ -1,5 +1,5 @@
 @php
-    $titres = ['notes' => 'Notes et bulletins', 'cours' => 'Cours et devoirs', 'vie-scolaire' => 'Vie scolaire', 'paiements' => 'Paiements', 'calendrier' => 'Calendrier', 'contacts' => 'Contacts utiles'];
+    $titres = ['notes' => 'Notes et bulletins', 'cours' => 'Cours et devoirs', 'vie-scolaire' => 'Vie scolaire', 'paiements' => 'Paiements', 'clubs' => 'Clubs', 'dossier' => 'Dossier d’inscription', 'calendrier' => 'Calendrier', 'contacts' => 'Contacts utiles'];
 @endphp
 @extends('layouts.portail')
 @section('titre', ($titres[$rubrique] ?? 'Notes').' · '.$eleve->prenoms.' '.$eleve->nom)
@@ -105,18 +105,46 @@
 
     @if ($emploiDuTemps)
         <section id="emploi-du-temps" class="flex scroll-mt-32 flex-col gap-3 rounded-panneau border border-trait bg-white p-5 shadow-pose">
-            <h2 class="text-[18px] leading-7 font-semibold">Emploi du temps</h2>
-            @foreach ($emploiDuTemps as $jour => $coursDuJour)
-                <h3 class="pt-1 text-[16px] font-semibold">{{ $jour }}</h3>
-                <ul class="flex flex-col divide-y divide-trait-doux">
-                    @foreach ($coursDuJour as $cours)
-                        <li class="flex items-baseline justify-between gap-3 py-1.5 text-[15px]">
-                            <span><span class="tabular-nums text-texte-2">{{ $cours->creneau->debut() }}</span> · {{ $cours->matiere->libelle }}</span>
-                            <span class="text-sm text-texte-2">{{ $cours->personnel->nomComplet() }}{{ $cours->salle ? ' · '.$cours->salle->nom : '' }}</span>
-                        </li>
-                    @endforeach
-                </ul>
-            @endforeach
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 class="text-[18px] leading-7 font-semibold">Emploi du temps</h2>
+                @if ($emploiDuTemps['semaine'])<span class="text-sm text-texte-2">Cette semaine : semaine {{ $emploiDuTemps['semaine'] }}</span>@endif
+            </div>
+            {{-- Tableau comme celui du censeur ; sur un petit écran, il défile de côté, la colonne des heures restant visible. --}}
+            <div class="-mx-5 overflow-x-auto px-5">
+                <table class="w-full min-w-[640px] border-collapse text-sm">
+                    <caption class="sr-only">Emploi du temps de la classe, jours en colonnes et heures en lignes</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col" class="sticky left-0 z-10 w-16 border-b border-trait bg-white px-2 py-2 text-left font-semibold text-texte-2">Heure</th>
+                            @foreach ($emploiDuTemps['jours'] as $numero => $libelleJour)
+                                <th scope="col" class="border-b border-l border-trait px-2 py-2 text-left font-semibold {{ $numero === $emploiDuTemps['aujourdhui'] ? 'bg-encre-50 text-encre-700' : '' }}">{{ $libelleJour }}@if ($numero === $emploiDuTemps['aujourdhui'])<span class="sr-only"> (aujourd’hui)</span>@endif</th>
+                            @endforeach
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($emploiDuTemps['creneaux'] as $ligne)
+                            <tr>
+                                <th scope="row" class="sticky left-0 z-10 border-b border-trait bg-white px-2 py-2 text-left align-top font-normal tabular-nums text-texte-2">{{ $ligne->debut() }}<span class="block">{{ $ligne->fin() }}</span></th>
+                                @foreach ($emploiDuTemps['jours'] as $numero => $libelleJour)
+                                    @continue(isset($emploiDuTemps['fusions']['masquees'][$numero][$ligne->id]))
+                                    <td rowspan="{{ $emploiDuTemps['fusions']['hauteur'][$numero][$ligne->id] ?? 1 }}" class="border-b border-l border-trait p-1 align-top">
+                                        <div class="flex flex-col gap-1">
+                                            @foreach ($emploiDuTemps['cases'][$numero][$ligne->id] ?? [] as $cours)
+                                                <div class="rounded-[6px] bg-encre-50 px-2 py-1">
+                                                    <span class="block font-semibold text-encre-700">{{ $cours->matiere->libelle_court ?: $cours->matiere->libelle }}</span>
+                                                    <span class="block text-texte-2">{{ $cours->personnel->nomComplet() }}</span>
+                                                    @if ($cours->salle)<span class="block text-texte-2">Salle {{ $cours->salle->nom }}</span>@endif
+                                                    @if (isset($emploiDuTemps['fusions']['fin'][$numero][$ligne->id]))<span class="block tabular-nums text-texte-2">{{ $ligne->debut() }} – {{ $emploiDuTemps['fusions']['fin'][$numero][$ligne->id] }}</span>@endif
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    </td>
+                                @endforeach
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
         </section>
     @endif
         @if ($devoirs->isEmpty() && ! $emploiDuTemps)
@@ -296,6 +324,116 @@
             <p class="text-sm text-texte-2">Le paiement se fait à la caisse de l’établissement.</p>
         </section>
     @endif
+    @elseif ($rubrique === 'clubs')
+    <section id="clubs" class="flex scroll-mt-32 flex-col gap-3 rounded-panneau border border-trait bg-white p-5 shadow-pose">
+        <h2 class="text-[18px] leading-7 font-semibold">Clubs de l’établissement</h2>
+        <p class="text-[15px] text-texte-2">{{ $pourEleve ? 'Demandez à rejoindre un club : son encadreur répond, puis vous voyez ici les activités qu’il organise.' : $eleve->prenoms.' demande à rejoindre un club depuis son propre portail ; vous voyez ici sa demande, la réponse et les activités de ses clubs.' }}</p>
+        @if ($clubs === [])
+            <p class="text-[15px]">Aucun club pour l’instant.</p>
+        @else
+            <ul class="flex flex-col gap-3">
+                @foreach ($clubs as $ligne)
+                    <li class="flex flex-col gap-2 rounded-[8px] border border-trait-doux p-4">
+                        <div class="flex flex-wrap items-start justify-between gap-2">
+                            <div class="flex min-w-0 flex-col">
+                                <span class="text-[16px] font-semibold">{{ $ligne['club']->nom }}</span>
+                                <span class="text-sm text-texte-2">{{ $ligne['club']->encadreur ? 'Encadreur : '.$ligne['club']->encadreur->nomComplet().' · ' : '' }}{{ $ligne['cotisation'] ? 'Cotisation : '.\App\Domaine\Socle\Support\Montant::formater($ligne['cotisation']) : 'Sans cotisation' }}</span>
+                            </div>
+                            @if ($ligne['membre'])
+                                <x-ui.etiquette ton="succes">Membre</x-ui.etiquette>
+                            @elseif ($ligne['demande']?->statut === 'en_attente')
+                                <x-ui.etiquette ton="attention">Demande envoyée</x-ui.etiquette>
+                            @elseif ($ligne['demande']?->statut === 'refusee')
+                                <x-ui.etiquette ton="erreur">Demande refusée</x-ui.etiquette>
+                            @endif
+                        </div>
+                        @if ($ligne['club']->description)<p class="text-[15px] whitespace-pre-line">{{ $ligne['club']->description }}</p>@endif
+                        @if ($ligne['membre'])
+                            @if ($ligne['activites']->isEmpty())
+                                <p class="text-sm text-texte-2">Aucune activité prévue pour l’instant.</p>
+                            @else
+                                <h3 class="text-[15px] font-semibold">Activités à venir</h3>
+                                <ul class="flex flex-col divide-y divide-trait-doux">
+                                    @foreach ($ligne['activites'] as $activite)
+                                        <li class="flex flex-col py-2 text-[15px]">
+                                            <span class="font-medium">{{ $activite->titre }}</span>
+                                            <span class="text-sm text-texte-2">{{ $activite->type->libelle() }} · le {{ $activite->date_debut->translatedFormat('l j F') }} à {{ $activite->date_debut->format('H\hi') }}@if ($activite->lieu) · {{ $activite->lieu }}@endif</span>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            @endif
+                        @elseif ($ligne['demande']?->statut === 'en_attente')
+                            <p class="text-sm text-texte-2">Demande envoyée le {{ $ligne['demande']->demandee_le->format('d/m/Y') }} : l’encadreur du club va répondre.</p>
+                            @if ($pourEleve && $parent->exists)
+                                <form method="post" action="{{ route('portail.clubs.retirer', $ligne['demande']->id) }}">
+                                    @csrf
+                                    <button type="submit" class="inline-flex min-h-10 items-center rounded-champ border border-trait-fort bg-white px-3.5 text-[15px] font-medium hover:bg-fond">Retirer ma demande</button>
+                                </form>
+                            @endif
+                        @else
+                            @if ($ligne['demande']?->statut === 'refusee' && $ligne['demande']->motif_refus)
+                                <p class="text-sm text-texte-2">Réponse de l’encadreur : {{ $ligne['demande']->motif_refus }}</p>
+                            @endif
+                            @if ($pourEleve && $parent->exists)
+                                <form method="post" action="{{ route('portail.clubs.demander', ['eleve' => $eleve->id, 'club' => $ligne['club']->id]) }}" class="flex flex-col gap-2">
+                                    @csrf
+                                    <label class="flex flex-col gap-1.5 text-[15px]">
+                                        <span class="font-medium">Message à l’encadreur (facultatif)</span>
+                                        <textarea name="message" rows="2" maxlength="300" class="rounded-champ border border-trait-fort bg-white px-3 py-2 focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
+                                    </label>
+                                    <button type="submit" class="inline-flex min-h-11 w-fit items-center rounded-champ border border-encre-600 bg-encre-600 px-4 font-semibold text-white shadow-pose hover:bg-encre-700">Demander à rejoindre</button>
+                                    @if ($ligne['cotisation'])
+                                        <p class="text-sm text-texte-2">Si l’encadreur accepte, la cotisation de {{ \App\Domaine\Socle\Support\Montant::formater($ligne['cotisation']) }} s’ajoute aux frais de votre famille.</p>
+                                    @endif
+                                </form>
+                            @endif
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+    </section>
+    @elseif ($rubrique === 'dossier')
+    <section id="dossier" class="flex scroll-mt-32 flex-col gap-3 rounded-panneau border border-trait bg-white p-5 shadow-pose">
+        <h2 class="text-[18px] leading-7 font-semibold">Pièces du dossier</h2>
+        @if ($dossier === [])
+            <p class="text-[15px]">Aucune pièce n’est demandée pour ce dossier.</p>
+        @else
+            <p class="text-[15px] text-texte-2">Une pièce oubliée à l’inscription ? Envoyez-en la photo ou le PDF : le secrétariat la vérifie, inutile de vous déplacer.</p>
+            <ul class="flex flex-col divide-y divide-trait-doux">
+                @foreach ($dossier as $ligne)
+                    <li class="flex flex-col gap-2 py-3 text-[15px]">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-medium">{{ $ligne['piece']->libelle }}</span>
+                            @switch($ligne['etat'])
+                                @case('recue')<x-ui.etiquette ton="succes">Reçue</x-ui.etiquette>@break
+                                @case('en_attente')<x-ui.etiquette ton="attention">En vérification</x-ui.etiquette>@break
+                                @case('refusee')<x-ui.etiquette ton="erreur">À renvoyer</x-ui.etiquette>@break
+                                @default<x-ui.etiquette>À fournir</x-ui.etiquette>
+                            @endswitch
+                        </div>
+                        @if ($ligne['etat'] === 'recue')
+                            <span class="text-sm text-texte-2">Reçue par le secrétariat le {{ $ligne['recue_le']->format('d/m/Y') }}.</span>
+                        @elseif ($ligne['etat'] === 'en_attente')
+                            <span class="text-sm text-texte-2">Envoyée le {{ $ligne['depot']->deposee_le->format('d/m/Y') }} : le secrétariat la vérifie.</span>
+                        @elseif ($ligne['etat'] === 'refusee')
+                            <span class="text-sm text-erreur">Refusée le {{ $ligne['depot']->traitee_le?->format('d/m/Y') }} : {{ $ligne['depot']->motif_refus }}</span>
+                        @endif
+                        @if ($parent->exists && in_array($ligne['etat'], ['a_fournir', 'refusee'], true))
+                            <form method="post" action="{{ route('portail.pieces.deposer', $eleve->id) }}" enctype="multipart/form-data" class="flex flex-wrap items-center gap-3">
+                                @csrf
+                                <input type="hidden" name="piece" value="{{ $ligne['piece']->id }}">
+                                <label for="piece-{{ $ligne['piece']->id }}" class="sr-only">Photo ou PDF : {{ $ligne['piece']->libelle }}</label>
+                                <input id="piece-{{ $ligne['piece']->id }}" type="file" name="fichier" required accept="image/jpeg,image/png,application/pdf" class="max-w-full text-[15px] file:mr-3 file:min-h-10 file:rounded-champ file:border file:border-trait-fort file:bg-white file:px-3 file:font-medium">
+                                <button type="submit" class="inline-flex min-h-11 items-center rounded-champ border border-encre-600 bg-encre-600 px-4 font-semibold text-white shadow-pose hover:bg-encre-700">Envoyer</button>
+                            </form>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+            <p class="text-sm text-texte-2">Photo (JPG ou PNG) ou PDF, 8 Mo au plus : la pièce entière, bien éclairée et lisible.</p>
+        @endif
+    </section>
     @elseif ($rubrique === 'calendrier')
     <section id="calendrier" class="flex scroll-mt-32 flex-col gap-3 rounded-panneau border border-trait bg-white p-5 shadow-pose">
         <h2 class="text-[18px] leading-7 font-semibold">Calendrier de l’établissement</h2>

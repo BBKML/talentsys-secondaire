@@ -11,6 +11,7 @@ use App\Http\Controllers\DocumentEleveController;
 use App\Http\Controllers\DonneesPersonnellesController;
 use App\Http\Controllers\ElevesController;
 use App\Http\Controllers\EmploiDuTempsController;
+use App\Http\Controllers\FichierAnnonceController;
 use App\Http\Controllers\GroupeController;
 use App\Http\Controllers\HeuresEnseignantsController;
 use App\Http\Controllers\ImageEntiteController;
@@ -23,6 +24,7 @@ use App\Http\Controllers\ParentsController;
 use App\Http\Controllers\PersonnelController;
 use App\Http\Controllers\PhotoEleveController;
 use App\Http\Controllers\PieceDepenseController;
+use App\Http\Controllers\PieceDossierController;
 use App\Http\Controllers\PortailBibliothequeController;
 use App\Http\Controllers\PortailController;
 use App\Http\Controllers\PortailProfilController;
@@ -174,6 +176,11 @@ Route::middleware('auth')->group(function () {
             Route::get('/portail/bulletins/{bulletin}', [PortailController::class, 'bulletin'])->name('portail.bulletin')->whereNumber('bulletin');
             Route::get('/portail/recus/{encaissement}', [PortailController::class, 'recu'])->name('portail.recu')->whereNumber('encaissement');
             Route::post('/portail/enfants/{eleve}/justifications', [PortailController::class, 'justifierAbsence'])->name('portail.justifier')->whereNumber('eleve');
+            // Demande du client du 07/12/2026 : pièces du dossier, clubs, pièces jointes des annonces.
+            Route::post('/portail/enfants/{eleve}/pieces', [PortailController::class, 'deposerPiece'])->name('portail.pieces.deposer')->whereNumber('eleve')->middleware('throttle:20,1');
+            Route::post('/portail/enfants/{eleve}/clubs/{club}', [PortailController::class, 'demanderClub'])->name('portail.clubs.demander')->whereNumber(['eleve', 'club'])->middleware('throttle:20,1');
+            Route::post('/portail/clubs/demandes/{demande}/retirer', [PortailController::class, 'retirerDemandeClub'])->name('portail.clubs.retirer')->whereNumber('demande');
+            Route::get('/portail/annonces/fichiers/{fichier}', [PortailController::class, 'fichierAnnonce'])->name('portail.annonces.fichier')->whereNumber('fichier');
             Route::post('/portail/apercu/quitter', [PortailController::class, 'quitterApercu'])->name('portail.quitter-apercu');
             Route::post('/portail/mots/{mot}/lu', [PortailController::class, 'accuserLecture'])->name('portail.mots.lu')->whereNumber('mot');
             Route::post('/portail/activites/{participant}/autoriser', [PortailController::class, 'autoriserActivite'])->name('portail.activites.autoriser')->whereNumber('participant');
@@ -269,6 +276,9 @@ Route::middleware('auth')->group(function () {
             Route::get('/eleves/{eleve}/donnees-personnelles', DonneesPersonnellesController::class)->name('eleves.donnees-personnelles')->whereNumber('eleve')->middleware('can:eleves.donnees_personnelles');
             // Photo officielle : eleves.voir, ou enseignant de la classe (appel) : contrôlé par PhotosEleves.
             Route::get('/eleves/{eleve}/photo', PhotoEleveController::class)->name('eleves.photo')->whereNumber('eleve');
+            // Pièces du dossier : envoyée depuis le portail (avant vérification), ou scan d'une pièce reçue.
+            Route::get('/eleves/pieces-envoyees/{depot}', [PieceDossierController::class, 'envoyee'])->name('eleves.piece-envoyee')->whereNumber('depot')->middleware('can:inscriptions.modifier');
+            Route::get('/eleves/pieces/{piece}', [PieceDossierController::class, 'recue'])->name('eleves.piece-recue')->whereNumber('piece')->middleware('can:inscriptions.modifier');
             Route::get('/classes/{classe}/liste/{modele}', [ListeClasseController::class, 'pdf'])->name('classes.liste')->whereNumber('classe')->middleware('can:eleves.voir');
             Route::get('/classes/{classe}/export', [ListeClasseController::class, 'excel'])->name('classes.export')->whereNumber('classe')->middleware('can:eleves.exporter');
 
@@ -329,6 +339,7 @@ Route::middleware('auth')->group(function () {
             Route::livewire('/discipline', Discipline::class)->name('discipline');
             // Annonces aux familles (L7, POR-04).
             Route::livewire('/annonces', AnnoncesFamilles::class)->name('annonces')->middleware('can:annonces.publier');
+            Route::get('/annonces/fichiers/{fichier}', FichierAnnonceController::class)->name('annonces.fichier')->whereNumber('fichier')->middleware('can:annonces.publier');
             // Calendrier de l'année (SOC-15).
             Route::livewire('/calendrier', CalendrierAnnee::class)->name('calendrier')->middleware('can:calendrier.voir');
             // SOC-07, POR-02 : comptes du portail (parents en masse, élèves par classe).

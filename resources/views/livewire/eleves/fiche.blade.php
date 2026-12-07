@@ -150,9 +150,30 @@
                                     {{ $ligne['piece']->libelle }}
                                 </label>
                                 @if ($ligne['fournie'])
-                                    <span class="text-sm text-texte-2 tabular-nums">reçue le {{ $ligne['fournie']->recue_le->format('d/m/Y') }}</span>
+                                    <span class="flex items-center gap-3 text-sm text-texte-2 tabular-nums">
+                                        reçue le {{ $ligne['fournie']->recue_le->format('d/m/Y') }}
+                                        @if ($ligne['fournie']->fichier_chemin)
+                                            @can('inscriptions.modifier')
+                                                <a href="{{ route('eleves.piece-recue', $ligne['fournie']->id) }}" target="_blank" class="font-semibold text-encre-700 hover:underline">Voir</a>
+                                            @endcan
+                                        @endif
+                                    </span>
                                 @endif
                             </li>
+                            @if ($piecesEnvoyees->has($ligne['piece']->id))
+                                <li wire:key="piece-envoyee-{{ $ligne['piece']->id }}" class="-mt-1 mb-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[6px] bg-attention-fond px-3 py-2.5 text-sm">
+                                    <span>Envoyée depuis le portail le {{ $piecesEnvoyees[$ligne['piece']->id]->deposee_le->format('d/m/Y à H:i') }} par {{ $piecesEnvoyees[$ligne['piece']->id]->deposant->nomComplet() }}</span>
+                                    @can('inscriptions.modifier')
+                                        <span class="flex items-center gap-4">
+                                            <a href="{{ route('eleves.piece-envoyee', $piecesEnvoyees[$ligne['piece']->id]->id) }}" target="_blank" class="font-semibold text-encre-700 hover:underline">Voir</a>
+                                            @if ($modifiable)
+                                                <button type="button" wire:click="accepterPiece({{ $piecesEnvoyees[$ligne['piece']->id]->id }})" class="font-semibold text-succes hover:underline">Accepter</button>
+                                                <button type="button" wire:click="ouvrirRefusPiece({{ $piecesEnvoyees[$ligne['piece']->id]->id }})" class="font-semibold text-erreur hover:underline">Refuser</button>
+                                            @endif
+                                        </span>
+                                    @endcan
+                                </li>
+                            @endif
                         @endforeach
                     </ul>
                 @endif
@@ -784,6 +805,17 @@
             <x-slot:pied>
                 <x-ui.bouton variante="secondaire" wire:click="fermerPanneau">Annuler</x-ui.bouton>
                 <x-ui.bouton type="submit" form="form-matricule" chargement="enregistrerMatricule">Corriger</x-ui.bouton>
+            </x-slot:pied>
+        </x-ui.panneau-lateral>
+    @elseif ($panneau === 'refus_piece' && $depotARefuserFiche)
+        <x-ui.panneau-lateral :titre="'Refuser la pièce : '.$depotARefuserFiche->pieceRequise->libelle">
+            <form id="form-refus-piece" wire:submit="refuserPiece" class="flex flex-col gap-5">
+                <p class="text-sm text-texte-2">La famille lit votre motif sur son portail et peut renvoyer la pièce.</p>
+                <x-ui.champ libelle="Motif du refus" nom="motifRefusPiece" wire:model="motifRefusPiece" aide="Par exemple : « Photo floue, renvoyez-la mieux éclairée. »" />
+            </form>
+            <x-slot:pied>
+                <x-ui.bouton variante="secondaire" wire:click="fermerPanneau">Annuler</x-ui.bouton>
+                <x-ui.bouton type="submit" form="form-refus-piece" variante="danger" chargement="refuserPiece">Refuser la pièce</x-ui.bouton>
             </x-slot:pied>
         </x-ui.panneau-lateral>
     @elseif ($panneau === 'photo')

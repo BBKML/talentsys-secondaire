@@ -11,7 +11,9 @@ use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\VieEtablissement\Modeles\Activite;
 use App\Domaine\VieEtablissement\Modeles\Club;
+use App\Domaine\VieEtablissement\Modeles\DemandeClub;
 use App\Domaine\VieEtablissement\Modeles\MembreClub;
+use App\Domaine\VieEtablissement\Services\AdhesionsClub;
 use App\Domaine\VieEtablissement\Services\ClubsEtActivites;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
@@ -23,7 +25,7 @@ class FicheClub extends Component
 {
     public int $clubId;
 
-    /** membre | modifier */
+    /** membre | modifier | refus */
     public ?string $panneau = null;
 
     public ?int $classe = null;
@@ -34,6 +36,11 @@ class FicheClub extends Component
 
     /** @var array<string, mixed> */
     public array $saisie = [];
+
+    /** Demande d'entrée envoyée depuis le portail, à refuser avec un motif lu par l'élève. */
+    public ?int $demandeARefuser = null;
+
+    public string $motifRefus = '';
 
     public function mount(int $club): void
     {
@@ -78,6 +85,44 @@ class FicheClub extends Component
         $this->dispatch('notifier', message: 'L’élève quitte le club ; une cotisation non payée est annulée.');
     }
 
+    /** L'élève devient membre ; la cotisation du club, s'il en a une, devient due. */
+    public function accepterDemande(int $demande, AdhesionsClub $adhesions): void
+    {
+        $this->exigerGestion();
+        try {
+            $membre = $adhesions->accepter($this->demande($demande), $this->utilisateur());
+        } catch (RegleMetierException $erreur) {
+            $this->dispatch('notifier', ton: 'erreur', message: $erreur->getMessage());
+
+            return;
+        }
+        $membre->loadMissing('inscription.eleve');
+        $this->dispatch('notifier', message: "{$membre->inscription->eleve->nomComplet()} rejoint le club.");
+    }
+
+    public function ouvrirRefus(int $demande): void
+    {
+        $this->exigerGestion();
+        $this->demandeARefuser = $this->demande($demande)->id;
+        $this->motifRefus = '';
+        $this->ouvrir('refus');
+    }
+
+    public function refuserDemande(AdhesionsClub $adhesions): void
+    {
+        $this->exigerGestion();
+        $this->resetErrorBag();
+        try {
+            $adhesions->refuser($this->demande((int) $this->demandeARefuser), $this->motifRefus, $this->utilisateur());
+        } catch (RegleMetierException $erreur) {
+            $this->addError('motifRefus', $erreur->getMessage());
+
+            return;
+        }
+        $this->fermerPanneau();
+        $this->dispatch('notifier', message: 'Demande refusée : l’élève et ses parents lisent votre réponse sur le portail.');
+    }
+
     public function ouvrirModification(): void
     {
         $this->authorize('clubs.gerer');
@@ -110,6 +155,7 @@ class FicheClub extends Component
     public function fermerPanneau(): void
     {
         $this->panneau = null;
+        $this->demandeARefuser = null;
     }
 
     public function render(ClubsEtActivites $service)
@@ -117,11 +163,15 @@ class FicheClub extends Component
         $club = $this->club()->load(['encadreur', 'typeFrais']);
         $annee = AnneeScolaire::active();
         $membres = $service->membres($club);
+        $gerer = $service->peutGererClub($this->utilisateur(), $club);
 
         return view('livewire.vie-etablissement.fiche-club', [
             'club' => $club,
             'membres' => $membres,
-            'gerer' => $service->peutGererClub($this->utilisateur(), $club),
+            'gerer' => $gerer,
+            'demandes' => $gerer ? app(AdhesionsClub::class)->enAttente($club) : collect(),
+            'demandeARefuserFiche' => $this->panneau === 'refus' && $this->demandeARefuser
+                ? DemandeClub::query()->with('inscription.eleve')->where('club_id', $club->id)->find($this->demandeARefuser) : null,
             'activites' => Activite::query()->where('club_id', $club->id)->orderByDesc('date_debut')->get(),
             'classes' => $this->panneau === 'membre' && $annee ? Classe::query()->with('niveau')->where('annee_scolaire_id', $annee->id)->where('archivee', false)->get()
                 ->sortBy(fn (Classe $c) => [$c->niveau->ordre, $c->nom])->values() : collect(),
@@ -144,6 +194,11 @@ class FicheClub extends Component
     private function exigerGestion(): void
     {
         abort_unless(app(ClubsEtActivites::class)->peutGererClub($this->utilisateur(), $this->club()), 403);
+    }
+
+    private function demande(int $id): DemandeClub
+    {
+        return DemandeClub::query()->where('club_id', $this->clubId)->findOrFail($id);
     }
 
     private function club(): Club

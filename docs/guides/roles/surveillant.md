@@ -26,3 +26,7 @@ sont prévenus une fois ce délai passé (une minute au plus).
 
 - Infirmerie : consultation des passages (le détail médical est réservé à l'infirmerie).
 - Responsables de classe (chef et sous-chef), réunions, clubs : dans « Aussi ».
+- **Demandes d'entrée dans un club** : l'élève les envoie depuis son portail. Elles apparaissent
+  dans « À traiter » sur l'accueil et sur la fiche du club. « Accepter » en fait un membre (la
+  cotisation du club devient due) ; « Refuser » demande un motif, lu par l'élève et ses parents.
+  L'encadreur du club répond aussi pour son club.

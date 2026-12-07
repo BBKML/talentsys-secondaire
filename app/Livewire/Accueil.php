@@ -4,7 +4,9 @@ namespace App\Livewire;
 
 use App\Domaine\Bibliotheque\Modeles\Emprunt;
 use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Eleves\Modeles\DepotPiece;
 use App\Domaine\Eleves\Modeles\Inscription;
+use App\Domaine\Eleves\Services\PiecesEnLigne;
 use App\Domaine\EmploisDuTemps\Modeles\CoursPlanifie;
 use App\Domaine\EmploisDuTemps\Services\EmploisDuTemps;
 use App\Domaine\Evaluations\Enums\EtatEvaluation;
@@ -18,6 +20,8 @@ use App\Domaine\Socle\Modeles\Periode;
 use App\Domaine\Socle\Services\DemandesValidation;
 use App\Domaine\Socle\Services\EntiteCourante;
 use App\Domaine\Socle\Services\EtatSysteme;
+use App\Domaine\VieEtablissement\Modeles\Club;
+use App\Domaine\VieEtablissement\Services\AdhesionsClub;
 use App\Domaine\VieScolaire\Modeles\Appel;
 use App\Domaine\VieScolaire\Modeles\DemandeJustification;
 use App\Domaine\VieScolaire\Services\AssiduiteJour;
@@ -67,9 +71,41 @@ class Accueil extends Component
                 'enCours' => Emprunt::query()->nonRendus()->count(),
                 'enRetard' => Emprunt::query()->nonRendus()->where('retour_prevu_le', '<', CarbonImmutable::today()->toDateString())->count(),
             ] : null,
+            // Pièces du dossier envoyées depuis le portail, à vérifier (demande du client du 07/12/2026).
+            'piecesEnLigne' => $utilisateur->can('inscriptions.modifier') && $utilisateur->can('eleves.voir') ? $this->piecesEnLigne() : [],
+            // Demandes d'entrée dans un club, pour son encadreur et la vie scolaire.
+            'demandesClub' => $utilisateur->can('clubs.voir') && ($utilisateur->can('clubs.gerer') || $utilisateur->can('clubs.encadrer')) ? $this->demandesClub($utilisateur) : [],
             // Espace Enseignant : la journée (séances, appels faits) et les évaluations encore en saisie.
             'journee' => $this->journee($utilisateur),
         ]);
+    }
+
+    /**
+     * Élèves dont la famille a envoyé des pièces, les plus anciens envois d'abord.
+     *
+     * @return list<array{eleve: int, nom: string, classe: string, pieces: list<string>}>
+     */
+    private function piecesEnLigne(): array
+    {
+        return app(PiecesEnLigne::class)->enAttente()->groupBy('inscription_id')
+            ->map(fn (Collection $depots) => [
+                'eleve' => $depots->first()->inscription->eleve_id,
+                'nom' => $depots->first()->inscription->eleve->nomComplet(),
+                'classe' => $depots->first()->inscription->classe->nom,
+                'pieces' => $depots->map(fn (DepotPiece $d) => $d->pieceRequise->libelle)->values()->all(),
+            ])->values()->all();
+    }
+
+    /** @return list<array{club: Club, nombre: int}> */
+    private function demandesClub(User $utilisateur): array
+    {
+        $parClub = app(AdhesionsClub::class)->aTraiterPour($utilisateur);
+        if ($parClub === []) {
+            return [];
+        }
+
+        return Club::query()->whereKey(array_keys($parClub))->orderBy('nom')->get()
+            ->map(fn (Club $club) => ['club' => $club, 'nombre' => $parClub[$club->id]])->values()->all();
     }
 
     /** Élèves inscrits (inscriptions actives) dans l'année active. */

@@ -10,6 +10,7 @@ use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\VieEtablissement\Enums\TypeActivite;
 use App\Domaine\VieEtablissement\Modeles\Activite;
 use App\Domaine\VieEtablissement\Modeles\Club;
+use App\Domaine\VieEtablissement\Services\AdhesionsClub;
 use App\Domaine\VieEtablissement\Services\ClubsEtActivites;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
@@ -83,6 +84,8 @@ class Clubs extends Component
             'clubs' => $clubs,
             'activites' => $this->onglet === 'activites' ? Activite::query()->with('club')->withCount('participants')->orderByDesc('date_debut')->limit(200)->get() : collect(),
             'peutCreerActivite' => $utilisateur->can('clubs.gerer') || $clubs->contains(fn (Club $c) => $service->peutGererClub($utilisateur, $c)),
+            // Demandes d'entrée envoyées depuis le portail, pour les clubs que ce compte gère.
+            'demandes' => app(AdhesionsClub::class)->aTraiterPour($utilisateur),
             'mesClubs' => $clubs->filter(fn (Club $c) => $c->actif && $service->peutGererClub($utilisateur, $c))->values(),
             'types' => TypeActivite::cases(),
             'typesFrais' => $this->panneau ? $service->typesFraisActivites() : collect(),

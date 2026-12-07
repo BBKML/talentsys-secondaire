@@ -31,7 +31,7 @@
                                 <tr wire:key="club-{{ $club->id }}" @class(['text-texte-2' => ! $club->actif])>
                                     <td><a href="{{ route('clubs.fiche', $club->id) }}" wire:navigate class="font-semibold hover:text-encre-700">{{ $club->nom }}</a>@unless ($club->actif)<span class="block text-sm">Archivé</span>@endunless</td>
                                     <td>{{ $club->encadreur?->nomComplet() ?? '—' }}</td>
-                                    <td class="tabular-nums">{{ $club->membres_count }}</td>
+                                    <td class="tabular-nums">{{ $club->membres_count }}@if ($demandes[$club->id] ?? 0)<span class="ml-2"><x-ui.etiquette ton="attention">{{ $demandes[$club->id] }} demande{{ $demandes[$club->id] > 1 ? 's' : '' }}</x-ui.etiquette></span>@endif</td>
                                     <td class="text-sm">{{ $club->typeFrais?->libelle ?? 'Aucune' }}</td>
                                 </tr>
                             @endforeach

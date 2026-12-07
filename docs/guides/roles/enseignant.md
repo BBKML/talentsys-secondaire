@@ -36,6 +36,13 @@ plus), vidéo MP4 ou son MP3 (50 Mo au plus), ou le lien d'une vidéo YouTube, V
 Un cours écrit avec Word ou PowerPoint s'enregistre d'abord en PDF (Fichier › Enregistrer sous ›
 PDF). Vous modifiez ou archivez seulement ce que vous avez publié.
 
+## Club que vous encadrez
+
+Les élèves demandent à entrer dans votre club depuis leur portail. Les demandes apparaissent dans
+« À traiter » sur votre accueil et sur la fiche du club : acceptez (l'élève devient membre et doit
+la cotisation du club, s'il y en a une) ou refusez avec un motif. Les membres voient dans leur
+portail les activités du club validées par le directeur.
+
 ## Matériel
 
 « Mes prêts de matériel » : le matériel emprunté au magasin et sa date de retour.

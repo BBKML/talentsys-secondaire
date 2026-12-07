@@ -10,7 +10,9 @@ use App\Domaine\Eleves\Modeles\Eleve;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Eleves\Modeles\Responsabilite;
 use App\Domaine\Eleves\Modeles\Tuteur;
+use App\Domaine\Eleves\Services\PiecesEnLigne;
 use App\Domaine\EmploisDuTemps\Modeles\CoursPlanifie;
+use App\Domaine\EmploisDuTemps\Modeles\Creneau;
 use App\Domaine\EmploisDuTemps\Services\EmploisDuTemps;
 use App\Domaine\Evaluations\Enums\EtatEvaluation;
 use App\Domaine\Evaluations\Enums\StatutBulletin;
@@ -19,6 +21,8 @@ use App\Domaine\Evaluations\Modeles\MesureEleveConseil;
 use App\Domaine\Evaluations\Modeles\Note;
 use App\Domaine\Finances\Services\ComptesEleves;
 use App\Domaine\Socle\Services\EntiteCourante;
+use App\Domaine\Socle\Services\Parametres;
+use App\Domaine\VieEtablissement\Services\AdhesionsClub;
 use App\Domaine\VieEtablissement\Services\ClubsEtActivites;
 use App\Domaine\VieScolaire\Enums\StatutSanction;
 use App\Domaine\VieScolaire\Enums\TypeAbsence;
@@ -45,6 +49,7 @@ final class Portail
         private readonly Comptes $comptesUtilisateurs,
         private readonly EmploisDuTemps $emplois,
         private readonly CahierTextes $cahier,
+        private readonly Parametres $parametres,
     ) {}
 
     /** Clé de session de l'aperçu du super administrateur : l'identifiant du responsable affiché. */
@@ -145,6 +150,8 @@ final class Portail
                 ->where('date_absence', '>=', CarbonImmutable::today()->subDays(30)->toDateString())->count(),
             'finances' => $finances,
             'bulletins' => $this->bulletins($inscription)->count(),
+            // Pièces du dossier encore à envoyer (ou refusées, à renvoyer) depuis le portail.
+            'piecesManquantes' => collect(app(PiecesEnLigne::class)->dossier($inscription))->whereIn('etat', ['a_fournir', 'refusee'])->count(),
         ];
     }
 
@@ -173,6 +180,9 @@ final class Portail
             // RG-POR-01 : le compte n'apparaît qu'aux responsables financiers (et à l'élève lui-même : décision du client du 06/12/2026, il rappelle à sa famille une échéance oubliée).
             'finances' => $finances,
             'emploiDuTemps' => $this->emploiDuTemps($inscription),
+            // Demande du client du 07/12/2026 : pièces du dossier envoyées en ligne, clubs rejoints depuis le portail.
+            'dossier' => app(PiecesEnLigne::class)->dossier($inscription),
+            'clubs' => app(AdhesionsClub::class)->pourEleve($inscription),
             // ENS-02 : le travail à faire inscrit au cahier de textes de sa classe.
             'devoirs' => $devoirs,
             'motsParents' => MotParent::query()->where('inscription_id', $inscription->id)->orderByDesc('cree_le')->limit(30)->get(),
@@ -191,9 +201,11 @@ final class Portail
     }
 
     /**
-     * POR-01 : l'emploi du temps publié de sa classe, jour par jour (semaine en cours si A/B).
+     * POR-01 : l'emploi du temps publié de sa classe, en tableau comme celui du censeur (jours en
+     * colonnes, heures en lignes ; un cours de deux heures d'un seul bloc). Semaine en cours si
+     * l'emploi du temps alterne A/B. Les heures où la classe n'a jamais cours sont omises.
      *
-     * @return array<string, list<CoursPlanifie>>|null
+     * @return array{jours: array<int, string>, creneaux: list<Creneau>, cases: array<int, array<int, list<CoursPlanifie>>>, fusions: array<string, mixed>, semaine: ?string, aujourdhui: int}|null
      */
     private function emploiDuTemps(Inscription $inscription): ?array
     {
@@ -203,14 +215,24 @@ final class Portail
             return null;
         }
         $semaine = $emploi->semaineDe($aujourdhui);
-        $jours = [];
-        foreach ($this->emplois->grille($emploi, 'classe', $inscription->classe_id)
-            ->filter(fn (CoursPlanifie $c) => $c->semaine === null || $c->semaine === $semaine)
-            ->sortBy(fn (CoursPlanifie $c) => [$c->jour, $c->creneau->heure_debut]) as $cours) {
-            $jours[$cours->libelleJour()][] = $cours;
+        $cours = $this->emplois->grille($emploi, 'classe', $inscription->classe_id)
+            ->filter(fn (CoursPlanifie $c) => $c->semaine === null || $c->semaine === $semaine)->values();
+        if ($cours->isEmpty()) {
+            return null;
         }
+        $cases = $this->emplois->parCase($cours);
+        $creneaux = $this->emplois->creneaux($inscription->entite_id);
+        $occupes = $cours->pluck('creneau_id')->unique();
+        $ouvres = array_map('intval', (array) $this->parametres->valeur('vie_scolaire.jours', $inscription->entite_id));
 
-        return $jours;
+        return [
+            'jours' => array_intersect_key(CoursPlanifie::JOURS, array_flip($ouvres)) ?: array_intersect_key(CoursPlanifie::JOURS, array_flip($cours->pluck('jour')->all())),
+            'creneaux' => $creneaux->filter(fn (Creneau $c) => $occupes->contains($c->id))->values()->all(),
+            'cases' => $cases,
+            'fusions' => $this->emplois->fusions($cases, $creneaux),
+            'semaine' => $emploi->alternance ? $semaine : null,
+            'aujourdhui' => $aujourdhui->dayOfWeekIso,
+        ];
     }
 
     /**

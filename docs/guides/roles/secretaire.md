@@ -9,6 +9,13 @@ Votre menu : Accueil, Élèves, Inscriptions, Classes, Documents, Conseils de cl
 3. Choisissez la classe ; le numéro d'inscription et le matricule sont donnés automatiquement.
 4. L'élève apparaît aussitôt à la caisse pour le paiement des frais.
 
+**Pièces envoyées depuis le portail** : une famille qui a oublié une pièce (extrait de naissance,
+photos, bulletins…) en envoie la photo ou le PDF depuis son portail. Elle apparaît dans « À traiter »
+sur votre accueil et sur la fiche de l'élève (encadré « Pièces du dossier ») : « Voir » l'ouvre,
+« Accepter » la compte comme reçue aujourd'hui (le fichier reste joint à la pièce), « Refuser »
+demande un motif que la famille lit sur son portail avant de la renvoyer. Rien ne change au
+dossier avant votre réponse.
+
 ## Documents
 
 - **Documents** : certificat de scolarité, attestation, relevé de notes… Chaque document porte un
@@ -20,7 +27,9 @@ Votre menu : Accueil, Élèves, Inscriptions, Classes, Documents, Conseils de cl
 - **Comptes du portail** (dans « Aussi ») : ouvrez l'accès des parents ; ils reçoivent par e-mail un
   lien d'activation pour choisir leur mot de passe.
 - **Courriers aux familles** (dans « Aussi ») : courriers à imprimer pour les familles sans e-mail.
-- **Annonces** : informations à tous les parents ou à une classe.
+- **Annonces** : informations à tous les parents ou à une classe, avec jusqu'à 5 pièces jointes
+  (PDF, Word, Excel, PowerPoint, texte, image, son, vidéo, archive ZIP ; 20 Mo chacune, 50 Mo pour un
+  son ou une vidéo). Les familles les ouvrent depuis le portail ; l'e-mail en donne la liste.
 - **Bourses** : registre des élèves boursiers.
 
 ## Données personnelles

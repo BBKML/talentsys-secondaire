@@ -18,6 +18,7 @@ use App\Domaine\Comptes\Modeles\RolePersonnalise;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Comptes\Services\RolesEtPermissions;
 use App\Domaine\Eleves\Modeles\Bourse;
+use App\Domaine\Eleves\Modeles\DepotPiece;
 use App\Domaine\Eleves\Modeles\DocumentDelivre;
 use App\Domaine\Eleves\Modeles\Eleve;
 use App\Domaine\Eleves\Modeles\Inscription;
@@ -77,6 +78,7 @@ use App\Domaine\Pedagogie\Modeles\Programme;
 use App\Domaine\Pedagogie\Modeles\Salle;
 use App\Domaine\Pedagogie\Modeles\Serie;
 use App\Domaine\Portail\Modeles\Annonce;
+use App\Domaine\Portail\Modeles\FichierAnnonce;
 use App\Domaine\Socle\Licence\VerificateurLicence;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Modeles\DemandeValidation;
@@ -90,6 +92,7 @@ use App\Domaine\Socle\Services\EntiteCourante;
 use App\Domaine\VieEtablissement\Modeles\Activite;
 use App\Domaine\VieEtablissement\Modeles\BudgetCoges;
 use App\Domaine\VieEtablissement\Modeles\Club;
+use App\Domaine\VieEtablissement\Modeles\DemandeClub;
 use App\Domaine\VieEtablissement\Modeles\MembreCoges;
 use App\Domaine\VieEtablissement\Modeles\OperationCoges;
 use App\Domaine\VieEtablissement\Modeles\Reunion;
@@ -184,6 +187,7 @@ class AppServiceProvider extends ServiceProvider
             'inscription' => Inscription::class,
             'piece_requise' => PieceRequise::class,
             'piece_fournie' => PieceFournie::class,
+            'depot_piece' => DepotPiece::class,
             'role_classe' => RoleClasse::class,
             'role_eleve' => RoleEleve::class,
             'membre_coges' => MembreCoges::class,
@@ -191,6 +195,7 @@ class AppServiceProvider extends ServiceProvider
             'operation_coges' => OperationCoges::class,
             'reunion' => Reunion::class,
             'club' => Club::class,
+            'demande_club' => DemandeClub::class,
             'activite' => Activite::class,
             'magasin' => Magasin::class,
             'article' => Article::class,
@@ -237,6 +242,7 @@ class AppServiceProvider extends ServiceProvider
             'depense' => Depense::class,
             'relance' => Relance::class,
             'annonce' => Annonce::class,
+            'fichier_annonce' => FichierAnnonce::class,
             'creneau' => Creneau::class,
             'emploi_du_temps' => EmploiDuTemps::class,
             'cours_planifie' => CoursPlanifie::class,

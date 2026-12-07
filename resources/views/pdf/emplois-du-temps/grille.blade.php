@@ -14,11 +14,14 @@
                 <tr>
                     <td class="discret">{{ $creneau->debut() }} – {{ $creneau->fin() }}</td>
                     @foreach ($jours as $numero => $libelleJour)
-                        <td style="height: 30pt; vertical-align: top; font-size: 9pt;">
+                        {{-- Un cours de plusieurs créneaux : une seule case. --}}
+                        @continue(isset($fusions['masquees'][$numero][$creneau->id]))
+                        <td rowspan="{{ $fusions['hauteur'][$numero][$creneau->id] ?? 1 }}" style="height: 30pt; vertical-align: top; font-size: 9pt;">
                             @foreach ($cases[$numero][$creneau->id] ?? [] as $c)
                                 <div style="{{ $loop->first ? '' : 'border-top: 0.5pt dotted #cdd2da; margin-top: 2pt; padding-top: 2pt;' }}">
                                     <strong>{{ $c->matiere->libelle_court }}</strong>{{ $c->semaine ? ' (sem. '.$c->semaine.')' : '' }}<br>
                                     <span class="discret">{{ $vue === 'classe' ? $c->personnel->nomComplet() : $c->classe->nom }}{{ $c->salle && $vue !== 'salle' ? ' · '.$c->salle->nom : '' }}</span>
+                                    @if (isset($fusions['fin'][$numero][$creneau->id]))<br><span class="discret">{{ $creneau->debut() }} – {{ $fusions['fin'][$numero][$creneau->id] }}</span>@endif
                                 </div>
                             @endforeach
                         </td>

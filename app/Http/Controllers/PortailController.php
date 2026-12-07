@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Comptes\Services\Comptes;
 use App\Domaine\Eleves\Modeles\Tuteur;
+use App\Domaine\Eleves\Services\PiecesEnLigne;
 use App\Domaine\Evaluations\Services\Bulletins;
 use App\Domaine\Finances\Enums\StatutEncaissement;
 use App\Domaine\Finances\Modeles\Encaissement;
@@ -15,12 +16,16 @@ use App\Domaine\Portail\Services\Portail;
 use App\Domaine\Portail\Support\MenuPortail;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\Entite;
+use App\Domaine\VieEtablissement\Modeles\DemandeClub;
+use App\Domaine\VieEtablissement\Services\AdhesionsClub;
 use App\Domaine\VieEtablissement\Services\ClubsEtActivites;
 use App\Domaine\VieScolaire\Services\JustificationsEnLigne;
 use App\Domaine\VieScolaire\Services\MotsParents;
+use App\Http\Controllers\Concerns\SertUnFichierPrive;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use SimpleSoftwareIO\QrCode\Facades\QrCode;
@@ -32,9 +37,14 @@ use Symfony\Component\HttpFoundation\Response;
  * un smartphone en 3G (CA-POR-02). Le parent et l'élève y voient les mêmes informations (refonte UX,
  * validée le 06/12/2026). Seules démarches possibles, réservées aux responsables : accuser lecture d'un mot,
  * autoriser une sortie, déposer une justification d'absence (que la vie scolaire accepte ou refuse).
+ * Demande du client du 07/12/2026 : le parent ou l'élève envoie une pièce du dossier (le secrétariat
+ * la vérifie) ; l'élève demande à rejoindre un club (son encadreur répond) ; les pièces jointes des
+ * annonces s'ouvrent depuis le portail.
  */
 class PortailController extends Controller
 {
+    use SertUnFichierPrive;
+
     public function accueil(Request $requete, Portail $portail, Annonces $annonces): View|RedirectResponse
     {
         $parent = $this->parent($requete);
@@ -100,6 +110,66 @@ class PortailController extends Controller
         }
 
         return redirect()->route('portail.enfant', ['eleve' => $eleve, 'rubrique' => 'vie-scolaire'])->with('succes', 'Votre justification est envoyée. La vie scolaire la vérifie et vous verrez sa réponse ici.');
+    }
+
+    /** Pièce du dossier envoyée par le parent ou par l'élève ; rien ne change avant la vérification du secrétariat. */
+    public function deposerPiece(Request $requete, int $eleve, Portail $portail, PiecesEnLigne $pieces): RedirectResponse
+    {
+        $utilisateur = $this->parent($requete);
+        $enfant = $portail->enfant($utilisateur, $eleve);
+        $retour = redirect()->route('portail.enfant', ['eleve' => $eleve, 'rubrique' => 'dossier']);
+        $fichier = $requete->file('fichier');
+        if (! $fichier instanceof UploadedFile || ! $fichier->isValid()) {
+            return $retour->with('erreur', 'Choisissez la photo ou le PDF de la pièce. '.PiecesEnLigne::MESSAGE_FORMAT);
+        }
+        try {
+            $pieces->deposer($utilisateur, $enfant['inscription'], (int) $requete->input('piece'), $fichier);
+        } catch (RegleMetierException $erreur) {
+            return $retour->with('erreur', $erreur->getMessage());
+        }
+
+        return $retour->with('succes', 'Pièce envoyée. Le secrétariat la vérifie ; vous verrez sa réponse ici.');
+    }
+
+    /** L'élève demande à rejoindre un club ; l'encadreur du club répond. */
+    public function demanderClub(Request $requete, int $eleve, int $club, Portail $portail, AdhesionsClub $adhesions): RedirectResponse
+    {
+        $utilisateur = $this->parent($requete);
+        $enfant = $portail->enfant($utilisateur, $eleve);
+        $retour = redirect()->route('portail.enfant', ['eleve' => $eleve, 'rubrique' => 'clubs']);
+        try {
+            $demande = $adhesions->demander($utilisateur, $enfant['inscription'], $club, $requete->input('message'));
+        } catch (RegleMetierException $erreur) {
+            return $retour->with('erreur', $erreur->getMessage());
+        }
+
+        return $retour->with('succes', 'Demande envoyée à l’encadreur du club '.$demande->club->nom.'. Vous verrez sa réponse ici.');
+    }
+
+    public function retirerDemandeClub(Request $requete, int $demande, Portail $portail, AdhesionsClub $adhesions): RedirectResponse
+    {
+        $utilisateur = $this->parent($requete);
+        $ligne = DemandeClub::query()->with('inscription')->find($demande) ?? abort(404);
+        // Seulement une demande de l'un de ses enfants (404 sinon).
+        $portail->enfant($utilisateur, $ligne->inscription->eleve_id);
+        $retour = redirect()->route('portail.enfant', ['eleve' => $ligne->inscription->eleve_id, 'rubrique' => 'clubs']);
+        try {
+            $adhesions->retirer($utilisateur, $ligne);
+        } catch (RegleMetierException $erreur) {
+            return $retour->with('erreur', $erreur->getMessage());
+        }
+
+        return $retour->with('succes', 'Demande retirée.');
+    }
+
+    /** Pièce jointe d'une annonce que cette famille voit sur son portail (404 sinon). */
+    public function fichierAnnonce(Request $requete, int $fichier, Portail $portail, Annonces $annonces): BinaryFileResponse
+    {
+        $enfants = $portail->enfants($this->parent($requete));
+        $piece = $annonces->fichierPour($fichier, collect($enfants)->pluck('inscription')) ?? abort(404);
+        [$type, $enLigne] = Annonces::service($piece);
+
+        return $this->servirFichierPrive($piece->chemin, $piece->nom, $type, $enLigne);
     }
 
     /** Reçu de paiement d'un de ses enfants (copie consultable, marquée « duplicata »). */

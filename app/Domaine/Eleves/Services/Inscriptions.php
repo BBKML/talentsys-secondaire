@@ -222,9 +222,10 @@ final class Inscriptions
             ->values();
     }
 
-    public function marquerPiece(Inscription $inscription, PieceRequise $piece, bool $recue, User $auteur): void
+    /** @param  string|null  $fichier  scan de la pièce (pièce envoyée depuis le portail et acceptée) */
+    public function marquerPiece(Inscription $inscription, PieceRequise $piece, bool $recue, User $auteur, ?string $fichier = null): void
     {
-        DB::transaction(function () use ($inscription, $piece, $recue, $auteur) {
+        DB::transaction(function () use ($inscription, $piece, $recue, $auteur, $fichier) {
             $existante = PieceFournie::query()->where('inscription_id', $inscription->id)->where('piece_requise_id', $piece->id)->first();
 
             if ($recue && $existante === null) {
@@ -232,8 +233,11 @@ final class Inscriptions
                     'inscription_id' => $inscription->id,
                     'piece_requise_id' => $piece->id,
                     'recue_le' => CarbonImmutable::today()->toDateString(),
+                    'fichier_chemin' => $fichier,
                     'recue_par' => $auteur->id,
                 ]);
+            } elseif ($recue && $fichier !== null && $existante->fichier_chemin === null) {
+                $existante->update(['fichier_chemin' => $fichier]);
             } elseif (! $recue && $existante !== null) {
                 $existante->delete();
             }

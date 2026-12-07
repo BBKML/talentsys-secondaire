@@ -97,34 +97,110 @@ final class EmploisDuTemps
     }
 
     /**
-     * Place un cours (ou le déplace si « cours » est donné). L'enseignant est celui de l'affectation.
+     * Place un cours, du créneau « creneau_id » (début) au créneau « creneau_fin_id » (fin,
+     * facultatif) : un cours de deux heures occupe deux créneaux consécutifs, enregistrés comme
+     * deux séances (appel, cahier de textes et heures restent comptés par séance). Avec « cours »,
+     * c'est le cours existant (toutes ses séances consécutives) qui est déplacé ou allongé.
+     * L'enseignant est celui de l'affectation. Rend la première séance.
      *
-     * @param  array<string, mixed>  $donnees  classe_id, matiere_id, salle_id, jour, creneau_id, semaine
+     * @param  array<string, mixed>  $donnees  classe_id, matiere_id, salle_id, jour, creneau_id, creneau_fin_id, semaine
      */
     public function placer(EmploiDuTemps $emploi, array $donnees, User $auteur, ?CoursPlanifie $cours = null): CoursPlanifie
     {
         $this->exigerGestion($auteur);
         $valeurs = $this->cours($emploi, $donnees);
-        $conflits = $this->conflits($emploi, $valeurs, $cours?->id);
+        $plage = $this->plage($emploi, (int) $valeurs['creneau_id'], (int) ($donnees['creneau_fin_id'] ?? 0));
+        $anciens = $cours !== null ? $this->bloc($cours) : collect();
+        $conflits = $this->conflitsPlage($emploi, $valeurs, $plage, $anciens->pluck('id')->all());
         if ($conflits !== []) {
             throw new RegleMetierException($conflits[0]);
         }
 
-        return DB::transaction(function () use ($emploi, $valeurs, $cours) {
-            if ($cours !== null) {
-                $cours->update($valeurs);
-
-                return $cours;
+        return DB::transaction(function () use ($emploi, $valeurs, $plage, $anciens) {
+            $seances = [];
+            // Les séances existantes sont reprises dans l'ordre, les autres créées, le surplus retiré.
+            foreach ($plage as $i => $creneau) {
+                $ligne = ['creneau_id' => $creneau->id] + $valeurs;
+                $existante = $anciens->get($i);
+                if ($existante !== null) {
+                    $existante->update($ligne);
+                    $seances[] = $existante;
+                } else {
+                    $seances[] = $emploi->cours()->create($ligne + ['entite_id' => $emploi->entite_id]);
+                }
             }
+            $anciens->slice(count($plage))->each(fn (CoursPlanifie $c) => $c->delete());
 
-            return $emploi->cours()->create($valeurs + ['entite_id' => $emploi->entite_id]);
+            return $seances[0];
         });
     }
 
+    /** Retire le cours de la grille, avec ses séances consécutives (un cours de deux heures disparaît en entier). */
     public function retirer(CoursPlanifie $cours, User $auteur): void
     {
         $this->exigerGestion($auteur);
-        $cours->delete();
+        DB::transaction(fn () => $this->bloc($cours)->each(fn (CoursPlanifie $c) => $c->delete()));
+    }
+
+    /**
+     * Le cours complet auquel appartient cette séance : les séances placées sur des créneaux
+     * consécutifs du même jour, pour la même classe, la même matière, le même enseignant, la même
+     * salle et les mêmes semaines. Dans l'ordre de la journée.
+     *
+     * @return Collection<int, CoursPlanifie>
+     */
+    public function bloc(CoursPlanifie $cours): Collection
+    {
+        $creneaux = $this->creneaux($cours->entite_id)->values();
+        $voisins = CoursPlanifie::query()->where('emploi_du_temps_id', $cours->emploi_du_temps_id)->where('jour', $cours->jour)
+            ->where('classe_id', $cours->classe_id)->where('matiere_id', $cours->matiere_id)->get()
+            ->filter(fn (CoursPlanifie $c) => self::cle($c) === self::cle($cours))->keyBy('creneau_id');
+        $position = $creneaux->search(fn (Creneau $c) => $c->id === $cours->creneau_id);
+        if ($position === false) {
+            return collect([$cours]);
+        }
+        [$debut, $fin] = [$position, $position];
+        while ($debut > 0 && $voisins->has($creneaux[$debut - 1]->id) && self::enchaines($creneaux[$debut - 1], $creneaux[$debut])) {
+            $debut--;
+        }
+        while ($fin < $creneaux->count() - 1 && $voisins->has($creneaux[$fin + 1]->id) && self::enchaines($creneaux[$fin], $creneaux[$fin + 1])) {
+            $fin++;
+        }
+
+        return $creneaux->slice($debut, $fin - $debut + 1)->map(fn (Creneau $c) => $voisins->get($c->id))->values()->toBase();
+    }
+
+    /**
+     * Cases fusionnées de la grille : un cours de plusieurs créneaux s'affiche d'un seul bloc
+     * (seulement quand chaque case qu'il couvre ne contient que lui).
+     *
+     * @param  array<int, array<int, list<CoursPlanifie>>>  $cases  rendu de parCase()
+     * @param  iterable<Creneau>  $creneaux  dans l'ordre de la journée
+     * @return array{hauteur: array<int, array<int, int>>, masquees: array<int, array<int, true>>, fin: array<int, array<int, string>>}
+     */
+    public function fusions(array $cases, iterable $creneaux): array
+    {
+        $creneaux = collect($creneaux)->values();
+        $fusions = ['hauteur' => [], 'masquees' => [], 'fin' => []];
+        foreach ($cases as $jour => $parCreneau) {
+            $i = 0;
+            while ($i < $creneaux->count()) {
+                $seul = self::seul($parCreneau[$creneaux[$i]->id] ?? []);
+                $j = $i;
+                while ($seul !== null && $j + 1 < $creneaux->count() && self::enchaines($creneaux[$j], $creneaux[$j + 1])
+                    && ($suivant = self::seul($parCreneau[$creneaux[$j + 1]->id] ?? [])) !== null && self::cle($suivant) === self::cle($seul)) {
+                    $fusions['masquees'][$jour][$creneaux[$j + 1]->id] = true;
+                    $j++;
+                }
+                if ($j > $i) {
+                    $fusions['hauteur'][$jour][$creneaux[$i]->id] = $j - $i + 1;
+                    $fusions['fin'][$jour][$creneaux[$i]->id] = $creneaux[$j]->fin();
+                }
+                $i = $j + 1;
+            }
+        }
+
+        return $fusions;
     }
 
     /**
@@ -136,10 +212,86 @@ final class EmploisDuTemps
     public function apercuConflits(EmploiDuTemps $emploi, array $donnees, ?int $coursId = null): array
     {
         try {
-            return $this->conflits($emploi, $this->cours($emploi, $donnees), $coursId);
+            $valeurs = $this->cours($emploi, $donnees);
+            $plage = $this->plage($emploi, (int) $valeurs['creneau_id'], (int) ($donnees['creneau_fin_id'] ?? 0));
+            $cours = $coursId ? CoursPlanifie::query()->where('emploi_du_temps_id', $emploi->id)->find($coursId) : null;
+
+            return $this->conflitsPlage($emploi, $valeurs, $plage, $cours ? $this->bloc($cours)->pluck('id')->all() : []);
         } catch (RegleMetierException) {
             return [];
         }
+    }
+
+    /**
+     * Les créneaux du début à la fin du cours. Un cours ne traverse pas une longue pause : au-delà
+     * de 30 minutes entre deux créneaux (la pause de midi), ce sont deux cours.
+     *
+     * @return list<Creneau>
+     */
+    public function plage(EmploiDuTemps $emploi, int $debutId, int $finId = 0): array
+    {
+        $creneaux = $this->creneaux($emploi->entite_id)->values();
+        $debut = $creneaux->search(fn (Creneau $c) => $c->id === $debutId);
+        if ($debut === false) {
+            throw new RegleMetierException('Choisissez l’heure de début du cours.');
+        }
+        $fin = $finId === 0 ? $debut : $creneaux->search(fn (Creneau $c) => $c->id === $finId);
+        if ($fin === false) {
+            throw new RegleMetierException('Choisissez l’heure de fin du cours.');
+        }
+        if ($fin < $debut) {
+            throw new RegleMetierException('La fin du cours doit venir après son début.');
+        }
+        $plage = $creneaux->slice($debut, $fin - $debut + 1)->values();
+        for ($i = 1; $i < $plage->count(); $i++) {
+            if (! self::enchaines($plage[$i - 1], $plage[$i])) {
+                throw new RegleMetierException('Un cours ne traverse pas la pause de '.$plage[$i - 1]->fin().' à '.$plage[$i]->debut().' : placez un cours avant et un autre après.');
+            }
+        }
+
+        return $plage->all();
+    }
+
+    /**
+     * Les fins possibles d'un cours qui commence à ce créneau : lui-même et les suivants, jusqu'à
+     * la prochaine longue pause.
+     *
+     * @return list<Creneau>
+     */
+    public function finsPossibles(EmploiDuTemps $emploi, int $debutId): array
+    {
+        $creneaux = $this->creneaux($emploi->entite_id)->values();
+        $i = $creneaux->search(fn (Creneau $c) => $c->id === $debutId);
+        if ($i === false) {
+            return [];
+        }
+        $fins = [$creneaux[$i]];
+        while ($i + 1 < $creneaux->count() && self::enchaines($creneaux[$i], $creneaux[$i + 1])) {
+            $fins[] = $creneaux[++$i];
+        }
+
+        return $fins;
+    }
+
+    /** Deux créneaux qui se suivent dans un même cours : 30 minutes de pause au plus (récréation). */
+    private static function enchaines(Creneau $avant, Creneau $apres): bool
+    {
+        [$h1, $m1] = array_map('intval', explode(':', $avant->heure_fin));
+        [$h2, $m2] = array_map('intval', explode(':', $apres->heure_debut));
+
+        return ($h2 * 60 + $m2) - ($h1 * 60 + $m1) <= 30;
+    }
+
+    /** Ce qui fait d'une suite de séances un seul cours. */
+    private static function cle(CoursPlanifie $cours): string
+    {
+        return implode('|', [$cours->classe_id, $cours->matiere_id, $cours->personnel_id, $cours->salle_id ?? 0, $cours->semaine ?? '']);
+    }
+
+    /** @param  list<CoursPlanifie>  $case */
+    private static function seul(array $case): ?CoursPlanifie
+    {
+        return count($case) === 1 ? $case[0] : null;
     }
 
     /**
@@ -194,7 +346,7 @@ final class EmploisDuTemps
         foreach ($this->ecartsAffectations($emploi) as $cours) {
             $affectation = $this->enseignant($cours->classe, $cours->matiere_id, $emploi);
             $valeurs = $cours->only(['classe_id', 'matiere_id', 'salle_id', 'jour', 'creneau_id', 'semaine']) + ['personnel_id' => $affectation?->personnel_id];
-            $conflits = $this->conflits($emploi, $valeurs, $cours->id);
+            $conflits = $this->conflits($emploi, $valeurs, [$cours->id]);
             if ($conflits === []) {
                 $cours->update(['personnel_id' => $valeurs['personnel_id']]);
                 $faits++;
@@ -377,18 +529,37 @@ final class EmploisDuTemps
     }
 
     /**
+     * Les conflits de chaque créneau couvert par le cours.
+     *
+     * @param  array<string, mixed>  $valeurs
+     * @param  list<Creneau>  $plage
+     * @param  list<int>  $ignorer
+     * @return list<string>
+     */
+    private function conflitsPlage(EmploiDuTemps $emploi, array $valeurs, array $plage, array $ignorer): array
+    {
+        $messages = [];
+        foreach ($plage as $creneau) {
+            array_push($messages, ...$this->conflits($emploi, ['creneau_id' => $creneau->id] + $valeurs, $ignorer));
+        }
+
+        return array_values(array_unique($messages));
+    }
+
+    /**
      * RG-ENS-02 : même créneau (même jour, semaines qui se recouvrent), dans cet emploi du temps
      * et, pour l'enseignant, dans ceux des autres établissements valables en même temps.
      *
      * @param  array<string, mixed>  $valeurs
+     * @param  list<int>  $ignorer  séances du cours déplacé
      * @return list<string>
      */
-    private function conflits(EmploiDuTemps $emploi, array $valeurs, ?int $ignorer): array
+    private function conflits(EmploiDuTemps $emploi, array $valeurs, array $ignorer = []): array
     {
         $creneau = Creneau::query()->findOrFail($valeurs['creneau_id']);
         $memeCreneau = fn (Builder $q) => $q->where('jour', $valeurs['jour'])
             ->when($valeurs['semaine'] !== null, fn (Builder $s) => $s->where(fn (Builder $w) => $w->whereNull('semaine')->orWhere('semaine', $valeurs['semaine'])))
-            ->when($ignorer, fn (Builder $i) => $i->whereKeyNot($ignorer));
+            ->when($ignorer !== [], fn (Builder $i) => $i->whereKeyNot($ignorer));
         $ici = CoursPlanifie::query()->with(['classe', 'matiere', 'personnel', 'salle'])->where('emploi_du_temps_id', $emploi->id)
             ->where('creneau_id', $creneau->id)->tap($memeCreneau)->get();
         $messages = [];

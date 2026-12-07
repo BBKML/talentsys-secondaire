@@ -57,6 +57,13 @@
                 @endif
             </span>
         </a>
+        @if ($carte['piecesManquantes'] > 0)
+            {{-- Demande du client du 07/12/2026 : la pièce oubliée s'envoie depuis le portail. --}}
+            <a href="{{ route('portail.enfant', ['eleve' => $eleve->id, 'rubrique' => 'dossier']) }}" class="-mt-3 flex min-h-12 items-center justify-between gap-3 rounded-panneau border border-attention/30 bg-attention-fond px-4 py-3 text-[15px] text-attention no-underline">
+                <span>{{ $pourEleve ? 'Votre dossier' : 'Dossier de '.$eleve->prenoms }} : {{ $carte['piecesManquantes'] }} pièce{{ $carte['piecesManquantes'] > 1 ? 's' : '' }} à envoyer au secrétariat.</span>
+                <span class="flex items-center gap-1 font-semibold">Envoyer<x-ui.icone nom="chevron-droite" taille="size-4" /></span>
+            </a>
+        @endif
     @empty
         <div class="flex flex-col items-center gap-2 rounded-panneau border border-trait bg-white px-6 py-10 text-center shadow-pose">
             <p class="text-base font-semibold">{{ $pourEleve ? 'Aucune inscription active' : 'Aucun enfant relié' }}</p>

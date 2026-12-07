@@ -8,8 +8,10 @@ use App\Domaine\Pedagogie\Modeles\Niveau;
 use App\Domaine\Socle\Concerns\AppartientAUneEntite;
 use App\Domaine\Socle\Concerns\Journalise;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Annonce aux familles (POR-04) : tout l'établissement, un niveau ou une classe ;
@@ -32,6 +34,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read Niveau|null $niveau
  * @property-read Classe|null $classe
  * @property-read User $auteur
+ * @property-read Collection<int, FichierAnnonce> $fichiers
  */
 class Annonce extends Model
 {
@@ -72,6 +75,12 @@ class Annonce extends Model
     public function auteur(): BelongsTo
     {
         return $this->belongsTo(User::class, 'publiee_par');
+    }
+
+    /** @return HasMany<FichierAnnonce, $this> pièces jointes, dans l'ordre d'envoi */
+    public function fichiers(): HasMany
+    {
+        return $this->hasMany(FichierAnnonce::class)->orderBy('ordre');
     }
 
     public function libelleCible(): string

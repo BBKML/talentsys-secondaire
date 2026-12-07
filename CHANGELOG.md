@@ -44,6 +44,22 @@ applique les migrations (additives) et resynchronise les droits.
   Formats acceptés : ceux qui se lisent (PDF, JPG, PNG, texte, MP3, MP4) ; 10 Mo par document,
   50 Mo par vidéo ou son. Un document Word, PowerPoint ou Excel s'enregistre d'abord en PDF.
 
+- **Emploi du temps, début et fin du cours** : en programmant, on choisit le début et la fin du
+  cours ; un cours de deux heures se place d'un coup (une séance par créneau, chacune comptée à
+  l'appel), s'affiche en un seul bloc (écran, PDF) et se retire en entier. Il ne traverse pas la
+  pause de midi.
+- **Emploi du temps en tableau dans le portail** : jours en colonnes, heures en lignes, aujourd'hui
+  en évidence, cours de deux heures fusionnés.
+- **Pièces du dossier envoyées depuis le portail** : le parent ou l'élève envoie la photo ou le PDF
+  d'une pièce manquante (8 Mo au plus) ; le secrétariat l'accepte (pièce reçue, fichier joint) ou
+  la refuse avec un motif. Rappel sur l'accueil du portail et « À traiter » pour le secrétariat.
+- **Clubs depuis le portail** : l'élève demande à rejoindre un club ; l'encadreur ou la vie
+  scolaire accepte (la cotisation devient due à ce moment) ou refuse avec un motif ; les parents
+  voient la demande ; le membre voit les activités à venir de son club.
+- **Pièces jointes des annonces** : jusqu'à 5 fichiers par annonce (documents, images, sons,
+  vidéos, archives ZIP ; 20 Mo, 50 Mo pour un son ou une vidéo), ouverts depuis le portail par les
+  familles qui voient l'annonce. Programmes, scripts et pages web refusés, même renommés.
+
 ### Changements visibles
 - Le menu de l'administrateur est fixé à ses 7 écrans ; la bibliothèque est dans « Aussi », comme
   pour les enseignants (menu plein).

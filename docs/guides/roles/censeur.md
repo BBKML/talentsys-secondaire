@@ -7,6 +7,10 @@ Emplois du temps, Cahiers de textes, Résultats.
 
 - **Classes** : classes de l'année, programme (matières, coefficients), affectation des enseignants.
 - **Emplois du temps** : construisez celui de chaque classe ; chaque enseignant voit le sien.
+  Cliquez sur une case vide : choisissez la matière, puis le **début** et la **fin du cours**. Un
+  cours de deux heures se place d'un coup (deux séances, chacune comptée à l'appel) ; il ne
+  traverse pas la pause de midi. Pour l'allonger ou le raccourcir, rouvrez-le et changez sa fin.
+  Les familles voient l'emploi du temps de la classe sous forme de tableau dans le portail.
 - **Calendrier** (dans « Aussi ») : congés, examens, jours fériés.
 
 ## Pendant le trimestre

@@ -23,6 +23,28 @@
         <p class="text-[15px] whitespace-pre-line text-texte-2">{{ $club->description }}</p>
     @endif
 
+    @if ($demandes->isNotEmpty())
+        <x-ui.panneau :titre="'Demandes envoyées depuis le portail ('.$demandes->count().')'" class="overflow-hidden">
+            <ul class="divide-y divide-trait">
+                @foreach ($demandes as $demande)
+                    <li wire:key="demande-{{ $demande->id }}" class="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+                        <span class="flex min-w-0 flex-col">
+                            <span class="text-[15px] font-semibold">{{ $demande->inscription->eleve->nomComplet() }} <span class="font-normal text-texte-2">· {{ $demande->inscription->classe->nom }} · le {{ $demande->demandee_le->format('d/m/Y') }}</span></span>
+                            @if ($demande->message)<span class="text-sm whitespace-pre-line text-texte-2">« {{ $demande->message }} »</span>@endif
+                        </span>
+                        <span class="flex items-center gap-2">
+                            <x-ui.bouton variante="discret" class="h-9" wire:click="ouvrirRefus({{ $demande->id }})">Refuser</x-ui.bouton>
+                            <x-ui.bouton variante="secondaire" class="h-9" wire:click="accepterDemande({{ $demande->id }})" chargement="accepterDemande({{ $demande->id }})">Accepter</x-ui.bouton>
+                        </span>
+                    </li>
+                @endforeach
+            </ul>
+            @if ($club->type_frais_id)
+                <p class="border-t border-trait-doux px-5 py-3 text-sm text-texte-2">Accepté, l’élève doit la cotisation du club ({{ $club->typeFrais?->libelle }}).</p>
+            @endif
+        </x-ui.panneau>
+    @endif
+
     <x-ui.panneau :titre="'Membres ('.$membres->count().')'" class="overflow-hidden">
         @if ($membres->isEmpty())
             <x-ui.etat-vide titre="Aucun membre" texte="Les élèves membres du club cette année apparaîtront ici et sur leur fiche." />
@@ -91,6 +113,19 @@
             <x-slot:pied>
                 <x-ui.bouton variante="secondaire" wire:click="fermerPanneau">Fermer</x-ui.bouton>
                 <x-ui.bouton type="submit" form="form-membre" chargement="ajouterMembre">Ajouter</x-ui.bouton>
+            </x-slot:pied>
+        </x-ui.panneau-lateral>
+    @endif
+
+    @if ($panneau === 'refus' && $demandeARefuserFiche)
+        <x-ui.panneau-lateral :titre="'Refuser la demande de '.$demandeARefuserFiche->inscription->eleve->nomComplet()">
+            <form id="form-refus" wire:submit="refuserDemande" class="flex flex-col gap-5">
+                <p class="text-sm text-texte-2">L’élève et ses parents lisent votre réponse sur le portail.</p>
+                <x-ui.champ libelle="Motif du refus" nom="motifRefus" wire:model="motifRefus" aide="Par exemple : « Le club est complet cette année. »" />
+            </form>
+            <x-slot:pied>
+                <x-ui.bouton variante="secondaire" wire:click="fermerPanneau">Annuler</x-ui.bouton>
+                <x-ui.bouton type="submit" form="form-refus" variante="danger" chargement="refuserDemande">Refuser la demande</x-ui.bouton>
             </x-slot:pied>
         </x-ui.panneau-lateral>
     @endif

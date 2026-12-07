@@ -34,14 +34,16 @@ class EmploiDuTempsController extends Controller
             'salle' => 'Salle '.Salle::query()->findOrFail($id)->nom,
             default => abort(404),
         };
-        $cours = $service->grille($edt, $vue, $id);
+        $cases = $service->parCase($service->grille($edt, $vue, $id));
+        $creneaux = $service->creneaux($edt->entite_id);
 
         return response($pdf->depuisVue('pdf.emplois-du-temps.grille', [
             'emploi' => $edt,
             'vue' => $vue,
             'intitule' => $titre,
-            'cases' => $service->parCase($cours),
-            'creneaux' => $service->creneaux($edt->entite_id),
+            'cases' => $cases,
+            'fusions' => $service->fusions($cases, $creneaux),
+            'creneaux' => $creneaux,
             'jours' => array_intersect_key(CoursPlanifie::JOURS, array_flip(array_map('intval', (array) $parametres->valeur('vie_scolaire.jours', $edt->entite_id)))),
             'entite' => Entite::query()->findOrFail($edt->entite_id),
             'annee' => AnneeScolaire::query()->findOrFail($edt->annee_scolaire_id),

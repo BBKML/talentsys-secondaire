@@ -168,12 +168,32 @@ class Grille extends Component
         if ($classe === null) {
             return;
         }
+        // Un cours de deux heures s'ouvre en entier : du premier au dernier de ses créneaux.
+        $bloc = $existant ? app(EmploisDuTemps::class)->bloc($existant) : null;
         $this->coursId = $existant?->id;
         $this->cours = [
-            'classe_id' => $classe->id, 'jour' => $existant->jour ?? $jour, 'creneau_id' => $existant->creneau_id ?? $creneauId,
+            'classe_id' => $classe->id, 'jour' => $existant->jour ?? $jour,
+            'creneau_id' => $bloc?->first()->creneau_id ?? $creneauId, 'creneau_fin_id' => $bloc?->last()->creneau_id ?? $creneauId,
             'matiere_id' => $existant?->matiere_id, 'salle_id' => $existant ? $existant->salle_id : $classe->salle_id, 'semaine' => $existant->semaine ?? '',
         ];
         $this->panneau = 'cours';
+    }
+
+    /** Changer l'heure de début déplace le cours en gardant sa durée (raccourcie avant une longue pause). */
+    public function updatingCours(mixed $valeur, string $cle): void
+    {
+        $emploi = $this->emploiChoisi();
+        if ($cle !== 'creneau_id' || $emploi === null) {
+            return;
+        }
+        $service = app(EmploisDuTemps::class);
+        try {
+            $duree = count($service->plage($emploi, (int) ($this->cours['creneau_id'] ?? 0), (int) ($this->cours['creneau_fin_id'] ?? 0)));
+        } catch (RegleMetierException) {
+            $duree = 1;
+        }
+        $fins = $service->finsPossibles($emploi, (int) $valeur);
+        $this->cours['creneau_fin_id'] = $fins === [] ? null : $fins[min($duree, count($fins)) - 1]->id;
     }
 
     public function placer(EmploisDuTemps $service): void
@@ -321,6 +341,20 @@ class Grille extends Component
 
         $cours = $emploi && $this->cible && $this->vue !== 'creneaux' ? $service->grille($emploi, $this->vue, $this->cible) : collect();
         $classeEnCours = $this->panneau === 'cours' ? Classe::query()->find($this->cours['classe_id'] ?? 0) : null;
+        $creneaux = $service->creneaux($entiteId);
+        $cases = $service->parCase($cours);
+
+        // Panneau du cours : les fins possibles après le début choisi, et la durée qui en résulte.
+        $fins = $classeEnCours && $emploi ? $service->finsPossibles($emploi, (int) ($this->cours['creneau_id'] ?? 0)) : [];
+        $fin = collect($fins)->firstWhere('id', (int) ($this->cours['creneau_fin_id'] ?? 0));
+        $duree = null;
+        if ($fin !== null && $fins !== []) {
+            [$h1, $m1] = array_map('intval', explode(':', $fins[0]->heure_debut));
+            [$h2, $m2] = array_map('intval', explode(':', $fin->heure_fin));
+            $minutes = ($h2 * 60 + $m2) - ($h1 * 60 + $m1);
+            $seances = array_search($fin, $fins, true) + 1;
+            $duree = intdiv($minutes, 60).' h '.str_pad((string) ($minutes % 60), 2, '0', STR_PAD_LEFT).($seances > 1 ? ' · '.$seances.' séances, comptées chacune à l’appel' : '');
+        }
 
         return view('livewire.emplois-du-temps.grille', [
             'gestion' => $gestion,
@@ -329,8 +363,11 @@ class Grille extends Component
             'emploiCourant' => $emploi,
             'choix' => $choix,
             'jours' => array_intersect_key(CoursPlanifie::JOURS, array_flip(array_map('intval', (array) $parametres->valeur('vie_scolaire.jours', $entiteId)))),
-            'creneaux' => $service->creneaux($entiteId),
-            'cases' => $service->parCase($cours),
+            'creneaux' => $creneaux,
+            'cases' => $cases,
+            'fusions' => $service->fusions($cases, $creneaux),
+            'fins' => $fins,
+            'duree' => $duree,
             'bilan' => $emploi && $this->vue === 'classe' && $this->cible ? $service->bilan($emploi, Classe::query()->findOrFail($this->cible)) : [],
             'ecarts' => $gestion && $emploi ? $service->ecartsAffectations($emploi)->count() : 0,
             'placables' => $classeEnCours && $emploi ? $service->affectationsPlacables($classeEnCours, $emploi) : collect(),
