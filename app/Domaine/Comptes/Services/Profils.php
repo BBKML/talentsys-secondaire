@@ -3,6 +3,7 @@
 namespace App\Domaine\Comptes\Services;
 
 use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Eleves\Modeles\Responsabilite;
 use App\Domaine\Eleves\Modeles\Tuteur;
 use App\Domaine\Pedagogie\Modeles\Personnel;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
@@ -15,7 +16,8 @@ use Illuminate\Support\Str;
 /**
  * Profil de chaque compte, tenu par son titulaire (décision du client du 06/12/2026) :
  * - photo de profil, carrée, réencodée en JPEG (aucune donnée cachée du fichier d'origine
- *   n'est gardée) ; elle ne remplace jamais la photo officielle d'un élève ;
+ *   n'est gardée), montrée partout où la personne apparaît (peutVoirPhoto) ; elle ne remplace
+ *   jamais la photo officielle d'un élève, qui reste celle des écrans et des documents ;
  * - téléphone et e-mail, après le mot de passe actuel (ils servent à se connecter et à
  *   recevoir le lien « mot de passe oublié ») ; ils sont recopiés sur la fiche du parent ou
  *   du membre du personnel, pour que l'établissement le joigne à la bonne adresse.
@@ -73,6 +75,31 @@ final class Profils
         }
         $compte->forceFill(['photo_chemin' => null])->save();
         Storage::disk('local')->delete($ancien);
+    }
+
+    /**
+     * Qui voit la photo de profil d'un compte (décision du client du 06/12/2026 : elle s'applique
+     * partout où la personne apparaît) :
+     * - son titulaire et le super administrateur ;
+     * - le personnel de l'établissement, pour tout compte (comptes, annuaires, fiches, listes d'élèves) ;
+     * - une famille (parent ou élève), pour les membres du personnel (contacts de la classe) et, pour
+     *   un parent, les comptes élèves de ses enfants. Jamais la photo d'une autre famille.
+     */
+    public function peutVoirPhoto(User $demandeur, User $compte): bool
+    {
+        if ($demandeur->id === $compte->id) {
+            return true;
+        }
+        $roles = $demandeur->attributions()->flatten();
+        if ($roles->diff(['parent', 'eleve'])->isNotEmpty()) {
+            return true; // personnel, super administrateur compris
+        }
+        if ($compte->personnel_id !== null) {
+            return true;
+        }
+
+        return $demandeur->tuteur_id !== null && $compte->eleve_id !== null
+            && Responsabilite::query()->where('tuteur_id', $demandeur->tuteur_id)->where('eleve_id', $compte->eleve_id)->exists();
     }
 
     /** Chemin de la photo sur le disque privé, si elle existe encore. */

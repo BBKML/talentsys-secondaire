@@ -21,8 +21,10 @@ use App\Domaine\VieScolaire\Services\MotsParents;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use SimpleSoftwareIO\QrCode\Facades\QrCode;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -65,6 +67,19 @@ class PortailController extends Controller
             // Démarches réservées à un vrai compte de responsable (ni l'élève, ni l'aperçu).
             'peutAgir' => ! $pourEleve && $parent->exists,
             'annonces' => $annonces->pour(collect([$enfant['inscription']]), 20),
+        ]);
+    }
+
+    /** Photo officielle d'un de ses enfants (ou la sienne, pour l'élève) ; 404 pour tout autre élève. */
+    public function photo(Request $requete, int $eleve, Portail $portail): BinaryFileResponse
+    {
+        $fiche = $portail->enfant($this->parent($requete), $eleve)['eleve'];
+        abort_if($fiche->photo_chemin === null || ! Storage::disk('local')->exists($fiche->photo_chemin), 404);
+
+        return response()->file(Storage::disk('local')->path($fiche->photo_chemin), [
+            'Content-Type' => 'image/jpeg',
+            'Cache-Control' => 'private, max-age=86400',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 

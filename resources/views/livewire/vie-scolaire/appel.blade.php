@@ -83,9 +83,14 @@
                                     'border-erreur/50 bg-erreur-fond text-erreur': etats[{{ $id }}] === 'absent',
                                     'border-attention/50 bg-attention-fond text-attention': etats[{{ $id }}] === 'retard',
                                 }">
-                                <span class="flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-bold"
-                                    x-bind:class="{ 'bg-discret text-texte-2': etats[{{ $id }}] === 'present', 'bg-erreur text-white': etats[{{ $id }}] === 'absent', 'bg-attention text-white': etats[{{ $id }}] === 'retard' }"
-                                    aria-hidden="true">{{ mb_substr($ligne['inscription']->eleve->nom, 0, 1) }}{{ mb_substr($ligne['inscription']->eleve->prenoms, 0, 1) }}</span>
+                                @if ($ligne['inscription']->eleve->adressePhoto())
+                                    <img src="{{ $ligne['inscription']->eleve->adressePhoto() }}" alt="" loading="lazy" class="size-10 shrink-0 rounded-full bg-discret object-cover ring-2 ring-offset-1"
+                                        x-bind:class="{ 'ring-trait': etats[{{ $id }}] === 'present', 'ring-erreur': etats[{{ $id }}] === 'absent', 'ring-attention': etats[{{ $id }}] === 'retard' }">
+                                @else
+                                    <span class="flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-bold"
+                                        x-bind:class="{ 'bg-discret text-texte-2': etats[{{ $id }}] === 'present', 'bg-erreur text-white': etats[{{ $id }}] === 'absent', 'bg-attention text-white': etats[{{ $id }}] === 'retard' }"
+                                        aria-hidden="true">{{ mb_substr($ligne['inscription']->eleve->nom, 0, 1) }}{{ mb_substr($ligne['inscription']->eleve->prenoms, 0, 1) }}</span>
+                                @endif
                                 <span class="min-w-0 flex-1 font-semibold">{{ $ligne['inscription']->eleve->nom }} {{ $ligne['inscription']->eleve->prenoms }}@if ($ligne['exclu'])<span class="block text-sm font-normal">Exclu(e) aujourd’hui</span>@endif</span>
                                 <span class="shrink-0 text-sm font-semibold" x-text="{ present: 'Présent', absent: '{{ $ligne['exclu'] ? 'Exclu' : 'Absent' }}', retard: 'En retard' }[etats[{{ $id }}]]"></span>
                             </button>

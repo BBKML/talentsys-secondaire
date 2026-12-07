@@ -45,7 +45,7 @@
                     <tbody>
                         @foreach ($utilisateurs as $utilisateur)
                             <tr wire:key="utilisateur-{{ $utilisateur->id }}">
-                                <td class="font-medium">{{ $utilisateur->nom }} {{ $utilisateur->prenoms }}</td>
+                                <td class="font-medium"><span class="flex items-center gap-3"><x-ui.avatar :utilisateur="$utilisateur" />{{ $utilisateur->nom }} {{ $utilisateur->prenoms }}</span></td>
                                 <td class="tabular-nums">{{ $utilisateur->identifiantAffiche() }}</td>
                                 <td class="text-sm">
                                     @foreach (($attributions[$utilisateur->id] ?? collect())->groupBy('entite_id') as $entiteId => $lignes)

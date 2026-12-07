@@ -68,6 +68,7 @@ final class MenuPortail
                 'id' => $e['eleve']->id,
                 'nom' => $e['eleve']->prenoms.' '.$e['eleve']->nom,
                 'initiales' => mb_substr($e['eleve']->prenoms, 0, 1).mb_substr($e['eleve']->nom, 0, 1),
+                'photo' => $e['eleve']->adressePhoto(portail: true),
                 'classe' => $e['inscription']->classe->nom,
                 'href' => route('portail.enfant', ['eleve' => $e['eleve']->id] + ($deLEnfant ? ['rubrique' => $rubrique] : [])),
                 'actif' => $deLEnfant && $e['eleve']->id === $enfant['eleve']->id,

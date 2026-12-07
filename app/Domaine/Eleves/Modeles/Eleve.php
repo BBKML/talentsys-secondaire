@@ -2,12 +2,14 @@
 
 namespace App\Domaine\Eleves\Modeles;
 
+use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Socle\Concerns\Journalise;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * Élève du groupe : une seule fiche, de la 6e à la Tle, même s'il passe du
@@ -58,6 +60,39 @@ class Eleve extends Model
     public function inscriptions(): HasMany
     {
         return $this->hasMany(Inscription::class);
+    }
+
+    /**
+     * Compte du portail élève, s'il est ouvert.
+     *
+     * @return HasOne<User, $this>
+     */
+    public function compte(): HasOne
+    {
+        return $this->hasOne(User::class, 'eleve_id');
+    }
+
+    /**
+     * Photo de l'élève à l'écran (décision du client du 06/12/2026 : la photo de profil s'applique
+     * partout où la personne apparaît) : la photo officielle prise par l'établissement, qui seule
+     * figure sur les documents, sinon la photo de profil de son compte élève (relation « compte »
+     * chargée), sinon rien (initiales).
+     *
+     * @param  bool  $officielle  celui qui regarde a accès à la photo officielle
+     * @param  bool  $portail  adresse du portail des familles
+     */
+    public function adressePhoto(bool $officielle = true, bool $portail = false): ?string
+    {
+        if ($officielle && $this->photo_chemin !== null) {
+            return route($portail ? 'portail.enfant.photo' : 'eleves.photo', ['eleve' => $this->id, 'v' => md5($this->photo_chemin)]);
+        }
+
+        return $this->relationLoaded('compte') ? $this->compte?->photoUrl() : null;
+    }
+
+    public function initiales(): string
+    {
+        return mb_strtoupper(mb_substr($this->prenoms, 0, 1).mb_substr($this->nom, 0, 1));
     }
 
     /** @return HasMany<Responsabilite, $this> */

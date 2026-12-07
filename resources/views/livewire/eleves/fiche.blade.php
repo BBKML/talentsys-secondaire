@@ -23,8 +23,9 @@
         <button type="button" @can('eleves.modifier') wire:click="ouvrirPhoto" @endcan
             class="group relative flex h-[112px] w-[90px] shrink-0 items-center justify-center overflow-hidden rounded-[10px] border border-trait {{ $feminin ? 'bg-ocre-50' : 'bg-encre-50' }}"
             aria-label="{{ $eleve->photo_chemin ? 'Photo de l’élève' : 'Ajouter une photo' }}">
-            @if ($eleve->photo_chemin)
-                <img src="{{ route('eleves.photo', ['eleve' => $eleve->id, 'v' => md5((string) $eleve->photo_chemin)]) }}" alt="" class="size-full object-cover">
+            {{-- Photo officielle, sinon la photo de profil choisie par l'élève (jamais sur les documents). --}}
+            @if ($eleve->adressePhoto())
+                <img src="{{ $eleve->adressePhoto() }}" alt="" class="size-full object-cover">
             @else
                 <span class="text-2xl font-semibold {{ $feminin ? 'text-ocre-700' : 'text-encre-700' }}">{{ mb_substr($eleve->prenoms, 0, 1) }}{{ mb_substr($eleve->nom, 0, 1) }}</span>
             @endif
@@ -198,7 +199,7 @@
                     @endphp
                     <li wire:key="responsable-{{ $responsabilite->id }}" class="flex flex-wrap items-start justify-between gap-4 border-t border-trait-doux py-4 first:border-t-0">
                         <div class="flex min-w-0 flex-col gap-1">
-                            <span class="text-[15px] font-semibold">{{ $fiche->nomComplet() }} <span class="font-normal text-texte-2">· {{ $responsabilite->lien->libelle() }}</span></span>
+                            <span class="flex items-center gap-2.5 text-[15px] font-semibold"><x-ui.avatar :utilisateur="$fiche->compte" :personne="$fiche" /><span>{{ $fiche->nomComplet() }} <span class="font-normal text-texte-2">· {{ $responsabilite->lien->libelle() }}</span></span></span>
                             <span class="text-sm tabular-nums">
                                 <a href="tel:{{ $fiche->telephone }}" class="text-encre-700 no-underline">{{ Telephone::formater($fiche->telephone) }}</a>
                                 @if ($fiche->telephone_2) · <a href="tel:{{ $fiche->telephone_2 }}" class="text-encre-700 no-underline">{{ Telephone::formater($fiche->telephone_2) }}</a>@endif

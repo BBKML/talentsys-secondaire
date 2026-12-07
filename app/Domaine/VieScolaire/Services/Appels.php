@@ -116,6 +116,7 @@ final class Appels
         $notees = Absence::query()->where('appel_id', $appel->id)->get()->keyBy('inscription_id');
         $eleves = $this->evaluations->elevesDeLaClasse($appel->classe, $appel->date_appel);
         $exclus = $this->sanctions->exclusionsDuJour($eleves->modelKeys(), $appel->date_appel);
+        $eleves->loadMissing('eleve.compte'); // photo de l'élève sur la feuille d'appel
 
         return $eleves->map(function (Inscription $inscription) use ($appel, $notees, $exclus) {
             $absence = $notees->get($inscription->id);

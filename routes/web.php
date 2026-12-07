@@ -169,6 +169,7 @@ Route::middleware('auth')->group(function () {
         Route::middleware('portail')->group(function () {
             Route::get('/portail', [PortailController::class, 'accueil'])->name('portail');
             Route::get('/portail/enfants/{eleve}', [PortailController::class, 'enfant'])->name('portail.enfant')->whereNumber('eleve');
+            Route::get('/portail/enfants/{eleve}/photo', [PortailController::class, 'photo'])->name('portail.enfant.photo')->whereNumber('eleve');
             Route::get('/portail/bulletins/{bulletin}', [PortailController::class, 'bulletin'])->name('portail.bulletin')->whereNumber('bulletin');
             Route::get('/portail/recus/{encaissement}', [PortailController::class, 'recu'])->name('portail.recu')->whereNumber('encaissement');
             Route::post('/portail/enfants/{eleve}/justifications', [PortailController::class, 'justifierAbsence'])->name('portail.justifier')->whereNumber('eleve');
@@ -265,7 +266,8 @@ Route::middleware('auth')->group(function () {
             Route::get('/portail/apercu/{tuteur}', [PortailController::class, 'apercu'])->name('portail.apercu')->whereNumber('tuteur');
             Route::livewire('/eleves/{eleve}', FicheEleve::class)->name('eleves.fiche')->whereNumber('eleve')->middleware('can:eleves.voir');
             Route::get('/eleves/{eleve}/donnees-personnelles', DonneesPersonnellesController::class)->name('eleves.donnees-personnelles')->whereNumber('eleve')->middleware('can:eleves.donnees_personnelles');
-            Route::get('/eleves/{eleve}/photo', PhotoEleveController::class)->name('eleves.photo')->whereNumber('eleve')->middleware('can:eleves.voir');
+            // Photo officielle : eleves.voir, ou enseignant de la classe (appel) : contrôlé par PhotosEleves.
+            Route::get('/eleves/{eleve}/photo', PhotoEleveController::class)->name('eleves.photo')->whereNumber('eleve');
             Route::get('/classes/{classe}/liste/{modele}', [ListeClasseController::class, 'pdf'])->name('classes.liste')->whereNumber('classe')->middleware('can:eleves.voir');
             Route::get('/classes/{classe}/export', [ListeClasseController::class, 'excel'])->name('classes.export')->whereNumber('classe')->middleware('can:eleves.exporter');
 

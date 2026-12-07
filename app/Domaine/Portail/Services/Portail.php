@@ -94,13 +94,13 @@ final class Portail
         if ($this->estEleve($parent)) {
             // POR-02, refonte UX (validée le 06/12/2026) : l'élève voit les mêmes informations que ses parents,
             // compte de scolarité compris ; seules les démarches (autoriser, accuser lecture, justifier) restent aux parents.
-            $inscription = Inscription::query()->with(['classe.niveau', 'anneeScolaire', 'eleve'])->where('eleve_id', $parent->eleve_id)
+            $inscription = Inscription::query()->with(['classe.niveau', 'anneeScolaire', 'eleve.compte'])->where('eleve_id', $parent->eleve_id)
                 ->where('etat', EtatInscription::Active)->orderByDesc('annee_scolaire_id')->first();
 
             return $inscription === null ? [] : [['eleve' => $inscription->eleve, 'inscription' => $inscription, 'financier' => true]];
         }
         $enfants = [];
-        foreach ($this->responsabilites($parent)->load('eleve') as $responsabilite) {
+        foreach ($this->responsabilites($parent)->load('eleve.compte') as $responsabilite) {
             $inscription = Inscription::query()->with(['classe.niveau', 'anneeScolaire'])->where('eleve_id', $responsabilite->eleve_id)
                 ->orderByDesc('annee_scolaire_id')->first();
             if ($inscription !== null) {

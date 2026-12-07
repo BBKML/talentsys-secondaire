@@ -583,7 +583,7 @@ class FicheEleve extends Component
 
     public function render(Inscriptions $inscriptions, Responsables $responsables, ComptesEleves $comptes)
     {
-        $eleve = Eleve::query()->visibles()->with(['responsabilites.tuteur'])->findOrFail($this->eleveId);
+        $eleve = Eleve::query()->visibles()->with(['responsabilites.tuteur.compte', 'compte'])->findOrFail($this->eleveId);
         $inscription = $this->inscriptionCourante();
         $utilisateur = Auth::user();
         $soldeSansDetail = $inscription

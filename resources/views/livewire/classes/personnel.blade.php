@@ -97,9 +97,16 @@
                             @endphp
                             <tr wire:key="personnel-{{ $personne->id }}">
                                 <td>
-                                    <button type="button" wire:click="consulter({{ $personne->id }})" class="text-left font-semibold text-texte hover:text-encre-700">{{ $personne->nom }} {{ $personne->prenoms }}</button>
-                                    @unless ($personne->actif)<x-ui.etiquette class="ml-1">Parti</x-ui.etiquette>@endunless
-                                    <span class="block text-sm tabular-nums text-texte-2">{{ $personne->matricule }}</span>
+                                    <span class="flex items-center gap-3">
+                                        <x-ui.avatar :utilisateur="$personne->compte" :personne="$personne" />
+                                        <span class="flex min-w-0 flex-col">
+                                            <span>
+                                                <button type="button" wire:click="consulter({{ $personne->id }})" class="text-left font-semibold text-texte hover:text-encre-700">{{ $personne->nom }} {{ $personne->prenoms }}</button>
+                                                @unless ($personne->actif)<x-ui.etiquette class="ml-1">Parti</x-ui.etiquette>@endunless
+                                            </span>
+                                            <span class="text-sm tabular-nums text-texte-2">{{ $personne->matricule }}</span>
+                                        </span>
+                                    </span>
                                 </td>
                                 <td class="text-sm">{{ $personne->fonction->libelle() }}@if ($personne->statut_contrat->value === 'vacataire') <x-ui.etiquette class="ml-1">Vacataire</x-ui.etiquette>@endif</td>
                                 <td class="text-sm">{{ $personne->matieres->pluck('libelle_court')->implode(', ') ?: '—' }}</td>
@@ -140,6 +147,7 @@
         <x-ui.panneau-lateral :titre="trim($consulte->civilite.' '.$consulte->nomComplet())" fermer="fermerFiche">
             <section class="flex flex-col gap-3">
                 <div class="flex flex-wrap items-center gap-2">
+                    <x-ui.avatar :utilisateur="$consulte->compte" :personne="$consulte" taille="size-14" texte="text-lg" class="mr-1" />
                     <x-ui.etiquette ton="info">{{ $consulte->fonction->libelle() }}</x-ui.etiquette>
                     <x-ui.etiquette>{{ $consulte->statut_contrat->libelle() }}</x-ui.etiquette>
                     @unless ($consulte->actif)<x-ui.etiquette ton="attention">Parti</x-ui.etiquette>@endunless

@@ -22,7 +22,7 @@
                 <label class="flex flex-col gap-1.5 text-[15px]">
                     <span class="font-medium">{{ $compte->photo_chemin ? 'Changer la photo' : 'Ajouter une photo' }}</span>
                     <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required class="text-[15px] file:mr-3 file:min-h-10 file:rounded-champ file:border file:border-trait-fort file:bg-white file:px-3 file:font-medium">
-                    <span class="text-sm text-texte-2">JPEG, PNG ou WebP, 8 Mo au plus. Elle est recadrée en carré et visible seulement par vous.</span>
+                    <span class="text-sm text-texte-2">JPEG, PNG ou WebP, 8 Mo au plus. Recadrée en carré, {{ $compte->eleve_id ? 'elle s’affiche dans votre espace et, tant que l’établissement n’a pas pris votre photo officielle (celle de vos documents), partout où vous figurez, pour le personnel et pour vos parents' : 'elle apparaît partout où vous figurez pour le personnel de l’établissement (fiche de votre enfant, annuaire des parents)' }}.</span>
                 </label>
                 <div class="flex flex-wrap gap-2">
                     <button type="submit" class="{{ $secondaire }}"><x-ui.icone nom="appareil-photo" taille="size-5" />Enregistrer la photo</button>

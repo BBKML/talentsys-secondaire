@@ -6,7 +6,7 @@
 @section('contenu')
     {{-- Une rubrique par page (refonte UX) : le menu latéral ou les onglets du bas changent de rubrique. --}}
     <div class="flex flex-wrap items-center gap-4">
-        <span class="flex size-12 shrink-0 items-center justify-center rounded-full bg-encre-600 text-[17px] font-bold text-white" aria-hidden="true">{{ mb_substr($eleve->prenoms, 0, 1) }}{{ mb_substr($eleve->nom, 0, 1) }}</span>
+        <x-ui.photo-eleve :eleve="$eleve" :portail="true" taille="size-12" texte="text-[17px]" couleurs="bg-encre-600 text-white" />
         <div class="flex min-w-0 flex-col gap-0.5">
             <p class="text-sm font-medium text-texte-2">{{ $eleve->prenoms }} {{ $eleve->nom }} · {{ $inscription->classe->nom }} · {{ $inscription->anneeScolaire->libelle }} · matricule {{ $eleve->matricule }}</p>
             <h1 class="text-[26px] leading-8 font-semibold tracking-[-0.01em]">{{ $titres[$rubrique] }}</h1>
@@ -324,10 +324,10 @@
         <h2 class="text-[18px] leading-7 font-semibold">Contacts utiles</h2>
         <dl class="flex flex-col divide-y divide-trait-doux text-[15px]">
             @if ($contacts['professeurPrincipal'])
-                <div class="flex items-baseline justify-between gap-3 py-2"><dt class="text-texte-2">Professeur principal</dt><dd class="font-medium">{{ $contacts['professeurPrincipal'] }}</dd></div>
+                <div class="flex items-center justify-between gap-3 py-2"><dt class="text-texte-2">Professeur principal</dt><dd class="flex items-center gap-2.5 font-medium"><x-ui.avatar :utilisateur="$contacts['professeurPrincipal']->compte" :personne="$contacts['professeurPrincipal']" />{{ $contacts['professeurPrincipal']->nomComplet() }}</dd></div>
             @endif
             @if ($contacts['educateur'])
-                <div class="flex items-baseline justify-between gap-3 py-2"><dt class="text-texte-2">Éducateur (vie scolaire)</dt><dd class="font-medium">{{ $contacts['educateur'] }}</dd></div>
+                <div class="flex items-center justify-between gap-3 py-2"><dt class="text-texte-2">Éducateur (vie scolaire)</dt><dd class="flex items-center gap-2.5 font-medium"><x-ui.avatar :utilisateur="$contacts['educateur']->compte" :personne="$contacts['educateur']" />{{ $contacts['educateur']->nomComplet() }}</dd></div>
             @endif
             @if ($contacts['etablissement'])
                 <div class="flex flex-col gap-1 py-2">

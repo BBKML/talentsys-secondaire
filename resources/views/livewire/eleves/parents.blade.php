@@ -54,7 +54,10 @@
                         @foreach ($parents as $parent)
                             <tr wire:key="parent-{{ $parent->id }}">
                                 <td>
-                                    <button type="button" wire:click="ouvrir({{ $parent->id }})" class="text-left font-semibold text-texte hover:text-encre-700">{{ $parent->nomComplet() }}</button>
+                                    <span class="flex items-center gap-3">
+                                        <x-ui.avatar :utilisateur="$parent->compte" :personne="$parent" />
+                                        <button type="button" wire:click="ouvrir({{ $parent->id }})" class="text-left font-semibold text-texte hover:text-encre-700">{{ $parent->nomComplet() }}</button>
+                                    </span>
                                     @if ($parent->profession)<span class="block text-sm text-texte-2">{{ $parent->profession }}</span>@endif
                                 </td>
                                 <td class="text-sm">
@@ -112,6 +115,7 @@
                 </x-slot:pied>
             @else
                 <section class="flex flex-col gap-3">
+                    <x-ui.avatar :utilisateur="$fiche->compte" :personne="$fiche" taille="size-14" texte="text-lg" />
                     <div class="flex items-center justify-between gap-3">
                         <h3 class="text-[15px] font-semibold">Coordonnées</h3>
                         @can('eleves.modifier')

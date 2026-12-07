@@ -15,7 +15,7 @@
                 </label>
                 <p wire:loading wire:target="photo" class="text-sm text-texte-2">Envoi de la photo…</p>
                 @error('photo')<p class="flex items-center gap-1.5 text-sm text-erreur"><x-ui.icone nom="alerte" taille="size-4" />{{ $message }}</p>@enderror
-                <p class="text-sm text-texte-2">JPEG, PNG ou WebP, 8 Mo au plus. Elle est recadrée en carré et visible seulement par vous.</p>
+                <p class="text-sm text-texte-2">JPEG, PNG ou WebP, 8 Mo au plus. Recadrée en carré, elle apparaît partout où vous figurez : comptes, annuaire et fiches du personnel et, pour les familles, contacts de la classe.</p>
                 @if ($compte->photo_chemin)
                     <x-ui.confirmation titre="Retirer votre photo de profil ?" confirmer="Retirer" action="retirerPhoto">
                         <x-slot:declencheur><x-ui.bouton variante="discret">Retirer la photo</x-ui.bouton></x-slot:declencheur>

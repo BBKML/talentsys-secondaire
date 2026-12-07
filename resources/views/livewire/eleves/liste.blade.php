@@ -107,7 +107,7 @@
                             <tr wire:key="eleve-{{ $inscription->id }}" @class(['text-texte-2' => $ancienne])>
                                 <td class="principale">
                                     <a href="{{ route('eleves.fiche', $inscription->eleve_id) }}" wire:navigate class="group flex items-center gap-3 no-underline">
-                                        <span class="flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-bold {{ $inscription->eleve->sexe === 'F' ? 'bg-ocre-50 text-ocre-700' : 'bg-encre-50 text-encre-700' }}" aria-hidden="true">{{ mb_substr($inscription->eleve->nom, 0, 1) }}{{ mb_substr($inscription->eleve->prenoms, 0, 1) }}</span>
+                                        <x-ui.photo-eleve :eleve="$inscription->eleve" :initiales="mb_substr($inscription->eleve->nom, 0, 1).mb_substr($inscription->eleve->prenoms, 0, 1)" />
                                         <span class="flex min-w-0 flex-col">
                                             <span class="font-semibold text-texte group-hover:text-encre-700">{{ $inscription->eleve->nom }} {{ $inscription->eleve->prenoms }}</span>
                                             <span class="text-sm font-normal tabular-nums text-texte-2">{{ $inscription->eleve->matricule }}</span>

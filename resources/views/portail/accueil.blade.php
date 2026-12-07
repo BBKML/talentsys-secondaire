@@ -17,7 +17,7 @@
         @endphp
         <a href="{{ route('portail.enfant', $eleve->id) }}" class="group flex flex-col overflow-hidden rounded-panneau border border-trait bg-white text-texte no-underline shadow-pose transition-[border-color,box-shadow] duration-150 hover:border-encre-200 hover:shadow-[0_4px_14px_rgb(23_28_38/0.07)]">
             <span class="flex items-center gap-3 px-4 pt-4 pb-3">
-                <span class="flex size-11 shrink-0 items-center justify-center rounded-full bg-encre-600 text-[15px] font-bold text-white" aria-hidden="true">{{ mb_substr($eleve->prenoms, 0, 1) }}{{ mb_substr($eleve->nom, 0, 1) }}</span>
+                <x-ui.photo-eleve :eleve="$eleve" :portail="true" taille="size-11" texte="text-[15px]" couleurs="bg-encre-600 text-white" />
                 <span class="flex min-w-0 flex-1 flex-col">
                     <span class="truncate text-[18px] font-semibold">{{ $eleve->prenoms }} {{ $eleve->nom }}</span>
                     <span class="text-sm text-texte-2">{{ $enfant['inscription']->classe->nom }}</span>

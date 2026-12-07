@@ -32,6 +32,8 @@ Chaque guide se lit aussi dans l'application : lien « Aide » en haut de chaque
 - Mot de passe oublié : lien « Mot de passe oublié » de la page de connexion (il faut une adresse
   e-mail enregistrée) ; sinon, demandez à l'administrateur de le réinitialiser.
 - Mon profil : votre photo, votre téléphone et votre adresse e-mail (menu du compte, en bas à gauche).
+  Votre photo s'affiche ensuite partout où vous apparaissez : listes, annuaires, fiches, et contacts
+  de la classe dans le portail des familles.
 - Bibliothèque : ressources numériques et livres du CDI, dans le menu ou sous « Aussi ».
 - Recherche en haut de l'écran : un élève par son nom ou son matricule.
 - Les écrans qui ne sont pas dans votre menu se trouvent sous « Aussi ».

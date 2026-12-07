@@ -11,6 +11,7 @@ use App\Domaine\Evaluations\Modeles\Evaluation;
 use App\Domaine\Evaluations\Modeles\Note;
 use App\Domaine\Finances\Enums\StatutEncaissement;
 use App\Domaine\Finances\Modeles\Encaissement;
+use App\Domaine\Pedagogie\Modeles\Personnel;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Modeles\JourCalendrier;
 use App\Domaine\Socle\Modeles\Periode;
@@ -181,16 +182,18 @@ final class SuiviFamille
      * Contacts utiles : établissement (secrétariat), professeur principal et éducateur de la classe.
      * Le numéro personnel des enseignants n'est pas affiché (validé le 06/12/2026).
      *
-     * @return array{etablissement: ?Entite, professeurPrincipal: ?string, educateur: ?string}
+     * Chacun avec son compte, pour sa photo de profil (décision du client du 06/12/2026).
+     *
+     * @return array{etablissement: ?Entite, professeurPrincipal: ?Personnel, educateur: ?Personnel}
      */
     public function contacts(Inscription $inscription): array
     {
-        $classe = $inscription->classe()->with(['professeurPrincipal', 'educateur'])->first();
+        $classe = $inscription->classe()->with(['professeurPrincipal.compte', 'educateur.compte'])->first();
 
         return [
             'etablissement' => Entite::query()->find($inscription->entite_id),
-            'professeurPrincipal' => $classe?->professeurPrincipal?->nomComplet(),
-            'educateur' => $classe?->educateur?->nomComplet(),
+            'professeurPrincipal' => $classe?->professeurPrincipal,
+            'educateur' => $classe?->educateur,
         ];
     }
 

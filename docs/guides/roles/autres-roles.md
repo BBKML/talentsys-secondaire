@@ -50,4 +50,7 @@ lus), autorisations de sortie pour les activités.
   « Télécharger » le garde pour le lire sans connexion), les livres du CDI disponibles, et les
   livres empruntés avec la date où les rendre.
 - **Mon profil** (en bas du menu) : votre photo, votre téléphone et votre adresse e-mail ; le mot de
-  passe actuel est demandé pour changer vos coordonnées. Le parent garde toujours un numéro.
+  passe actuel est demandé pour changer vos coordonnées. Le parent garde toujours un numéro. La photo
+  d'un parent est vue par le personnel de l'établissement (fiche de l'enfant, annuaire des parents),
+  jamais par une autre famille ; celle d'un élève s'affiche tant que l'établissement n'a pas pris sa
+  photo officielle, qui seule figure sur ses documents.

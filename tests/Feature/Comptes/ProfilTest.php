@@ -17,8 +17,8 @@ use Tests\Feature\Evaluations\EvaluationsTestCase;
 
 /**
  * « Mon profil » (décision du client du 06/12/2026) : chaque compte, du personnel, parent ou élève,
- * choisit sa photo et tient ses coordonnées ; il n'agit que sur lui-même, et sa photo n'est montrée
- * qu'à lui (et au super administrateur).
+ * choisit sa photo et tient ses coordonnées ; il n'agit que sur lui-même. Où sa photo apparaît :
+ * PhotosPartoutTest.
  */
 class ProfilTest extends EvaluationsTestCase
 {
@@ -32,7 +32,7 @@ class ProfilTest extends EvaluationsTestCase
         return $compte->fresh();
     }
 
-    public function test_le_personnel_choisit_sa_photo_qui_n_est_montree_qu_a_lui(): void
+    public function test_le_personnel_choisit_sa_photo(): void
     {
         $this->stockageIsole();
         $this->connecter($this->professeur, $this->entite);
@@ -52,8 +52,9 @@ class ProfilTest extends EvaluationsTestCase
         $this->get($adresse)->assertOk()->assertHeader('Content-Type', 'image/jpeg');
         $this->get(route('accueil'))->assertSee($adresse, false);
 
+        // Ses collègues la voient (décision du 06/12/2026 : la photo s'applique partout).
         $this->connecter($this->censeur, $this->entite);
-        $this->get($adresse)->assertForbidden();
+        $this->get($adresse)->assertOk();
         $superAdministrateur = $this->creerUtilisateur($this->entite, 'super_administrateur', ['doit_changer_mdp' => false]);
         $this->connecter($superAdministrateur, $this->entite);
         $this->get($adresse)->assertOk();

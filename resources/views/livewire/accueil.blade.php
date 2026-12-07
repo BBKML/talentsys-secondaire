@@ -222,7 +222,7 @@
                         @foreach ($inscriptions['recentes'] as $inscription)
                             <li class="border-b border-trait-doux last:border-b-0">
                                 <a href="{{ route('eleves.fiche', $inscription->eleve_id) }}" wire:navigate class="flex items-center gap-3 px-5 py-3 hover:bg-survol">
-                                    <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-encre-50 text-sm font-bold text-encre-700" aria-hidden="true">{{ mb_substr($inscription->eleve->prenoms, 0, 1) }}{{ mb_substr($inscription->eleve->nom, 0, 1) }}</span>
+                                    <x-ui.photo-eleve :eleve="$inscription->eleve" :officielle="auth()->user()?->can('eleves.voir') ?? false" couleurs="bg-encre-50 text-encre-700" />
                                     <span class="flex min-w-0 flex-1 flex-col">
                                         <span class="truncate text-[15px] font-semibold">{{ $inscription->eleve->nom }} {{ $inscription->eleve->prenoms }}</span>
                                         <span class="text-sm text-texte-2">{{ $inscription->classe->nom }} · le {{ $inscription->date_inscription->format('d/m/Y') }}</span>

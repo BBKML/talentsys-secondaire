@@ -57,7 +57,7 @@ class ListeEleves extends Component
         return view('livewire.eleves.liste', [
             'annee' => $annee,
             'annees' => $this->anneesProposees(),
-            'inscriptions' => $annuaire->requete($annee, $filtres)->paginate(50),
+            'inscriptions' => $annuaire->requete($annee, $filtres)->with('eleve.compte')->paginate(50),
             'classes' => $this->niveau ? $classes->where('niveau_id', $this->niveau)->values() : $classes,
             'niveaux' => Niveau::query()->whereIn('id', $classes->pluck('niveau_id')->unique())->orderBy('ordre')->get(['id', 'libelle']),
             'exportParametres' => array_filter([

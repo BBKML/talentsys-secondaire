@@ -24,6 +24,10 @@ applique les migrations (additives) et resynchronise les droits.
   acceptées ou refusées par la vie scolaire ; une seule demande en attente par journée.
 - **Rôles livrés ajustables** : ajouter ou retirer des actions à un rôle livré, revenir à ses
   droits d'origine ; les rôles personnalisés restent possibles.
+- **Photo partout** : la photo de profil s'affiche partout où la personne apparaît (comptes,
+  annuaires du personnel et des parents, responsables d'un élève, contacts de la classe dans le
+  portail). Pour un élève, la photo officielle prise par l'établissement passe avant (listes,
+  appel, portail) et reste la seule des documents ; l'enseignant la voit pour sa classe.
 - **Mon profil** : chaque compte (personnel, parent, élève) choisit sa photo et tient son
   téléphone et son adresse e-mail, après son mot de passe actuel.
 - **Bibliothèque**, dans tous les espaces : ressources numériques (manuels, cours, sujets de

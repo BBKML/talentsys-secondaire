@@ -157,7 +157,7 @@ class Accueil extends Component
         return [
             'semaine' => $requete()->where('date_inscription', '>=', CarbonImmutable::today()->startOfWeek()->toDateString())->count(),
             'incomplets' => $requete()->where('dossier_complet', false)->count(),
-            'recentes' => $requete()->with(['eleve', 'classe'])->orderByDesc('date_inscription')->orderByDesc('id')->limit(5)->get()->toBase(),
+            'recentes' => $requete()->with(['eleve.compte', 'classe'])->orderByDesc('date_inscription')->orderByDesc('id')->limit(5)->get()->toBase(),
         ];
     }
 
