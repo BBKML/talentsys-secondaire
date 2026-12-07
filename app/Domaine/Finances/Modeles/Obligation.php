@@ -28,6 +28,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $motif_annulation
  * @property int $creee_par
  * @property-read Inscription $inscription
+ * @property-read int|null $echeances_count chargé par withCount('echeances')
+ * @property-read int|string|null $echeances_sum_montant_regle chargé par withSum('echeances', 'montant_regle')
  */
 class Obligation extends Model
 {

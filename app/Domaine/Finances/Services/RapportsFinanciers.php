@@ -59,17 +59,23 @@ final class RapportsFinanciers
     {
         $classes = Classe::query()->with('niveau')->where('annee_scolaire_id', $annee->id)->get()
             ->sortBy(fn (Classe $c) => [$c->niveau->ordre, $c->nom])->values();
-        $obligations = Obligation::query()->with(['echeances', 'inscription'])
-            ->where('etat', EtatObligation::Active)
-            ->whereHas('inscription', fn ($q) => $q->where('annee_scolaire_id', $annee->id))
-            ->get()->groupBy(fn (Obligation $o) => $o->inscription->classe_id);
+        // Totaux calculés dans la base : charger chaque obligation et ses échéances prenait 0,3 à
+        // 0,5 s par campus (accueil de la direction, tableau du groupe). Même règle qu'Echeance::reste().
+        $sommes = Obligation::query()
+            ->join('echeances', 'echeances.obligation_id', '=', 'obligations.id')
+            ->join('inscriptions', 'inscriptions.id', '=', 'obligations.inscription_id')
+            ->where('obligations.etat', EtatObligation::Active->value)
+            ->where('inscriptions.annee_scolaire_id', $annee->id)
+            ->groupBy('inscriptions.classe_id')
+            ->selectRaw('inscriptions.classe_id, SUM(echeances.montant_regle) AS encaisse,
+                SUM(CASE WHEN echeances.etat = ? THEN 0 ELSE echeances.montant - echeances.montant_regle - echeances.montant_annule END) AS reste', [EtatEcheance::Annulee->value])
+            ->toBase()->get()->keyBy('classe_id');
         $effectifs = Inscription::query()->where('annee_scolaire_id', $annee->id)->where('etat', EtatInscription::Active)
             ->selectRaw('classe_id, COUNT(*) AS n')->groupBy('classe_id')->pluck('n', 'classe_id');
 
-        return $classes->map(function (Classe $classe) use ($obligations, $effectifs) {
-            $echeances = $obligations->get($classe->id, collect())->flatMap(fn (Obligation $o) => $o->echeances);
-            $encaisse = $echeances->sum(fn (Echeance $e) => $e->montant_regle);
-            $reste = $echeances->sum(fn (Echeance $e) => $e->reste());
+        return $classes->map(function (Classe $classe) use ($sommes, $effectifs) {
+            $encaisse = (int) ($sommes->get($classe->id)->encaisse ?? 0);
+            $reste = (int) ($sommes->get($classe->id)->reste ?? 0);
             $attendu = $encaisse + $reste;
 
             return [

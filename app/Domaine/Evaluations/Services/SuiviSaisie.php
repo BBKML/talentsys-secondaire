@@ -41,8 +41,12 @@ final class SuiviSaisie
         $effectifs = Inscription::query()->actives()->where('annee_scolaire_id', $periode->annee_scolaire_id)
             ->selectRaw('classe_id, COUNT(*) AS n')->groupBy('classe_id')->pluck('n', 'classe_id');
         $jour = CarbonImmutable::today()->max($periode->date_debut)->min($periode->date_fin);
+        // Enseignants et verrous de toutes les classes en deux requêtes (une par case auparavant).
+        $classeIds = $classes->pluck('id')->all();
+        $affectations = $this->evaluations->affectationsALaDate($classeIds, $jour);
+        $verrouillees = $this->verrouillages->classesVerrouillees($periode, $classeIds);
 
-        return $classes->map(function (Classe $classe) use ($programme, $evaluations, $effectifs, $periode, $jour) {
+        return $classes->map(function (Classe $classe) use ($programme, $evaluations, $effectifs, $affectations, $verrouillees) {
             // La conduite se note au conseil de classe, pas par des évaluations.
             $lignes = $programme->get($classe->niveau_id.'|'.($classe->serie_id ?? 0), collect())
                 ->reject(fn (Programme $p) => $p->matiere->nature === NatureMatiere::Conduite)
@@ -50,15 +54,15 @@ final class SuiviSaisie
 
             return [
                 'classe' => $classe,
-                'verrouillee' => $this->verrouillages->estVerrouillee($periode, $classe),
-                'cellules' => $lignes->map(function (Programme $p) use ($classe, $evaluations, $effectifs, $jour) {
+                'verrouillee' => $verrouillees[$classe->id],
+                'cellules' => $lignes->map(function (Programme $p) use ($classe, $evaluations, $effectifs, $affectations) {
                     $liste = $evaluations->get($classe->id.'|'.$p->matiere_id, collect());
                     $attendues = $liste->count() * (int) $effectifs->get($classe->id, 0);
                     $saisies = (int) $liste->sum('notes_count');
 
                     return [
                         'matiere' => $p->matiere,
-                        'enseignant' => $this->evaluations->affectation($classe, $p->matiere_id, $jour)?->personnel?->nomComplet(),
+                        'enseignant' => ($affectations[$classe->id.'|'.$p->matiere_id] ?? null)?->personnel?->nomComplet(),
                         'evaluations' => $liste->count(),
                         'terminees' => $liste->where('etat', EtatEvaluation::Terminee)->count(),
                         'attendues' => $attendues,

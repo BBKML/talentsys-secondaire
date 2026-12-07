@@ -6,6 +6,7 @@ use App\Domaine\Communication\Services\Messagerie;
 use App\Domaine\Communication\Services\ModelesMessages;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Eleves\Modeles\Inscription;
+use App\Domaine\Finances\Enums\EtatEcheance;
 use App\Domaine\Finances\Enums\EtatObligation;
 use App\Domaine\Finances\Modeles\Echeance;
 use App\Domaine\Finances\Modeles\Relance;
@@ -165,51 +166,43 @@ final class Impayes
             return collect();
         }
         $aujourdhui = CarbonImmutable::today();
-        $inscriptions = Inscription::query()
+        $inscrits = fn () => Inscription::query()
             ->actives()
             ->where('annee_scolaire_id', $annee->id)
-            ->when($classeId, fn (Builder $requete) => $requete->where('classe_id', $classeId))
-            ->with(['eleve', 'classe'])
-            ->orderBy('classe_id')
-            ->orderBy('id')
-            ->get();
+            ->when($classeId, fn (Builder $requete) => $requete->where('classe_id', $classeId));
 
-        if ($inscriptions->isEmpty()) {
+        // Calcul dans la base (une requête groupée) : charger chaque échéance échue de 2 000 élèves
+        // prenait près d'une seconde. Mêmes règles : reste d'au moins 1 F, obligations actives, années
+        // jusqu'à l'année active (arriérés compris), échéances annulées exclues.
+        $reste = '(echeances.montant - echeances.montant_regle - echeances.montant_annule)';
+        $jours = 'DATEDIFF(?, echeances.date_limite)';
+        $jour = $aujourdhui->toDateString();
+        $dusParEleve = Echeance::query()
+            ->join('obligations', 'obligations.id', '=', 'echeances.obligation_id')
+            ->join('inscriptions', 'inscriptions.id', '=', 'obligations.inscription_id')
+            ->join('annees_scolaires', 'annees_scolaires.id', '=', 'inscriptions.annee_scolaire_id')
+            ->whereDate('echeances.date_limite', '<=', $aujourdhui)
+            ->where('echeances.etat', '!=', EtatEcheance::Annulee->value)
+            ->where('obligations.etat', EtatObligation::Active->value)
+            ->whereIn('inscriptions.eleve_id', $inscrits()->select('eleve_id'))
+            ->where('annees_scolaires.date_debut', '<=', $annee->date_debut)
+            ->whereRaw("$reste >= 1")
+            ->groupBy('inscriptions.eleve_id')
+            ->selectRaw("inscriptions.eleve_id, SUM($reste) AS total, MIN(echeances.date_limite) AS date_limite,
+                SUM(CASE WHEN $jours <= 30 THEN $reste ELSE 0 END) AS moins_30,
+                SUM(CASE WHEN $jours BETWEEN 31 AND 60 THEN $reste ELSE 0 END) AS entre_31_60,
+                SUM(CASE WHEN $jours > 60 THEN $reste ELSE 0 END) AS plus_60", [$jour, $jour, $jour])
+            ->toBase()->get()
+            ->mapWithKeys(fn (object $ligne) => [(int) $ligne->eleve_id => [
+                'total' => (int) $ligne->total,
+                'tranches' => ['moins_30' => (int) $ligne->moins_30, 'entre_31_60' => (int) $ligne->entre_31_60, 'plus_60' => (int) $ligne->plus_60],
+                'date_limite' => CarbonImmutable::parse($ligne->date_limite)->startOfDay(),
+            ]])->all();
+        if ($dusParEleve === []) {
             return collect();
         }
-
-        $eleveIds = $inscriptions->pluck('eleve_id')->unique()->all();
-        $echeances = Echeance::query()
-            ->with('obligation.inscription')
-            ->whereDate('date_limite', '<=', $aujourdhui)
-            ->whereHas('obligation', fn (Builder $requete) => $requete
-                ->where('etat', EtatObligation::Active)
-                ->whereHas('inscription', fn (Builder $inscriptions) => $inscriptions
-                    ->whereIn('eleve_id', $eleveIds)
-                    ->whereHas('anneeScolaire', fn (Builder $annees) => $annees->where('date_debut', '<=', $annee->date_debut))))
-            ->get();
-
-        $dusParEleve = [];
-        foreach ($echeances as $echeance) {
-            $reste = $echeance->reste();
-            if ($reste < 1) {
-                continue;
-            }
-
-            $eleveId = $echeance->obligation->inscription->eleve_id;
-            $jours = (int) $echeance->date_limite->diffInDays($aujourdhui);
-            $tranche = $jours <= 30 ? 'moins_30' : ($jours <= 60 ? 'entre_31_60' : 'plus_60');
-            $dusParEleve[$eleveId] ??= [
-                'total' => 0,
-                'tranches' => ['moins_30' => 0, 'entre_31_60' => 0, 'plus_60' => 0],
-                'date_limite' => $echeance->date_limite,
-            ];
-            $dusParEleve[$eleveId]['total'] += $reste;
-            $dusParEleve[$eleveId]['tranches'][$tranche] += $reste;
-            if ($echeance->date_limite->lt($dusParEleve[$eleveId]['date_limite'])) {
-                $dusParEleve[$eleveId]['date_limite'] = $echeance->date_limite;
-            }
-        }
+        // Seuls les élèves qui doivent quelque chose sont chargés.
+        $inscriptions = $inscrits()->whereIn('eleve_id', array_keys($dusParEleve))->with(['eleve', 'classe'])->orderBy('classe_id')->orderBy('id')->get();
 
         return $inscriptions->map(function (Inscription $inscription) use ($dusParEleve, $cleTranche) {
             $du = $dusParEleve[$inscription->eleve_id] ?? null;

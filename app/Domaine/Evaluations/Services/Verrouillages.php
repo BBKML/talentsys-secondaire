@@ -26,6 +26,20 @@ final class Verrouillages
                 ->whereIn('statut', StatutConseil::figes())->exists();
     }
 
+    /**
+     * estVerrouillee() pour plusieurs classes, en une requête.
+     *
+     * @param  list<int>  $classeIds
+     * @return array<int, bool> classe => verrouillée
+     */
+    public function classesVerrouillees(Periode $periode, array $classeIds): array
+    {
+        $figees = $periode->verrouillee_le !== null ? $classeIds : ConseilClasse::query()->where('periode_id', $periode->id)
+            ->whereIn('classe_id', $classeIds)->whereIn('statut', StatutConseil::figes())->pluck('classe_id')->all();
+
+        return array_replace(array_fill_keys($classeIds, false), array_fill_keys($figees, true));
+    }
+
     public function exigerOuverte(Periode $periode, Classe $classe): void
     {
         if ($this->estVerrouillee($periode, $classe)) {

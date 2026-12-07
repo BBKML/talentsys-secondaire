@@ -11,6 +11,7 @@ use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Services\JournalAudit;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -66,17 +67,27 @@ final class CourriersFamilles
      *
      * @return Collection<int, Inscription>
      */
-    public function famillesSansEmail(): Collection
+    /**
+     * Une page de la liste, triée par classe puis par nom dans la base : 700 élèves sur
+     * une seule page ralentissaient l'écran ; responsables et classe chargés pour la page seule.
+     *
+     * @return LengthAwarePaginator<int, Inscription>
+     */
+    public function famillesSansEmail(int $parPage = 50): LengthAwarePaginator
     {
         $annee = AnneeScolaire::active();
         if ($annee === null) {
-            return new Collection;
+            return new LengthAwarePaginator([], 0, $parPage);
         }
 
-        return Inscription::query()->actives()->where('annee_scolaire_id', $annee->id)
+        return Inscription::query()->actives()->where('inscriptions.annee_scolaire_id', $annee->id)
             ->whereDoesntHave('eleve.responsabilites', fn (Builder $r) => $r->where('recoit_emails', true)
                 ->whereHas('tuteur', fn (Builder $t) => $t->whereNotNull('email')->where('email', '!=', '')))
+            ->join('classes', 'classes.id', '=', 'inscriptions.classe_id')
+            ->join('eleves', 'eleves.id', '=', 'inscriptions.eleve_id')
+            ->select('inscriptions.*')
+            ->orderBy('classes.nom')->orderBy('eleves.nom')->orderBy('eleves.prenoms')->orderBy('inscriptions.id')
             ->with(['eleve.responsabilites.tuteur', 'classe'])
-            ->get()->sortBy(fn (Inscription $i) => $i->classe->nom.' '.$i->eleve->nom.' '.$i->eleve->prenoms)->values()->toBase();
+            ->paginate($parPage);
     }
 }

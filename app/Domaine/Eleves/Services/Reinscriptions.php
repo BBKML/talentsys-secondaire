@@ -61,23 +61,39 @@ final class Reinscriptions
         $deja = $this->entiteCourante->sansCloisonnement(fn () => Inscription::query()->with('classe')
             ->where('annee_scolaire_id', $cible->id)->whereIn('eleve_id', $inscrits->pluck('eleve_id'))->get()->keyBy('eleve_id'));
 
-        return $inscrits->map(function (Inscription $inscription) use ($cible, $deja, $decisions) {
+        // Classe la moins chargée et séries d'un niveau : cherchées une fois par niveau et série,
+        // pas deux fois par élève (40 élèves = 80 recherches auparavant).
+        $moinsChargees = [];
+        $moinsChargee = function (Niveau $niveau, ?int $serieId) use ($cible, &$moinsChargees): ?Classe {
+            $cle = $niveau->id.'|'.$serieId;
+            if (! array_key_exists($cle, $moinsChargees)) {
+                $moinsChargees[$cle] = $this->moinsChargee($cible, $niveau, $serieId);
+            }
+
+            return $moinsChargees[$cle];
+        };
+        $series = [];
+
+        return $inscrits->map(function (Inscription $inscription) use ($deja, $decisions, $moinsChargee, &$series) {
             $niveau = $inscription->classe->niveau;
             $suivant = $niveau->niveauSuivant;
             $proposition = $decisions->get($inscription->id)->proposition ?? [];
             $decision = DecisionAnnuelle::tryFrom((string) ($proposition['decision_retenue'] ?? ''));
             // La série d'orientation du conseil, sinon celle de la classe si elle existe au niveau suivant (1ère D → Tle D).
             $serieSuivante = $suivant && $suivant->avec_serie ? ($proposition['serie_retenue'] ?? $inscription->classe->serie_id) : null;
-            if ($suivant && $suivant->avec_serie && ($serieSuivante === null || ! $suivant->series()->whereKey($serieSuivante)->exists())) {
-                $serieSuivante = false;
+            if ($suivant && $suivant->avec_serie) {
+                $series[$suivant->id] ??= $suivant->series()->pluck('series.id')->map(fn ($id) => (int) $id)->all();
+                if ($serieSuivante === null || ! in_array((int) $serieSuivante, $series[$suivant->id], true)) {
+                    $serieSuivante = false;
+                }
             }
 
             return [
                 'source' => $inscription,
                 'deja' => $deja->get($inscription->eleve_id),
                 'niveauAdmis' => $suivant,
-                'classeAdmis' => $suivant && $serieSuivante !== false ? $this->moinsChargee($cible, $suivant, $serieSuivante) : null,
-                'classeRedoublement' => $this->moinsChargee($cible, $niveau, $inscription->classe->serie_id),
+                'classeAdmis' => $suivant && $serieSuivante !== false ? $moinsChargee($suivant, (int) $serieSuivante ?: null) : null,
+                'classeRedoublement' => $moinsChargee($niveau, $inscription->classe->serie_id),
                 'decision' => $decision,
             ];
         });

@@ -6,6 +6,7 @@ use App\Domaine\Communication\Services\CourriersFamilles;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Services\EntiteCourante;
+use App\Livewire\Concerns\Pagine;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -17,6 +18,8 @@ use Livewire\Component;
 #[Title('Courriers aux familles')]
 class Courriers extends Component
 {
+    use Pagine;
+
     public function mount(): void
     {
         $this->authorize('courriers.imprimer');

@@ -5,7 +5,7 @@ namespace App\Domaine\Enseignants\Services;
 use App\Domaine\CahierTextes\Modeles\PageCahier;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\EmploisDuTemps\Modeles\CoursPlanifie;
-use App\Domaine\EmploisDuTemps\Services\EmploisDuTemps;
+use App\Domaine\EmploisDuTemps\Modeles\EmploiDuTemps;
 use App\Domaine\Enseignants\Modeles\AbsencePersonnel;
 use App\Domaine\Enseignants\Modeles\Rattrapage;
 use App\Domaine\Enseignants\Modeles\SeanceConfirmee;
@@ -36,7 +36,6 @@ final class HeuresEnseignants
     public const A_VENIR = 'a_venir';
 
     public function __construct(
-        private readonly EmploisDuTemps $emplois,
         private readonly Calendrier $calendrier,
     ) {}
 
@@ -48,15 +47,27 @@ final class HeuresEnseignants
     public function seances(int $entiteId, CarbonImmutable $debut, CarbonImmutable $fin, ?int $personnelId = null): array
     {
         $prevues = [];
+        // Emplois du temps publiés de la période et leurs cours, lus une seule fois (un mois :
+        // 130 requêtes auparavant) ; chaque jour garde le même choix que EmploisDuTemps::publieLe.
+        $emplois = EmploiDuTemps::query()->publies()->where('entite_id', $entiteId)
+            ->where('valide_du', '<=', $fin->toDateString())
+            ->where(fn (Builder $q) => $q->whereNull('valide_au')->orWhere('valide_au', '>=', $debut->toDateString()))
+            ->orderByDesc('valide_du')->get();
+        $coursParEmploi = $emplois->isEmpty() ? collect() : CoursPlanifie::query()->with(['classe', 'matiere', 'personnel', 'creneau'])
+            ->whereIn('emploi_du_temps_id', $emplois->modelKeys())
+            ->when($personnelId, fn ($q) => $q->where('personnel_id', $personnelId))
+            ->orderBy('id')->get()->groupBy(fn (CoursPlanifie $c) => $c->emploi_du_temps_id.'|'.$c->jour);
         // SOC-15 : les jours de congé et les jours fériés n'ont aucune séance à compter.
         foreach ($this->calendrier->joursTravailles($entiteId, $debut, $fin) as $jour) {
-            if (($emploi = $this->emplois->publieLe($entiteId, $jour)) === null) {
+            $date = $jour->toDateString();
+            $emploi = $emplois->first(fn (EmploiDuTemps $e) => $e->valide_du->toDateString() <= $date
+                && ($e->valide_au === null || $e->valide_au->toDateString() >= $date));
+            if ($emploi === null) {
                 continue;
             }
             $semaine = $emploi->semaineDe($jour);
-            $cours = $emploi->cours()->with(['classe', 'matiere', 'personnel', 'creneau'])->where('jour', $jour->dayOfWeekIso)
-                ->when($personnelId, fn ($q) => $q->where('personnel_id', $personnelId))
-                ->where(fn (Builder $q) => $q->whereNull('semaine')->orWhere('semaine', $semaine))->get();
+            $cours = $coursParEmploi->get($emploi->id.'|'.$jour->dayOfWeekIso, collect())
+                ->filter(fn (CoursPlanifie $c) => $c->semaine === null || $c->semaine === $semaine);
             foreach ($cours as $c) {
                 /** @var CoursPlanifie $c */
                 $prevues[] = ['date' => $jour, 'heure' => $c->creneau->debut(), 'minutes' => $c->creneau->minutes(), 'personnel' => $c->personnel,

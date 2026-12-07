@@ -152,23 +152,40 @@ final class Obligations
     {
         $lignes = GrilleTarifaire::query()->where('annee_scolaire_id', $annee->id)->get()->groupBy('type_frais_id');
         $types = TypeFrais::query()->actifs()->get()->keyBy('id');
+        // 2 000 élèves × 8 types de frais : nombre d'échéances et montant réglé comptés par la base,
+        // ligne de grille cherchée une fois par cas, attributs lus une fois par élève, noms chargés
+        // pour les seuls écarts (près d'une seconde auparavant).
         $inscriptions = Inscription::query()->actives()->where('annee_scolaire_id', $annee->id)
-            ->with(['eleve', 'classe.niveau', 'classe.serie', 'obligations.echeances'])
+            ->with(['classe.niveau', 'classe.serie', 'obligations' => fn ($q) => $q->withCount('echeances')->withSum('echeances', 'montant_regle')])
             ->orderBy('classe_id')->get();
         $ecarts = [];
+        $applicables = [];
 
         foreach ($inscriptions as $inscription) {
-            $actives = $inscription->obligations->where('etat', EtatObligation::Active);
+            $niveauId = $inscription->classe->niveau_id;
+            $serieId = $inscription->classe->serie_id;
+            $statut = $inscription->statut_affectation;
+            $regime = $inscription->regime;
+            // Première obligation active de chaque type.
+            $parType = [];
+            foreach ($inscription->obligations as $obligation) {
+                if ($obligation->etat === EtatObligation::Active) {
+                    $parType[$obligation->type_frais_id] ??= $obligation;
+                }
+            }
 
-            foreach ($types as $type) {
-                $ligne = $this->tarifs->ligneApplicable($lignes->get($type->id, []), $inscription->classe->niveau_id,
-                    $inscription->classe->serie_id, $inscription->statut_affectation, $inscription->regime);
-                $obligation = $actives->first(fn (Obligation $o) => $o->type_frais_id === $type->id);
+            foreach ($types as $typeId => $type) {
+                $cas = $typeId.'|'.$niveauId.'|'.$serieId.'|'.$statut->value.'|'.$regime->value;
+                if (! array_key_exists($cas, $applicables)) {
+                    $applicables[$cas] = $this->tarifs->ligneApplicable($lignes->get($typeId, []), $niveauId, $serieId, $statut, $regime);
+                }
+                $ligne = $applicables[$cas];
+                $obligation = $parType[$typeId] ?? null;
 
                 if ($obligation !== null && $obligation->origine === OrigineObligation::Grille) {
                     $nouveau = $ligne === null ? 0 : $this->totalPour($type, $ligne->montant, $obligation);
                     if ($nouveau !== $obligation->montant_brut) {
-                        $paye = $obligation->echeances->sum(fn (Echeance $e) => $e->montant_regle);
+                        $paye = (int) $obligation->echeances_sum_montant_regle;
                         $ecarts[] = [
                             'inscription' => $inscription, 'type' => $type, 'obligation' => $obligation,
                             'actuel' => $obligation->montant_brut, 'nouveau' => $nouveau,
@@ -184,6 +201,9 @@ final class Obligations
                     ];
                 }
             }
+        }
+        if ($ecarts !== []) {
+            Collection::make(array_column($ecarts, 'inscription'))->unique('id')->load('eleve');
         }
 
         return array_values(array_filter($ecarts, fn (array $e) => $e['conflit'] !== null || $e['nouveau'] !== $e['actuel']));
@@ -421,9 +441,12 @@ final class Obligations
     /** Montant total d'un frais : le tarif, ou le tarif mensuel multiplié par le nombre de mois dus. */
     private function totalPour(TypeFrais $type, int $tarif, Obligation $obligation): int
     {
-        return $type->periodicite === Periodicite::Mensuelle
-            ? $tarif * $obligation->echeances->count()
-            : $tarif;
+        if ($type->periodicite !== Periodicite::Mensuelle) {
+            return $tarif;
+        }
+
+        // Échéances chargées, ou seulement comptées (écarts avec la grille).
+        return $tarif * ($obligation->relationLoaded('echeances') ? $obligation->echeances->count() : (int) $obligation->echeances_count);
     }
 
     /**

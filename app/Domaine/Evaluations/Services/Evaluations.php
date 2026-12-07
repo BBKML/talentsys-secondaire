@@ -75,6 +75,29 @@ final class Evaluations
             ->first();
     }
 
+    /**
+     * Les affectations qui couvrent cette date pour plusieurs classes, en une requête : même règle
+     * qu'affectation() (le remplacement d'abord, puis la plus récente), par « classe|matière ».
+     *
+     * @param  list<int>  $classeIds
+     * @return array<string, Affectation>
+     */
+    public function affectationsALaDate(array $classeIds, CarbonImmutable $date): array
+    {
+        $retenues = [];
+        Affectation::query()->with('personnel')
+            ->whereIn('classe_id', $classeIds)
+            ->where('date_debut', '<=', $date->toDateString())
+            ->where(fn ($q) => $q->whereNull('date_fin')->orWhere('date_fin', '>=', $date->toDateString()))
+            ->orderByDesc('est_remplacement')->orderByDesc('date_debut')
+            ->get()
+            ->each(function (Affectation $a) use (&$retenues) {
+                $retenues[$a->classe_id.'|'.$a->matiere_id] ??= $a;
+            });
+
+        return $retenues;
+    }
+
     /** RG-EVA-02 : l'enseignant affecté à la classe et à la matière à cette date. */
     public function enseigne(User $utilisateur, Classe $classe, int $matiereId, CarbonImmutable $date): bool
     {

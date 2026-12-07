@@ -12,6 +12,8 @@ use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Services\EntiteCourante;
+use App\Livewire\Concerns\Pagine;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
@@ -20,6 +22,11 @@ use Livewire\Component;
 #[Title('Impayés')]
 class Impayes extends Component
 {
+    use Pagine;
+
+    /** Élèves affichés par page : 700 lignes d'un coup ralentissaient la page. */
+    private const PAR_PAGE = 50;
+
     public string $classeId = '';
 
     public string $anciennete = 'toutes';
@@ -44,8 +51,14 @@ class Impayes extends Component
         $this->authorize('impayes.voir');
     }
 
+    public function updatedClasseId(): void
+    {
+        $this->resetPage();
+    }
+
     public function updatedAnciennete(): void
     {
+        $this->resetPage();
         if (! \in_array($this->anciennete, ['toutes', '0-30', '31-60', 'plus-60'], true)) {
             $this->anciennete = 'toutes';
             $this->addError('anciennete', 'Choisissez une ancienneté proposée dans la liste.');
@@ -217,8 +230,12 @@ class Impayes extends Component
     {
         $annee = AnneeScolaire::active();
 
+        $toutes = $impayes->liste($this->classeId !== '' ? (int) $this->classeId : null, $this->anciennete);
+        $page = min($this->getPage(), max(1, (int) ceil($toutes->count() / self::PAR_PAGE)));
+
         return view('livewire.finances.impayes', [
-            'lignes' => $impayes->liste($this->classeId !== '' ? (int) $this->classeId : null, $this->anciennete),
+            'lignes' => new LengthAwarePaginator($toutes->forPage($page, self::PAR_PAGE)->values(), $toutes->count(), self::PAR_PAGE, $page),
+            'totalEchu' => $toutes->sum('total'),
             'classes' => $annee === null ? collect() : Classe::query()
                 ->where('annee_scolaire_id', $annee->id)->orderBy('nom')->get(),
             'relances' => Relance::query()->with(['inscription.eleve', 'auteur', 'messageSortant'])

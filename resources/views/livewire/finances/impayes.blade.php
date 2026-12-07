@@ -49,6 +49,10 @@
                         </tbody>
                     </table>
                 </div>
+                <div class="flex flex-wrap items-center justify-between gap-3 border-t border-trait px-4 py-3">
+                    <span class="text-sm text-texte-2">{{ number_format($lignes->total(), 0, ',', ' ') }} élève{{ $lignes->total() > 1 ? 's' : '' }} · total échu {{ Montant::formater($totalEchu) }}@if ($inscriptionsSelectionnees !== []) · {{ count($inscriptionsSelectionnees) }} coché{{ count($inscriptionsSelectionnees) > 1 ? 's' : '' }}, toutes pages comprises @endif</span>
+                    {{ $lignes->links() }}
+                </div>
                 @can('impayes.relancer')
                     <div class="flex flex-wrap items-center justify-end gap-3 border-t border-trait px-5 py-4">
                         <x-ui.bouton variante="secondaire" wire:click="telechargerLettres" chargement="telechargerLettres">Lettres PDF</x-ui.bouton>
