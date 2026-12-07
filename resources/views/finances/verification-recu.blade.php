@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <title>Vérification du reçu {{ $recu->numero_recu }}</title>
+    @include('layouts.icone-onglet')
     <style>
         body { margin: 0; padding: 32px 16px; background: #f3f4f6; color: #172033; font: 16px/1.5 Arial, sans-serif; }
         main { max-width: 520px; margin: auto; padding: 28px; border: 1px solid #dfe3e8; border-radius: 10px; background: #fff; }

@@ -97,6 +97,37 @@ final class Entites
         }
     }
 
+    /**
+     * Icône de l'onglet du navigateur tirée du logo : carré transparent de 96 px (net jusqu'à
+     * un écran trois fois plus dense) où le logo est centré sans être déformé, même s'il est
+     * en longueur. Null sans logo lisible.
+     */
+    public function iconeOnglet(Entite $entite): ?string
+    {
+        $chemin = $entite->logo_chemin;
+        if ($chemin === null || ! Storage::disk('local')->exists($chemin)) {
+            return null;
+        }
+        $source = @imagecreatefromstring((string) Storage::disk('local')->get($chemin));
+        if ($source === false) {
+            return null;
+        }
+
+        $cote = 96;
+        $echelle = $cote / max(imagesx($source), imagesy($source));
+        [$largeur, $hauteur] = [max(1, (int) round(imagesx($source) * $echelle)), max(1, (int) round(imagesy($source) * $echelle))];
+        $icone = imagecreatetruecolor($cote, $cote);
+        imagealphablending($icone, false);
+        imagesavealpha($icone, true);
+        imagefill($icone, 0, 0, (int) imagecolorallocatealpha($icone, 0, 0, 0, 127));
+        imagecopyresampled($icone, $source, intdiv($cote - $largeur, 2), intdiv($cote - $hauteur, 2), 0, 0, $largeur, $hauteur, imagesx($source), imagesy($source));
+
+        ob_start();
+        imagepng($icone);
+
+        return (string) ob_get_clean();
+    }
+
     public function retirerImage(Entite $entite, string $quoi): void
     {
         $champ = $quoi === 'cachet' ? 'cachet_chemin' : 'logo_chemin';

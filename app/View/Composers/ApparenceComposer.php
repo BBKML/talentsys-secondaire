@@ -23,9 +23,12 @@ final class ApparenceComposer
         $entiteId = $this->entiteCourante->principale();
         $entite = $entiteId !== null ? Entite::query()->find($entiteId) : $this->apparence->siege();
 
+        $version = $entite?->logo_chemin ? substr(md5($entite->logo_chemin), 0, 8) : null;
         $vue->with([
             'apparenceCss' => $this->apparence->css($entite?->id),
-            'apparenceLogo' => $entite?->logo_chemin ? route('apparence.logo', ['entite' => $entite->id, 'v' => substr(md5($entite->logo_chemin), 0, 8)]) : null,
+            'apparenceLogo' => $version ? route('apparence.logo', ['entite' => $entite->id, 'v' => $version]) : null,
+            // Onglet du navigateur : le logo du campus mis au carré (layouts/icone-onglet).
+            'apparenceIcone' => $version ? route('apparence.icone', ['entite' => $entite->id, 'v' => $version]) : null,
             'apparenceNom' => $entite?->nom,
         ]);
     }

@@ -16,6 +16,9 @@ applique les migrations (additives) et resynchronise les droits.
   personnalisés et délégation de leur gestion ; gestion multi-campus (siège, responsable,
   désactivation) ; tableau de bord consolidé du groupe ; logo et couleur de chaque campus ;
   invitations du personnel par e-mail ; mot de passe oublié par e-mail.
+- **Logo dans l'onglet du navigateur** : le logo du campus (mis au carré, sans déformation)
+  s'affiche dans l'onglet, à la connexion, dans l'interface et dans le portail ; sans logo, la
+  marque TalentSys (le fichier `favicon.ico` livré était vide).
 - **Refonte de l'interface** : une coquille par espace (administration, enseignant, familles),
   navigation adaptée au smartphone, accueil propre à chaque rôle.
 - **Portail des familles** : journée de l'élève, une rubrique par page, moyennes provisoires,

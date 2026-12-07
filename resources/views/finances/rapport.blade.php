@@ -7,6 +7,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $rapport['titre'] }} · {{ $entite?->nom }}</title>
+    @include('layouts.icone-onglet')
     @include('finances.partiels.impression')
 </head>
 <body>

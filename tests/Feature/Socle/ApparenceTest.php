@@ -138,6 +138,41 @@ class ApparenceTest extends FeatureTestCase
         $this->connecter($this->adminLycee, $this->lycee)->get(route('apparence.logo', ['entite' => $this->lycee->id]))->assertOk();
     }
 
+    public function test_l_onglet_du_navigateur_montre_le_logo_du_campus_sinon_la_marque_talentsys(): void
+    {
+        // Sans logo : la marque TalentSys, fichiers réels (un favicon.ico vide n'affiche rien).
+        $this->get(route('connexion'))->assertOk()
+            ->assertSee('href="'.asset('favicon.svg').'"', false)
+            ->assertSee('href="'.asset('favicon.ico').'"', false);
+        $this->assertGreaterThan(0, filesize(public_path('favicon.ico')));
+        $this->assertStringStartsWith('<svg', (string) file_get_contents(public_path('favicon.svg')));
+
+        // Logo en longueur : l'icône est un carré de 96 px où il garde ses proportions.
+        $image = imagecreatetruecolor(300, 100);
+        imagefill($image, 0, 0, (int) imagecolorallocate($image, 37, 82, 168));
+        ob_start();
+        imagepng($image);
+        app(Entites::class)->enregistrerImage($this->college, 'logo', (string) ob_get_clean());
+        $this->college->refresh();
+
+        $adresse = route('apparence.icone', ['entite' => $this->college->id, 'v' => substr(md5((string) $this->college->logo_chemin), 0, 8)]);
+        $this->get(route('connexion'))->assertOk()->assertSee('<link rel="icon" type="image/png" href="'.e($adresse).'">', false)
+            ->assertDontSee(asset('favicon.svg'), false);
+        $reponse = $this->get($adresse)->assertOk()->assertHeader('Content-Type', 'image/png');
+        $icone = imagecreatefromstring((string) $reponse->getContent());
+        $this->assertNotFalse($icone);
+        $this->assertSame([96, 96], [imagesx($icone), imagesy($icone)]);
+        $this->assertSame(127, imagecolorsforindex($icone, imagecolorat($icone, 48, 5))['alpha'], 'Bandes transparentes au-dessus et au-dessous.');
+        $this->assertSame(0, imagecolorsforindex($icone, imagecolorat($icone, 48, 48))['alpha']);
+
+        // Une fois connecté, l'interface et le portail portent l'icône du campus ; celle d'un
+        // campus qui n'est pas le siège suit les règles du logo.
+        $this->connecter($this->admin, $this->college)->get(route('accueil'))->assertSee(e($adresse), false);
+        app(Entites::class)->enregistrerImage($this->lycee, 'logo', $this->png());
+        $this->connecter($this->admin, $this->college)->get(route('apparence.icone', ['entite' => $this->lycee->id]))->assertNotFound();
+        $this->connecter($this->adminLycee, $this->lycee)->get(route('apparence.icone', ['entite' => $this->lycee->id]))->assertOk();
+    }
+
     public function test_le_cachet_d_un_campus_ne_se_voit_pas_depuis_un_autre(): void
     {
         app(Entites::class)->enregistrerImage($this->lycee, 'cachet', $this->png());

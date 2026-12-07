@@ -5,7 +5,7 @@
     <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-6 max-lg:grid-cols-1">
         <x-ui.panneau titre="Logo">
             <div class="flex flex-col gap-4 px-5 pt-1 pb-5">
-                <p class="text-[15px] text-texte-2">Il apparaît en haut du menu, sur les listes imprimées et sur les documents officiels. Celui du siège figure aussi sur la page de connexion. PNG ou JPEG, 4 Mo au plus.</p>
+                <p class="text-[15px] text-texte-2">Il apparaît en haut du menu, dans l’onglet du navigateur, sur les listes imprimées et sur les documents officiels. Celui du siège figure aussi sur la page de connexion. PNG ou JPEG, 4 Mo au plus.</p>
                 <div class="flex items-center gap-4">
                     <div class="flex size-24 items-center justify-center rounded-[10px] border border-dashed border-trait-fort bg-fond">
                         @if ($entite->logo_chemin)

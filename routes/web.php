@@ -151,6 +151,7 @@ Route::livewire('/activation/{jeton}', Activation::class)->name('activation')
 
 // Phase 2, module 6 : logo du campus (siège public, sinon réservé aux comptes du campus).
 Route::get('/logo/{entite}', LogoController::class)->name('apparence.logo')->whereNumber('entite')->middleware('throttle:120,1');
+Route::get('/logo/{entite}/icone', [LogoController::class, 'icone'])->name('apparence.icone')->whereNumber('entite')->middleware('throttle:120,1');
 
 // Phase 2, module 8 : lien « mot de passe oublié » (sans connexion, débit limité).
 Route::livewire('/mot-de-passe/{jeton}', ReinitialisationMotDePasse::class)->name('mot-de-passe.reinitialiser')

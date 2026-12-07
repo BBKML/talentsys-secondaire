@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <title>@yield('titre') · TalentSys</title>
+    @include('layouts.icone-onglet')
     @vite(['resources/css/app.css'])
 </head>
 <body>

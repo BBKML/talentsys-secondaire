@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Comptes\Services\Comptes;
 use App\Domaine\Socle\Modeles\Entite;
+use App\Domaine\Socle\Services\Entites;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -17,6 +19,22 @@ class LogoController extends Controller
 {
     public function __invoke(Request $requete, int $entite, Comptes $comptes): BinaryFileResponse
     {
+        $campus = $this->campusVisible($requete, $entite, $comptes);
+
+        return response()->file(Storage::disk('local')->path((string) $campus->logo_chemin), ['Content-Type' => 'image/png', 'Cache-Control' => 'private, max-age=86400']);
+    }
+
+    /** Le même logo, mis au carré pour l'onglet du navigateur (mêmes règles d'accès). */
+    public function icone(Request $requete, int $entite, Comptes $comptes, Entites $entites): Response
+    {
+        $icone = $entites->iconeOnglet($this->campusVisible($requete, $entite, $comptes));
+        abort_if($icone === null, 404);
+
+        return response($icone, 200, ['Content-Type' => 'image/png', 'Cache-Control' => 'private, max-age=86400', 'X-Content-Type-Options' => 'nosniff']);
+    }
+
+    private function campusVisible(Request $requete, int $entite, Comptes $comptes): Entite
+    {
         $campus = Entite::query()->findOrFail($entite);
         $utilisateur = $requete->user();
         $autorise = ($campus->estSiege() && $campus->actif)
@@ -24,6 +42,6 @@ class LogoController extends Controller
         abort_unless($autorise, 404);
         abort_if($campus->logo_chemin === null || ! Storage::disk('local')->exists($campus->logo_chemin), 404);
 
-        return response()->file(Storage::disk('local')->path($campus->logo_chemin), ['Content-Type' => 'image/png', 'Cache-Control' => 'private, max-age=86400']);
+        return $campus;
     }
 }

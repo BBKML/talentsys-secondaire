@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="robots" content="noindex, nofollow">
     <title>@yield('titre') · {{ auth()->user()?->eleve_id ? 'Portail élève' : 'Portail des parents' }}</title>
+    @include('layouts.icone-onglet')
     {{-- CA-POR-02 : la feuille de style seule, sans JavaScript ni police externe. --}}
     @vite('resources/css/app.css')
     {{-- Seule exception : le lecteur PDF de la bibliothèque (resources/js/lecteur.js). --}}

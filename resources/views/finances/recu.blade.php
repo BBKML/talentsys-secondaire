@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Reçu {{ $recu->numero_recu }} · {{ $entite->nom }}</title>
+    @include('layouts.icone-onglet')
     <style>
         * { box-sizing: border-box; }
         body { margin: 0; background: #f3f4f6; color: #172033; font: 14px/1.45 Arial, sans-serif; }
