@@ -2,6 +2,7 @@
     <x-ui.en-tete :titre="'Séance du conseil · '.$conseil->classe->nom" :sous-titre="$conseil->periode->libelle.($conseil->date_prevue ? ' · '.$conseil->date_prevue->translatedFormat('l j F').' à '.$conseil->date_prevue->format('H\hi') : '').($conseil->lieu ? ' · '.$conseil->lieu : '')">
         <x-slot:actions>
             <x-ui.etiquette :ton="$conseil->statut->ton()">{{ $conseil->statut->libelle() }}</x-ui.etiquette>
+            <x-ui.bouton variante="secondaire" icone="telecharger" wire:click="telechargerFiche" chargement="telechargerFiche">Fiche Excel du conseil</x-ui.bouton>
             <x-ui.bouton variante="secondaire" :href="route('conseils.preparation', $conseil->id)" wire:navigate>Préparation</x-ui.bouton>
         </x-slot:actions>
     </x-ui.en-tete>
@@ -122,6 +123,19 @@
     @endif
 
     {{-- ── Étape 3 : examen individuel ── --}}
+    @if ($etape === 3 && $synthese && $enCours && $peutTenir)
+        <x-ui.panneau titre="Conseil tenu sur papier">
+            <form wire:submit="analyserFiche" class="flex flex-col gap-3 px-5 pb-5 sm:flex-row sm:flex-wrap sm:items-end">
+                <p class="w-full text-[15px] text-texte-2">Sans connexion pendant la réunion : imprimez la « Fiche Excel du conseil » (en haut), notez-y les décisions, recopiez-les dans le fichier, puis déposez-le ici. Vous verrez chaque décision avant de l’enregistrer ; les élèves concernés sont notés « examinés ». Une case vide ne change rien.</p>
+                <div class="flex flex-col gap-1.5">
+                    <label for="fichier-conseil" class="text-sm font-semibold">Fiche remplie (.xlsx)</label>
+                    <input id="fichier-conseil" type="file" accept=".xlsx" wire:model="fichier" class="text-sm file:mr-3 file:min-h-10 file:rounded-champ file:border file:border-trait-fort file:bg-white file:px-3 file:font-medium">
+                    @error('fichier')<p class="text-sm text-erreur">{{ $message }}</p>@enderror
+                </div>
+                <x-ui.bouton type="submit" variante="secondaire" chargement="analyserFiche">Vérifier la fiche</x-ui.bouton>
+            </form>
+        </x-ui.panneau>
+    @endif
     @if ($etape === 3 && $synthese)
         <x-ui.panneau>
             <x-slot:actions>
@@ -296,6 +310,29 @@
                     <x-ui.bouton wire:click="examineSuivant">Examiné · élève suivant</x-ui.bouton>
                 </x-slot:pied>
             @endif
+        </x-ui.panneau-lateral>
+    @endif
+
+    {{-- ── Aperçu de la fiche du conseil déposée ── --}}
+    @if ($apercu !== null)
+        @php($aEnregistrer = collect($apercu)->filter(fn ($l) => $l['erreurs'] === [] && $l['valeurs'] !== [])->count())
+        @php($enErreur = collect($apercu)->filter(fn ($l) => $l['erreurs'] !== [])->count())
+        <x-ui.panneau-lateral titre="Décisions de la fiche" fermer="annulerImport">
+            <p class="text-[15px]"><strong>{{ $aEnregistrer }}</strong> élève(s) à mettre à jour @if ($enErreur > 0) · <strong class="text-erreur">{{ $enErreur }}</strong> ligne(s) en erreur, ignorée(s) @endif</p>
+            <ul class="flex flex-col">
+                @foreach ($apercu as $ligne)
+                    <li class="flex flex-col gap-0.5 border-t border-trait-doux py-2 text-[15px] first:border-t-0">
+                        <span class="font-semibold">{{ $ligne['eleve'] }}</span>
+                        @foreach ($ligne['erreurs'] as $erreur)<span class="text-sm text-erreur">Ligne {{ $ligne['ligne'] }} · {{ $erreur }}</span>@endforeach
+                        @if ($ligne['erreurs'] === [] && $ligne['libelles'] === [])<span class="text-sm text-texte-2">Rien de nouveau.</span>@endif
+                        @foreach ($ligne['libelles'] as $libelle)<span class="text-sm">{{ $libelle }}</span>@endforeach
+                    </li>
+                @endforeach
+            </ul>
+            <x-slot:pied>
+                <x-ui.bouton variante="secondaire" wire:click="annulerImport">Annuler</x-ui.bouton>
+                <x-ui.bouton wire:click="importerFiche" chargement="importerFiche" :disabled="$aEnregistrer === 0">Enregistrer les décisions</x-ui.bouton>
+            </x-slot:pied>
         </x-ui.panneau-lateral>
     @endif
 </div>

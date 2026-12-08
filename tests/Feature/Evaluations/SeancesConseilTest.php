@@ -13,6 +13,7 @@ use App\Domaine\Evaluations\Modeles\DecisionConseil;
 use App\Domaine\Evaluations\Modeles\MembreConseil;
 use App\Domaine\Evaluations\Modeles\MesureConseil;
 use App\Domaine\Evaluations\Modeles\TypeEvaluation;
+use App\Domaine\Evaluations\Services\ImportConseil;
 use App\Domaine\Evaluations\Services\Notes;
 use App\Domaine\Evaluations\Services\ProgrammationConseils;
 use App\Domaine\Evaluations\Services\Resultats;
@@ -24,8 +25,10 @@ use App\Domaine\Socle\Modeles\Periode;
 use App\Livewire\Evaluations\SeanceConseil;
 use App\Livewire\Parametres\Evaluations as ParametresEvaluations;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use Spatie\Permission\PermissionRegistrar;
 
 /**
@@ -249,5 +252,72 @@ class SeancesConseilTest extends EvaluationsTestCase
         $this->assertSame('Classe disciplinée.', $this->conseil()->points_forts);
         $this->assertSame(StatutConseil::Termine, $this->conseil()->statut);
         $this->get(route('conseils'))->assertSee('Terminé');
+    }
+
+    /**
+     * Fiche du conseil remplie : matricule => [colonne (F distinction … K observation) => valeur].
+     *
+     * @param  array<string, array<string, string>>  $cases
+     */
+    private function ficheRemplie(array $cases): string
+    {
+        $fichier = tempnam(sys_get_temp_dir(), 'conseil').'.xlsx';
+        file_put_contents($fichier, app(ImportConseil::class)->modele($this->conseil()));
+        $classeur = IOFactory::load($fichier);
+        $feuille = $classeur->getSheet(0);
+        foreach ($feuille->toArray() as $i => $ligne) {
+            foreach ($cases[(string) $ligne[0]] ?? [] as $colonne => $valeur) {
+                $feuille->setCellValue($colonne.($i + 1), $valeur);
+            }
+        }
+        IOFactory::createWriter($classeur, 'Xlsx')->save($fichier);
+
+        return $fichier;
+    }
+
+    /** Conseil tenu sur papier : fiche imprimée, remplie, déposée pendant la séance ouverte. */
+    public function test_conseil_tenu_sur_papier_puis_fiche_deposee(): void
+    {
+        $this->stockageIsole();
+        [$adou, $brou, $coulibaly] = array_map(fn ($i) => $i->eleve->matricule, $this->eleves);
+        $import = app(ImportConseil::class);
+
+        // La fiche porte moyennes, rangs et propositions du barème.
+        $relu = IOFactory::load($this->ficheRemplie([]))->getSheet(0)->toArray();
+        $this->assertSame(array_values(ImportConseil::COLONNES), array_slice($relu[3], 0, 11));
+        $this->assertSame([$adou, '13,33', '1er', 'TH · aucune'], array_map('strval', [$relu[4][0], $relu[4][2], $relu[4][3], $relu[4][4]]));
+
+        $fiche = $this->ficheRemplie([
+            $adou => ['F' => 'TH', 'J' => 'Bon trimestre.'],
+            $brou => ['G' => 'blame', 'I' => '15'],
+            $coulibaly => ['F' => 'médaille'],
+        ]);
+        $lignes = $import->analyser($this->conseil(), $fiche);
+        $this->assertSame(['Distinction : TH', 'Appréciation générale : Bon trimestre.'], $lignes[0]['libelles']);
+        $this->assertStringContainsString('choisissez aucune, TH', $lignes[2]['erreurs'][0]);
+        $this->refus(fn () => $import->importer($this->conseil(), $lignes, $this->directeur), 'Ouvrez d’abord la séance');
+
+        $this->ouvrir();
+        $this->refus(fn () => $import->importer($this->conseil(), $lignes, $this->professeur), 'chef d’établissement et son adjoint');
+        $this->assertSame(2, $import->importer($this->conseil(), $lignes, $this->censeur), 'le censeur, adjoint, tient la séance et saisit l’appréciation');
+        $decisions = DecisionConseil::query()->where('conseil_classe_id', $this->conseil()->id)->get()->keyBy('inscription_id');
+        $this->assertSame(Distinction::TableauHonneur, $decisions[$this->eleves[0]->id]->distinction);
+        $this->assertNotNull($decisions[$this->eleves[0]->id]->examine_le);
+        $this->assertSame(Sanction::Blame, $decisions[$this->eleves[1]->id]->sanction_travail);
+        $this->assertSame('15.00', (string) $decisions[$this->eleves[1]->id]->note_conduite);
+        $this->assertFalse($decisions->has($this->eleves[2]->id), 'ligne en erreur ignorée');
+        $this->assertSame('Bon trimestre.', app(Resultats::class)->classe($this->sixieme1, $this->trimestre, $this->conseil())['eleves'][0]['appreciation']);
+
+        // Par l'écran : Coulibaly corrigée. Retour à l'heure réelle : Livewire efface les dépôts de plus de 24 h.
+        $this->travelBack();
+        $this->connecter($this->directeur, $this->entite);
+        Livewire::test(SeanceConseil::class, ['conseil' => $this->conseil()->id])
+            ->call('aller', 3)->assertSee('Conseil tenu sur papier')
+            ->call('telechargerFiche')->assertFileDownloaded()
+            ->set('fichier', UploadedFile::fake()->createWithContent('conseil.xlsx', (string) file_get_contents($this->ficheRemplie([$coulibaly => ['G' => 'avertissement']]))))
+            ->call('analyserFiche')->assertHasNoErrors()->assertSee('Décisions de la fiche')->assertSee('Sanction de travail : avertissement')
+            ->call('importerFiche')->assertHasNoErrors()->assertSet('apercu', null);
+        $this->assertSame(Sanction::Avertissement, DecisionConseil::query()->where('conseil_classe_id', $this->conseil()->id)->where('inscription_id', $this->eleves[2]->id)->value('sanction_travail'));
+        $this->assertSame([], $this->seances->bilan($this->conseil())['non_examines'], 'tous examinés : la clôture se fait à l’écran');
     }
 }

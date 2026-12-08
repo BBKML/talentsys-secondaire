@@ -11,20 +11,34 @@ use App\Domaine\Evaluations\Modeles\ConseilClasse;
 use App\Domaine\Evaluations\Modeles\DecisionConseil;
 use App\Domaine\Evaluations\Modeles\MembreConseil;
 use App\Domaine\Evaluations\Modeles\MesureEleveConseil;
+use App\Domaine\Evaluations\Services\ImportConseil;
 use App\Domaine\Evaluations\Services\PreparationConseils;
 use App\Domaine\Evaluations\Services\ProcesVerbaux;
 use App\Domaine\Evaluations\Services\SeancesConseil;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Livewire\WithFileUploads;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Séance du conseil de classe (CC-3) : cinq étapes, navigation libre une fois la séance ouverte.
  * Le président (ou son adjoint) décide ; le secrétaire de séance pointe et rédige.
+ * Conseil tenu sur papier : fiche Excel imprimée, remplie, puis déposée à l'examen individuel (ImportConseil).
  */
 class SeanceConseil extends Component
 {
+    use WithFileUploads;
+
+    /** Fiche du conseil remplie sur papier puis recopiée dans Excel. */
+    public mixed $fichier = null;
+
+    /** @var list<array{inscription_id: ?int, ligne: int, eleve: string, valeurs: array<string, string>, libelles: list<string>, erreurs: list<string>}>|null */
+    #[Locked]
+    public ?array $apercu = null;
+
     #[Locked]
     public int $conseilId;
 
@@ -230,6 +244,49 @@ class SeanceConseil extends Component
             $this->chargerTextes($this->conseil());
             $this->dispatch('notifier', message: "Correction enregistrée : procès-verbal en version $version.");
         }
+    }
+
+    public function telechargerFiche(ImportConseil $import): StreamedResponse
+    {
+        $conseil = $this->conseil();
+        $contenu = $import->modele($conseil);
+
+        return response()->streamDownload(fn () => print ($contenu), Str::slug('conseil '.$conseil->classe->nom.' '.$conseil->periode->libelle).'.xlsx',
+            ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
+    }
+
+    public function analyserFiche(ImportConseil $import): void
+    {
+        $this->validate(['fichier' => ['required', 'file', 'extensions:xlsx', 'max:5120']], attributes: ['fichier' => 'fichier Excel']);
+        try {
+            $this->apercu = $import->analyser($this->conseil(), $this->fichier->getRealPath());
+        } catch (RegleMetierException $erreur) {
+            $this->addError('fichier', $erreur->getMessage());
+
+            return;
+        }
+        $this->fichier = null;
+    }
+
+    public function importerFiche(ImportConseil $import): void
+    {
+        if ($this->apercu === null) {
+            return;
+        }
+        $nombre = 0;
+        if ($this->executer(function () use ($import, &$nombre) {
+            $nombre = $import->importer($this->conseil(), $this->apercu, $this->auteur());
+        })) {
+            $this->apercu = null;
+            $this->dispatch('notifier', message: "Décisions enregistrées pour $nombre élève(s), notés « examinés ».");
+        }
+    }
+
+    public function annulerImport(): void
+    {
+        $this->apercu = null;
+        $this->fichier = null;
+        $this->resetErrorBag('fichier');
     }
 
     public function fermerPanneau(): void
