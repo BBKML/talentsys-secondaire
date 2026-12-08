@@ -35,6 +35,8 @@ class VieScolaire extends Component
 
     public string $retardAbsence = '';
 
+    public string $joursAppelRetard = '';
+
     public string $avisAbsence = 'desactive';
 
     public string $heureRecapitulatif = '';
@@ -64,6 +66,7 @@ class VieScolaire extends Component
         $this->minutesApresMidi = (string) $parametres->entier('vie_scolaire.minutes_apres_midi', $id);
         $this->minutesSeance = (string) $parametres->entier('vie_scolaire.minutes_seance', $id);
         $this->retardAbsence = (string) $parametres->entier('vie_scolaire.retard_absence', $id);
+        $this->joursAppelRetard = (string) $parametres->entier('vie_scolaire.jours_appel_retard', $id);
         $this->avisAbsence = (string) $parametres->valeur('vie_scolaire.avis_absence', $id);
         $this->heureRecapitulatif = (string) $parametres->valeur('vie_scolaire.heure_recapitulatif', $id);
         $this->jours = array_map('strval', (array) $parametres->valeur('vie_scolaire.jours', $id));
@@ -83,6 +86,7 @@ class VieScolaire extends Component
             'minutesApresMidi' => ['required', 'integer', 'min:30', 'max:480'],
             'minutesSeance' => ['required', 'integer', 'min:15', 'max:240'],
             'retardAbsence' => ['required', 'integer', 'min:1', 'max:240'],
+            'joursAppelRetard' => ['required', 'integer', 'min:0', 'max:30'],
             'avisAbsence' => ['required', 'in:desactive,immediat,recapitulatif'],
             'heureRecapitulatif' => ['required', self::HEURE],
             'jours' => ['required', 'array', 'min:1'],
@@ -97,7 +101,7 @@ class VieScolaire extends Component
             'jours.required' => 'Cochez au moins un jour de classe.',
         ], [
             'minutesMatin' => 'durée du matin', 'minutesApresMidi' => 'durée de l’après-midi', 'minutesSeance' => 'durée d’une séance',
-            'retardAbsence' => 'seuil du long retard',
+            'retardAbsence' => 'seuil du long retard', 'joursAppelRetard' => 'délai de l’appel en retard',
             'risqueHeures' => 'heures d’absence non justifiée', 'risqueRetards' => 'nombre de retards', 'risqueSanctions' => 'nombre de sanctions',
         ]);
         if ($this->debutApresMidi <= $this->debutMatin) {
@@ -114,6 +118,7 @@ class VieScolaire extends Component
         $parametres->definir('vie_scolaire.minutes_apres_midi', (int) $this->minutesApresMidi, $id);
         $parametres->definir('vie_scolaire.minutes_seance', (int) $this->minutesSeance, $id);
         $parametres->definir('vie_scolaire.retard_absence', (int) $this->retardAbsence, $id);
+        $parametres->definir('vie_scolaire.jours_appel_retard', (int) $this->joursAppelRetard, $id);
         $parametres->definir('vie_scolaire.avis_absence', $this->avisAbsence, $id);
         $parametres->definir('vie_scolaire.heure_recapitulatif', $this->heureRecapitulatif, $id);
         $jours = array_map('intval', $this->jours);

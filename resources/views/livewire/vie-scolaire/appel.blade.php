@@ -24,6 +24,9 @@
                 </ul>
             </x-ui.panneau>
         @endif
+        @if ($enRetard)
+            <x-ui.alerte ton="info">Appel d’un jour passé : recopiez la liste d’appel papier. Les absences comptent à la date choisie. @if ($joursDeRetard !== null) Vous pouvez saisir jusqu’à {{ $joursDeRetard }} jour(s) après. @endif</x-ui.alerte>
+        @endif
         <x-ui.panneau>
             <form wire:submit="ouvrir" class="flex flex-col gap-5 p-5 sm:flex-row sm:flex-wrap sm:items-end">
                 <div class="sm:w-48">
@@ -34,7 +37,7 @@
                     </x-ui.selecteur>
                 </div>
                 @if ($choixDate)
-                    <div class="sm:w-48"><x-ui.champ libelle="Date" nom="date" type="date" wire:model="date" /></div>
+                    <div class="sm:w-48"><x-ui.champ libelle="Date" nom="date" type="date" wire:model.live="date" :max="now()->toDateString()" :min="$joursDeRetard !== null ? now()->subDays($joursDeRetard)->toDateString() : null" /></div>
                 @endif
                 @if ($mode === 'seance')
                     <div class="sm:w-40"><x-ui.champ libelle="Heure de la séance" nom="creneau" type="time" wire:model="creneau" /></div>

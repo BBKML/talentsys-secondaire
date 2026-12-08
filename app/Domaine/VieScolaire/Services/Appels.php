@@ -26,8 +26,9 @@ use Illuminate\Support\Facades\DB;
 /**
  * Appel (VIE-01, P-ENS-2) : par demi-journée, ou par séance dont l'enseignant choisit
  * l'heure (pas d'emploi du temps avant le lot L6, D16). Tous présents par défaut ;
- * l'appel n'a d'effet qu'une fois validé (RG-VIE-01). L'enseignant le corrige le jour
- * même ; ensuite, seule la vie scolaire le peut.
+ * l'appel n'a d'effet qu'une fois validé (RG-VIE-01). L'enseignant le fait et le corrige
+ * jusqu'à « vie_scolaire.jours_appel_retard » jours après (appel papier recopié) ; ensuite,
+ * seule la vie scolaire le peut.
  */
 final class Appels
 {
@@ -39,6 +40,12 @@ final class Appels
         private readonly Infirmerie $infirmerie,
         private readonly EmploisDuTemps $emplois,
     ) {}
+
+    /** Jours pendant lesquels l'enseignant peut encore saisir un appel passé (0 = le jour même). */
+    public function joursDeRetard(?int $entiteId): int
+    {
+        return max(0, $this->parametres->entier('vie_scolaire.jours_appel_retard', $entiteId));
+    }
 
     /** « demi_journee » ou « seance ». */
     public function mode(?int $entiteId): string
@@ -67,8 +74,9 @@ final class Appels
             return true;
         }
 
-        // RG-VIE-01 : l'enseignant fait et corrige l'appel de ses classes le jour même.
-        return $utilisateur->can('appels.faire') && $date->isSameDay(CarbonImmutable::today())
+        // RG-VIE-01 : l'enseignant fait et corrige l'appel de ses classes, le jour même ou dans le délai de rattrapage.
+        return $utilisateur->can('appels.faire') && ! $date->isAfter(CarbonImmutable::today())
+            && $date->gte(CarbonImmutable::today()->subDays($this->joursDeRetard($classe->entite_id)))
             && $this->affectations($utilisateur, $date)->where('classe_id', $classe->id)->exists();
     }
 
@@ -88,7 +96,9 @@ final class Appels
             throw new RegleMetierException('L’appel ne se fait pas à l’avance.');
         }
         if (! $this->peutFaire($auteur, $classe, $date)) {
-            throw new RegleMetierException('Vous faites l’appel de vos classes, le jour même ; ensuite, la vie scolaire le corrige.');
+            throw new RegleMetierException($this->joursDeRetard($classe->entite_id) > 0
+                ? 'Vous faites l’appel de vos classes jusqu’à '.$this->joursDeRetard($classe->entite_id).' jour(s) après ; ensuite, la vie scolaire le corrige.'
+                : 'Vous faites l’appel de vos classes, le jour même ; ensuite, la vie scolaire le corrige.');
         }
         $entiteId = $classe->entite_id;
         $optionId = null;
@@ -151,7 +161,7 @@ final class Appels
     {
         $appel->loadMissing('classe');
         if (! $this->peutFaire($auteur, $appel->classe, $appel->date_appel)) {
-            throw new RegleMetierException('Vous ne pouvez plus modifier cet appel : la vie scolaire le corrige.');
+            throw new RegleMetierException('Vous ne pouvez plus modifier cet appel'.($this->joursDeRetard($appel->entite_id) > 0 ? ' (saisie possible jusqu’à '.$this->joursDeRetard($appel->entite_id).' jour(s) après)' : '').' : la vie scolaire le corrige.');
         }
         $feuille = $this->feuille($appel);
         $compte = ['absents' => 0, 'retards' => 0];
@@ -231,7 +241,7 @@ final class Appels
     {
         $appel->loadMissing('classe');
         if (! $this->peutFaire($auteur, $appel->classe, $appel->date_appel)) {
-            throw new RegleMetierException('Vous ne pouvez plus modifier cet appel : la vie scolaire le corrige.');
+            throw new RegleMetierException('Vous ne pouvez plus modifier cet appel'.($this->joursDeRetard($appel->entite_id) > 0 ? ' (saisie possible jusqu’à '.$this->joursDeRetard($appel->entite_id).' jour(s) après)' : '').' : la vie scolaire le corrige.');
         }
 
         DB::transaction(function () use ($appel, $avant) {

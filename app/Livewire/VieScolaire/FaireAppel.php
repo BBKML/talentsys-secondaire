@@ -26,7 +26,8 @@ use Throwable;
 /**
  * Appel (P-ENS-2, VIE-01) : la classe, le créneau, puis la liste des élèves, tous
  * présents par défaut ; un seul envoi à la validation. L'enseignant fait l'appel de
- * ses classes le jour même ; la vie scolaire, de toute classe et à toute date passée.
+ * ses classes le jour même ou en retard (délai réglable, appel papier recopié) ; la vie
+ * scolaire, de toute classe et à toute date passée.
  */
 #[Title('Appel')]
 class FaireAppel extends Component
@@ -51,7 +52,7 @@ class FaireAppel extends Component
     public function mount(Absences $absences, Appels $appels, EntiteCourante $entite): void
     {
         $this->authorize('appels.faire');
-        $this->date = $this->date !== '' && Auth::user()?->can('absences.gerer') ? $this->date : CarbonImmutable::today()->toDateString();
+        $this->date = $this->date !== '' && (Auth::user()?->can('absences.gerer') || $appels->joursDeRetard($entite->principale()) > 0) ? $this->date : CarbonImmutable::today()->toDateString();
         if ($this->creneau === '') {
             $maintenant = CarbonImmutable::now()->format('H:i');
             $entiteId = $entite->principale();
@@ -187,7 +188,9 @@ class FaireAppel extends Component
                 'etats' => (object) collect($feuille)->mapWithKeys(fn (array $l) => [$l['inscription']->id => $l['statut']])->all(),
                 'minutes' => (object) collect($feuille)->mapWithKeys(fn (array $l) => [$l['inscription']->id => $l['minutes']])->all(),
             ],
-            'choixDate' => $this->auteur()->can('absences.gerer'),
+            'choixDate' => $this->auteur()->can('absences.gerer') || $appels->joursDeRetard($entite->principale()) > 0,
+            'joursDeRetard' => $this->auteur()->can('absences.gerer') ? null : $appels->joursDeRetard($entite->principale()),
+            'enRetard' => ! $this->jour()->isToday(),
             // SOC-15 : avertissement non bloquant, un appel reste possible (sortie, rattrapage).
             'fermeture' => $entite->estDefinie() ? $calendrier->raisonFermeture($entite->principale(), $this->jour()) : null,
             'seances' => $appels->mode($entite->principale()) === 'seance' ? $this->seancesDuJour() : collect(),

@@ -19,6 +19,7 @@
                     <x-ui.champ libelle="Début de l’après-midi" nom="debutApresMidi" type="time" wire:model="debutApresMidi" />
                     <x-ui.champ libelle="Durée de l’après-midi (minutes)" nom="minutesApresMidi" type="number" min="30" max="480" wire:model="minutesApresMidi" />
                 </div>
+                <div class="max-w-xs"><x-ui.champ libelle="Appel en retard : jours accordés à l’enseignant" nom="joursAppelRetard" type="number" min="0" max="30" wire:model="joursAppelRetard" aide="Pour recopier une liste d’appel papier (coupure, pas de connexion). 0 : le jour même seulement. La vie scolaire, elle, saisit à toute date." /></div>
                 <fieldset class="flex flex-col gap-2">
                     <legend class="mb-1 text-sm font-semibold text-texte">Jours de classe</legend>
                     <div class="flex flex-wrap gap-x-5 gap-y-2">

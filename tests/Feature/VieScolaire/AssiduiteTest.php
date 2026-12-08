@@ -79,7 +79,7 @@ class AssiduiteTest extends EvaluationsTestCase
         $this->refus(fn () => $appels->valider($appel, [$this->eleves[2]->id => ['statut' => 'retard', 'minutes' => 0]], $this->professeur), 'durée du retard');
     }
 
-    public function test_l_enseignant_fait_l_appel_de_ses_classes_le_jour_meme_seulement(): void
+    public function test_l_enseignant_fait_l_appel_de_ses_classes_dans_le_delai_de_rattrapage(): void
     {
         $appels = app(Appels::class);
 
@@ -90,12 +90,27 @@ class AssiduiteTest extends EvaluationsTestCase
         $appel = $appels->ouvrir($this->sixieme1, CarbonImmutable::today(), 'matin', $this->professeur);
         $appels->valider($appel, [$this->eleves[0]->id => ['statut' => 'absent']], $this->professeur);
 
-        $this->travelTo(CarbonImmutable::parse('2026-09-08 08:00'));
-        $this->refus(fn () => $appels->valider($appel->fresh(), [], $this->professeur), 'la vie scolaire le corrige');
+        // Appel papier recopié : 7 jours (par défaut) pour le saisir ou le corriger, à la date du jour d'appel.
+        $this->travelTo(CarbonImmutable::parse('2026-09-14 08:00'));
+        $appels->valider($appel->fresh(), [$this->eleves[1]->id => ['statut' => 'absent']], $this->professeur);
+        $this->assertSame(['2026-09-07'], Absence::query()->pluck('date_absence')->map(fn ($d) => substr((string) $d, 0, 10))->all());
+        $mardi = $appels->ouvrir($this->sixieme1, CarbonImmutable::parse('2026-09-08'), 'apres_midi', $this->professeur);
+        $this->assertSame('2026-09-08', $mardi->date_appel->toDateString());
 
-        // La vie scolaire corrige l'appel de la veille.
+        $this->travelTo(CarbonImmutable::parse('2026-09-15 08:00'));
+        $this->refus(fn () => $appels->valider($appel->fresh(), [], $this->professeur), 'jusqu’à 7 jour(s) après) : la vie scolaire le corrige');
+        $this->refus(fn () => $appels->ouvrir($this->sixieme1, CarbonImmutable::parse('2026-09-07'), 'apres_midi', $this->professeur), 'la vie scolaire le corrige');
+
+        // La vie scolaire corrige à toute date.
         $appels->valider($appel->fresh(), [], $this->surveillant);
         $this->assertSame(0, Absence::query()->count());
+
+        // Délai à 0 : le jour même seulement.
+        app(Parametres::class)->definir('vie_scolaire.jours_appel_retard', 0, $this->entite->id);
+        $this->refus(fn () => $appels->ouvrir($this->sixieme1, CarbonImmutable::parse('2026-09-14'), 'matin', $this->professeur), 'le jour même');
+        $this->connecter($this->professeur, $this->entite)->get(route('appel'))->assertOk()->assertDontSee('Appel d’un jour passé');
+        app(Parametres::class)->definir('vie_scolaire.jours_appel_retard', 7, $this->entite->id);
+        $this->get(route('appel', ['date' => '2026-09-10']))->assertOk()->assertSee('Appel d’un jour passé')->assertSee('jusqu’à 7 jour(s) après');
     }
 
     public function test_retard_a_l_entree_et_absence_de_l_appel_changee_en_retard(): void
@@ -289,12 +304,13 @@ class AssiduiteTest extends EvaluationsTestCase
 
         Livewire::test(ParametresVieScolaire::class)
             ->set('debutApresMidi', '07:00')->call('enregistrer')->assertHasErrors('debutApresMidi')
-            ->set('debutApresMidi', '15:00')->set('modeAppel', 'seance')->set('jours', ['1', '3', '6'])->set('avisAbsence', 'immediat')
+            ->set('debutApresMidi', '15:00')->set('modeAppel', 'seance')->set('jours', ['1', '3', '6'])->set('avisAbsence', 'immediat')->set('joursAppelRetard', '3')
             ->call('enregistrer')->assertHasNoErrors();
 
         $parametres = app(Parametres::class);
         $this->assertSame('seance', $parametres->valeur('vie_scolaire.mode_appel', $this->entite->id));
         $this->assertSame([1, 3, 6], $parametres->valeur('vie_scolaire.jours', $this->entite->id));
+        $this->assertSame(3, $parametres->entier('vie_scolaire.jours_appel_retard', $this->entite->id));
 
         // L'appel par séance prend l'heure du cours, et l'e-mail part dès la validation.
         $this->travelTo(CarbonImmutable::parse('2026-09-07 10:00'));

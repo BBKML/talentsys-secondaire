@@ -59,6 +59,9 @@ return [
     'vie_scolaire.debut_apres_midi' => '14:30',
     'vie_scolaire.minutes_apres_midi' => 180,
     'vie_scolaire.minutes_seance' => 55,
+    // Appel recopié après coup (liste d'appel papier) : l'enseignant le saisit ou le corrige jusqu'à
+    // ce nombre de jours après la date (0 = le jour même seulement). Proposition par défaut, à valider.
+    'vie_scolaire.jours_appel_retard' => 7,
     // RG-VIE-02 : au-delà de ce retard (minutes), le retard compte comme une absence.
     'vie_scolaire.retard_absence' => 30,
     // VIE-05 : e-mail d'absence aux parents « immediat » (à la validation de l'appel),
