@@ -123,6 +123,20 @@ class Generation extends Model
         return $this->statut === self::EN_COURS;
     }
 
+    /**
+     * Minutes sans avancée d'un calcul en cours, au-delà de 3 : la file d'attente ne tourne sans doute
+     * pas (tâche planifiée absente du serveur). Null si le calcul avance normalement.
+     */
+    public function minutesSansAvancee(): ?int
+    {
+        if (! $this->estEnCours()) {
+            return null;
+        }
+        $minutes = (int) ($this->derniere_avancee_le ?? $this->created_at)->diffInMinutes(now());
+
+        return $minutes >= 3 ? $minutes : null;
+    }
+
     public function libelleStatut(): string
     {
         return match ($this->statut) {

@@ -26,6 +26,9 @@
                         @if ($estimation) · fin estimée vers {{ $estimation }} @endif
                     </p>
                     <p class="text-sm text-texte-2">Le calcul avance dans la file d’attente, environ une tranche par minute : l’attente réelle est plus longue que le temps de calcul. Vous pouvez quitter cet écran.</p>
+                    @if ($attente = $generation->minutesSansAvancee())
+                        <x-ui.alerte ton="attention">Le calcul n’avance pas depuis {{ $attente }} minutes : la tâche planifiée du serveur ne tourne sans doute pas. Prévenez le responsable technique (guide d’installation, « tâche planifiée » : <code>php artisan schedule:run</code> chaque minute). Le calcul reprendra seul dès qu’elle tournera.</x-ui.alerte>
+                    @endif
                     <div>
                         @if ($generation->arret_demande)
                             <x-ui.etiquette ton="attention">Arrêt demandé : fin à la prochaine tranche</x-ui.etiquette>

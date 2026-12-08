@@ -358,6 +358,30 @@ class GenerationAutomatiqueTest extends EvaluationsTestCase
         $this->refus(fn () => $this->publication->publier($emploi, $this->censeur, 'Motif'), '5 h placées pour un volume validé de 4 h');
     }
 
+    /**
+     * Comme un vrai ouvrier de file d'attente (queue:work) : hors requête web, aucun campus n'est
+     * fixé pour les droits. La tranche le fixe elle-même, sinon l'auteur perdrait le droit de gérer
+     * les emplois du temps à l'enregistrement du brouillon (anomalie constatée le 08/12/2026).
+     */
+    public function test_la_tranche_aboutit_dans_un_ouvrier_sans_campus_fixe(): void
+    {
+        Queue::fake();
+        $generation = $this->lancer();
+        app(PermissionRegistrar::class)->setPermissionsTeamId(null);
+        $this->assertNull($generation->fresh()->minutesSansAvancee());
+        // Sans ouvrier (tâche planifiée absente), l'écran le signale au bout de 3 minutes.
+        $this->travel(4)->minutes();
+        $this->assertSame(4, $generation->fresh()->minutesSansAvancee());
+
+        app()->call([new TrancheGeneration($generation->id, 1), 'handle']);
+
+        $generation->refresh();
+        $this->assertNull($generation->erreur);
+        $this->assertSame(Generation::TERMINEE, $generation->statut);
+        $this->assertNotNull($generation->emploi_produit_id);
+        $this->assertNull(app(PermissionRegistrar::class)->getPermissionsTeamId(), 'Le campus des droits est rendu après la tranche.');
+    }
+
     public function test_ca_edt_16_concurrence_generation_unique_et_tranche_en_double(): void
     {
         Queue::fake();
