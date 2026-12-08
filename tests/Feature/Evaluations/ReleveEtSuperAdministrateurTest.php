@@ -100,6 +100,21 @@ class ReleveEtSuperAdministrateurTest extends EvaluationsTestCase
         $this->get(route('suivi-notes.releve', $parametres))->assertOk()->assertHeader('Content-Type', 'application/pdf');
     }
 
+    /** L'enseignant imprime les listes de ses classes depuis « Notes » ; pas celles d'une autre classe. */
+    public function test_l_enseignant_imprime_les_listes_de_ses_classes(): void
+    {
+        $this->connecter($this->professeur, $this->entite);
+        $this->get(route('notes', ['cours' => $this->sixieme1->id.'-'.$this->maths->id]))->assertOk()
+            ->assertSee('Imprimer la classe')->assertSee(route('notes.liste', ['classe' => $this->sixieme1->id, 'modele' => 'appel']), false);
+        foreach (['alphabetique', 'appel', 'notes'] as $modele) {
+            $this->get(route('notes.liste', ['classe' => $this->sixieme1->id, 'modele' => $modele]))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        }
+        $this->get(route('notes.liste', ['classe' => $this->sixieme1->id, 'modele' => 'inconnu']))->assertNotFound();
+
+        $this->connecter($this->professeur2, $this->entite);
+        $this->get(route('notes.liste', ['classe' => $this->sixieme1->id, 'modele' => 'appel']))->assertForbidden();
+    }
+
     public function test_les_reglages_du_calcul_se_parametrent(): void
     {
         $admin = $this->creerUtilisateur($this->entite, 'administrateur', ['doit_changer_mdp' => false]);

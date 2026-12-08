@@ -300,6 +300,9 @@ Route::middleware('auth')->group(function () {
             Route::livewire('/notes/evaluations/{evaluation}', SaisieNotes::class)->name('notes.saisie')->whereNumber('evaluation')->middleware('can:notes.saisir');
             Route::livewire('/suivi-notes', SuiviNotes::class)->name('suivi-notes')->middleware('can:notes.suivre');
             Route::livewire('/suivi-notes/evaluations/{evaluation}', SaisieNotes::class)->name('suivi-notes.correction')->whereNumber('evaluation')->middleware('can:notes.corriger');
+            // Listes de la classe (alphabétique, appel, notes vierge) : l'enseignant affecté, depuis « Notes ».
+            Route::get('/notes/listes/{classe}/{modele}', [ListeClasseController::class, 'pdf'])->name('notes.liste')
+                ->whereNumber('classe')->middleware('can:notes.saisir');
             // Relevé de notes d'une matière (PDF) : par l'enseignant de la matière, ou depuis le suivi du censeur.
             Route::get('/notes/releve/{classe}/{matiere}/{periode}', ReleveNotesController::class)->name('notes.releve')
                 ->whereNumber(['classe', 'matiere', 'periode'])->middleware('can:notes.saisir');

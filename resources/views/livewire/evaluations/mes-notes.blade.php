@@ -56,6 +56,11 @@
                 </x-ui.selecteur>
             </div>
             <div class="ml-auto flex flex-wrap gap-3">
+                <x-ui.menu libelle="Imprimer la classe" icone="imprimer">
+                    @foreach (\App\Domaine\Eleves\Services\ListesClasse::MODELES as $modele => $libelleModele)
+                        <x-ui.menu-lien :href="route('notes.liste', ['classe' => $choisi['classe']->id, 'modele' => $modele])" target="_blank">{{ $libelleModele }} · {{ $choisi['classe']->nom }}</x-ui.menu-lien>
+                    @endforeach
+                </x-ui.menu>
                 @if ($periode)
                     <x-ui.bouton variante="secondaire" :href="route('notes.releve', [$choisi['classe']->id, $choisi['matiere']->id, $periode])" target="_blank">Relevé de notes</x-ui.bouton>
                     <x-ui.bouton variante="secondaire" :href="route('notes.appreciations', [$choisi['classe']->id, $choisi['matiere']->id, $periode])" wire:navigate>Appréciations</x-ui.bouton>

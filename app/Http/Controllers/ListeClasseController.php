@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Eleves\Services\ListesClasse;
 use App\Domaine\Pedagogie\Modeles\Classe;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -15,6 +17,8 @@ class ListeClasseController extends Controller
         abort_unless(array_key_exists($modele, ListesClasse::MODELES), 404);
         // Le cloisonnement rend introuvable la classe d'une autre entité.
         $fiche = Classe::query()->with('anneeScolaire')->findOrFail($classe);
+        $utilisateur = Auth::user();
+        abort_unless($utilisateur instanceof User && $listes->peutImprimer($utilisateur, $fiche), 403);
 
         return response($listes->pdf($fiche, $modele), 200, [
             'Content-Type' => 'application/pdf',

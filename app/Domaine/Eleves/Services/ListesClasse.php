@@ -2,8 +2,10 @@
 
 namespace App\Domaine\Eleves\Services;
 
+use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Comptes\Support\Telephone;
 use App\Domaine\Eleves\Modeles\Inscription;
+use App\Domaine\Pedagogie\Modeles\Affectation;
 use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Socle\Documents\Pdf;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
@@ -23,6 +25,17 @@ final class ListesClasse
     public const MODELES = ['alphabetique' => 'Liste alphabétique', 'appel' => "Liste d'appel", 'notes' => 'Fiche de notes vierge'];
 
     public function __construct(private readonly Pdf $pdf, private readonly RolesClasse $roles) {}
+
+    /**
+     * Qui imprime les listes d'une classe : qui voit les élèves (secrétariat, direction), ou un
+     * enseignant affecté à cette classe (en cours ou à venir), depuis son écran « Notes ».
+     */
+    public function peutImprimer(User $utilisateur, Classe $classe): bool
+    {
+        return $utilisateur->can('eleves.voir') || ($utilisateur->personnel_id !== null
+            && Affectation::query()->where('personnel_id', $utilisateur->personnel_id)->where('classe_id', $classe->id)
+                ->enCoursOuAVenir(CarbonImmutable::today())->exists());
+    }
 
     /** @return Collection<int, Inscription> */
     public function eleves(Classe $classe, ?CarbonImmutable $le = null): Collection
