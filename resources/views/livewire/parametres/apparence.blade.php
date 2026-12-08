@@ -110,7 +110,7 @@
                             La photo livrée avec le logiciel reprend sa place sur la page d’accueil.
                         </x-ui.confirmation>
                     @endif
-                    <a href="{{ route('bienvenue') }}" target="_blank" class="text-sm font-semibold text-encre-700">Voir la page</a>
+                    <a href="{{ route('accueil') }}" target="_blank" class="text-sm font-semibold text-encre-700">Voir la page</a>
                 </div>
                 @error('photoAccueil')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
             </div>

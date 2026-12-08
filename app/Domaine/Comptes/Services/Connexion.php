@@ -17,6 +17,9 @@ final class Connexion
 {
     public const MESSAGE_INCORRECT = 'Identifiant ou mot de passe incorrect.';
 
+    /** Mauvais accès : sans dire lequel est le bon (décision du client du 09/12/2026, sécurité). */
+    public const MESSAGE_MAUVAIS_ACCES = 'Cet accès ne correspond pas à votre compte. Revenez à la page d’accueil et choisissez celui de votre fonction.';
+
     /** Accès de la page d'accueil, avec le libellé de leur bouton. */
     public const ESPACES = ['administration' => 'Administration', 'enseignant' => 'Enseignant', 'eleve' => 'Élève / Parent', 'parent' => 'Élève / Parent'];
 
@@ -53,9 +56,8 @@ final class Connexion
         $espaces = $this->espaces($utilisateur);
         if ($espace !== null && isset(self::ESPACES[$espace]) && $espaces !== [] && ! in_array($espace, $espaces, true)) {
             $this->evenement($utilisateur->id, 'connexion_mauvais_acces', $identifiant, $ip, $agent);
-            $bons = '« '.self::ESPACES[$espaces[0]].' »';
 
-            return ['reussie' => false, 'message' => 'Ce compte ne s’ouvre pas par l’accès « '.self::ESPACES[$espace].' ». Revenez à la page d’accueil et choisissez '.$bons.'.'];
+            return ['reussie' => false, 'message' => self::MESSAGE_MAUVAIS_ACCES];
         }
 
         $utilisateur->forceFill([

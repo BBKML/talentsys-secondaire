@@ -1,3 +1,4 @@
+<x-layouts::vitrine>
 {{-- Page d'accueil publique : photo de l'établissement, assombrie pour garder le texte lisible. --}}
 <div class="relative flex min-h-dvh flex-col overflow-hidden text-white">
     <img src="{{ $photo }}" alt="" class="absolute inset-0 size-full object-cover" fetchpriority="high">
@@ -32,12 +33,12 @@
         <div class="flex w-full flex-col items-center gap-5">
             <h2 class="text-sm font-semibold tracking-[0.3em] text-white/70 uppercase">Accédez à votre espace</h2>
             <div class="grid w-full max-w-4xl grid-cols-1 gap-4 sm:grid-cols-3">
-                <a href="{{ route('connexion', ['espace' => 'administration']) }}" wire:navigate
+                <a href="{{ route('connexion.espace', 'administration') }}"
                    class="group flex items-center justify-center gap-4 rounded-2xl border border-white/25 bg-white/10 px-5 py-4 backdrop-blur-md transition hover:border-white/50 hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-white">
                     <span class="flex size-12 items-center justify-center rounded-xl bg-gradient-to-br from-[#2f7fd1] to-[#1d4f8f] shadow-lg"><x-ui.icone nom="reglages" taille="size-6" /></span>
                     <span class="text-lg font-semibold">Administration</span>
                 </a>
-                <a href="{{ route('connexion', ['espace' => 'enseignant']) }}" wire:navigate
+                <a href="{{ route('connexion.espace', 'enseignant') }}"
                    class="group flex items-center justify-center gap-4 rounded-2xl border border-white/25 bg-white/10 px-5 py-4 backdrop-blur-md transition hover:border-white/50 hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-white">
                     <span class="flex size-12 items-center justify-center rounded-xl bg-white text-encre-700 shadow-lg"><x-ui.icone nom="classes" taille="size-6" /></span>
                     <span class="text-lg font-semibold">Enseignant</span>
@@ -51,8 +52,8 @@
                     </button>
                     <div x-show="ouvert" x-cloak x-transition.opacity
                          class="absolute inset-x-0 top-full z-20 mt-2 flex flex-col overflow-hidden rounded-2xl border border-white/25 bg-[#0d1320]/90 text-left backdrop-blur-md">
-                        <a href="{{ route('connexion', ['espace' => 'eleve']) }}" wire:navigate class="flex items-center gap-3 px-5 py-3.5 text-[16px] font-semibold hover:bg-white/10"><x-ui.icone nom="eleves" /> Élève</a>
-                        <a href="{{ route('connexion', ['espace' => 'parent']) }}" wire:navigate class="flex items-center gap-3 border-t border-white/15 px-5 py-3.5 text-[16px] font-semibold hover:bg-white/10"><x-ui.icone nom="groupe" /> Parent</a>
+                        <a href="{{ route('connexion.espace', 'eleve') }}" class="flex items-center gap-3 px-5 py-3.5 text-[16px] font-semibold hover:bg-white/10"><x-ui.icone nom="eleves" /> Élève</a>
+                        <a href="{{ route('connexion.espace', 'parent') }}" class="flex items-center gap-3 border-t border-white/15 px-5 py-3.5 text-[16px] font-semibold hover:bg-white/10"><x-ui.icone nom="groupe" /> Parent</a>
                     </div>
                 </div>
             </div>
@@ -61,3 +62,4 @@
 
     <footer class="relative z-10 pb-5 text-center text-sm text-white/55">TalentSys Secondaire</footer>
 </div>
+</x-layouts::vitrine>

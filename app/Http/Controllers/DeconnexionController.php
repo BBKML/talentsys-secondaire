@@ -17,6 +17,6 @@ class DeconnexionController extends Controller
         $requete->session()->invalidate();
         $requete->session()->regenerateToken();
 
-        return redirect()->route('bienvenue');
+        return redirect()->route('accueil');
     }
 }

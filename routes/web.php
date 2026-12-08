@@ -1,5 +1,6 @@
 <?php
 
+use App\Domaine\Comptes\Services\Connexion as ServiceConnexion;
 use App\Http\Controllers\BibliothequeController;
 use App\Http\Controllers\BoursesController;
 use App\Http\Controllers\BulletinsController;
@@ -58,7 +59,6 @@ use App\Livewire\Communication\Annonces as AnnoncesFamilles;
 use App\Livewire\Communication\ComptesPortail;
 use App\Livewire\Communication\Courriers as CourriersFamilles;
 use App\Livewire\Comptes\Activation;
-use App\Livewire\Comptes\Bienvenue;
 use App\Livewire\Comptes\ChangerMotDePasse;
 use App\Livewire\Comptes\Connexion;
 use App\Livewire\Comptes\DeuxFacteurs;
@@ -165,9 +165,10 @@ Route::livewire('/mot-de-passe/{jeton}', ReinitialisationMotDePasse::class)->nam
 Route::get('/accueil/photo', PhotoAccueilController::class)->name('accueil.photo')->middleware('throttle:120,1');
 
 Route::middleware('guest')->group(function () {
-    // Page d'accueil publique (décision du client du 08/12/2026) : « / » y mène tant qu'on n'est pas connecté.
-    Route::livewire('/bienvenue', Bienvenue::class)->name('bienvenue');
+    // La page d'accueil publique s'affiche sur « / » tant qu'on n'est pas connecté (bootstrap/app.php).
     Route::livewire('/connexion', Connexion::class)->name('connexion');
+    // Une adresse par accès de la page d'accueil (décision du client du 09/12/2026) : /administration, /enseignant, /eleve, /parent.
+    Route::livewire('/{espace}', Connexion::class)->whereIn('espace', array_keys(ServiceConnexion::ESPACES))->name('connexion.espace');
     Route::livewire('/mot-de-passe-oublie', MotDePasseOublie::class)->name('mot-de-passe.oublie')->middleware('throttle:30,1');
 });
 

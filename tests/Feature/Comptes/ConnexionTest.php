@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Comptes;
 
+use App\Domaine\Comptes\Services\Connexion as ServiceConnexion;
 use App\Livewire\Comptes\Connexion;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Livewire;
@@ -120,27 +121,28 @@ class ConnexionTest extends FeatureTestCase
         $essayer = function (string $telephone, string $espace) {
             auth()->logout();
 
-            return Livewire::withQueryParams(['espace' => $espace])->test(Connexion::class)
+            return Livewire::test(Connexion::class, ['espace' => $espace])
                 ->set('identifiant', $telephone)->set('motDePasse', 'MotDePasse-Test-1')->call('seConnecter');
         };
 
-        // L'enseignant passé par « Administration » est refusé, avec la bonne porte indiquée.
+        // L'enseignant passé par « Administration » est refusé, sans que le bon accès soit indiqué.
         $essayer('0707000001', 'administration')
             ->assertHasErrors(['connexion'])
-            ->assertSee('Ce compte ne s’ouvre pas par l’accès « Administration ». Revenez à la page d’accueil et choisissez « Enseignant ».');
+            ->assertSee(ServiceConnexion::MESSAGE_MAUVAIS_ACCES)
+            ->assertDontSee('choisissez « Enseignant »');
         $this->assertGuest();
         $this->assertDatabaseHas('evenements_securite', ['type' => 'connexion_mauvais_acces']);
         $essayer('0707000001', 'enseignant')->assertHasNoErrors()->assertRedirect(route('accueil'));
 
         // Tout membre de l'administration, super administrateur compris, passe par « Administration »,
         // même s'il enseigne aussi.
-        $essayer('0707000002', 'enseignant')->assertHasErrors(['connexion'])->assertSee('choisissez « Administration »');
+        $essayer('0707000002', 'enseignant')->assertHasErrors(['connexion'])->assertSee(ServiceConnexion::MESSAGE_MAUVAIS_ACCES);
         $essayer('0707000002', 'administration')->assertHasNoErrors();
         $essayer('0707000003', 'eleve')->assertHasErrors(['connexion']);
         $essayer('0707000003', 'administration')->assertHasNoErrors();
 
         // Élèves et parents : le bouton « Élève / Parent ». Sans accès choisi (lien direct) ou accès inconnu : pas de contrôle.
-        $essayer('0707000004', 'enseignant')->assertHasErrors(['connexion'])->assertSee('choisissez « Élève / Parent »');
+        $essayer('0707000004', 'enseignant')->assertHasErrors(['connexion'])->assertSee(ServiceConnexion::MESSAGE_MAUVAIS_ACCES);
         $essayer('0707000004', 'eleve')->assertHasNoErrors();
         $essayer('0707000004', 'parent')->assertHasNoErrors();
         $essayer('0707000001', '')->assertHasNoErrors();

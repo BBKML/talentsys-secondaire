@@ -35,19 +35,22 @@ class PageAccueilTest extends FeatureTestCase
 
     public function test_le_visiteur_arrive_sur_la_page_d_accueil_et_choisit_son_espace(): void
     {
-        $this->get('/')->assertRedirect(route('bienvenue'));
-
-        $this->get(route('bienvenue'))->assertOk()
+        $this->assertSame(url('/'), route('accueil'));
+        $this->get('/')->assertOk()
             ->assertSee('Collège Les Flamboyants')
             ->assertSee('Chaque élève compte.')
             ->assertSee('Accédez à votre espace')
-            ->assertSee(route('connexion', ['espace' => 'administration']), false)
-            ->assertSee(route('connexion', ['espace' => 'enseignant']), false)
-            ->assertSee(route('connexion', ['espace' => 'parent']), false)
+            ->assertSee('href="'.url('/administration').'"', false)
+            ->assertSee('href="'.url('/enseignant').'"', false)
+            ->assertSee('href="'.url('/eleve').'"', false)
+            ->assertSee('href="'.url('/parent').'"', false)
             ->assertSee(asset(PageAccueil::PHOTO_DEFAUT), false);
 
-        $this->get(route('connexion', ['espace' => 'enseignant']))->assertOk()->assertSee('Espace enseignant');
-        Livewire::withQueryParams(['espace' => 'inconnu'])->test(Connexion::class)->assertDontSee('Espace inconnu');
+        $this->get('/enseignant')->assertOk()->assertSee('Espace enseignant');
+        $this->get('/parent')->assertOk()->assertSee('Espace parent');
+        $this->get('/connexion')->assertOk()->assertDontSee('Espace administration');
+        $this->get('/inconnu')->assertNotFound();
+        $this->get('/bienvenue')->assertNotFound();
 
         // Une autre page protégée mène toujours à la connexion.
         $this->get(route('parametres.apparence'))->assertRedirect(route('connexion'));
@@ -57,17 +60,17 @@ class PageAccueilTest extends FeatureTestCase
     {
         $this->connecter($this->admin, $this->siege);
 
-        $this->get('/')->assertOk();
-        $this->get(route('bienvenue'))->assertRedirect();
+        $this->get('/')->assertOk()->assertDontSee('Accédez à votre espace');
+        $this->get('/enseignant')->assertRedirect(route('accueil'));
     }
 
     public function test_la_deconnexion_ramene_a_la_page_d_accueil(): void
     {
         $this->connecter($this->admin, $this->siege);
 
-        $this->post(route('deconnexion'))->assertRedirect(route('bienvenue'));
+        $this->post(route('deconnexion'))->assertRedirect(route('accueil'));
         $this->assertGuest();
-        $this->get(route('bienvenue'))->assertOk()->assertSee('Accédez à votre espace');
+        $this->get('/')->assertOk()->assertSee('Accédez à votre espace');
     }
 
     public function test_textes_valides_enregistres_et_affiches(): void
@@ -86,7 +89,7 @@ class PageAccueilTest extends FeatureTestCase
 
         $this->assertDatabaseHas('journal_audit', ['action' => 'accueil_textes']);
         auth()->logout();
-        $this->get(route('bienvenue'))->assertSee('Bienvenue au Collège')->assertSee('Travail, discipline, réussite.')->assertDontSee('Chaque élève compte.');
+        $this->get(route('accueil'))->assertSee('Bienvenue au Collège')->assertSee('Travail, discipline, réussite.')->assertDontSee('Chaque élève compte.');
 
         $this->expectException(RegleMetierException::class);
         app(PageAccueil::class)->definirTextes(['titre' => str_repeat('a', 81), 'phrase' => 'b'], $this->admin);
@@ -106,7 +109,7 @@ class PageAccueilTest extends FeatureTestCase
         $this->assertSame(1920, getimagesizefromstring((string) Storage::disk('local')->get($chemin))[0]);
 
         auth()->logout();
-        $this->get(route('bienvenue'))->assertSee(route('accueil.photo'), false);
+        $this->get(route('accueil'))->assertSee(route('accueil.photo'), false);
         $this->get(route('accueil.photo'))->assertOk();
 
         $this->connecter($this->admin, $this->siege);
@@ -115,7 +118,7 @@ class PageAccueilTest extends FeatureTestCase
         $this->assertFalse(Storage::disk('local')->exists($chemin));
         auth()->logout();
         $this->get(route('accueil.photo'))->assertNotFound();
-        $this->get(route('bienvenue'))->assertSee(asset(PageAccueil::PHOTO_DEFAUT), false);
+        $this->get(route('accueil'))->assertSee(asset(PageAccueil::PHOTO_DEFAUT), false);
     }
 
     public function test_seuls_les_comptes_autorises_reglent_la_page(): void

@@ -1,12 +1,14 @@
 <?php
 
 use App\Domaine\Socle\Exceptions\RegleMetierException;
+use App\Http\Controllers\BienvenueController;
 use App\Http\Middleware\DefinirEntiteCourante;
 use App\Http\Middleware\DefinirEntitesPortail;
 use App\Http\Middleware\EnTetesSecurite;
 use App\Http\Middleware\ExigerCompteValide;
 use App\Http\Middleware\ExigerDeuxFacteurs;
 use App\Http\Middleware\ExpirerInactivite;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -32,11 +34,19 @@ return Application::configure(basePath: dirname(__DIR__))
             'inactivite' => ExpirerInactivite::class,
         ]);
 
-        // « / » sans être connecté : la page d'accueil publique ; tout autre écran : la connexion.
-        $middleware->redirectGuestsTo(fn ($requete) => $requete->is('/') ? route('bienvenue') : route('connexion'));
+        $middleware->redirectGuestsTo(fn () => route('connexion'));
         $middleware->redirectUsersTo(fn () => route('accueil'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // « / » sans être connecté : la page d'accueil publique, à la même adresse que le tableau de bord.
+        $exceptions->render(function (AuthenticationException $erreur, Request $request) {
+            if ($request->is('/') && $request->isMethodSafe() && ! $request->hasHeader('X-Livewire')) {
+                return app()->call(BienvenueController::class);
+            }
+
+            return null;
+        });
+
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

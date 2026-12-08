@@ -9,7 +9,6 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
-use Livewire\Attributes\Url;
 use Livewire\Component;
 
 #[Layout('layouts::invite')]
@@ -19,8 +18,13 @@ class Connexion extends Component
     /** Accès choisi sur la page d'accueil : il donne le titre et refuse un compte qui n'en relève pas (ServiceConnexion::espaces). */
     public const ESPACES = ['administration' => 'Espace administration', 'enseignant' => 'Espace enseignant', 'eleve' => 'Espace élève', 'parent' => 'Espace parent'];
 
-    #[Url(except: '')]
+    /** Fixé par l'adresse (/administration, /enseignant, /eleve, /parent) ; vide sur /connexion. */
     public string $espace = '';
+
+    public function mount(string $espace = ''): void
+    {
+        $this->espace = isset(self::ESPACES[$espace]) ? $espace : '';
+    }
 
     public string $identifiant = '';
 
