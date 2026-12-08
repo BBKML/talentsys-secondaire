@@ -283,4 +283,46 @@ class BibliothequeTest extends EvaluationsTestCase
         $this->connecter($this->secretaire, $this->entite);
         $this->get(route('bibliotheque'))->assertOk()->assertSee('Ressources numériques')->assertDontSee('Publier une ressource');
     }
+
+    /** Décision du client du 08/12/2026 : les programmes officiels publiés en une fois, rangés par matière et niveau. */
+    public function test_importer_les_programmes_officiels_dans_la_bibliotheque(): void
+    {
+        $racine = $this->stockageIsole();
+        $dossier = $racine.'/source/6eme';
+        mkdir($dossier, 0777, true);
+        $contenu = '%PDF-1.4
+1 0 obj << /Type /Catalog >> endobj
+trailer << /Root 1 0 R >>
+%%EOF
+';
+        foreach (['SVT_6eme.pdf', '01. Prog Éduct MATHS 6e CND 0923.pdf', 'inconnu.pdf'] as $nom) {
+            file_put_contents($dossier.'/'.$nom, $contenu);
+        }
+        file_put_contents($racine.'/source/EM_CYCLES_SECONDAIRES.pdf', 'pas un pdf');
+        $this->bibliothecaire->forceFill(['email' => 'bibliotheque@exemple.ci'])->save();
+        $this->secretaire->forceFill(['email' => 'secretariat@exemple.ci'])->save();
+
+        $this->artisan('talensys:importer-programmes', ['dossier' => $racine.'/source', '--entite' => $this->entite->code, '--auteur' => $this->bibliothecaire->email])
+            ->expectsOutputToContain('2 programme(s) publié(s)')
+            ->expectsOutputToContain('Fichier non identifié, non publié : 6eme'.DIRECTORY_SEPARATOR.'inconnu.pdf')
+            ->expectsOutputToContain('EM_CYCLES_SECONDAIRES.pdf')
+            ->assertFailed();
+
+        $ressources = Ressource::query()->where('categorie', 'programme_officiel')->orderBy('titre')->get();
+        $this->assertSame(['Programme éducatif – Mathématiques – 6e', 'Programme éducatif – Sciences de la vie et de la Terre – 6e'], $ressources->pluck('titre')->all());
+        $this->assertSame([Ressource::VISIBLE_PERSONNEL], $ressources->pluck('visibilite')->unique()->values()->all());
+        $this->assertSame(Matiere::query()->where('code', 'MATH')->value('id'), $ressources->first()->matiere_id);
+        $this->assertNotNull($ressources->first()->niveau_id);
+        $this->assertSame('01. Prog Educt MATHS 6e CND 0923.pdf', $ressources->first()->fichier_nom);
+
+        // Relancer ne publie pas deux fois.
+        unlink($racine.'/source/EM_CYCLES_SECONDAIRES.pdf');
+        $this->artisan('talensys:importer-programmes', ['dossier' => $racine.'/source', '--entite' => $this->entite->code, '--auteur' => $this->bibliothecaire->email])
+            ->expectsOutputToContain('0 programme(s) publié(s)')->expectsOutputToContain('2 déjà présent(s)')->assertSuccessful();
+        $this->assertSame(2, Ressource::query()->where('categorie', 'programme_officiel')->count());
+
+        // Un compte qui ne publie pas dans la bibliothèque est refusé.
+        $this->artisan('talensys:importer-programmes', ['dossier' => $racine.'/source', '--entite' => $this->entite->code, '--auteur' => $this->secretaire->email])
+            ->expectsOutputToContain('ne publie pas dans la bibliothèque')->assertFailed();
+    }
 }

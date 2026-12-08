@@ -2,9 +2,10 @@
 
 namespace App\Domaine\Bibliotheque\Enums;
 
-/** Catégories de la bibliothèque, numérique et papier (décision du client du 06/12/2026). */
+/** Catégories de la bibliothèque, numérique et papier (décisions du client du 06/12/2026 et, pour « Programme officiel », du 08/12/2026). */
 enum CategorieRessource: string
 {
+    case ProgrammeOfficiel = 'programme_officiel';
     case Manuel = 'manuel';
     case Cours = 'cours';
     case SujetExamen = 'sujet_examen';
@@ -16,6 +17,7 @@ enum CategorieRessource: string
     public function libelle(): string
     {
         return match ($this) {
+            self::ProgrammeOfficiel => 'Programme officiel',
             self::Manuel => 'Manuel scolaire',
             self::Cours => 'Cours et fiches',
             self::SujetExamen => 'Sujet d’examen (BEPC, BAC)',
