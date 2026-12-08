@@ -18,13 +18,20 @@
         @if ($generation?->estEnCours())
             <x-ui.panneau titre="Calcul en cours">
                 <div class="flex flex-col gap-3 px-5 pb-5">
-                    <div class="h-3 w-full overflow-hidden rounded-full bg-encre-50" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $generation->progression }}">
-                        <div class="h-full rounded-full bg-encre-600 transition-[width] duration-500" style="width: {{ $generation->progression }}%"></div>
-                    </div>
-                    <p class="text-[15px]">
-                        {{ $generation->progression }} % · {{ $generation->tranche }} tranche(s) de calcul · {{ $generation->secondes_calcul }} s de calcul
-                        @if ($estimation) · fin estimée vers {{ $estimation }} @endif
-                    </p>
+                    @if ($generation->tranche === 0)
+                        <div class="h-3 w-full overflow-hidden rounded-full bg-encre-50" role="progressbar" aria-valuetext="En attente de démarrage">
+                            <div class="h-full w-2/5 animate-defilement rounded-full bg-encre-600 motion-reduce:animate-none"></div>
+                        </div>
+                        <p class="text-[15px]"><span class="font-semibold">En attente de démarrage</span> · demandé il y a {{ (int) $generation->created_at->diffInSeconds(now()) }} s. Le serveur reprend les calculs en attente chaque minute : le calcul commence dans moins d’une minute.</p>
+                    @else
+                        <div class="h-3 w-full overflow-hidden rounded-full bg-encre-50" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $generation->progression }}">
+                            <div class="h-full rounded-full bg-encre-600 transition-[width] duration-500" style="width: {{ max(4, $generation->progression) }}%"></div>
+                        </div>
+                        <p class="text-[15px]">
+                            <span class="font-semibold">{{ $generation->progression }} %</span> · {{ $generation->tranche }} tranche(s) de calcul · {{ $generation->secondes_calcul }} s de calcul
+                            @if ($estimation) · fin estimée vers {{ $estimation }} @endif
+                        </p>
+                    @endif
                     <p class="text-sm text-texte-2">Le calcul avance dans la file d’attente, environ une tranche par minute : l’attente réelle est plus longue que le temps de calcul. Vous pouvez quitter cet écran.</p>
                     @if ($attente = $generation->minutesSansAvancee())
                         <x-ui.alerte ton="attention">Le calcul n’avance pas depuis {{ $attente }} minutes : la tâche planifiée du serveur ne tourne sans doute pas. Prévenez le responsable technique (guide d’installation, « tâche planifiée » : <code>php artisan schedule:run</code> chaque minute). Le calcul reprendra seul dès qu’elle tournera.</x-ui.alerte>

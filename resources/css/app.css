@@ -61,11 +61,22 @@
     /* Mouvements discrets : apparition des fenêtres, panneaux et notifications. */
     --animate-apparition: apparition 180ms ease-out;
     --animate-glissement: glissement 200ms ease-out;
+    /* Barre de progression en attente : un segment qui défile. */
+    --animate-defilement: defilement 1.4s ease-in-out infinite;
 
     @keyframes apparition {
         from {
             opacity: 0;
             transform: translateY(4px);
+        }
+    }
+
+    @keyframes defilement {
+        from {
+            transform: translateX(-100%);
+        }
+        to {
+            transform: translateX(250%);
         }
     }
 
