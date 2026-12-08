@@ -127,6 +127,12 @@ return [
     'paie.taux_valides' => false,
     // Phase 2, module 6 : couleur principale du campus (#RRVVBB) ; vide = « Encre », la couleur d'origine.
     'apparence.couleur' => null,
+    // Page d'accueil publique, avant la connexion (décision du client du 08/12/2026) : textes et photo
+    // de fond, communs au groupe. Photo vide = public/images/accueil-defaut.jpg (fournie par le client).
+    'accueil.titre' => 'Chaque élève compte.',
+    'accueil.accroche' => 'Suivons ensemble sa réussite.',
+    'accueil.phrase' => 'Notes, absences, bulletins et emploi du temps : l’établissement et les familles, au même endroit.',
+    'accueil.photo' => null,
     // Bibliothèque (décision du client du 06/12/2026) : règles de prêt du CDI, réglables par le
     // bibliothécaire. Valeurs proposées : 14 jours, 3 livres pour un élève, 5 pour le personnel.
     'bibliotheque.duree_pret_jours' => 14,

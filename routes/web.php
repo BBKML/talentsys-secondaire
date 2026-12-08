@@ -22,6 +22,7 @@ use App\Http\Controllers\MotParentController;
 use App\Http\Controllers\PaieController;
 use App\Http\Controllers\ParentsController;
 use App\Http\Controllers\PersonnelController;
+use App\Http\Controllers\PhotoAccueilController;
 use App\Http\Controllers\PhotoEleveController;
 use App\Http\Controllers\PieceDepenseController;
 use App\Http\Controllers\PieceDossierController;
@@ -57,6 +58,7 @@ use App\Livewire\Communication\Annonces as AnnoncesFamilles;
 use App\Livewire\Communication\ComptesPortail;
 use App\Livewire\Communication\Courriers as CourriersFamilles;
 use App\Livewire\Comptes\Activation;
+use App\Livewire\Comptes\Bienvenue;
 use App\Livewire\Comptes\ChangerMotDePasse;
 use App\Livewire\Comptes\Connexion;
 use App\Livewire\Comptes\DeuxFacteurs;
@@ -159,7 +161,12 @@ Route::get('/logo/{entite}/icone', [LogoController::class, 'icone'])->name('appa
 Route::livewire('/mot-de-passe/{jeton}', ReinitialisationMotDePasse::class)->name('mot-de-passe.reinitialiser')
     ->where('jeton', '[A-Za-z0-9]{48}')->middleware('throttle:30,1');
 
+// Photo de fond de la page d'accueil publique (déposée par l'établissement).
+Route::get('/accueil/photo', PhotoAccueilController::class)->name('accueil.photo')->middleware('throttle:120,1');
+
 Route::middleware('guest')->group(function () {
+    // Page d'accueil publique (décision du client du 08/12/2026) : « / » y mène tant qu'on n'est pas connecté.
+    Route::livewire('/bienvenue', Bienvenue::class)->name('bienvenue');
     Route::livewire('/connexion', Connexion::class)->name('connexion');
     Route::livewire('/mot-de-passe-oublie', MotDePasseOublie::class)->name('mot-de-passe.oublie')->middleware('throttle:30,1');
 });

@@ -275,7 +275,7 @@ class AppServiceProvider extends ServiceProvider
 
         View::composer(['layouts.app', 'layouts::app'], Coquille::class);
         // Phase 2, module 6 : couleur et logo du campus sur toutes les pages.
-        View::composer(['layouts.app', 'layouts::app', 'layouts.invite', 'layouts::invite', 'layouts.portail'], ApparenceComposer::class);
+        View::composer(['layouts.app', 'layouts::app', 'layouts.invite', 'layouts::invite', 'layouts.portail', 'layouts.vitrine', 'layouts::vitrine', 'livewire.comptes.bienvenue'], ApparenceComposer::class);
 
         // Complète le verrouillage du compte : limite par identifiant et par adresse IP.
         RateLimiter::for('connexion', fn (Request $requete) => Limit::perMinute(10)

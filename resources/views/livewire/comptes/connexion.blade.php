@@ -1,5 +1,9 @@
 <div class="flex flex-col gap-6">
     <div class="flex flex-col gap-1">
+        <a href="{{ route('bienvenue') }}" wire:navigate class="mb-2 inline-flex items-center gap-1 self-start text-[15px] font-semibold text-encre-700 no-underline hover:underline"><x-ui.icone nom="chevron-droite" taille="size-4" class="rotate-180" /> Accueil</a>
+        @if ($titreEspace = \App\Livewire\Comptes\Connexion::ESPACES[$espace] ?? null)
+            <span class="text-sm font-semibold tracking-wide text-encre-700 uppercase">{{ $titreEspace }}</span>
+        @endif
         <h1 class="text-[28px] leading-9 font-semibold">Connexion</h1>
         <p class="text-texte-2">Avec votre numéro de téléphone ou votre adresse e-mail.</p>
     </div>

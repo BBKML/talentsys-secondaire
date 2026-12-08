@@ -8,6 +8,7 @@ use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Services\Apparence as ServiceApparence;
 use App\Domaine\Socle\Services\EntiteCourante;
 use App\Domaine\Socle\Services\Entites;
+use App\Domaine\Socle\Services\PageAccueil;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -25,10 +26,58 @@ class Apparence extends Component
 
     public mixed $logo = null;
 
-    public function mount(ServiceApparence $apparence): void
+    /** @var array{titre: string, accroche: string, phrase: string} */
+    public array $accueil = ['titre' => '', 'accroche' => '', 'phrase' => ''];
+
+    public mixed $photoAccueil = null;
+
+    public function mount(ServiceApparence $apparence, PageAccueil $pageAccueil): void
     {
         $this->authorize('apparence.modifier');
         $this->couleur = $apparence->couleur($this->entite()->id);
+        $this->accueil = $pageAccueil->textes();
+    }
+
+    public function enregistrerAccueil(PageAccueil $pageAccueil)
+    {
+        $this->authorize('apparence.modifier');
+        $this->resetErrorBag('accueil');
+        try {
+            $pageAccueil->definirTextes($this->accueil, $this->auteur());
+        } catch (RegleMetierException $erreur) {
+            $this->addError('accueil', $erreur->getMessage());
+
+            return null;
+        }
+        session()->flash('succes', 'Textes de la page d’accueil enregistrés.');
+
+        return $this->redirectRoute('parametres.apparence');
+    }
+
+    public function updatedPhotoAccueil(PageAccueil $pageAccueil)
+    {
+        $this->authorize('apparence.modifier');
+        $this->validate(['photoAccueil' => ['image', 'mimes:png,jpg,jpeg', 'max:8192']]);
+        try {
+            $pageAccueil->enregistrerPhoto((string) file_get_contents($this->photoAccueil->getRealPath()), $this->auteur());
+        } catch (RegleMetierException $erreur) {
+            $this->addError('photoAccueil', $erreur->getMessage());
+
+            return null;
+        }
+        $this->photoAccueil = null;
+        session()->flash('succes', 'Photo de la page d’accueil enregistrée.');
+
+        return $this->redirectRoute('parametres.apparence');
+    }
+
+    public function retirerPhotoAccueil(PageAccueil $pageAccueil)
+    {
+        $this->authorize('apparence.modifier');
+        $pageAccueil->retirerPhoto($this->auteur());
+        session()->flash('succes', 'Photo d’origine remise sur la page d’accueil.');
+
+        return $this->redirectRoute('parametres.apparence');
     }
 
     public function choisir(string $couleur): void
@@ -108,6 +157,8 @@ class Apparence extends Component
             'apercu' => $normalisee,
             'contraste' => $normalisee ? round(ServiceApparence::contraste($normalisee, '#ffffff'), 1) : null,
             'teintes' => $normalisee ? ServiceApparence::palette($normalisee) : null,
+            'photoAccueilUrl' => app(PageAccueil::class)->photo(),
+            'photoAccueilPerso' => app(PageAccueil::class)->chemin() !== null,
         ]);
     }
 }

@@ -86,4 +86,47 @@
             </form>
         </x-ui.panneau>
     </div>
+
+    <x-ui.panneau titre="Page d’accueil">
+        <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-6 px-5 pt-1 pb-5 max-lg:grid-cols-1">
+            <div class="flex flex-col gap-3">
+                <p class="text-[15px] text-texte-2">Première page que voit un visiteur, avant de se connecter. Elle est commune à tous les campus. Une photo large (1920 px environ), JPEG ou PNG, 8 Mo au plus.</p>
+                <div class="relative aspect-[16/9] overflow-hidden rounded-[10px] border border-trait bg-texte">
+                    <img src="{{ $photoAccueilUrl }}" alt="Photo de la page d’accueil" class="size-full object-cover opacity-80">
+                    <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-3 text-white">
+                        <p class="text-[15px] font-bold leading-tight">{{ $accueil['titre'] }}</p>
+                        <p class="text-sm">{{ $accueil['accroche'] }}</p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <label class="inline-flex h-9 cursor-pointer items-center rounded-[6px] border border-trait-fort bg-white px-3 text-sm font-semibold transition-colors hover:bg-fond">
+                        Changer la photo
+                        <input type="file" wire:model="photoAccueil" accept="image/png,image/jpeg" class="sr-only">
+                    </label>
+                    <span wire:loading wire:target="photoAccueil" class="text-sm text-texte-2">Envoi en cours…</span>
+                    @if ($photoAccueilPerso)
+                        <x-ui.confirmation titre="Remettre la photo d’origine ?" confirmer="Remettre" action="retirerPhotoAccueil">
+                            <x-slot:declencheur><button type="button" class="text-sm font-semibold text-encre-700">Remettre la photo d’origine</button></x-slot:declencheur>
+                            La photo livrée avec le logiciel reprend sa place sur la page d’accueil.
+                        </x-ui.confirmation>
+                    @endif
+                    <a href="{{ route('bienvenue') }}" target="_blank" class="text-sm font-semibold text-encre-700">Voir la page</a>
+                </div>
+                @error('photoAccueil')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
+            </div>
+
+            <form wire:submit="enregistrerAccueil" class="flex flex-col gap-4">
+                <x-ui.champ libelle="Titre" nom="accueil.titre" wire:model="accueil.titre" maxlength="80" />
+                <x-ui.champ libelle="Accroche" facultatif nom="accueil.accroche" wire:model="accueil.accroche" maxlength="80" aide="Affichée en couleur sous le titre." />
+                <div class="flex flex-col gap-1.5">
+                    <label for="accueil-phrase" class="text-sm font-semibold">Phrase de présentation</label>
+                    <textarea id="accueil-phrase" wire:model="accueil.phrase" rows="3" maxlength="240" class="rounded-champ border border-trait-fort px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
+                </div>
+                @error('accueil')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
+                <div class="border-t border-trait pt-4">
+                    <x-ui.bouton variante="secondaire" type="submit" chargement="enregistrerAccueil">Enregistrer les textes</x-ui.bouton>
+                </div>
+            </form>
+        </div>
+    </x-ui.panneau>
 </div>

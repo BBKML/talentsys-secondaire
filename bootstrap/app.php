@@ -32,7 +32,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'inactivite' => ExpirerInactivite::class,
         ]);
 
-        $middleware->redirectGuestsTo(fn () => route('connexion'));
+        // « / » sans être connecté : la page d'accueil publique ; tout autre écran : la connexion.
+        $middleware->redirectGuestsTo(fn ($requete) => $requete->is('/') ? route('bienvenue') : route('connexion'));
         $middleware->redirectUsersTo(fn () => route('accueil'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {

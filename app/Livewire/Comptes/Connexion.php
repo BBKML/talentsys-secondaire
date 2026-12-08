@@ -9,12 +9,19 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 #[Layout('layouts::invite')]
 #[Title('Connexion')]
 class Connexion extends Component
 {
+    /** Espace choisi sur la page d'accueil : il ne change que le titre ; le compte décide de l'espace ouvert. */
+    public const ESPACES = ['administration' => 'Espace administration', 'enseignant' => 'Espace enseignant', 'eleve' => 'Espace élève', 'parent' => 'Espace parent'];
+
+    #[Url(except: '')]
+    public string $espace = '';
+
     public string $identifiant = '';
 
     public string $motDePasse = '';
