@@ -88,6 +88,7 @@ final class ConstructeurProbleme
         // Les classes concernées : celles à calculer et, pour les cours fixes, celles qu'ils touchent.
         $fixes = $this->coursFixes($coursBase, $calculees->all(), $protegerLesAutres, (bool) ($reglages['garder_epingles'] ?? true));
         $toutes = $calculees->merge($fixes->pluck('classe_id'))->unique()->sort()->values();
+        $salleDe = $this->sallesDesClasses($classes, $calculees, $salles, $fixes);
         foreach ($toutes as $classeId) {
             $classe = $classes->get($classeId) ?? Classe::query()->find($classeId);
             if ($classe === null) {
@@ -99,7 +100,7 @@ final class ConstructeurProbleme
                     $ouverts[$jour] = array_map(fn (int $id) => $indices[$id], $ids);
                 }
             }
-            $probleme['classes'][$classeId] = ['ouverts' => $ouverts, 'salle' => $classe->salle_id];
+            $probleme['classes'][$classeId] = ['ouverts' => $ouverts, 'salle' => $salleDe[$classeId] ?? $classe->salle_id];
             $probleme['noms']['classes'][$classeId] = $classe->nom;
         }
 
@@ -146,7 +147,7 @@ final class ConstructeurProbleme
                     'membres' => $membres->map(fn (array $m) => [
                         'enseignant' => $m['personnel_id'], 'matiere' => $m['programme']->matiere_id, 'classe' => $classe->id,
                         'option' => $m['programme']->option_id, 'typeSalle' => TypeSalle::tryFrom((string) $m['programme']->type_salle)?->value,
-                        'salleHabituelle' => $classe->salle_id,
+                        'salleHabituelle' => $salleDe[$classe->id] ?? $classe->salle_id,
                     ])->all(),
                     'duree' => $duree, 'semaine' => $semaine, 'divisible' => $divisible,
                     'moment' => $programme->moment_prefere, 'coefficient' => (float) $programme->coefficient,
@@ -213,6 +214,37 @@ final class ConstructeurProbleme
         }
 
         return array_map(fn ($v) => is_array($v) ? self::trier($v) : $v, $valeur);
+    }
+
+    /**
+     * Salle de chaque classe calculée : sa salle habituelle ; à défaut, une salle de classe que
+     * nulle autre classe de l'année n'a pour salle habituelle ni n'occupe par un cours fixe. Elle
+     * lui est réservée pour ce calcul (deux classes ne s'y croisent jamais) sans être enregistrée
+     * sur la fiche de la classe. S'il manque des salles, les classes restantes reçoivent au cas
+     * par cas une salle ordinaire libre (voir le moteur).
+     *
+     * @param  Collection<int, Classe>  $classes
+     * @param  Collection<int, int>  $calculees
+     * @param  Collection<int, Salle>  $salles
+     * @param  Collection<int, CoursPlanifie>  $fixes
+     * @return array<int, int|null>
+     */
+    private function sallesDesClasses(Collection $classes, Collection $calculees, Collection $salles, Collection $fixes): array
+    {
+        $prises = $classes->pluck('salle_id')
+            ->merge($fixes->whereNotIn('classe_id', $calculees->all())->pluck('salle_id'))
+            ->filter()->map(fn ($id) => (int) $id)->unique()->all();
+        $libres = $salles->filter(fn (Salle $s) => $s->typeSalle() === TypeSalle::Classe && ! in_array((int) $s->id, $prises, true))
+            ->keys()->map(fn ($id) => (int) $id)->values()->all();
+        $resultat = [];
+        foreach ($calculees as $id) {
+            $classe = $classes->get($id);
+            if ($classe !== null) {
+                $resultat[$id] = $classe->salle_id !== null ? (int) $classe->salle_id : array_shift($libres);
+            }
+        }
+
+        return $resultat;
     }
 
     /**

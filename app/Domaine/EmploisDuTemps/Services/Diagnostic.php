@@ -322,9 +322,15 @@ final class Diagnostic
         if ($manquants !== []) {
             $this->ajouter('Salles', self::BLOQUANT, 'Aucune salle de ce type sur le campus : '.implode(' ; ', $manquants).'. Indiquez le type des salles, ou retirez l’exigence de la matière.', 'salles');
         }
+        // Une classe sans salle habituelle reçoit pour le calcul une salle de classe libre (ConstructeurProbleme) :
+        // on ne prévient que s'il n'y en a pas assez.
+        $habituelles = $d['classes']->pluck('salle_id')->filter()->map(fn ($id) => (int) $id)->all();
+        $libres = $d['salles']->filter(fn (Salle $s) => $s->typeSalle() === TypeSalle::Classe && ! in_array((int) $s->id, $habituelles, true))->count();
         $sansSalle = $d['classes']->filter(fn (Classe $c) => $c->salle_id === null);
-        if ($sansSalle->isNotEmpty()) {
-            $this->ajouter('Salles', self::AVERTISSEMENT, 'Classe sans salle habituelle (ses cours seront placés sans salle) : '.$this->noms($sansSalle).'.', 'salles');
+        if ($sansSalle->count() > $libres) {
+            $this->ajouter('Salles', self::AVERTISSEMENT, $sansSalle->count().' classe(s) sans salle habituelle pour '.$libres.' salle(s) de classe libre(s) : le calcul attribue les salles libres heure par heure, et un cours sans salle libre reste sans salle. Ajoutez des salles ou donnez une salle habituelle aux classes : '.$this->noms($sansSalle).'.', 'salles');
+        } else {
+            $sansSalle = collect();
         }
         if ($petites !== []) {
             $this->ajouter('Salles', self::AVERTISSEMENT, 'Salle spécialisée plus petite que la classe : '.$this->liste(array_values($petites)).'.', 'salles');

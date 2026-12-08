@@ -195,6 +195,28 @@ class GenerationAutomatiqueTest extends EvaluationsTestCase
         $this->assertTrue($brouillon->cours()->where('matiere_id', $this->espagnol->id)->get()->every(fn (CoursPlanifie $c) => $c->salle_id === $salle->id));
     }
 
+    public function test_les_classes_sans_salle_habituelle_recoivent_une_salle_sans_croisement(): void
+    {
+        // Une seule salle : une classe la reçoit, l'autre reste sans salle ; jamais deux classes à la fois.
+        $a = Salle::query()->create(['nom' => 'Salle A', 'type' => 'salle_de_classe']);
+        $cours = $this->lancer()->emploiProduit->cours()->get();
+        $this->assertSame(10, $cours->count());
+        $avecSalle = $cours->whereNotNull('salle_id');
+        $this->assertGreaterThan(0, $avecSalle->count());
+        $this->assertSame($avecSalle->count(), $avecSalle->unique(fn (CoursPlanifie $c) => $c->salle_id.'|'.$c->jour.'|'.$c->creneau_id.'|'.$c->semaine)->count(), 'O3');
+
+        // Assez de salles (un type saisi librement compte comme salle de classe) : chaque classe garde
+        // la même salle toute la semaine, sans que rien soit enregistré sur sa fiche.
+        $b = Salle::query()->create(['nom' => 'Salle B', 'type' => 'COURS']);
+        $cours = $this->lancer()->emploiProduit->cours()->get();
+        $this->assertSame(10, $cours->count());
+        $this->assertFalse($cours->contains(fn (CoursPlanifie $c) => $c->salle_id === null));
+        $this->assertSame(1, $cours->where('classe_id', $this->sixieme1->id)->pluck('salle_id')->unique()->count());
+        $this->assertSame(1, $cours->where('classe_id', $this->sixieme2->id)->pluck('salle_id')->unique()->count());
+        $this->assertEqualsCanonicalizing([$a->id, $b->id], $cours->pluck('salle_id')->unique()->values()->all());
+        $this->assertNull($this->sixieme1->fresh()->salle_id);
+    }
+
     public function test_ca_edt_09_aucune_seance_sur_une_indisponibilite_impossible(): void
     {
         foreach ([1, 2] as $jour) {

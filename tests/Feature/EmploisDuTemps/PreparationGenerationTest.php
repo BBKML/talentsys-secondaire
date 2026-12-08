@@ -353,7 +353,7 @@ class PreparationGenerationTest extends EvaluationsTestCase
         $this->assertTrue($this->contient($etat, 'avertissement · Classes et séries', 'Classe sans élève : 6e 2'));
         $this->assertTrue($this->contient($etat, 'avertissement · Options', 'Espagnol en 6e 2'));
         $this->assertTrue($this->contient($etat, 'pret · Créneaux', 'avec la pause de midi'));
-        $this->assertTrue($this->contient($etat, 'avertissement · Salles', 'Classe sans salle habituelle'));
+        $this->assertTrue($this->contient($etat, 'avertissement · Salles', 'sans salle habituelle'));
 
         $maths = $this->volume('MATH', '4');
         $espagnol = $this->volume('ESP', '2');

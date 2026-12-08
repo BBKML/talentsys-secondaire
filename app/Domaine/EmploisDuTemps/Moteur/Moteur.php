@@ -62,6 +62,9 @@ final class Moteur
     /** @var list<int> salles ordinaires (salle de classe, polyvalente) */
     private array $sallesOrdinaires = [];
 
+    /** @var list<int> salles ordinaires qui ne sont la salle habituelle d'aucune classe */
+    private array $sallesVolantes = [];
+
     /** @var array<int, array<int, array<int, true>>> */
     private array $ouverts = [];
 
@@ -80,6 +83,8 @@ final class Moteur
                 $this->sallesOrdinaires[] = (int) $id;
             }
         }
+        $habituelles = array_map('intval', array_filter(array_column($probleme['classes'], 'salle')));
+        $this->sallesVolantes = array_values(array_diff($this->sallesOrdinaires, $habituelles));
         foreach ($probleme['classes'] as $cid => $classe) {
             foreach ($classe['ouverts'] as $j => $indices) {
                 foreach ($indices as $i) {
@@ -545,7 +550,9 @@ final class Moteur
                 $autres = array_values(array_diff($this->sallesOrdinaires, [(int) $m['salleHabituelle']]));
                 $salle = $autres === [] ? null : $this->sallesLibres($autres, $j, $i, $u['duree'], $semaines, $prises);
             } else {
-                $salle = null;
+                // Classe sans salle (plus de classes que de salles) : une salle ordinaire libre qui
+                // n'est celle d'aucune classe ; à défaut, sans salle (signalé au diagnostic).
+                $salle = $this->sallesVolantes === [] ? null : $this->sallesLibres($this->sallesVolantes, $j, $i, $u['duree'], $semaines, $prises);
             }
             if ($salle !== null) {
                 $prises[$salle] = ($prises[$salle] ?? 0) + 1;
