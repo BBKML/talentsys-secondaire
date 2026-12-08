@@ -226,7 +226,7 @@ final class Diagnostic
             }
         }
         if ($absents !== []) {
-            $this->ajouter('Volumes horaires', self::BLOQUANT, count($absents).' volume(s) absent(s) : '.$this->liste($absents).'. L’administrateur les saisit dans le programme.', 'volumes');
+            $this->ajouter('Volumes horaires', self::BLOQUANT, count($absents).' volume(s) absent(s) : '.$this->liste($absents).'. L’administrateur les saisit dans Classes › Programme › Heures par semaine (bouton « Remplir avec la grille officielle » pour les programmes de Côte d’Ivoire).', 'volumes');
         }
         if ($aValider !== []) {
             $this->ajouter('Volumes horaires', self::BLOQUANT, count($aValider).' volume(s) à valider : '.$this->liste($aValider).'.', 'volumes');

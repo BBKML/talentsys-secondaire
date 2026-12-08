@@ -129,4 +129,44 @@ class EcranProgrammeTest extends FeatureTestCase
         $this->assertSame(3, Classe::query()->where('annee_scolaire_id', $rentree->id)->count());
         $this->assertSame(1, LigneProgramme::query()->where('annee_scolaire_id', $rentree->id)->count());
     }
+
+    /** Décision du client du 08/12/2026 : grille officielle de Côte d'Ivoire et régime pédagogique. */
+    public function test_remplir_avec_la_grille_officielle_et_regime_pedagogique(): void
+    {
+        $this->creerAnnee();
+        $this->connecter($this->creerUtilisateur($this->entite, 'censeur'), $this->entite);
+        $ecran = Livewire::test(Programme::class);
+        foreach (['FR', 'MATH', 'PC', 'COND'] as $code) {
+            $ecran->call('enregistrerCellule', $this->matiere($code), $this->colonne('6e'), '2');
+        }
+        $ecran->call('enregistrerCellule', $this->matiere('MATH'), $this->colonne('1ère', 'A2'), '3');
+        $ecran->set('mode', 'heures')->call('enregistrerCellule', $this->matiere('FR'), $this->colonne('6e'), '6')
+            ->assertSee('Remplir avec la grille officielle')
+            ->call('remplirGrille')
+            ->assertDispatched('notifier', message: '3 volumes remplis avec la grille officielle, à faire valider par le censeur ; 1 case reste à saisir (absentes de la grille).');
+
+        $volume = fn (string $code, string $niveau, ?string $serie = null) => LigneProgramme::query()->where('matiere_id', $this->matiere($code))
+            ->where('niveau_id', Niveau::query()->where('code', $niveau)->value('id'))
+            ->where('serie_id', $serie ? Serie::query()->where('code', $serie)->value('id') : null)->first();
+        // Une heure déjà saisie n'est jamais remplacée ; la Conduite n'a pas d'heures officielles.
+        $this->assertSame('6.0', $volume('FR', '6e')->volume_horaire);
+        $this->assertNull($volume('COND', '6e')->volume_horaire);
+        $this->assertSame('4.0', $volume('MATH', '6e')->volume_horaire);
+        $this->assertSame('1.5', $volume('PC', '6e')->volume_horaire);
+        $this->assertSame('3.0', $volume('MATH', '1ère', 'A2')->volume_horaire);
+        $this->assertStringContainsString('MENA', $volume('MATH', '6e')->volume_source);
+        $this->assertFalse($volume('MATH', '6e')->volumeValide(), 'Un volume rempli reste à valider par le censeur.');
+
+        // Régime pédagogique de la 6e : 6 + 4 + 1,5 = 11,5 h ; Mathématiques 4 h × 32 = 128 h, 34,7 %.
+        $ecran->set('colonneRegime', $this->colonne('6e'))
+            ->assertSee('Régime pédagogique')->assertSee("Nombre d'heures/année", false)
+            ->assertSee('128 h')->assertSee('34,7 %')->assertSee('11,5 h')->assertSee('368 h')
+            ->set('semaines', 34)->assertSee('136 h')
+            ->set('semaines', 0)->assertSee('va de 1 à 52');
+
+        // Plus rien à remplir : le refus le dit.
+        $ecran->call('enregistrerCellule', $this->matiere('COND'), $this->colonne('6e'), '1')
+            ->call('remplirGrille')
+            ->assertDispatched('notifier', ton: 'erreur', message: 'Toutes les matières suivies ont déjà leurs heures : rien à remplir. Pour remplacer une valeur, modifiez la case.');
+    }
 }

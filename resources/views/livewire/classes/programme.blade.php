@@ -50,8 +50,11 @@
                         class="h-8 rounded-[6px] px-3 text-sm font-semibold {{ $mode === $cleMode ? 'bg-encre-50 text-encre-700' : 'text-texte-2 hover:text-texte' }}">{{ $libelleMode }}</button>
                 @endforeach
             </div>
+            @if ($modifiable && $mode === 'heures' && $videsAuProgramme > 0)
+                <x-ui.bouton variante="secondaire" class="ml-auto" wire:click="remplirGrille" chargement="remplirGrille">Remplir avec la grille officielle</x-ui.bouton>
+            @endif
             @if ($modifiable && $colonnesRemplies->isNotEmpty())
-                <x-ui.bouton variante="secondaire" icone="copier" class="ml-auto" wire:click="ouvrirCopie">Copier une colonne</x-ui.bouton>
+                <x-ui.bouton variante="secondaire" icone="copier" @class(['ml-auto' => ! ($mode === 'heures' && $videsAuProgramme > 0)]) wire:click="ouvrirCopie">Copier une colonne</x-ui.bouton>
             @endif
         </div>
 
@@ -101,6 +104,7 @@
                 <p class="px-5 pt-4 text-sm text-texte-2">
                     @if ($mode === 'heures')
                         Heures de cours par semaine. Une matière sans coefficient n'est pas suivie : sa case reste grisée.
+                        « Remplir avec la grille officielle » complète les cases vides avec les heures des programmes éducatifs de Côte d'Ivoire ; le censeur les valide ensuite (Emploi du temps › Génération automatique › Préparation).
                     @else
                         Coefficient de chaque matière suivie ; laissez la case vide si la matière n'est pas enseignée à ce niveau. Entrée passe à la ligne suivante.
                     @endif
@@ -161,6 +165,60 @@
                     </table>
                 </div>
             </x-ui.panneau>
+
+            @if ($mode === 'heures' && $colonneRegimeCourante)
+                <x-ui.panneau titre="Régime pédagogique">
+                    <div class="flex flex-col gap-4 p-5">
+                        <div class="flex flex-wrap items-end gap-4">
+                            <div class="w-48">
+                                <x-ui.selecteur libelle="Niveau" nom="colonneRegime" wire:model.live="colonneRegime">
+                                    @foreach ($colonnes as $colonne)
+                                        <option value="{{ $colonne['cle'] }}" @selected($colonne['cle'] === $colonneRegimeCourante['cle'])>{{ $colonne['libelle'] }}</option>
+                                    @endforeach
+                                </x-ui.selecteur>
+                            </div>
+                            <div class="w-48">
+                                <x-ui.champ libelle="Semaines de cours" nom="semaines" type="number" min="1" max="52" wire:model.live.debounce.500ms="semaines" />
+                            </div>
+                            <p class="text-sm text-texte-2">Comme dans les programmes éducatifs : heures par an = heures par semaine × semaines de cours.</p>
+                        </div>
+                        @if ($regime && $regime['lignes'] !== [])
+                            <div class="overflow-x-auto">
+                                <table class="tableau">
+                                    <thead>
+                                        <tr>
+                                            <th>Discipline</th>
+                                            <th class="text-center">Nombre d'heures/semaine</th>
+                                            <th class="text-center">Nombre d'heures/année</th>
+                                            <th class="text-center">Pourcentage par rapport à l'ensemble des disciplines</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach ($regime['lignes'] as $ligneRegime)
+                                            <tr>
+                                                <td class="font-medium">{{ $ligneRegime['matiere'] }}</td>
+                                                <td class="text-center tabular-nums">{{ $ligneRegime['semaine'] === null ? '—' : Nombre::decimal($ligneRegime['semaine']).' h' }}</td>
+                                                <td class="text-center tabular-nums">{{ $ligneRegime['annee'] === null ? '—' : Nombre::decimal($ligneRegime['annee']).' h' }}</td>
+                                                <td class="text-center tabular-nums">{{ $ligneRegime['part'] === null ? '—' : Nombre::decimal($ligneRegime['part']).' %' }}</td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                    <tfoot>
+                                        <tr>
+                                            <th class="text-left">Total</th>
+                                            <th class="text-center tabular-nums">{{ Nombre::decimal($regime['total_semaine']) ?: '0' }} h</th>
+                                            <th class="text-center tabular-nums">{{ Nombre::decimal($regime['total_annee']) ?: '0' }} h</th>
+                                            <th class="text-center tabular-nums">100 %</th>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        @elseif ($regime)
+                            <x-ui.etat-vide titre="Aucune matière suivie" texte="Indiquez d'abord les coefficients de cette classe." />
+                        @endif
+                    </div>
+                </x-ui.panneau>
+            @endif
         @endif
     @endif
 

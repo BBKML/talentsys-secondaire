@@ -360,6 +360,7 @@ Ce sont des **règles d'organisation, pas des volumes** : rien n'est présenté 
   - « année précédente » ;
   - « saisie antérieure », pour les volumes qui existent déjà.
 - **Statut** : « à valider » ou « validé », avec la date et le censeur. Un volume modifié repasse « à valider ». La validation est inscrite au journal.
+- **Grille officielle de Côte d'Ivoire** (décision du client du 08/12/2026) : relevée dans le « régime pédagogique » des programmes éducatifs du MENA (`config/talensys/grille-officielle.php`). Le bouton « Remplir avec la grille officielle » (Classes › Programme › Heures par semaine) complète seulement les cases vides des matières suivies, avec la source « Document officiel : Programmes éducatifs MENA ». Les volumes remplis restent « à valider ». Valeurs « à valider » : HG en 3e (4 h), PC en Tle D (5 h), PC et SVT en 1re A (1 h). Sous la grille, un tableau « Régime pédagogique » donne pour un niveau les heures par semaine, par an (× semaines de cours, 32 par défaut) et la part de chaque discipline, comme dans les programmes.
 - **Placement** : seuls les volumes validés sont placés.
 - **TalentSys ne propose aucun volume de lui-même.**
 

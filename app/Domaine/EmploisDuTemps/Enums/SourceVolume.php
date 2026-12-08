@@ -2,7 +2,7 @@
 
 namespace App\Domaine\EmploisDuTemps\Enums;
 
-/** D-EDT-18 : d'où vient un volume horaire. TalentSys ne propose jamais de volume de lui-même. */
+/** D-EDT-18 : d'où vient un volume horaire. Seule la grille officielle (décision du client du 08/12/2026) en propose, toujours « à valider ». */
 enum SourceVolume: string
 {
     case DocumentOfficiel = 'document_officiel';

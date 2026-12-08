@@ -8,6 +8,7 @@ use App\Domaine\Pedagogie\Modeles\Niveau;
 use App\Domaine\Pedagogie\Modeles\Option;
 use App\Domaine\Pedagogie\Modeles\Programme as LigneProgramme;
 use App\Domaine\Pedagogie\Modeles\Serie;
+use App\Domaine\Pedagogie\Services\GrilleOfficielle;
 use App\Domaine\Pedagogie\Services\Programmes;
 use App\Domaine\Pedagogie\Services\RepriseStructure;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
@@ -42,9 +43,34 @@ class Programme extends Component
 
     public string $cible = '';
 
+    /** Colonne dont on affiche le régime pédagogique (« niveau-série »), vide : la première du cycle. */
+    public string $colonneRegime = '';
+
+    /** Semaines de cours pour le calcul des heures par an. */
+    public ?int $semaines = null;
+
     public function mount(): void
     {
         $this->cycle ??= Cycle::query()->orderBy('ordre')->value('id');
+        $this->semaines = (int) config('talensys.grille-officielle.semaines', 32);
+    }
+
+    /** Remplit les heures vides avec la grille officielle (décision du client du 08/12/2026). */
+    public function remplirGrille(GrilleOfficielle $grille): void
+    {
+        $this->authorize('programme.modifier');
+
+        try {
+            $resultat = $grille->remplir($this->anneeExistante());
+        } catch (RegleMetierException $erreur) {
+            $this->dispatch('notifier', ton: 'erreur', message: $erreur->getMessage());
+
+            return;
+        }
+
+        $restent = count($resultat['sans_valeur']);
+        $this->dispatch('notifier', message: $resultat['remplis'].' volume'.($resultat['remplis'] > 1 ? 's remplis' : ' rempli').' avec la grille officielle, à faire valider par le censeur'
+            .($restent > 0 ? ' ; '.$restent.' case'.($restent > 1 ? 's restent' : ' reste').' à saisir (absentes de la grille).' : '.'));
     }
 
     public function enregistrerCellule(int $matiereId, string $colonne, ?string $valeur, Programmes $programmes): void
@@ -146,7 +172,7 @@ class Programme extends Component
         return $this->annee() ?? throw new RegleMetierException('Aucune année scolaire : créez-la d’abord dans Paramètres › Années scolaires.');
     }
 
-    public function render(Programmes $programmes, RepriseStructure $reprise)
+    public function render(Programmes $programmes, RepriseStructure $reprise, GrilleOfficielle $grille)
     {
         $annee = $this->annee();
         $toutesColonnes = $programmes->colonnes($annee);
@@ -155,12 +181,25 @@ class Programme extends Component
                 ->keyBy(fn (LigneProgramme $ligne) => $ligne->matiere_id.':'.$ligne->cleColonne())
             : collect();
         $matieresSuivies = $lignes->pluck('matiere_id')->unique();
+        $colonnesCycle = $toutesColonnes->where('cycle_id', $this->cycle)->values();
+        $regime = null;
+        $colonneRegime = $colonnesCycle->firstWhere('cle', $this->colonneRegime) ?? $colonnesCycle->first();
+        if ($annee && $this->mode === 'heures' && $colonneRegime) {
+            try {
+                $regime = $grille->regime($annee, $colonneRegime['niveau'], $colonneRegime['serie'], $this->semaines ?? 0);
+            } catch (RegleMetierException $erreur) {
+                $this->addError('semaines', $erreur->getMessage());
+            }
+        }
 
         return view('livewire.classes.programme', [
             'annee' => $annee,
             'annees' => $this->anneesProposees(),
             'cycles' => Cycle::query()->orderBy('ordre')->get(),
-            'colonnes' => $toutesColonnes->where('cycle_id', $this->cycle)->values(),
+            'colonnes' => $colonnesCycle,
+            'regime' => $regime,
+            'colonneRegimeCourante' => $colonneRegime,
+            'videsAuProgramme' => $lignes->whereNull('volume_horaire')->count(),
             'toutesColonnes' => $toutesColonnes,
             'colonnesRemplies' => $toutesColonnes->filter(fn (array $colonne) => $lignes->contains(fn (LigneProgramme $l) => $l->cleColonne() === $colonne['cle']))->values(),
             'matieres' => Matiere::query()->ordreBulletin()->get()

@@ -59,7 +59,7 @@
                 <label class="flex items-center gap-2 text-[15px]"><input type="checkbox" wire:model.live="seulementAValider" class="size-[18px] accent-encre-600"> Seulement les volumes à valider</label>
             </x-slot:actions>
             <div class="flex flex-col gap-4 px-5 pb-5">
-                <p class="text-[15px] text-texte-2">L’administrateur saisit les volumes dans le programme ; vous les validez ici, avec leur source. Seuls les volumes validés seront placés par le calcul. Un volume modifié repasse « à valider ». TalentSys ne propose aucun volume de lui-même.</p>
+                <p class="text-[15px] text-texte-2">L’administrateur saisit les volumes dans le programme ; vous les validez ici, avec leur source. Seuls les volumes validés seront placés par le calcul. Un volume modifié repasse « à valider ». Les volumes remplis avec la grille officielle (Classes › Programme) restent aussi à valider.</p>
                 @error('volumes')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
                 @if ($lignes->isEmpty() && $propres->isEmpty())
                     <x-ui.etat-vide titre="Rien à valider" texte="Tous les volumes saisis sont validés." />
