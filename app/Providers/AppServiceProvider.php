@@ -33,6 +33,7 @@ use App\Domaine\Eleves\Modeles\Tuteur;
 use App\Domaine\EmploisDuTemps\Modeles\CoursPlanifie;
 use App\Domaine\EmploisDuTemps\Modeles\Creneau;
 use App\Domaine\EmploisDuTemps\Modeles\EmploiDuTemps;
+use App\Domaine\EmploisDuTemps\Modeles\Generation;
 use App\Domaine\EmploisDuTemps\Modeles\IndisponibilitePersonnel;
 use App\Domaine\EmploisDuTemps\Modeles\TrajetCampus;
 use App\Domaine\Enseignants\Modeles\AbsencePersonnel;
@@ -250,6 +251,7 @@ class AppServiceProvider extends ServiceProvider
             'cours_planifie' => CoursPlanifie::class,
             'indisponibilite_personnel' => IndisponibilitePersonnel::class,
             'trajet_campus' => TrajetCampus::class,
+            'generation_edt' => Generation::class,
             'chapitre' => Chapitre::class,
             'page_cahier' => PageCahier::class,
             'seance_confirmee' => SeanceConfirmee::class,

@@ -149,9 +149,9 @@ class EmploisDuTempsTest extends EvaluationsTestCase
 
         $suivante = $this->service->creer(['libelle' => 'Deuxième trimestre', 'valide_du' => '2027-01-04'], $this->entite->id, $this->censeur, $this->emploi->load('cours'));
         $this->assertSame(1, $suivante->cours()->count());
-        $this->refus(fn () => $this->service->publier($suivante, $this->censeur), 'La période recouvre');
-        $this->service->modifier($this->emploi, ['libelle' => $this->emploi->libelle, 'valide_du' => '2026-09-07', 'valide_au' => '2027-01-03'], $this->censeur);
+        // La publication arrête d'elle-même la version en vigueur la veille (CA-EDT-15).
         $this->service->publier($suivante, $this->censeur);
+        $this->assertSame('2027-01-03', $this->emploi->fresh()->valide_au?->toDateString());
 
         $this->assertSame($this->emploi->id, $this->service->publieLe($this->entite->id, CarbonImmutable::parse('2026-12-15'))?->id);
         $this->assertSame($suivante->id, $this->service->publieLe($this->entite->id, CarbonImmutable::parse('2027-02-01'))?->id);

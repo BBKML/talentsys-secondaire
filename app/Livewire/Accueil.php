@@ -225,11 +225,11 @@ class Accueil extends Component
             }
             $avenir = ! $jour->isSameDay($aujourdhui);
             $faits = $cours->isEmpty() ? [] : Appel::query()->whereDate('date_appel', $aujourdhui)->whereIn('classe_id', $cours->pluck('classe_id')->unique())
-                ->whereNotNull('heure_debut')->get(['classe_id', 'heure_debut'])
-                ->map(fn (Appel $a) => $a->classe_id.'|'.substr((string) $a->heure_debut, 0, 5))->all();
+                ->whereNotNull('heure_debut')->get(['classe_id', 'heure_debut', 'matiere_id'])
+                ->map(fn (Appel $a) => $a->classe_id.'|'.substr((string) $a->heure_debut, 0, 5).'|'.($a->matiere_id ?? '*'))->all();
             $seances = $cours->map(fn (CoursPlanifie $c) => [
                 'cours' => $c,
-                'appelFait' => ! $avenir && in_array($c->classe_id.'|'.$c->creneau->debut(), $faits, true),
+                'appelFait' => ! $avenir && (in_array($c->classe_id.'|'.$c->creneau->debut().'|'.$c->matiere_id, $faits, true) || in_array($c->classe_id.'|'.$c->creneau->debut().'|*', $faits, true)),
                 'enCours' => ! $avenir && $c->creneau->heure_debut <= $maintenant && $c->creneau->heure_fin > $maintenant,
                 'passee' => ! $avenir && $c->creneau->heure_fin <= $maintenant,
             ]);

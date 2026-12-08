@@ -15,6 +15,12 @@
             <directory>tests/Architecture</directory>
         </testsuite>
     </testsuites>
+    <!-- Mesures de performance (CA-EDT-20), lancées à part avec l’option group performance -->
+    <groups>
+        <exclude>
+            <group>performance</group>
+        </exclude>
+    </groups>
     <source>
         <include>
             <directory>app</directory>

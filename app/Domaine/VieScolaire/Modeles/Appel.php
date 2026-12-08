@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $creneau
  * @property int $minutes
  * @property int|null $matiere_id
+ * @property int|null $option_id groupe d'option de la séance (D-EDT-22) : l'appel ne concerne que ses élèves
  * @property int|null $personnel_id
  * @property int $fait_par
  * @property CarbonImmutable|null $valide_le
@@ -35,7 +36,7 @@ class Appel extends Model
 
     protected $table = 'appels';
 
-    protected $fillable = ['entite_id', 'classe_id', 'date_appel', 'demi_journee', 'heure_debut', 'creneau', 'minutes', 'matiere_id', 'personnel_id', 'fait_par', 'valide_le'];
+    protected $fillable = ['entite_id', 'classe_id', 'date_appel', 'demi_journee', 'heure_debut', 'creneau', 'minutes', 'matiere_id', 'option_id', 'personnel_id', 'fait_par', 'valide_le'];
 
     protected function casts(): array
     {

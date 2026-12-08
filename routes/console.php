@@ -13,6 +13,11 @@ Schedule::command('queue:work --stop-when-empty --max-time=55 --tries=3')
     ->everyMinute()
     ->withoutOverlapping();
 
+// § 5.12 : une génération d'emploi du temps sans avancée depuis 5 minutes est relancée.
+Schedule::command('talensys:edt-reprendre')
+    ->everyMinute()
+    ->withoutOverlapping();
+
 Schedule::command('talensys:sauvegarder')
     ->dailyAt('22:00')
     ->withoutOverlapping();

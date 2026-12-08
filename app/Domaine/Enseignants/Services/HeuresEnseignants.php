@@ -84,7 +84,9 @@ final class HeuresEnseignants
 
         $intervalle = [$debut->toDateString(), $fin->toDateString()];
         $appels = Appel::query()->whereNotNull('valide_le')->whereNotNull('heure_debut')->whereBetween('date_appel', $intervalle)->get()
-            ->map(fn (Appel $a) => $a->classe_id.'|'.$a->date_appel->toDateString().'|'.substr((string) $a->heure_debut, 0, 5))->flip();
+            // C2 : l'appel prouve la séance de sa matière seulement (deux LV2 en parallèle ont chacune leur appel) ;
+            // un appel sans matière (fait hors emploi du temps) vaut pour la classe à cette heure.
+            ->map(fn (Appel $a) => $a->classe_id.'|'.$a->date_appel->toDateString().'|'.substr((string) $a->heure_debut, 0, 5).'|'.($a->matiere_id ?? '*'))->flip();
         $cle = fn ($m) => $m->classe_id.'|'.$m->matiere_id.'|'.$m->date_seance->toDateString().'|'.substr((string) $m->heure_debut, 0, 5);
         $pages = PageCahier::query()->whereBetween('date_seance', $intervalle)->get()->map($cle)->flip();
         $confirmees = SeanceConfirmee::query()->whereBetween('date_seance', $intervalle)->get()->map($cle)->flip();
@@ -98,7 +100,7 @@ final class HeuresEnseignants
             $date = $s['date']->toDateString();
             $cleSeance = $s['classe']->id.'|'.$s['matiere']->id.'|'.$date.'|'.$s['heure'];
             $preuve = match (true) {
-                isset($appels[$s['classe']->id.'|'.$date.'|'.$s['heure']]) => 'appel',
+                isset($appels[$s['classe']->id.'|'.$date.'|'.$s['heure'].'|'.$s['matiere']->id]), isset($appels[$s['classe']->id.'|'.$date.'|'.$s['heure'].'|*']) => 'appel',
                 isset($pages[$cleSeance]) => 'cahier',
                 isset($confirmees[$cleSeance]) => 'censeur',
                 default => null,

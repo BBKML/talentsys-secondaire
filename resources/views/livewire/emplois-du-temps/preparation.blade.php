@@ -1,7 +1,7 @@
 <div class="flex flex-col gap-5">
     <x-ui.alerte ton="info">
         Préparez ici le calcul automatique de l’emploi du temps : la liste d’état dit ce qui manque, les autres rubriques servent à le corriger.
-        Le calcul lui-même arrivera dans une prochaine étape ; d’ici là, ces réglages sécurisent déjà le placement à la main.
+        Quand tout est prêt, passez à l’étape « Génération ».
     </x-ui.alerte>
 
     <nav aria-label="Préparation" class="flex flex-wrap gap-2">

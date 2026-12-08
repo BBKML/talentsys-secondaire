@@ -8,6 +8,7 @@
 | 3 | [phase-3-architecture-technique.md](phase-3-architecture-technique.md) | Pile technique, organisation du code, cloisonnement, sécurité, e-mails, installation, sauvegardes (mis à jour le 04/12/2026) |
 | 3 | [phase-3-modele-de-donnees.md](phase-3-modele-de-donnees.md) | 106 tables en DBML (72 en v1.0, 99 en v1.1), contraintes, index, couverture des exigences (mis à jour le 06/12/2026) |
 | — | [cahier-des-charges-emploi-du-temps-automatique.md](cahier-des-charges-emploi-du-temps-automatique.md) | Génération automatique des emplois du temps : version 4 finale, approuvée le 07/12/2026 (décisions D-EDT-1 à 25, propositions P1 à P4, lots EDT-A à EDT-D). La conception initiale est dans [archives/](archives/conception-emploi-du-temps-automatique.md) |
+| — | [performances-edt.md](performances-edt.md) | Mesures de performance du calcul des emplois du temps (CA-EDT-20) : protocole, seuils et résultats |
 | — | [guides/](guides/) | Guides d'installation, d'exploitation et un guide court par rôle (proposition du 05/12/2026, à adapter avec chaque établissement) |
 
 Les maquettes ont été produites avant l'architecture, à la demande du client, pour valider l'expérience utilisateur avant tout choix technique.

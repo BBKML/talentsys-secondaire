@@ -215,8 +215,16 @@ final class Portail
             return null;
         }
         $semaine = $emploi->semaineDe($aujourdhui);
+        // C3 : d'une option en parallèle (LV2), l'élève et ses parents ne voient que la sienne.
+        $suivies = $inscription->options()->pluck('options.id')->all();
+        $options = [];
         $cours = $this->emplois->grille($emploi, 'classe', $inscription->classe_id)
-            ->filter(fn (CoursPlanifie $c) => $c->semaine === null || $c->semaine === $semaine)->values();
+            ->filter(fn (CoursPlanifie $c) => $c->semaine === null || $c->semaine === $semaine)
+            ->filter(function (CoursPlanifie $c) use ($suivies, &$options) {
+                $option = $options[$c->matiere_id] ??= ($this->emplois->optionDe($c->classe, $c->matiere_id) ?? 0);
+
+                return $option === 0 || in_array($option, $suivies, true);
+            })->values();
         if ($cours->isEmpty()) {
             return null;
         }

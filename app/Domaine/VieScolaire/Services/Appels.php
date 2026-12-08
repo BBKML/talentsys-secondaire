@@ -5,6 +5,7 @@ namespace App\Domaine\VieScolaire\Services;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\EmploisDuTemps\Modeles\CoursPlanifie;
+use App\Domaine\EmploisDuTemps\Services\EmploisDuTemps;
 use App\Domaine\Evaluations\Services\Evaluations;
 use App\Domaine\Pedagogie\Modeles\Affectation;
 use App\Domaine\Pedagogie\Modeles\Classe;
@@ -36,6 +37,7 @@ final class Appels
         private readonly Parametres $parametres,
         private readonly Sanctions $sanctions,
         private readonly Infirmerie $infirmerie,
+        private readonly EmploisDuTemps $emplois,
     ) {}
 
     /** « demi_journee » ou « seance ». */
@@ -89,18 +91,21 @@ final class Appels
             throw new RegleMetierException('Vous faites l’appel de vos classes, le jour même ; ensuite, la vie scolaire le corrige.');
         }
         $entiteId = $classe->entite_id;
+        $optionId = null;
         if (($demiJournee = DemiJournee::tryFrom($creneau)) !== null) {
             $valeurs = ['demi_journee' => $demiJournee, 'heure_debut' => null, 'minutes' => $this->absences->duree($demiJournee, $entiteId)];
         } elseif ($this->mode($entiteId) === 'seance' && preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $creneau)) {
             $valeurs = ['demi_journee' => $this->absences->demiJourneeA($creneau, $entiteId), 'heure_debut' => $creneau.':00',
                 'minutes' => $seance?->creneau->minutes() ?? $this->parametres->entier('vie_scolaire.minutes_seance', $entiteId)]
                 + ($seance !== null ? ['matiere_id' => $seance->matiere_id] : []);
+            // D-EDT-22, C1 : deux options en parallèle (LV2) ont chacune leur appel, sans se rouvrir l'un l'autre.
+            $optionId = $seance !== null ? $this->emplois->optionDe($classe, $seance->matiere_id) : null;
         } else {
             throw new RegleMetierException($this->mode($entiteId) === 'seance' ? 'Indiquez l’heure de la séance (par exemple 08:25).' : 'Choisissez le matin ou l’après-midi.');
         }
 
         return Appel::query()->firstOrCreate(
-            ['classe_id' => $classe->id, 'date_appel' => $date->toDateString(), 'creneau' => $creneau],
+            ['classe_id' => $classe->id, 'date_appel' => $date->toDateString(), 'creneau' => $creneau, 'option_id' => $optionId],
             $valeurs + ['entite_id' => $entiteId, 'fait_par' => $auteur->id, 'personnel_id' => $auteur->personnel_id],
         );
     }
@@ -115,6 +120,10 @@ final class Appels
         $appel->loadMissing('classe');
         $notees = Absence::query()->where('appel_id', $appel->id)->get()->keyBy('inscription_id');
         $eleves = $this->evaluations->elevesDeLaClasse($appel->classe, $appel->date_appel);
+        if ($appel->option_id !== null) {
+            // L'appel d'une option ne liste que ses élèves inscrits (C1).
+            $eleves = $eleves->filter(fn (Inscription $i) => $i->options->contains('id', $appel->option_id))->values();
+        }
         $exclus = $this->sanctions->exclusionsDuJour($eleves->modelKeys(), $appel->date_appel);
         $eleves->loadMissing('eleve.compte'); // photo de l'élève sur la feuille d'appel
 

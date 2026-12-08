@@ -63,7 +63,7 @@
     @endif
 
     @if ($vue === 'generation' && $gestion)
-        <livewire:emplois-du-temps.preparation />
+        <livewire:emplois-du-temps.calcul />
     @elseif ($vue === 'creneaux')
         <x-ui.panneau titre="Créneaux horaires">
             <x-slot:actions>

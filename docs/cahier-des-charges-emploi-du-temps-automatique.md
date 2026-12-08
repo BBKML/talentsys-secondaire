@@ -1,6 +1,16 @@
 # Génération automatique des emplois du temps : cahier des charges, version 4 finale
 
-**Statut : version finale, approuvée par le client le 07/12/2026 (« je valide, commencez »), propositions P1 à P4 comprises. Développement en cours : lot EDT-A.**
+**Statut : version finale, approuvée par le client le 07/12/2026 (« je valide, commencez »), propositions P1 à P4 comprises. Lot EDT-A validé le 08/12/2026 ; lots EDT-B, EDT-C et EDT-D développés et testés le 08/12/2026, en attente de validation. Mesures de performance : [performances-edt.md](performances-edt.md).**
+
+**Choix faits pendant le développement des lots B à D (à valider) :**
+
+| N° | Choix | Raison |
+|---|---|---|
+| D1 | Une option en parallèle sans seconde salle ordinaire libre est placée sans salle. Le rapport le signale, et le censeur attribue la salle dans la grille. | Une seconde salle libre au même moment n'existe souvent pas. Refuser la séance laisserait des heures manquantes. |
+| D2 | À la publication, un cours placé à la main sur une indisponibilité « impossible » est un point à confirmer avec motif (comme les heures manquantes, P1), et non un refus. | C'est cohérent avec le choix validé en EDT-A : un avertissement au placement manuel. |
+| D3 | La publication arrête d'elle-même la version en vigueur la veille de la nouvelle (§ 5.1 étape 5). | Auparavant, le censeur devait d'abord fixer la date de fin de l'ancienne version à la main. |
+| D4 | Le contrôle P1 (heures manquantes) porte sur les classes qui ont au moins un cours dans la version publiée. | Une classe écartée du calcul n'a aucun cours : elle est signalée par le rapport de génération. |
+| D5 | Jeu d'essai de performance : deux terrains (pour 3 et pour 2 classes) au lieu d'un seul. | Avec un seul terrain, les blocs d'EPS de 2 h de 48 classes ne tiennent pas dans la semaine (voir [performances-edt.md](performances-edt.md)). |
 
 | Version | Date | Contenu |
 |---|---|---|

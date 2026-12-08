@@ -85,23 +85,95 @@ final class EmploisDuTemps
         });
     }
 
-    /** Publie : visible des enseignants, des parents et de l'appel par séance. */
-    public function publier(EmploiDuTemps $emploi, User $auteur): void
+    /**
+     * Publie : visible des enseignants, des parents et de l'appel par séance. Une seule opération
+     * sous verrous, règles revérifiées, version en vigueur arrêtée la veille (service Publication).
+     */
+    public function publier(EmploiDuTemps $emploi, User $auteur, ?string $motif = null): void
     {
         $this->exigerGestion($auteur);
-        if ($emploi->estPublie()) {
-            throw new RegleMetierException('Cet emploi du temps est déjà publié.');
+        app(Publication::class)->publier($emploi, $auteur, $motif);
+        $emploi->refresh();
+    }
+
+    /**
+     * Brouillon produit par une génération (§ 2.7) : jamais publié ici. Pour une modification
+     * exceptionnelle, la version de base est recopiée par la copie ordinaire (classes protégées
+     * comprises) ; seuls les cours des classes recalculées sont remplacés par ceux du calcul.
+     * Les classes protégées sont comparées champ par champ avant l'enregistrement : une différence
+     * annule tout.
+     *
+     * @param  array<string, mixed>  $donnees  libelle, valide_du, valide_au, alternance, lundi_semaine_a
+     * @param  list<array{classe: int, matiere: int, enseignant: int, salle: int|null, jour: int, creneau: int, semaine: string|null, epingle: bool}>  $seances
+     * @param  list<int>  $classesCalculees
+     */
+    public function brouillonCalcule(array $donnees, int $entiteId, User $auteur, ?EmploiDuTemps $base, array $seances, array $classesCalculees): EmploiDuTemps
+    {
+        return DB::transaction(function () use ($donnees, $entiteId, $auteur, $base, $seances, $classesCalculees) {
+            $brouillon = $this->creer($donnees, $entiteId, $auteur, $base);
+            $this->exigerBrouillon($brouillon);
+            // Écriture en masse réservée aux brouillons (§ 2.4) : celui-ci vient d'être créé.
+            $brouillon->cours()->whereIn('classe_id', $classesCalculees)->delete();
+            $lignes = [];
+            $maintenant = now();
+            foreach ($seances as $s) {
+                if (! in_array($s['classe'], $classesCalculees, true)) {
+                    continue;
+                }
+                $lignes[] = [
+                    'entite_id' => $entiteId, 'emploi_du_temps_id' => $brouillon->id, 'classe_id' => $s['classe'], 'matiere_id' => $s['matiere'],
+                    'personnel_id' => $s['enseignant'], 'salle_id' => $s['salle'], 'jour' => $s['jour'], 'creneau_id' => $s['creneau'],
+                    'semaine' => $brouillon->alternance ? $s['semaine'] : null, 'epingle' => $s['epingle'], 'created_at' => $maintenant, 'updated_at' => $maintenant,
+                ];
+            }
+            foreach (array_chunk($lignes, 500) as $paquet) {
+                CoursPlanifie::query()->insert($paquet);
+            }
+            if ($base !== null) {
+                $ecarts = $this->differencesProtegees($base, $brouillon, $classesCalculees);
+                if ($ecarts !== []) {
+                    throw new RegleMetierException('Les classes protégées ne sont pas identiques à la version de base ('.$ecarts[0].') : rien n’est enregistré.');
+                }
+            }
+
+            return $brouillon;
+        });
+    }
+
+    /**
+     * CA-EDT-12 : les cours des classes non recalculées, comparés champ par champ (jour, créneau,
+     * matière, enseignant, salle, semaine) entre deux versions. Rend les différences, en clair.
+     *
+     * @param  list<int>  $classesCalculees
+     * @return list<string>
+     */
+    public function differencesProtegees(EmploiDuTemps $base, EmploiDuTemps $autre, array $classesCalculees): array
+    {
+        $lire = fn (EmploiDuTemps $e) => $e->cours()->with('classe')->whereNotIn('classe_id', $classesCalculees ?: [0])->get()
+            ->map(fn (CoursPlanifie $c) => [$c->classe->nom, implode('|', [$c->classe_id, $c->jour, $c->creneau_id, $c->matiere_id, $c->personnel_id, $c->salle_id ?? 0, $c->semaine ?? ''])]);
+        $avant = $lire($base);
+        $apres = $lire($autre);
+        $cles = fn (Collection $l) => $l->pluck(1)->sort()->values()->all();
+        if ($cles($avant) === $cles($apres)) {
+            return [];
         }
-        if (! $emploi->cours()->exists()) {
-            throw new RegleMetierException('Placez au moins un cours avant de publier.');
-        }
-        $this->verifierChevauchement($emploi);
-        $fermes = $this->coursSurMomentsFermes($emploi);
-        if ($fermes !== []) {
-            throw new RegleMetierException(count($fermes).' cours '.(count($fermes) > 1 ? 'sont placés' : 'est placé').' sur un moment sans cours (samedi, mercredi après-midi ou hors du rythme de la classe) : '
-                .implode(' ; ', array_slice($fermes, 0, 5)).(count($fermes) > 5 ? ' ; et '.(count($fermes) - 5).' autres' : '').'. Déplacez-les avant de publier.');
-        }
-        $emploi->update(['publie_le' => now(), 'publie_par' => $auteur->id]);
+        $clesAvant = $avant->pluck(1)->flip();
+        $clesApres = $apres->pluck(1)->flip();
+        $manquants = $avant->filter(fn (array $l) => ! $clesApres->has($l[1]));
+        $ajoutes = $apres->filter(fn (array $l) => ! $clesAvant->has($l[1]));
+
+        return $manquants->merge($ajoutes)->map(fn (array $l) => 'classe '.$l[0])->unique()->values()->all() ?: ['nombre de cours différent'];
+    }
+
+    /** Empreinte des cours d'une version (forme canonique, triée) : inscrite au journal à la publication. */
+    public function empreinteCours(EmploiDuTemps $emploi): string
+    {
+        $lignes = CoursPlanifie::query()->withoutGlobalScopes()->where('emploi_du_temps_id', $emploi->id)
+            ->get(['classe_id', 'matiere_id', 'personnel_id', 'salle_id', 'jour', 'creneau_id', 'semaine'])
+            ->map(fn (CoursPlanifie $c) => implode('|', [$c->classe_id, $c->matiere_id, $c->personnel_id, $c->salle_id ?? 0, $c->jour, $c->creneau_id, $c->semaine ?? '']))
+            ->sort()->values()->all();
+
+        return hash('sha256', implode("\n", $lignes));
     }
 
     /** Un brouillon vide se supprime ; un emploi du temps publié se remplace par une nouvelle version. */
@@ -636,6 +708,14 @@ final class EmploisDuTemps
         }
 
         return array_values(array_unique($messages));
+    }
+
+    /** L'option dont relève cette matière pour la classe (LV2…), ou null pour une matière suivie par tous. */
+    public function optionDe(Classe $classe, int $matiereId): ?int
+    {
+        return Programme::query()->where('annee_scolaire_id', $classe->annee_scolaire_id)->where('niveau_id', $classe->niveau_id)
+            ->where(fn ($q) => $q->whereNull('serie_id')->orWhere('serie_id', $classe->serie_id))
+            ->where('matiere_id', $matiereId)->whereNotNull('option_id')->value('option_id');
     }
 
     /** Deux matières d'options différentes peuvent avoir lieu en même temps (groupes déclarés). */

@@ -96,6 +96,24 @@ class ArchitectureTest extends TestCase
     }
 
     /**
+     * CA-EDT-24 et § 2.7 : le moteur de l'emploi du temps et le service de génération ne créent que
+     * des brouillons. Ils ne publient jamais ; le moteur n'accède pas à la base pendant le calcul.
+     */
+    public function test_le_moteur_d_emploi_du_temps_ne_publie_pas_et_reste_pur(): void
+    {
+        $fichiers = array_merge(File::allFiles(app_path('Domaine/EmploisDuTemps/Moteur')), [new \SplFileInfo(app_path('Domaine/EmploisDuTemps/Services/Generations.php'))]);
+        foreach ($fichiers as $fichier) {
+            $code = (string) file_get_contents($fichier->getRealPath());
+            $nom = $fichier->getFilename();
+            $this->assertDoesNotMatchRegularExpression('/publier|publie_le|Publication/', $code, $nom.' ne doit jamais publier un emploi du temps.');
+        }
+        foreach (File::allFiles(app_path('Domaine/EmploisDuTemps/Moteur')) as $fichier) {
+            $this->assertDoesNotMatchRegularExpression('/Illuminate\\\\|DB::|::query\(|App\\\\Domaine\\\\(?!EmploisDuTemps\\\\Moteur)/', $fichier->getContents(),
+                $fichier->getFilename().' : le moteur reçoit un problème en tableaux et ne lit pas la base.');
+        }
+    }
+
+    /**
      * Piège de Blade : dans une même vue, `@php(...)` en ligne suivi d'un bloc
      * `@php … @endphp` est mal compilé (tout ce qui les sépare devient du PHP).
      */
