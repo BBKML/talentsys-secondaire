@@ -16,7 +16,7 @@ use Livewire\Component;
 #[Title('Connexion')]
 class Connexion extends Component
 {
-    /** Espace choisi sur la page d'accueil : il ne change que le titre ; le compte décide de l'espace ouvert. */
+    /** Accès choisi sur la page d'accueil : il donne le titre et refuse un compte qui n'en relève pas (ServiceConnexion::espaces). */
     public const ESPACES = ['administration' => 'Espace administration', 'enseignant' => 'Espace enseignant', 'eleve' => 'Espace élève', 'parent' => 'Espace parent'];
 
     #[Url(except: '')]
@@ -42,7 +42,7 @@ class Connexion extends Component
         }
 
         RateLimiter::hit($cle, 60);
-        $resultat = $connexion->tenter($this->identifiant, $this->motDePasse, request()->ip(), request()->userAgent());
+        $resultat = $connexion->tenter($this->identifiant, $this->motDePasse, request()->ip(), request()->userAgent(), $this->espace !== '' ? $this->espace : null);
 
         if (! $resultat['reussie']) {
             $this->motDePasse = '';

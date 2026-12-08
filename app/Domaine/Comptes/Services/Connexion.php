@@ -17,8 +17,14 @@ final class Connexion
 {
     public const MESSAGE_INCORRECT = 'Identifiant ou mot de passe incorrect.';
 
+    /** Accès de la page d'accueil, avec le libellé de leur bouton. */
+    public const ESPACES = ['administration' => 'Administration', 'enseignant' => 'Enseignant', 'eleve' => 'Élève / Parent', 'parent' => 'Élève / Parent'];
+
+    /** Rôles de l'espace Enseignant ; tout autre rôle du personnel relève de l'administration. */
+    public const ROLES_ENSEIGNANT = ['enseignant', 'professeur_principal'];
+
     /** @return array{reussie: bool, message: ?string} */
-    public function tenter(string $identifiant, string $motDePasse, ?string $ip, ?string $agent): array
+    public function tenter(string $identifiant, string $motDePasse, ?string $ip, ?string $agent, ?string $espace = null): array
     {
         $utilisateur = $this->trouver($identifiant);
 
@@ -44,6 +50,14 @@ final class Connexion
             return ['reussie' => false, 'message' => "Ce compte est désactivé. Adressez-vous à l'administrateur."];
         }
 
+        $espaces = $this->espaces($utilisateur);
+        if ($espace !== null && isset(self::ESPACES[$espace]) && $espaces !== [] && ! in_array($espace, $espaces, true)) {
+            $this->evenement($utilisateur->id, 'connexion_mauvais_acces', $identifiant, $ip, $agent);
+            $bons = '« '.self::ESPACES[$espaces[0]].' »';
+
+            return ['reussie' => false, 'message' => 'Ce compte ne s’ouvre pas par l’accès « '.self::ESPACES[$espace].' ». Revenez à la page d’accueil et choisissez '.$bons.'.'];
+        }
+
         $utilisateur->forceFill([
             'echecs_connexion' => 0,
             'verrouille_jusqu_au' => null,
@@ -54,6 +68,26 @@ final class Connexion
         $this->evenement($utilisateur->id, 'connexion', $identifiant, $ip, $agent);
 
         return ['reussie' => true, 'message' => null];
+    }
+
+    /**
+     * Accès de la page d'accueil par lesquels le compte entre (décision du client, 08/12/2026), un seul bouton :
+     * « Administration » dès qu'il a un rôle du personnel autre qu'enseignant (super administrateur compris),
+     * sinon « Enseignant » s'il enseigne, sinon « Élève / Parent » (les deux choix de ce bouton).
+     *
+     * @return list<string>
+     */
+    public function espaces(User $utilisateur): array
+    {
+        $roles = $utilisateur->attributions()->flatten()->unique()->all();
+        $portail = ['eleve', 'parent'];
+
+        return match (true) {
+            $roles === [] => [],
+            array_diff($roles, self::ROLES_ENSEIGNANT, $portail) !== [] => ['administration'],
+            array_intersect($roles, self::ROLES_ENSEIGNANT) !== [] => ['enseignant'],
+            default => $portail,
+        };
     }
 
     public function trouver(string $identifiant): ?User

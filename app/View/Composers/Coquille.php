@@ -2,6 +2,7 @@
 
 namespace App\View\Composers;
 
+use App\Domaine\Comptes\Services\Connexion;
 use App\Domaine\Comptes\Services\RolesEtPermissions;
 use App\Domaine\Comptes\Support\Menu;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
@@ -49,7 +50,7 @@ final class Coquille
     }
 
     /** Rôles de l'espace Enseignant ; tout autre rôle (direction, secrétariat, vie scolaire…) relève de l'administration. */
-    public const ROLES_ENSEIGNANT = ['enseignant', 'professeur_principal'];
+    public const ROLES_ENSEIGNANT = Connexion::ROLES_ENSEIGNANT;
 
     /**
      * Espace visuel du compte (refonte UX, décision du 06/12/2026) : « enseignant » quand tous ses rôles
