@@ -5,7 +5,9 @@ Le professeur principal a en plus « Ma classe ».
 
 ## À chaque cours
 
-- **Appel** : cochez les absents et les retards de l'heure, validez.
+- **Appel** : cochez les absents et les retards de l'heure, validez. Sans connexion, faites l'appel
+  sur la liste d'appel papier et recopiez-le plus tard en choisissant la date (jusqu'à 7 jours après,
+  délai réglé par l'établissement).
 - **Cahier de textes** : ce qui a été fait, le travail à faire.
 
 ## Notes
@@ -13,6 +15,13 @@ Le professeur principal a en plus « Ma classe ».
 1. **Notes** : choisissez la classe et la matière, créez l'évaluation (type, date, barème).
 2. Saisissez les notes ; « absent » ou « dispensé » si l'élève n'a pas composé.
 3. Après le verrouillage de la période par le censeur, une note ne se corrige plus que par lui.
+
+Sans connexion : dans l'évaluation, **Modèle Excel** télécharge la liste de vos élèves ; remplissez la
+colonne « Note » (12,5 ; a ; aj ; d), puis **Vérifier le fichier** : vous voyez chaque note avant de
+l'enregistrer. Une case vide ne change rien.
+
+**Imprimer la classe** (dans Notes) : liste alphabétique, liste d'appel et fiche de notes vierge de
+vos classes.
 
 ## Discipline
 
