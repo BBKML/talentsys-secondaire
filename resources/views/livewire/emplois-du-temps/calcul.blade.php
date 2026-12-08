@@ -150,8 +150,15 @@
             @endif
             @if ($generation->statut === 'terminee' && $generation->emploi_produit_id)
                 <x-ui.panneau titre="Et maintenant ?">
+                    <p class="px-5 pb-3 text-[15px] text-texte-2">
+                        Le brouillon n’est visible que par l’administration tant qu’il n’est pas publié. Regardez-le
+                        <a class="font-semibold text-encre-700 hover:underline" href="{{ route('emplois-du-temps', ['edt' => $generation->emploi_produit_id]) }}" wire:navigate>par classe</a>,
+                        <a class="font-semibold text-encre-700 hover:underline" href="{{ route('emplois-du-temps', ['edt' => $generation->emploi_produit_id, 'vue' => 'enseignant']) }}" wire:navigate>par enseignant</a>
+                        ou <a class="font-semibold text-encre-700 hover:underline" href="{{ route('emplois-du-temps', ['edt' => $generation->emploi_produit_id, 'vue' => 'salle']) }}" wire:navigate>par salle</a>,
+                        corrigez si besoin, puis revenez ici pour le publier.
+                    </p>
                     <div class="flex flex-wrap items-center gap-3 px-5 pb-5">
-                        <x-ui.bouton :href="route('emplois-du-temps', ['edt' => $generation->emploi_produit_id])">Corriger dans la grille</x-ui.bouton>
+                        <x-ui.bouton :href="route('emplois-du-temps', ['edt' => $generation->emploi_produit_id])">Voir et corriger le brouillon</x-ui.bouton>
                         <x-ui.bouton variante="secondaire" wire:click="recalculer">Recalculer en gardant les corrections</x-ui.bouton>
                         <x-ui.bouton variante="secondaire" wire:click="autreProposition">Autre proposition</x-ui.bouton>
                         <x-ui.bouton variante="discret" wire:click="$set('etape', 'publication')">Publier…</x-ui.bouton>
