@@ -31,7 +31,7 @@ class Grille extends Component
     #[Url(as: 'edt', except: null)]
     public ?int $emploiId = null;
 
-    /** classe | enseignant | salle | creneaux */
+    /** classe | enseignant | salle | creneaux | generation */
     #[Url(except: 'classe')]
     public string $vue = 'classe';
 
@@ -71,6 +71,9 @@ class Grille extends Component
     {
         if (! $this->auteur()->can('emplois-du-temps.voir')) {
             $this->vue = 'enseignant';
+        }
+        if (in_array($this->vue, ['creneaux', 'generation'], true) && ! $this->auteur()->can('emplois-du-temps.gerer')) {
+            $this->vue = 'classe';
         }
         $this->cible = null;
         $this->panneau = null;
@@ -163,6 +166,11 @@ class Grille extends Component
         $this->authorize('emplois-du-temps.gerer');
         $emploi = $this->emploiChoisi() ?? abort(404);
         $this->resetErrorBag();
+        if ($emploi->estPublie()) {
+            $this->dispatch('notifier', ton: 'erreur', message: 'Cet emploi du temps est publié : ses cours ne changent plus. Créez une nouvelle version à partir de la date voulue.');
+
+            return;
+        }
         $existant = $coursId ? CoursPlanifie::query()->where('emploi_du_temps_id', $emploi->id)->find($coursId) : null;
         $classe = $existant ? Classe::query()->find($existant->classe_id) : ($this->vue === 'classe' ? Classe::query()->find($this->cible) : null);
         if ($classe === null) {
@@ -221,6 +229,15 @@ class Grille extends Component
         if ($this->executer(fn () => $service->retirer($cours, $this->auteur()), 'Cours retiré de la grille.')) {
             $this->panneau = null;
         }
+    }
+
+    public function epinglerCours(EmploisDuTemps $service): void
+    {
+        $this->authorize('emplois-du-temps.gerer');
+        $emploi = $this->emploiChoisi() ?? abort(404);
+        $cours = CoursPlanifie::query()->where('emploi_du_temps_id', $emploi->id)->findOrFail($this->coursId);
+        $this->executer(fn () => $service->epingler($cours, ! $cours->epingle, $this->auteur()),
+            $cours->epingle ? 'Cours libéré : le calcul pourra le déplacer.' : 'Cours épinglé : le calcul ne le déplacera pas.');
     }
 
     // ── Créneaux ──────────────────────────────────────────────
@@ -335,11 +352,14 @@ class Grille extends Component
             'salle' => Salle::query()->orderBy('nom')->pluck('nom', 'id')->all(),
             default => [],
         };
-        if ($this->vue !== 'creneaux' && $utilisateur->can('emplois-du-temps.voir') && ($this->cible === null || ! array_key_exists($this->cible, $choix))) {
+        if (in_array($this->vue, ['creneaux', 'generation'], true) && ! $gestion) {
+            $this->vue = 'classe';
+        }
+        if (! in_array($this->vue, ['creneaux', 'generation'], true) && $utilisateur->can('emplois-du-temps.voir') && ($this->cible === null || ! array_key_exists($this->cible, $choix))) {
             $this->cible = array_key_first($choix);
         }
 
-        $cours = $emploi && $this->cible && $this->vue !== 'creneaux' ? $service->grille($emploi, $this->vue, $this->cible) : collect();
+        $cours = $emploi && $this->cible && ! in_array($this->vue, ['creneaux', 'generation'], true) ? $service->grille($emploi, $this->vue, $this->cible) : collect();
         $classeEnCours = $this->panneau === 'cours' ? Classe::query()->find($this->cours['classe_id'] ?? 0) : null;
         $creneaux = $service->creneaux($entiteId);
         $cases = $service->parCase($cours);
@@ -358,6 +378,9 @@ class Grille extends Component
 
         return view('livewire.emplois-du-temps.grille', [
             'gestion' => $gestion,
+            'modifiable' => $gestion && $emploi !== null && ! $emploi->estPublie(),
+            'coursEnCours' => $this->panneau === 'cours' && $this->coursId ? CoursPlanifie::query()->find($this->coursId) : null,
+            'avertissements' => $classeEnCours && $emploi && ($this->cours['matiere_id'] ?? null) ? $service->avertissements($emploi, $this->cours) : [],
             'lectureGlobale' => $utilisateur->can('emplois-du-temps.voir'),
             'versions' => $versions,
             'emploiCourant' => $emploi,
@@ -369,7 +392,7 @@ class Grille extends Component
             'fins' => $fins,
             'duree' => $duree,
             'bilan' => $emploi && $this->vue === 'classe' && $this->cible ? $service->bilan($emploi, Classe::query()->findOrFail($this->cible)) : [],
-            'ecarts' => $gestion && $emploi ? $service->ecartsAffectations($emploi)->count() : 0,
+            'ecarts' => $gestion && $emploi && ! $emploi->estPublie() ? $service->ecartsAffectations($emploi)->count() : 0,
             'placables' => $classeEnCours && $emploi ? $service->affectationsPlacables($classeEnCours, $emploi) : collect(),
             'salles' => Salle::query()->orderBy('nom')->get(),
             'classeEnCours' => $classeEnCours,

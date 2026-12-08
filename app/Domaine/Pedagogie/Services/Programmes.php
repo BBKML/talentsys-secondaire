@@ -153,7 +153,13 @@ final class Programmes
                     'option_id' => $ligne->option_id,
                     'coefficient' => $ligne->coefficient,
                     'volume_horaire' => $ligne->volume_horaire,
+                    // D-EDT-18 : la source suit le volume copié ; la copie reste à valider par le censeur.
+                    'volume_source' => $ligne->volume_horaire !== null ? $ligne->volume_source : null,
                     'est_facultative' => $ligne->est_facultative,
+                    'decoupage' => $ligne->decoupage,
+                    'heures_max_jour' => $ligne->heures_max_jour,
+                    'type_salle' => $ligne->type_salle,
+                    'moment_prefere' => $ligne->moment_prefere,
                 ]);
             }
 

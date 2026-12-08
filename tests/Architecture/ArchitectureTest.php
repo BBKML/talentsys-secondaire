@@ -76,6 +76,26 @@ class ArchitectureTest extends TestCase
     }
 
     /**
+     * D-EDT-23, § 2.4 : une écriture en masse sur les cours contourne les garde-fous du modèle
+     * (version publiée intouchable). Seul le service des emplois du temps en fait, et il vérifie
+     * lui-même l'état de la version avant chacune.
+     */
+    public function test_seul_le_service_ecrit_en_masse_dans_les_cours_planifies(): void
+    {
+        $service = realpath(app_path('Domaine/EmploisDuTemps/Services/EmploisDuTemps.php'));
+        foreach (File::allFiles(app_path()) as $fichier) {
+            if ($fichier->getRealPath() === $service) {
+                continue;
+            }
+            $code = $fichier->getContents();
+            $nom = $fichier->getRelativePathname();
+            $this->assertDoesNotMatchRegularExpression('/(DB::table|->table)\(\s*[\'"]cours_planifies/', $code, $nom.' écrit dans cours_planifies sans passer par le service EmploisDuTemps.');
+            $this->assertDoesNotMatchRegularExpression('/CoursPlanifie::[^;]*->(update|delete|forceDelete|increment|decrement|upsert|insert)\(/', $code, $nom.' modifie des cours en masse : passez par le service EmploisDuTemps.');
+            $this->assertDoesNotMatchRegularExpression('/->cours\(\)[^;]*->(update|delete|increment|decrement)\(/', $code, $nom.' modifie des cours en masse : passez par le service EmploisDuTemps.');
+        }
+    }
+
+    /**
      * Piège de Blade : dans une même vue, `@php(...)` en ligne suivi d'un bloc
      * `@php … @endphp` est mal compilé (tout ce qui les sépare devient du PHP).
      */

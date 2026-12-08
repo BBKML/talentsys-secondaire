@@ -6,6 +6,7 @@ use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\EmploisDuTemps\Modeles\CoursPlanifie;
 use App\Domaine\EmploisDuTemps\Modeles\Creneau;
 use App\Domaine\EmploisDuTemps\Modeles\EmploiDuTemps;
+use App\Domaine\EmploisDuTemps\Modeles\IndisponibilitePersonnel;
 use App\Domaine\Pedagogie\Modeles\Affectation;
 use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Pedagogie\Modeles\Programme;
@@ -27,7 +28,7 @@ use Throwable;
  */
 final class EmploisDuTemps
 {
-    public function __construct(private readonly EntiteCourante $entiteCourante) {}
+    public function __construct(private readonly EntiteCourante $entiteCourante, private readonly Ouvertures $ouvertures) {}
 
     /**
      * Nouvel emploi du temps ; « copier » reprend les cours d'une version existante.
@@ -44,7 +45,7 @@ final class EmploisDuTemps
             $emploi = EmploiDuTemps::query()->create($valeurs + ['entite_id' => $entiteId, 'annee_scolaire_id' => $annee->id, 'cree_par' => $auteur->id]);
             if ($copier !== null) {
                 foreach ($copier->cours as $cours) {
-                    $emploi->cours()->create($cours->only(['entite_id', 'classe_id', 'matiere_id', 'personnel_id', 'salle_id', 'jour', 'creneau_id'])
+                    $emploi->cours()->create($cours->only(['entite_id', 'classe_id', 'matiere_id', 'personnel_id', 'salle_id', 'jour', 'creneau_id', 'epingle'])
                         + ['semaine' => $emploi->alternance ? $cours->semaine : null]);
                 }
             }
@@ -53,18 +54,33 @@ final class EmploisDuTemps
         });
     }
 
-    /** @param  array<string, mixed>  $donnees */
+    /**
+     * Un brouillon se modifie librement. Une version publiée (D-EDT-23, P3) ne change plus que de
+     * nom et de date de fin : la fin peut être fixée à aujourd'hui ou plus tard, jamais avant.
+     *
+     * @param  array<string, mixed>  $donnees
+     */
     public function modifier(EmploiDuTemps $emploi, array $donnees, User $auteur): void
     {
         $this->exigerGestion($auteur);
         $valeurs = $this->valeurs($donnees, AnneeScolaire::query()->findOrFail($emploi->annee_scolaire_id));
+        if ($emploi->estPublie()) {
+            $emploi->fill($valeurs);
+            if (array_diff(array_keys($emploi->getDirty()), EmploiDuTemps::MODIFIABLES_UNE_FOIS_PUBLIE) !== []) {
+                $emploi->refresh();
+                throw new RegleMetierException('Cet emploi du temps est publié : seuls son nom et sa date de fin peuvent changer. Pour le reste (début, semaines A/B, cours), créez une nouvelle version à partir de la date voulue.');
+            }
+        }
         DB::transaction(function () use ($emploi, $valeurs) {
             $emploi->update($valeurs);
-            if (! $emploi->alternance) {
-                $emploi->cours()->whereNotNull('semaine')->update(['semaine' => null]);
-            }
             if ($emploi->estPublie()) {
                 $this->verifierChevauchement($emploi);
+
+                return;
+            }
+            // Écriture en masse réservée aux brouillons (§ 2.4) : ne plus alterner efface les semaines A/B.
+            if (! $emploi->alternance) {
+                $emploi->cours()->whereNotNull('semaine')->update(['semaine' => null]);
             }
         });
     }
@@ -80,6 +96,11 @@ final class EmploisDuTemps
             throw new RegleMetierException('Placez au moins un cours avant de publier.');
         }
         $this->verifierChevauchement($emploi);
+        $fermes = $this->coursSurMomentsFermes($emploi);
+        if ($fermes !== []) {
+            throw new RegleMetierException(count($fermes).' cours '.(count($fermes) > 1 ? 'sont placés' : 'est placé').' sur un moment sans cours (samedi, mercredi après-midi ou hors du rythme de la classe) : '
+                .implode(' ; ', array_slice($fermes, 0, 5)).(count($fermes) > 5 ? ' ; et '.(count($fermes) - 5).' autres' : '').'. Déplacez-les avant de publier.');
+        }
         $emploi->update(['publie_le' => now(), 'publie_par' => $auteur->id]);
     }
 
@@ -108,8 +129,16 @@ final class EmploisDuTemps
     public function placer(EmploiDuTemps $emploi, array $donnees, User $auteur, ?CoursPlanifie $cours = null): CoursPlanifie
     {
         $this->exigerGestion($auteur);
+        $this->exigerBrouillon($emploi);
+        if ($cours !== null && $cours->emploi_du_temps_id !== $emploi->id) {
+            throw new RegleMetierException('Ce cours appartient à une autre version de l’emploi du temps.');
+        }
         $valeurs = $this->cours($emploi, $donnees);
         $plage = $this->plage($emploi, (int) $valeurs['creneau_id'], (int) ($donnees['creneau_fin_id'] ?? 0));
+        $fermeture = $this->fermeture($emploi, $valeurs, $plage);
+        if ($fermeture !== null) {
+            throw new RegleMetierException($fermeture);
+        }
         $anciens = $cours !== null ? $this->bloc($cours) : collect();
         $conflits = $this->conflitsPlage($emploi, $valeurs, $plage, $anciens->pluck('id')->all());
         if ($conflits !== []) {
@@ -139,7 +168,19 @@ final class EmploisDuTemps
     public function retirer(CoursPlanifie $cours, User $auteur): void
     {
         $this->exigerGestion($auteur);
+        $this->exigerBrouillon($cours->emploiDuTemps);
         DB::transaction(fn () => $this->bloc($cours)->each(fn (CoursPlanifie $c) => $c->delete()));
+    }
+
+    /**
+     * Épingle (ou libère) le cours entier, avec ses séances consécutives : le calcul automatique ne
+     * le déplacera pas. Brouillon seulement.
+     */
+    public function epingler(CoursPlanifie $cours, bool $epingle, User $auteur): void
+    {
+        $this->exigerGestion($auteur);
+        $this->exigerBrouillon($cours->emploiDuTemps);
+        DB::transaction(fn () => $this->bloc($cours)->each(fn (CoursPlanifie $c) => $c->update(['epingle' => $epingle])));
     }
 
     /**
@@ -215,6 +256,10 @@ final class EmploisDuTemps
             $valeurs = $this->cours($emploi, $donnees);
             $plage = $this->plage($emploi, (int) $valeurs['creneau_id'], (int) ($donnees['creneau_fin_id'] ?? 0));
             $cours = $coursId ? CoursPlanifie::query()->where('emploi_du_temps_id', $emploi->id)->find($coursId) : null;
+            $fermeture = $this->fermeture($emploi, $valeurs, $plage);
+            if ($fermeture !== null) {
+                return [$fermeture];
+            }
 
             return $this->conflitsPlage($emploi, $valeurs, $plage, $cours ? $this->bloc($cours)->pluck('id')->all() : []);
         } catch (RegleMetierException) {
@@ -274,7 +319,7 @@ final class EmploisDuTemps
     }
 
     /** Deux créneaux qui se suivent dans un même cours : 30 minutes de pause au plus (récréation). */
-    private static function enchaines(Creneau $avant, Creneau $apres): bool
+    public static function enchaines(Creneau $avant, Creneau $apres): bool
     {
         [$h1, $m1] = array_map('intval', explode(':', $avant->heure_fin));
         [$h2, $m2] = array_map('intval', explode(':', $apres->heure_debut));
@@ -341,6 +386,7 @@ final class EmploisDuTemps
     public function suivreAffectations(EmploiDuTemps $emploi, User $auteur): array
     {
         $this->exigerGestion($auteur);
+        $this->exigerBrouillon($emploi);
         $faits = 0;
         $refuses = [];
         foreach ($this->ecartsAffectations($emploi) as $cours) {
@@ -660,6 +706,79 @@ final class EmploisDuTemps
         }
 
         return sprintf('%02d:%02d', (int) $m[1], (int) ($m[2] ?? 0));
+    }
+
+    /**
+     * Avertissements du placement à la main, qui n'empêchent pas d'enregistrer : l'enseignant a
+     * déclaré une indisponibilité sur ce moment (« impossible » ou « à éviter »).
+     *
+     * @param  array<string, mixed>  $donnees
+     * @return list<string>
+     */
+    public function avertissements(EmploiDuTemps $emploi, array $donnees): array
+    {
+        try {
+            $valeurs = $this->cours($emploi, $donnees);
+            $plage = $this->plage($emploi, (int) $valeurs['creneau_id'], (int) ($donnees['creneau_fin_id'] ?? 0));
+        } catch (RegleMetierException) {
+            return [];
+        }
+        $debut = $plage[0]->heure_debut;
+        $fin = $plage[count($plage) - 1]->heure_fin;
+
+        return IndisponibilitePersonnel::query()->with('personnel')->where('personnel_id', $valeurs['personnel_id'])
+            ->where('annee_scolaire_id', $emploi->annee_scolaire_id)->where('jour', $valeurs['jour'])
+            ->where('heure_debut', '<', $fin)->where('heure_fin', '>', $debut)->orderBy('heure_debut')->get()
+            ->map(fn (IndisponibilitePersonnel $i) => $i->personnel->nomComplet().' est indisponible ('.mb_strtolower($i->niveau->libelle()).') le '.$i->libelle()
+                .($i->motif ? ' : '.$i->motif : '').'.')
+            ->values()->all();
+    }
+
+    /**
+     * Les cours d'une version placés sur un moment fermé (O8), dits en clair. Une copie garde
+     * tous les cours de la version d'origine : ils sont à déplacer avant la publication.
+     *
+     * @return list<string>
+     */
+    public function coursSurMomentsFermes(EmploiDuTemps $emploi): array
+    {
+        $creneaux = $this->creneaux($emploi->entite_id);
+        $messages = [];
+        foreach ($emploi->cours()->with(['classe', 'matiere', 'creneau'])->orderBy('jour')->get() as $cours) {
+            if ($this->ouvertures->raisonFermeture($cours->jour, $cours->creneau, $cours->classe, $creneaux) !== null) {
+                $messages[] = $cours->classe->nom.' · '.$cours->matiere->libelle_court.' ('.mb_strtolower($cours->libelleJour()).' '.$cours->creneau->horaire().')';
+            }
+        }
+
+        return $messages;
+    }
+
+    /**
+     * O8 : la raison pour laquelle ce cours ne peut pas avoir lieu sur ces créneaux, ou null.
+     *
+     * @param  array<string, mixed>  $valeurs
+     * @param  list<Creneau>  $plage
+     */
+    private function fermeture(EmploiDuTemps $emploi, array $valeurs, array $plage): ?string
+    {
+        $classe = Classe::query()->findOrFail($valeurs['classe_id']);
+        $creneaux = $this->creneaux($emploi->entite_id);
+        foreach ($plage as $creneau) {
+            $raison = $this->ouvertures->raisonFermeture((int) $valeurs['jour'], $creneau, $classe, $creneaux);
+            if ($raison !== null) {
+                return $raison;
+            }
+        }
+
+        return null;
+    }
+
+    /** D-EDT-23 : les cours d'une version publiée ne changent plus. */
+    private function exigerBrouillon(EmploiDuTemps $emploi): void
+    {
+        if ($emploi->estPublie()) {
+            throw new RegleMetierException('Cet emploi du temps est publié : ses cours ne changent plus. Créez une nouvelle version à partir de la date voulue (bouton « Nouvelle version »).');
+        }
     }
 
     private function exigerGestion(User $auteur): void

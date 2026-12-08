@@ -2,6 +2,7 @@
 
 namespace App\Domaine\Pedagogie\Modeles;
 
+use App\Domaine\Pedagogie\Concerns\VolumeAValider;
 use App\Domaine\Socle\Concerns\AppartientAUneEntite;
 use App\Domaine\Socle\Concerns\Journalise;
 use Carbon\CarbonImmutable;
@@ -21,6 +22,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $matiere_id
  * @property int $personnel_id
  * @property string|null $volume_horaire
+ * @property string|null $volume_source
+ * @property string $volume_statut « a_valider » ou « valide »
+ * @property CarbonImmutable|null $volume_valide_le
+ * @property int|null $volume_valide_par
  * @property CarbonImmutable $date_debut
  * @property CarbonImmutable|null $date_fin
  * @property bool $est_remplacement
@@ -29,18 +34,20 @@ class Affectation extends Model
 {
     use AppartientAUneEntite;
     use Journalise;
+    use VolumeAValider;
 
     protected $table = 'affectations_enseignement';
 
     protected $fillable = [
         'entite_id', 'annee_scolaire_id', 'classe_id', 'matiere_id', 'personnel_id',
-        'volume_horaire', 'date_debut', 'date_fin', 'est_remplacement',
+        'volume_horaire', 'volume_source', 'volume_statut', 'volume_valide_le', 'volume_valide_par', 'date_debut', 'date_fin', 'est_remplacement',
     ];
 
     protected function casts(): array
     {
         return [
             'volume_horaire' => 'decimal:1',
+            'volume_valide_le' => 'immutable_datetime',
             'date_debut' => 'immutable_date',
             'date_fin' => 'immutable_date',
             'est_remplacement' => 'boolean',

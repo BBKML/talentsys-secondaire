@@ -8,6 +8,7 @@ use App\Domaine\Pedagogie\Modeles\Personnel;
 use App\Domaine\Pedagogie\Modeles\Salle;
 use App\Domaine\Socle\Concerns\AppartientAUneEntite;
 use App\Domaine\Socle\Concerns\Journalise;
+use App\Domaine\Socle\Exceptions\RegleMetierException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -25,6 +26,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $jour
  * @property int $creneau_id
  * @property string|null $semaine
+ * @property bool $epingle le calcul ne le déplace pas
  * @property-read EmploiDuTemps $emploiDuTemps
  * @property-read Classe $classe
  * @property-read Matiere $matiere
@@ -41,11 +43,37 @@ class CoursPlanifie extends Model
 
     protected $table = 'cours_planifies';
 
-    protected $fillable = ['entite_id', 'emploi_du_temps_id', 'classe_id', 'matiere_id', 'personnel_id', 'salle_id', 'jour', 'creneau_id', 'semaine'];
+    protected $fillable = ['entite_id', 'emploi_du_temps_id', 'classe_id', 'matiere_id', 'personnel_id', 'salle_id', 'jour', 'creneau_id', 'semaine', 'epingle'];
+
+    protected $attributes = ['epingle' => false];
+
+    /**
+     * D-EDT-23, § 2.4 : un cours d'une version publiée ne se crée, ne se modifie ni ne se supprime
+     * plus, quel que soit le chemin (écran, commande, tâche de fond). Toute correction passe par
+     * une nouvelle version.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (CoursPlanifie $cours) {
+            self::exigerBrouillon((int) $cours->emploi_du_temps_id);
+            if ($cours->exists && $cours->isDirty('emploi_du_temps_id')) {
+                self::exigerBrouillon((int) $cours->getOriginal('emploi_du_temps_id'));
+            }
+        });
+        static::deleting(fn (CoursPlanifie $cours) => self::exigerBrouillon((int) $cours->getOriginal('emploi_du_temps_id')));
+    }
+
+    private static function exigerBrouillon(int $emploiId): void
+    {
+        // Sans le cloisonnement : la protection vaut aussi hors de toute entité courante (commande).
+        if (EmploiDuTemps::withoutGlobalScopes()->whereKey($emploiId)->whereNotNull('publie_le')->exists()) {
+            throw new RegleMetierException('Cet emploi du temps est publié : ses cours ne changent plus. Créez une nouvelle version à partir de la date voulue.');
+        }
+    }
 
     protected function casts(): array
     {
-        return ['jour' => 'integer'];
+        return ['jour' => 'integer', 'epingle' => 'boolean'];
     }
 
     /** @return BelongsTo<EmploiDuTemps, $this> */

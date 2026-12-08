@@ -92,6 +92,20 @@
         @endforeach
     </div>
 
+    @if ($administrateurGroupe && $paires !== [])
+        <x-ui.panneau titre="Temps de trajet entre campus">
+            <form wire:submit="enregistrerTrajets" class="flex flex-col gap-4 px-5 pb-5">
+                <p class="text-[15px] text-texte-2">Pour l’emploi du temps : un enseignant qui travaille sur deux campus doit avoir ce temps entre deux cours. Laissez vide si personne n’est partagé ; 0 est permis.</p>
+                <div class="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4">
+                    @foreach ($paires as $cle => $libelle)
+                        <x-ui.champ :libelle="$libelle.' (minutes)'" :nom="'trajets.'.$cle" type="number" min="0" max="600" wire:model="trajets.{{ $cle }}" facultatif />
+                    @endforeach
+                </div>
+                <div><x-ui.bouton type="submit" variante="secondaire" chargement="enregistrerTrajets">Enregistrer les trajets</x-ui.bouton></div>
+            </form>
+        </x-ui.panneau>
+    @endif
+
     <p class="text-sm text-texte-2">Votre licence couvre {{ $limite }} campus ; {{ $total }} {{ $total > 1 ? 'sont créés' : 'est créé' }}, désactivés compris. Le nom, le signataire et le numéro d'autorisation apparaissent sur les documents officiels.</p>
 
     @if ($panneau)

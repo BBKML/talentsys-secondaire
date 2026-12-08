@@ -2,7 +2,7 @@
     <x-ui.en-tete :titre="$lectureGlobale ? 'Emplois du temps' : 'Mon emploi du temps'"
         :sous-titre="$emploiCourant ? $emploiCourant->libelle.' · '.$emploiCourant->periode().($emploiCourant->alternance ? ' · semaines A et B' : '') : null">
         <x-slot:actions>
-            @if ($emploiCourant && $cible && $vue !== 'creneaux')
+            @if ($emploiCourant && $cible && ! in_array($vue, ['creneaux', 'generation'], true))
                 <x-ui.bouton variante="secondaire" :href="route('emplois-du-temps.pdf', ['emploi' => $emploiCourant->id, 'vue' => $vue, 'id' => $cible])" target="_blank">Imprimer</x-ui.bouton>
             @endif
             @if ($gestion && $versions->isEmpty())
@@ -55,14 +55,16 @@
 
     @if ($lectureGlobale)
         <nav aria-label="Vues" class="flex flex-wrap gap-1 border-b border-trait">
-            @foreach (['classe' => 'Par classe', 'enseignant' => 'Par enseignant', 'salle' => 'Par salle'] + ($gestion ? ['creneaux' => 'Créneaux'] : []) as $cle => $libelle)
+            @foreach (['classe' => 'Par classe', 'enseignant' => 'Par enseignant', 'salle' => 'Par salle'] + ($gestion ? ['creneaux' => 'Créneaux', 'generation' => 'Génération automatique'] : []) as $cle => $libelle)
                 <button type="button" wire:click="$set('vue', '{{ $cle }}')" @if ($vue === $cle) aria-current="page" @endif
                     class="-mb-px border-b-2 px-3 py-2.5 text-[15px] {{ $vue === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
             @endforeach
         </nav>
     @endif
 
-    @if ($vue === 'creneaux')
+    @if ($vue === 'generation' && $gestion)
+        <livewire:emplois-du-temps.preparation />
+    @elseif ($vue === 'creneaux')
         <x-ui.panneau titre="Créneaux horaires">
             <x-slot:actions>
                 @if ($creneaux->isEmpty())
@@ -125,10 +127,10 @@
                                             <div class="flex h-full flex-col gap-1">
                                                 @foreach ($cases[$numero][$ligne->id] ?? [] as $c)
                                                     @php($texte = $vue === 'classe' ? $c->personnel->nomComplet() : $c->classe->nom)
-                                                    @if ($gestion)
+                                                    @if ($modifiable)
                                                         <button type="button" wire:click="case({{ $numero }}, {{ $ligne->id }}, {{ $c->id }})" wire:key="cours-{{ $c->id }}"
                                                             class="rounded-[6px] bg-encre-50 px-2 py-1 text-left hover:bg-encre-100 {{ $finBloc ? 'grow' : '' }}">
-                                                            <span class="block font-semibold text-encre-700">{{ $c->matiere->libelle_court }}@if ($c->semaine) <span class="font-normal">· sem. {{ $c->semaine }}</span>@endif</span>
+                                                            <span class="block font-semibold text-encre-700">{{ $c->matiere->libelle_court }}@if ($c->semaine) <span class="font-normal">· sem. {{ $c->semaine }}</span>@endif @if ($c->epingle)<span class="font-normal text-texte-2">· épinglé</span>@endif</span>
                                                             <span class="block truncate text-texte-2">{{ $texte }}@if ($c->salle && $vue !== 'salle') · {{ $c->salle->nom }}@endif</span>
                                                             @if ($finBloc)<span class="block tabular-nums text-texte-2">{{ $ligne->debut() }} – {{ $finBloc }}</span>@endif
                                                         </button>
@@ -140,7 +142,7 @@
                                                         </div>
                                                     @endif
                                                 @endforeach
-                                                @if ($gestion && $vue === 'classe')
+                                                @if ($modifiable && $vue === 'classe')
                                                     <button type="button" wire:click="case({{ $numero }}, {{ $ligne->id }})" aria-label="Placer un cours le {{ mb_strtolower($libelleJour) }} à {{ $ligne->debut() }}"
                                                         class="rounded-[6px] border border-dashed border-trait-fort px-2 py-1 text-texte-3 hover:border-encre-600 hover:text-encre-700 {{ empty($cases[$numero][$ligne->id]) ? 'min-h-12' : '' }}">+</button>
                                                 @endif
@@ -180,15 +182,18 @@
         <x-ui.panneau-lateral :titre="isset($emploi['id']) ? 'Modifier l’emploi du temps' : ($nouvelleVersion ? 'Nouvelle version' : 'Préparer l’emploi du temps')">
             <form id="form-emploi" wire:submit="enregistrerEmploi" class="flex flex-col gap-5">
                 @error('emploi')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
+                @if (isset($emploi['id']) && $emploiCourant?->estPublie())
+                    <x-ui.alerte ton="info">Cet emploi du temps est publié : seuls son nom et sa date de fin peuvent changer. La fin ne peut pas être avant aujourd’hui.</x-ui.alerte>
+                @endif
                 @if ($nouvelleVersion)
                     <x-ui.alerte ton="info">Les cours de « {{ $emploiCourant?->libelle }} » sont recopiés. Une fois la nouvelle version publiée, terminez l’ancienne la veille de sa date d’entrée en vigueur.</x-ui.alerte>
                 @endif
                 <x-ui.champ libelle="Nom" nom="emploi.libelle" wire:model="emploi.libelle" maxlength="80" />
                 <div class="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
-                    <x-ui.champ libelle="En vigueur à partir du" nom="emploi.valide_du" type="date" wire:model="emploi.valide_du" />
+                    <x-ui.champ libelle="En vigueur à partir du" nom="emploi.valide_du" type="date" wire:model="emploi.valide_du" :disabled="isset($emploi['id']) && $emploiCourant?->estPublie()" />
                     <x-ui.champ libelle="Jusqu’au" nom="emploi.valide_au" type="date" wire:model="emploi.valide_au" facultatif aide="Vide : jusqu’à la fin de l’année." />
                 </div>
-                <label class="flex items-center gap-2.5 text-[15px]"><input type="checkbox" wire:model.live="emploi.alternance" class="size-[18px] accent-encre-600"> Semaines A et B (certains cours une semaine sur deux)</label>
+                <label class="flex items-center gap-2.5 text-[15px]"><input type="checkbox" wire:model.live="emploi.alternance" @disabled(isset($emploi['id']) && $emploiCourant?->estPublie()) class="size-[18px] accent-encre-600"> Semaines A et B (certains cours une semaine sur deux)</label>
                 @if ($emploi['alternance'] ?? false)
                     <x-ui.champ libelle="Une semaine A commence le" nom="emploi.lundi_semaine_a" type="date" wire:model="emploi.lundi_semaine_a" facultatif aide="Vide : la semaine d’entrée en vigueur est une semaine A." />
                 @endif
@@ -256,6 +261,18 @@
                         <span class="font-semibold">Conflit : ce cours ne peut pas être placé ici.</span>
                         <ul class="mt-1 list-disc pl-5">@foreach ($conflits as $conflit)<li>{{ $conflit }}</li>@endforeach</ul>
                     </x-ui.alerte>
+                @endif
+                @if ($avertissements !== [])
+                    <x-ui.alerte ton="attention">
+                        <span class="font-semibold">À vérifier (le cours peut tout de même être placé) :</span>
+                        <ul class="mt-1 list-disc pl-5">@foreach ($avertissements as $avertissement)<li>{{ $avertissement }}</li>@endforeach</ul>
+                    </x-ui.alerte>
+                @endif
+                @if ($coursId && $coursEnCours)
+                    <div class="flex items-center justify-between gap-3 border-t border-trait pt-4">
+                        <span class="text-sm text-texte-2">{{ $coursEnCours->epingle ? 'Épinglé : le calcul automatique ne le déplacera pas.' : 'Le calcul automatique pourra le déplacer.' }}</span>
+                        <x-ui.bouton variante="secondaire" class="h-9" wire:click="epinglerCours">{{ $coursEnCours->epingle ? 'Libérer' : 'Épingler' }}</x-ui.bouton>
+                    </div>
                 @endif
                 @if ($coursId)
                     <div class="flex items-center justify-between gap-3 border-t border-trait pt-4">

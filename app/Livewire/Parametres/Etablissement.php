@@ -5,6 +5,7 @@ namespace App\Livewire\Parametres;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Comptes\Services\Comptes;
 use App\Domaine\Comptes\Support\Telephone;
+use App\Domaine\EmploisDuTemps\Services\Trajets;
 use App\Domaine\Socle\Enums\TypeEntite;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Licence\VerificateurLicence;
@@ -36,6 +37,9 @@ class Etablissement extends Component
     public string $responsable = '';
 
     public string $motifDesactivation = '';
+
+    /** Temps de trajet entre campus, en minutes, par paire « a-b » (super administrateur, D-EDT-16). @var array<string, string> */
+    public array $trajets = [];
 
     public function creer(): void
     {
@@ -163,6 +167,18 @@ class Etablissement extends Component
         $this->agir(fn () => $entites->reactiver(Entite::query()->findOrFail($id), $this->auteur()), 'Campus réactivé.');
     }
 
+    /** D-EDT-16 : le super administrateur seul saisit les temps de trajet ; vide, la paire n'en a pas. */
+    public function enregistrerTrajets(Trajets $service, Comptes $comptes): void
+    {
+        abort_unless($comptes->estSuperAdministrateur($this->auteur()), 403);
+        $this->agir(function () use ($service) {
+            foreach ($this->trajets as $paire => $minutes) {
+                [$a, $b] = array_map('intval', explode('-', (string) $paire, 2) + [1 => 0]);
+                $service->enregistrer($a, $b, trim((string) $minutes), $this->auteur());
+            }
+        }, 'Temps de trajet enregistrés.');
+    }
+
     private function agir(callable $action, string $message): void
     {
         try {
@@ -206,12 +222,28 @@ class Etablissement extends Component
     {
         $entites = $service->visiblesPar($this->auteur());
         $editee = $this->entiteEditee ? $entites->firstWhere('id', $this->entiteEditee) : null;
+        $superAdministrateur = $comptes->estSuperAdministrateur($this->auteur());
+        $paires = [];
+        if ($superAdministrateur) {
+            $actifs = $entites->where('actif', true)->sortBy('id')->values();
+            $saisis = app(Trajets::class)->tous();
+            foreach ($actifs as $i => $a) {
+                foreach ($actifs->slice($i + 1) as $b) {
+                    $cle = $a->id.'-'.$b->id;
+                    $paires[$cle] = $a->nom.' ↔ '.$b->nom;
+                    if (! array_key_exists($cle, $this->trajets)) {
+                        $this->trajets[$cle] = isset($saisis[$cle]) ? (string) $saisis[$cle] : '';
+                    }
+                }
+            }
+        }
 
         return view('livewire.parametres.etablissement', [
             'entites' => $entites,
             'effectifs' => $service->effectifs($entites->pluck('id')->all()),
             'modifiables' => $entites->filter(fn (Entite $e) => $service->peut($this->auteur(), $e, 'entites.modifier'))->pluck('id')->all(),
-            'administrateurGroupe' => $comptes->estSuperAdministrateur($this->auteur()),
+            'administrateurGroupe' => $superAdministrateur,
+            'paires' => $paires,
             'responsablesPossibles' => $editee ? $service->responsablesPossibles($editee) : collect(),
             // La licence compte toutes les entités, désactivées comprises.
             'total' => Entite::query()->count(),

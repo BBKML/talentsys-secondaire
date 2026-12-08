@@ -5,6 +5,7 @@ namespace App\Domaine\EmploisDuTemps\Modeles;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Socle\Concerns\AppartientAUneEntite;
 use App\Domaine\Socle\Concerns\Journalise;
+use App\Domaine\Socle\Exceptions\RegleMetierException;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -37,6 +38,40 @@ class EmploiDuTemps extends Model
     protected $table = 'emplois_du_temps';
 
     protected $fillable = ['entite_id', 'annee_scolaire_id', 'libelle', 'valide_du', 'valide_au', 'alternance', 'lundi_semaine_a', 'publie_le', 'publie_par', 'cree_par'];
+
+    /** Ce qui peut encore changer sur une version publiée (D-EDT-23, P3). */
+    public const MODIFIABLES_UNE_FOIS_PUBLIE = ['libelle', 'valide_au', 'updated_at'];
+
+    /**
+     * § 2.4 : une version publiée ne se supprime pas ; seuls son nom et sa date de fin changent
+     * encore, et la date de fin ne recule jamais avant aujourd'hui (le passé ne se réécrit pas).
+     */
+    protected static function booted(): void
+    {
+        static::updating(function (EmploiDuTemps $emploi) {
+            if ($emploi->getOriginal('publie_le') === null) {
+                return;
+            }
+            if (array_diff(array_keys($emploi->getDirty()), self::MODIFIABLES_UNE_FOIS_PUBLIE) !== []) {
+                throw new RegleMetierException('Cet emploi du temps est publié : seuls son nom et sa date de fin peuvent changer. Créez une nouvelle version pour le reste.');
+            }
+            if ($emploi->isDirty('valide_au')) {
+                $aujourdhui = CarbonImmutable::today();
+                $avant = $emploi->getOriginal('valide_au');
+                if ($avant instanceof CarbonImmutable && $avant->lt($aujourdhui)) {
+                    throw new RegleMetierException('Cet emploi du temps est terminé depuis le '.$avant->format('d/m/Y').' : sa période ne change plus.');
+                }
+                if ($emploi->valide_au !== null && $emploi->valide_au->lt($aujourdhui)) {
+                    throw new RegleMetierException('La fin d’un emploi du temps publié ne peut pas être avant aujourd’hui : les jours passés ne se réécrivent pas.');
+                }
+            }
+        });
+        static::deleting(function (EmploiDuTemps $emploi) {
+            if ($emploi->getOriginal('publie_le') !== null) {
+                throw new RegleMetierException('Un emploi du temps publié ne se supprime pas : créez une nouvelle version à partir de la date voulue.');
+            }
+        });
+    }
 
     protected function casts(): array
     {

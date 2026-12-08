@@ -61,6 +61,7 @@ final class RepriseStructure
                         'nom' => $classe->nom,
                         'capacite' => $classe->capacite,
                         'salle_id' => $classe->salle_id,
+                        'rythme' => $classe->rythme,
                     ]);
                     $classes++;
                 }
@@ -77,7 +78,13 @@ final class RepriseStructure
                         'option_id' => $ligne->option_id,
                         'coefficient' => $ligne->coefficient,
                         'volume_horaire' => $ligne->volume_horaire,
+                        // D-EDT-18 : le volume repris vient de l'année précédente ; il reste à valider.
+                        'volume_source' => $ligne->volume_horaire !== null ? 'Année précédente ('.$source->libelle.')' : null,
                         'est_facultative' => $ligne->est_facultative,
+                        'decoupage' => $ligne->decoupage,
+                        'heures_max_jour' => $ligne->heures_max_jour,
+                        'type_salle' => $ligne->type_salle,
+                        'moment_prefere' => $ligne->moment_prefere,
                     ]);
                     $programme++;
                 }
