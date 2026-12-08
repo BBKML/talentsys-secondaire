@@ -8,7 +8,6 @@ use App\Domaine\Comptes\Support\Telephone;
 use App\Domaine\EmploisDuTemps\Services\Trajets;
 use App\Domaine\Socle\Enums\TypeEntite;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
-use App\Domaine\Socle\Licence\VerificateurLicence;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Services\Entites;
 use Illuminate\Validation\Rule;
@@ -157,7 +156,7 @@ class Etablissement extends Component
     public function desactiver(int $id, Entites $entites): void
     {
         $this->authorize('entites.administrer');
-        $this->agir(fn () => $entites->desactiver(Entite::query()->findOrFail($id), $this->motifDesactivation, $this->auteur()), 'Campus désactivé. Il reste compté par la licence.');
+        $this->agir(fn () => $entites->desactiver(Entite::query()->findOrFail($id), $this->motifDesactivation, $this->auteur()), 'Campus désactivé : rien n’est effacé, il pourra être réactivé.');
         $this->motifDesactivation = '';
     }
 
@@ -218,7 +217,7 @@ class Etablissement extends Component
         return ['code', 'nom', 'sigle', 'type', 'adresse', 'telephone', 'email', 'numero_autorisation', 'reglement_interieur', 'signataire_nom', 'signataire_titre'];
     }
 
-    public function render(VerificateurLicence $licence, Entites $service, Comptes $comptes)
+    public function render(Entites $service, Comptes $comptes)
     {
         $entites = $service->visiblesPar($this->auteur());
         $editee = $this->entiteEditee ? $entites->firstWhere('id', $this->entiteEditee) : null;
@@ -245,9 +244,7 @@ class Etablissement extends Component
             'administrateurGroupe' => $superAdministrateur,
             'paires' => $paires,
             'responsablesPossibles' => $editee ? $service->responsablesPossibles($editee) : collect(),
-            // La licence compte toutes les entités, désactivées comprises.
             'total' => Entite::query()->count(),
-            'limite' => $licence->limiteEntites(),
             'types' => TypeEntite::options(),
             'editee' => $editee,
         ]);

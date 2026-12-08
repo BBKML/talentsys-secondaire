@@ -7,11 +7,9 @@ use App\Domaine\Comptes\Services\Comptes;
 use App\Domaine\Comptes\Support\Menu;
 use App\Domaine\Socle\Enums\TypeEntite;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
-use App\Domaine\Socle\Licence\VerificateurLicence;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Services\Entites;
 use App\Livewire\Utilisateurs\ListeUtilisateurs;
-use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\FeatureTestCase;
 
@@ -105,14 +103,6 @@ class SuperAdministrateurTest extends FeatureTestCase
     public function test_une_nouvelle_entite_s_ouvre_aux_super_administrateurs(): void
     {
         $this->artisan('talensys:super-administrateur', ['identifiant' => '0100000001'])->assertSuccessful();
-
-        // Licence de groupe à 3 entités, signée pour le test.
-        $this->stockageIsole();
-        $paire = sodium_crypto_sign_keypair();
-        $donnees = ['identifiant' => 'LIC-TEST', 'titulaire' => 'GS Les Flamboyants', 'entites_max' => 3, 'support_jusqu_au' => '2030-12-31', 'emise_le' => '2026-11-30'];
-        config(['talensys.general.licence.cle_publique' => base64_encode(sodium_crypto_sign_publickey($paire))]);
-        Storage::disk('local')->put('licence.json', json_encode(['donnees' => $donnees, 'signature' => base64_encode(sodium_crypto_sign_detached(VerificateurLicence::messageSigne($donnees), sodium_crypto_sign_secretkey($paire)))]));
-        app(VerificateurLicence::class)->oublier();
 
         $technique = app(Entites::class)->creer(['code' => 'TEC', 'nom' => 'Lycée technique', 'type' => TypeEntite::LyceeTechnique]);
 

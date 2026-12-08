@@ -2,9 +2,7 @@
     <x-ui.en-tete titre="Paramètres" sous-titre="Établissements et campus du groupe : le siège, les responsables et les effectifs de chacun.">
         <x-slot:actions>
             @can('entites.creer')
-                @if ($total < $limite)
-                    <x-ui.bouton icone="plus" wire:click="creer">Ajouter un campus</x-ui.bouton>
-                @endif
+                <x-ui.bouton icone="plus" wire:click="creer">Ajouter un campus</x-ui.bouton>
             @endcan
         </x-slot:actions>
     </x-ui.en-tete>
@@ -72,7 +70,7 @@
                                 </x-ui.confirmation>
                                 <x-ui.confirmation titre="Désactiver {{ $entite->nom }} ?" confirmer="Désactiver" action="desactiver({{ $entite->id }})">
                                     <x-slot:declencheur><x-ui.bouton variante="discret" class="h-8 px-2.5">Désactiver</x-ui.bouton></x-slot:declencheur>
-                                    <span class="block">Plus personne ne pourra y travailler ; rien n'est effacé et le campus pourra être réactivé. Il reste compté par la licence.</span>
+                                    <span class="block">Plus personne ne pourra y travailler ; rien n'est effacé et le campus pourra être réactivé.</span>
                                     @if ($chiffres['seulement_ici'] > 0)
                                         <span class="mt-2 block font-semibold text-attention">{{ $chiffres['seulement_ici'] }} compte(s) ne travaillent que dans ce campus : ils ne pourront plus se connecter.</span>
                                     @endif
@@ -106,7 +104,7 @@
         </x-ui.panneau>
     @endif
 
-    <p class="text-sm text-texte-2">Votre licence couvre {{ $limite }} campus ; {{ $total }} {{ $total > 1 ? 'sont créés' : 'est créé' }}, désactivés compris. Le nom, le signataire et le numéro d'autorisation apparaissent sur les documents officiels.</p>
+    <p class="text-sm text-texte-2">{{ $total }} campus {{ $total > 1 ? 'créés' : 'créé' }}, désactivés compris ; vous en ajoutez autant que nécessaire. Le nom, le signataire et le numéro d'autorisation apparaissent sur les documents officiels.</p>
 
     @if ($panneau)
         <x-ui.panneau-lateral :titre="$entiteEditee ? 'Modifier le campus' : 'Nouveau campus'">

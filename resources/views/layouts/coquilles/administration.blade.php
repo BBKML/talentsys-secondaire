@@ -117,12 +117,6 @@
             </div>
         </header>
 
-        @if ($licenceAAfficher)
-            <div class="flex items-center gap-2.5 border-b border-ocre-100 bg-ocre-50 px-4 py-2 text-sm text-ocre-700 md:px-8">
-                <x-ui.icone nom="alerte" taille="size-4" />{{ $licenceAAfficher->message() }}
-            </div>
-        @endif
-
         <main class="box-border w-full max-w-[1280px] px-4 pt-6 pb-[calc(var(--barre-mobile,0px)+2.5rem)] md:px-8 md:pt-8 md:pb-14 xl:px-10">
             {{ $slot }}
         </main>

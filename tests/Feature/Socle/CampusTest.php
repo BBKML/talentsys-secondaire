@@ -5,14 +5,12 @@ namespace Tests\Feature\Socle;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Socle\Enums\TypeEntite;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
-use App\Domaine\Socle\Licence\VerificateurLicence;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Services\Entites;
 use App\Livewire\Parametres\Etablissement;
 use Closure;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
 use Livewire\Mechanisms\HandleRequests\HandleRequests;
@@ -21,7 +19,7 @@ use Tests\FeatureTestCase;
 
 /**
  * Phase 2, module 4 : multi-campus. Un campus est une entité du groupe : siège unique,
- * responsable, désactivation réversible, cloisonnement entre campus, et licence respectée.
+ * responsable, désactivation réversible, cloisonnement entre campus, nombre de campus libre.
  */
 class CampusTest extends FeatureTestCase
 {
@@ -61,7 +59,6 @@ class CampusTest extends FeatureTestCase
     public function test_le_premier_campus_cree_devient_le_siege_et_le_siege_reste_unique(): void
     {
         Entite::query()->update(['siege_unique' => null]);
-        $this->installerLicence(4);
 
         $premier = $this->entites->creer(['code' => 'COL2', 'nom' => 'Collège annexe', 'type' => TypeEntite::College]);
         $second = $this->entites->creer(['code' => 'LYC2', 'nom' => 'Lycée annexe', 'type' => TypeEntite::LyceeGeneral]);
@@ -131,15 +128,17 @@ class CampusTest extends FeatureTestCase
         $this->connecter($proviseur, $this->lycee)->get(route('accueil'))->assertOk();
     }
 
-    public function test_un_campus_desactive_reste_compte_par_la_licence(): void
+    /** Décision du client du 08/12/2026 : pas de licence, autant de campus que le client veut. */
+    public function test_le_nombre_de_campus_n_est_pas_limite(): void
     {
-        $this->installerLicence(2);
         $this->entites->desactiver($this->lycee, 'Fermeture', $this->super);
-
-        $this->refuse(fn () => $this->entites->creer(['code' => 'TEC', 'nom' => 'Lycée technique', 'type' => TypeEntite::LyceeTechnique]), 'couvre 2 entités');
+        foreach (range(1, 5) as $n) {
+            $this->entites->creer(['code' => 'ANX'.$n, 'nom' => 'Annexe '.$n, 'type' => TypeEntite::College]);
+        }
+        $this->assertSame(7, Entite::query()->count());
 
         $this->connecter($this->super, $this->college);
-        Livewire::test(Etablissement::class)->assertDontSee('Ajouter un campus')->assertSee('2 sont créés, désactivés compris');
+        Livewire::test(Etablissement::class)->assertSee('Ajouter un campus')->assertSee('7 campus créés, désactivés compris')->assertDontSee('licence');
     }
 
     public function test_responsable_du_campus_doit_avoir_un_role_dans_ce_campus(): void
@@ -192,16 +191,6 @@ class CampusTest extends FeatureTestCase
         $this->connecter($this->super, $this->college);
         $this->action($this->super, $this->college, 'designerSiege', [$this->lycee->id])->assertOk();
         $this->assertTrue($this->lycee->refresh()->estSiege());
-    }
-
-    private function installerLicence(int $entitesMax): void
-    {
-        $paire = sodium_crypto_sign_keypair();
-        $donnees = ['identifiant' => 'LIC-TEST', 'titulaire' => 'GS Les Flamboyants', 'entites_max' => $entitesMax, 'support_jusqu_au' => '2030-12-31', 'emise_le' => '2026-11-30'];
-        $signature = sodium_crypto_sign_detached(VerificateurLicence::messageSigne($donnees), sodium_crypto_sign_secretkey($paire));
-        config(['talensys.general.licence.cle_publique' => base64_encode(sodium_crypto_sign_publickey($paire))]);
-        Storage::disk('local')->put('licence.json', json_encode(['donnees' => $donnees, 'signature' => base64_encode($signature)]));
-        app(VerificateurLicence::class)->oublier();
     }
 
     /** @param  list<mixed>  $parametres */

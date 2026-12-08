@@ -2,8 +2,8 @@
 
 namespace App\Domaine\Socle\Services;
 
-use App\Domaine\Socle\Licence\VerificateurLicence;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
+use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Modeles\Sauvegarde;
 use App\Domaine\Socle\Sauvegardes\OutilsMysql;
 use Illuminate\Support\Facades\DB;
@@ -12,7 +12,6 @@ use Illuminate\Support\Facades\DB;
 final class EtatSysteme
 {
     public function __construct(
-        private readonly VerificateurLicence $licence,
         private readonly OutilsMysql $outils,
     ) {}
 
@@ -26,7 +25,8 @@ final class EtatSysteme
 
         return [
             'version' => config('talensys.general.version'),
-            'licence' => $this->licence->etat(),
+            'campus_actifs' => Entite::query()->where('actif', true)->count(),
+            'campus_total' => Entite::query()->count(),
             'annee_active' => AnneeScolaire::active(),
             'derniere_sauvegarde' => $derniere,
             'sauvegarde_en_retard' => $derniere === null || $ageHeures > (int) config('talensys.general.sauvegarde.alerte_heures'),

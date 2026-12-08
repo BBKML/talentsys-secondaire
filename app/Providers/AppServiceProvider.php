@@ -82,7 +82,6 @@ use App\Domaine\Pedagogie\Modeles\Salle;
 use App\Domaine\Pedagogie\Modeles\Serie;
 use App\Domaine\Portail\Modeles\Annonce;
 use App\Domaine\Portail\Modeles\FichierAnnonce;
-use App\Domaine\Socle\Licence\VerificateurLicence;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Modeles\DemandeValidation;
 use App\Domaine\Socle\Modeles\Entite;
@@ -135,7 +134,6 @@ class AppServiceProvider extends ServiceProvider
     {
         // Une instance par requête (ou par tâche) : jamais partagée entre deux utilisateurs.
         $this->app->scoped(EntiteCourante::class);
-        $this->app->scoped(VerificateurLicence::class);
         $this->app->scoped(Apparence::class);
         // Catalogue des rôles (livrés et personnalisés), lu une fois par requête.
         $this->app->scoped(RolesEtPermissions::class);

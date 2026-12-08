@@ -306,11 +306,8 @@
                     </dd>
                 </div>
                 <div class="flex flex-col gap-1 border-b border-trait-doux px-5 py-4 sm:border-r xl:border-r-0">
-                    <dt class="text-sm text-texte-2">Licence</dt>
-                    <dd>
-                        @if ($etat['licence']->titulaire)<span class="font-semibold">{{ $etat['licence']->titulaire }}</span> · @endif
-                        {{ $etat['licence']->message() }}
-                    </dd>
+                    <dt class="text-sm text-texte-2">Campus</dt>
+                    <dd class="tabular-nums">{{ $etat['campus_actifs'] }} actif(s)@if ($etat['campus_total'] > $etat['campus_actifs']) · {{ $etat['campus_total'] - $etat['campus_actifs'] }} désactivé(s)@endif</dd>
                 </div>
                 <div class="flex flex-col gap-1 border-b border-trait-doux px-5 py-4 xl:border-r xl:border-b-0">
                     <dt class="text-sm text-texte-2">Tâches de fond</dt>

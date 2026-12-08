@@ -65,7 +65,7 @@ Les messages aux familles partent **par e-mail** (D18, cahier des charges v1.1) 
 
 - Les archives sont dans `storage/app/sauvegardes` (copie externe : `TALENSYS_SAUVEGARDE_COPIE`, chiffrement AES-256 : `TALENSYS_SAUVEGARDE_MOT_DE_PASSE`). Conservation : 7 quotidiennes, 4 hebdomadaires, 12 mensuelles.
 - La restauration passe l'application en maintenance, vérifie l'empreinte de l'archive, puis compare chaque table au manifeste de la sauvegarde.
-- Licence : fichier `storage/app/private/licence.json` fourni par l'éditeur, clé publique dans `TALENSYS_LICENCE_CLE_PUBLIQUE`. Sans licence, l'application fonctionne avec une seule entité ; rien n'est jamais bloqué.
+- Campus : aucune limite ; le super administrateur (ou l'administrateur) en ajoute autant que nécessaire dans Paramètres › Établissement.
 - Production : `APP_ENV=production`, `APP_DEBUG=false` (l'application refuse de démarrer sinon), `SESSION_SECURE_COOKIE=true` en HTTPS.
 
 ## Développement

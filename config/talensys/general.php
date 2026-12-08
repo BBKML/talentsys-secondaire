@@ -39,14 +39,6 @@ return [
         'longueur_min_mot_de_passe' => 8,
     ],
 
-    // Licence hors ligne (D1, D7) : fichier signé en Ed25519 dans storage/app.
-    'licence' => [
-        'fichier' => 'licence.json',
-        'cle_publique' => env('TALENSYS_LICENCE_CLE_PUBLIQUE'),
-        // Sans licence valide, une seule entité peut être créée.
-        'entites_sans_licence' => 1,
-    ],
-
     // CA-SOC-02 (proposé, à valider) : un e-mail abandonné après ses 5 tentatives (panne d'internet)
     // est relancé chaque heure pendant ce délai, puis laissé abandonné (adresse sans doute fausse).
     'relance_emails_heures' => (int) env('TALENSYS_RELANCE_EMAILS_HEURES', 72),

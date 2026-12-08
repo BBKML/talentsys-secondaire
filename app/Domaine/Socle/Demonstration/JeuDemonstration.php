@@ -120,8 +120,6 @@ final class JeuDemonstration
         try {
             app(RolesEtPermissions::class)->synchroniser();
             app(ChargeurReferentiels::class)->charger();
-            // Démonstration d'un groupe : deux établissements, sans licence de groupe.
-            config(['talensys.general.licence.entites_sans_licence' => max(2, (int) config('talensys.general.licence.entites_sans_licence'))]);
 
             $this->dater('2024-08-26 08:00');
             $college = $this->entites->creer(['nom' => 'Collège Les Palmiers (démonstration)', 'code' => 'DEMO-C', 'type' => 'college']);

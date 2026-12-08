@@ -8,7 +8,6 @@ use App\Domaine\Eleves\Enums\EtatInscription;
 use App\Domaine\Socle\Enums\EtatAnnee;
 use App\Domaine\Socle\Enums\TypePeriode;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
-use App\Domaine\Socle\Licence\VerificateurLicence;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Modeles\Entite;
 use Illuminate\Support\Collection;
@@ -18,13 +17,12 @@ use Illuminate\Support\Str;
 
 /**
  * Entités du groupe (SOC-03), appelées « campus » dans les écrans du groupe (Phase 2, module 4).
- * Leur nombre est limité par la licence (D7) : une entité désactivée reste comptée, sinon
- * désactiver puis créer contournerait la limite.
+ * Leur nombre n'est pas limité (décision du client du 08/12/2026 : pas de licence, le client
+ * crée autant de campus qu'il veut).
  */
 final class Entites
 {
     public function __construct(
-        private readonly VerificateurLicence $licence,
         private readonly AnneesScolaires $annees,
         private readonly Comptes $comptes,
         private readonly JournalAudit $journal,
@@ -33,14 +31,6 @@ final class Entites
     /** @param  array<string, mixed>  $donnees */
     public function creer(array $donnees): Entite
     {
-        $limite = $this->licence->limiteEntites();
-
-        if (Entite::query()->count() >= $limite) {
-            throw new RegleMetierException($limite === 1
-                ? 'Sans licence de groupe, une seule entité peut être créée. Contactez l’éditeur pour étendre votre licence.'
-                : "Votre licence couvre $limite entités. Contactez l’éditeur pour l’étendre.");
-        }
-
         $donnees['code'] = mb_strtoupper(trim((string) $donnees['code']));
 
         if (Entite::query()->where('code', $donnees['code'])->exists()) {
@@ -198,7 +188,7 @@ final class Entites
 
     /**
      * Désactiver un campus : plus personne n'y travaille (ses comptes n'y ont plus accès), mais
-     * rien n'est effacé et il reste compté par la licence. Le siège et le dernier campus actif
+     * rien n'est effacé et il pourra être réactivé. Le siège et le dernier campus actif
      * ne se désactivent pas.
      */
     public function desactiver(Entite $entite, string $motif, User $auteur): void
