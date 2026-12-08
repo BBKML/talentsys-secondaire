@@ -9,13 +9,17 @@ use App\Domaine\Evaluations\Enums\EtatNote;
 use App\Domaine\Evaluations\Modeles\Evaluation;
 use App\Domaine\Evaluations\Modeles\Note;
 use App\Domaine\Evaluations\Services\Evaluations;
+use App\Domaine\Evaluations\Services\ImportNotes;
 use App\Domaine\Evaluations\Services\Notes;
 use App\Domaine\Evaluations\Services\Verrouillages;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Livewire\Concerns\ProposeAnnulation;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Livewire\WithFileUploads;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Grille de saisie d'une évaluation (P-ENS-1) : une note par élève, enregistrée dès
@@ -23,10 +27,12 @@ use Livewire\Component;
  * copiée depuis Excel se colle en une fois. Les notes non envoyées (coupure réseau)
  * sont gardées par le navigateur et renvoyées seules (CA-EVA-01).
  * Le censeur y corrige avec un motif (route « suivi-notes.correction », RG-EVA-02).
+ * Hors connexion : modèle Excel à remplir puis à déposer, montré avant enregistrement (ImportNotes).
  */
 class SaisieNotes extends Component
 {
     use ProposeAnnulation;
+    use WithFileUploads;
 
     #[Locked]
     public int $evaluationId;
@@ -35,6 +41,59 @@ class SaisieNotes extends Component
     public string $motif = '';
 
     public string $nouveauBareme = '';
+
+    /** Fichier Excel rempli hors connexion. */
+    public mixed $fichier = null;
+
+    /** @var list<array{inscription_id: ?int, ligne: int, eleve: string, saisie: string, avant: string, erreur: ?string, change: bool}>|null aperçu de l'import */
+    #[Locked]
+    public ?array $apercu = null;
+
+    public function telechargerModele(ImportNotes $import): StreamedResponse
+    {
+        $evaluation = $this->evaluation();
+        $contenu = $import->modele($evaluation);
+
+        return response()->streamDownload(fn () => print ($contenu), Str::slug('notes '.$evaluation->classe->nom.' '.$evaluation->matiere->libelle.' '.$evaluation->date_evaluation->format('Y-m-d')).'.xlsx',
+            ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
+    }
+
+    public function analyserFichier(ImportNotes $import): void
+    {
+        $this->validate(['fichier' => ['required', 'file', 'extensions:xlsx', 'max:5120']], attributes: ['fichier' => 'fichier Excel']);
+        try {
+            $this->apercu = $import->analyser($this->evaluation(), $this->fichier->getRealPath());
+        } catch (RegleMetierException $erreur) {
+            $this->addError('fichier', $erreur->getMessage());
+
+            return;
+        }
+        $this->fichier = null;
+    }
+
+    public function importerFichier(ImportNotes $import): void
+    {
+        if ($this->apercu === null) {
+            return;
+        }
+        try {
+            $nombre = $import->importer($this->evaluation(), $this->apercu, $this->auteur(), $this->correction() ? $this->motif : null);
+        } catch (RegleMetierException $erreur) {
+            $this->addError('fichier', $erreur->getMessage());
+
+            return;
+        }
+        $this->apercu = null;
+        $this->dispatch('notifier', message: "$nombre note(s) importée(s).");
+        $this->redirectRoute($this->correction() ? 'suivi-notes.correction' : 'notes.saisie', ['evaluation' => $this->evaluationId], navigate: true);
+    }
+
+    public function annulerImport(): void
+    {
+        $this->apercu = null;
+        $this->fichier = null;
+        $this->resetErrorBag('fichier');
+    }
 
     public function mount(int $evaluation, Evaluations $evaluations): void
     {

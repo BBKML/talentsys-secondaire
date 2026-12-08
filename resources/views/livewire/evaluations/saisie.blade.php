@@ -118,6 +118,17 @@
                             <x-ui.bouton type="submit" variante="secondaire" chargement="changerBareme">Appliquer</x-ui.bouton>
                         </div>
                     </form>
+                    <div class="flex flex-col gap-2 border-t border-trait-doux pt-4">
+                        <h3 class="text-sm font-semibold">Saisir sans connexion</h3>
+                        <p class="text-sm text-texte-2">Téléchargez le modèle Excel, remplissez la colonne « Note » chez vous, puis déposez-le : vous verrez les notes avant de les enregistrer.</p>
+                        <x-ui.bouton variante="secondaire" icone="telecharger" class="w-full" wire:click="telechargerModele" chargement="telechargerModele">Modèle Excel</x-ui.bouton>
+                        <form wire:submit="analyserFichier" class="flex flex-col gap-2">
+                            <label for="fichier-notes" class="text-sm font-semibold">Fichier rempli (.xlsx)</label>
+                            <input id="fichier-notes" type="file" accept=".xlsx" wire:model="fichier" class="text-sm file:mr-3 file:min-h-10 file:rounded-champ file:border file:border-trait-fort file:bg-white file:px-3 file:font-medium">
+                            @error('fichier')<p class="text-sm text-erreur">{{ $message }}</p>@enderror
+                            <x-ui.bouton type="submit" variante="secondaire" class="w-full" chargement="analyserFichier">Vérifier le fichier</x-ui.bouton>
+                        </form>
+                    </div>
                     @if ($notes->isEmpty())
                         <x-ui.confirmation titre="Supprimer cette évaluation ?" confirmer="Supprimer" action="supprimer" variante="danger">
                             <x-slot:declencheur><x-ui.bouton variante="discret" class="px-0 text-erreur hover:bg-transparent hover:underline">Supprimer l’évaluation</x-ui.bouton></x-slot:declencheur>
@@ -128,4 +139,30 @@
             @endunless
         </aside>
     </div>
+
+    @if ($apercu !== null)
+        @php
+            $enErreur = collect($apercu)->whereNotNull('erreur')->count();
+            $aEnregistrer = collect($apercu)->filter(fn ($l) => $l['erreur'] === null && $l['change'])->count();
+        @endphp
+        <x-ui.panneau-lateral titre="Notes du fichier" fermer="annulerImport">
+            <p class="text-[15px]"><strong>{{ $aEnregistrer }}</strong> note(s) à enregistrer @if ($enErreur > 0) · <strong class="text-erreur">{{ $enErreur }}</strong> ligne(s) en erreur, ignorée(s)@endif. Une case vide ou une note identique ne change rien.</p>
+            <table class="w-full text-[15px]">
+                <thead><tr class="text-left text-sm text-texte-2"><th class="py-1.5">Élève</th><th class="py-1.5 text-right">Avant</th><th class="py-1.5 text-right">Fichier</th></tr></thead>
+                <tbody>
+                    @foreach ($apercu as $ligne)
+                        <tr class="border-t border-trait-doux">
+                            <td class="py-1.5">{{ $ligne['eleve'] }}@if ($ligne['erreur'])<span class="block text-sm text-erreur">Ligne {{ $ligne['ligne'] }} : {{ $ligne['erreur'] }}</span>@endif</td>
+                            <td class="py-1.5 text-right tabular-nums text-texte-2">{{ $ligne['avant'] }}</td>
+                            <td class="py-1.5 text-right tabular-nums {{ $ligne['change'] ? 'font-semibold' : 'text-texte-2' }}">{{ $ligne['saisie'] }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+            <x-slot:pied>
+                <x-ui.bouton variante="secondaire" wire:click="annulerImport">Annuler</x-ui.bouton>
+                <x-ui.bouton wire:click="importerFichier" chargement="importerFichier" :disabled="$aEnregistrer === 0">Enregistrer {{ $aEnregistrer }} note(s)</x-ui.bouton>
+            </x-slot:pied>
+        </x-ui.panneau-lateral>
+    @endif
 </div>
