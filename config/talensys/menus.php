@@ -18,6 +18,8 @@ return [
     ['cle' => 'inscriptions', 'libelle' => 'Inscriptions', 'route' => 'inscriptions', 'icone' => 'inscription', 'section' => 'eleves', 'permission' => 'inscriptions.creer'],
     ['cle' => 'classes', 'libelle' => 'Classes', 'route' => 'classes', 'icone' => 'classes', 'section' => 'enseignement', 'permission' => 'classes.voir'],
     ['cle' => 'appel', 'libelle' => 'Appel', 'route' => 'appel', 'icone' => 'appel', 'section' => 'vie-scolaire', 'permission' => 'appels.faire'],
+    // Appel papier recopié après coup (administrateur, censeur) : dans « Aussi ».
+    ['cle' => 'appels-passes', 'libelle' => 'Appels passés', 'route' => 'appel.rattrapage', 'icone' => 'appel', 'section' => 'vie-scolaire', 'permission' => 'appels.rattraper'],
     ['cle' => 'vie-scolaire', 'libelle' => 'Vie scolaire', 'route' => 'vie-scolaire', 'icone' => 'soleil', 'section' => 'vie-scolaire', 'permission' => 'absences.voir'],
     ['cle' => 'infirmerie', 'libelle' => 'Infirmerie', 'route' => 'infirmerie', 'icone' => 'sante', 'section' => 'vie-scolaire', 'permission' => 'infirmerie.voir'],
     // Une seule entrée « Discipline » : la vie scolaire la consulte, l'enseignant y propose.

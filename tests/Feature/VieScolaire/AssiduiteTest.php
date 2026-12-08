@@ -283,6 +283,33 @@ class AssiduiteTest extends EvaluationsTestCase
         $this->assertSame([], $notes->absentsJustifies($evaluation));
     }
 
+    /** Après le délai de l'enseignant : l'administrateur et le censeur recopient l'appel papier, sans gérer les absences. */
+    public function test_administrateur_et_censeur_recopient_un_appel_passe(): void
+    {
+        $appels = app(Appels::class);
+        $administrateur = $this->creerUtilisateur($this->entite, 'administrateur', ['doit_changer_mdp' => false]);
+        app(PermissionRegistrar::class)->setPermissionsTeamId($this->entite->id);
+        $this->travelTo(CarbonImmutable::parse('2026-10-20 09:00'));
+
+        foreach ([$administrateur, $this->censeur] as $compte) {
+            $this->assertTrue($compte->can('appels.rattraper'));
+            $this->assertFalse($compte->can('absences.gerer'), 'ni justification ni gestion des absences');
+            $this->assertContains($this->sixieme2->id, $appels->classesPour($compte, $this->annee, CarbonImmutable::today())->modelKeys(), 'toute classe');
+        }
+        // Un mois après, hors du délai de l'enseignant.
+        $appel = $appels->ouvrir($this->sixieme2, CarbonImmutable::parse('2026-09-21'), 'matin', $administrateur);
+        $this->refus(fn () => $appels->ouvrir($this->sixieme1, CarbonImmutable::parse('2026-10-21'), 'matin', $administrateur), 'à l’avance');
+        $appels->valider($appel, [], $administrateur);
+        $appels->valider($appels->ouvrir($this->sixieme1, CarbonImmutable::parse('2026-09-21'), 'matin', $this->censeur), [$this->eleves[0]->id => ['statut' => 'absent']], $this->censeur);
+        $this->assertSame(['2026-09-21'], Absence::query()->pluck('date_absence')->map(fn ($d) => substr((string) $d, 0, 10))->all());
+        $this->refus(fn () => app(Absences::class)->justifier(Absence::query()->pluck('id')->all(), 1, null, null, $this->censeur), 'Seule la vie scolaire');
+
+        // L'écran « Appels passés » : date au choix, sans limite ; l'enseignant n'y a pas accès.
+        $this->connecter($administrateur, $this->entite)->get(route('appel.rattrapage', ['date' => '2026-09-21']))->assertOk()
+            ->assertSee('Appel d’un jour passé')->assertDontSee('jour(s) après');
+        $this->connecter($this->professeur, $this->entite)->get(route('appel.rattrapage'))->assertForbidden();
+    }
+
     public function test_ecrans_appel_et_vie_scolaire_selon_le_role(): void
     {
         $this->connecter($this->professeur, $this->entite)->get(route('appel'))->assertOk()->assertSee('6e 1');

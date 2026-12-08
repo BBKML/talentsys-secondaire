@@ -61,16 +61,25 @@ final class Appels
     public function classesPour(User $utilisateur, AnneeScolaire $annee, CarbonImmutable $jour): Collection
     {
         $requete = Classe::query()->with('niveau')->where('annee_scolaire_id', $annee->id)->where('archivee', false);
-        if (! $utilisateur->can('absences.gerer')) {
+        if (! $this->toutesDates($utilisateur)) {
             $requete->whereIn('id', $this->affectations($utilisateur, $jour)->select('classe_id'));
         }
 
         return $requete->get()->sortBy(fn (Classe $c) => [$c->niveau->ordre, $c->nom])->values();
     }
 
+    /**
+     * Toute classe, à toute date passée : la vie scolaire, et qui recopie les appels papier
+     * (« appels.rattraper », administrateur et censeur) sans gérer les absences.
+     */
+    public function toutesDates(User $utilisateur): bool
+    {
+        return $utilisateur->can('absences.gerer') || $utilisateur->can('appels.rattraper');
+    }
+
     public function peutFaire(User $utilisateur, Classe $classe, CarbonImmutable $date): bool
     {
-        if ($utilisateur->can('absences.gerer')) {
+        if ($this->toutesDates($utilisateur)) {
             return true;
         }
 

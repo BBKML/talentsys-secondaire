@@ -51,8 +51,8 @@ class FaireAppel extends Component
 
     public function mount(Absences $absences, Appels $appels, EntiteCourante $entite): void
     {
-        $this->authorize('appels.faire');
-        $this->date = $this->date !== '' && (Auth::user()?->can('absences.gerer') || $appels->joursDeRetard($entite->principale()) > 0) ? $this->date : CarbonImmutable::today()->toDateString();
+        $this->autoriser();
+        $this->date = $this->date !== '' && ($appels->toutesDates($this->auteur()) || $appels->joursDeRetard($entite->principale()) > 0) ? $this->date : CarbonImmutable::today()->toDateString();
         if ($this->creneau === '') {
             $maintenant = CarbonImmutable::now()->format('H:i');
             $entiteId = $entite->principale();
@@ -81,7 +81,7 @@ class FaireAppel extends Component
 
     public function ouvrir(Appels $appels): void
     {
-        $this->authorize('appels.faire');
+        $this->autoriser();
         try {
             $classe = Classe::query()->find($this->classe) ?? throw new RegleMetierException('Choisissez la classe.');
             $seance = $this->seance !== null ? $this->seancesDuJour()->firstWhere('id', $this->seance) : null;
@@ -97,7 +97,7 @@ class FaireAppel extends Component
     /** @param  array<int|string, array{statut?: mixed, minutes?: mixed}>  $saisies */
     public function valider(array $saisies, Appels $appels): void
     {
-        $this->authorize('appels.faire');
+        $this->autoriser();
         try {
             $appel = Appel::query()->findOrFail($this->appelId);
             $avant = $appels->instantane($appel);
@@ -157,6 +157,14 @@ class FaireAppel extends Component
         }
     }
 
+    /** L'enseignant (ses classes) ou qui recopie les appels passés (« appels.rattraper »). */
+    private function autoriser(): void
+    {
+        if (! $this->auteur()->can('appels.faire') && ! $this->auteur()->can('appels.rattraper')) {
+            abort(403);
+        }
+    }
+
     private function auteur(): User
     {
         $utilisateur = Auth::user();
@@ -188,8 +196,8 @@ class FaireAppel extends Component
                 'etats' => (object) collect($feuille)->mapWithKeys(fn (array $l) => [$l['inscription']->id => $l['statut']])->all(),
                 'minutes' => (object) collect($feuille)->mapWithKeys(fn (array $l) => [$l['inscription']->id => $l['minutes']])->all(),
             ],
-            'choixDate' => $this->auteur()->can('absences.gerer') || $appels->joursDeRetard($entite->principale()) > 0,
-            'joursDeRetard' => $this->auteur()->can('absences.gerer') ? null : $appels->joursDeRetard($entite->principale()),
+            'choixDate' => $appels->toutesDates($this->auteur()) || $appels->joursDeRetard($entite->principale()) > 0,
+            'joursDeRetard' => $appels->toutesDates($this->auteur()) ? null : $appels->joursDeRetard($entite->principale()),
             'enRetard' => ! $this->jour()->isToday(),
             // SOC-15 : avertissement non bloquant, un appel reste possible (sortie, rattrapage).
             'fermeture' => $entite->estDefinie() ? $calendrier->raisonFermeture($entite->principale(), $this->jour()) : null,

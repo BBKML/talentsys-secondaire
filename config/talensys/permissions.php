@@ -128,6 +128,8 @@ return [
 
     // L5 — Vie scolaire (matrice §3 : enseignant É sur ses séances, surveillant É + V, autres L).
     'appels.faire' => ['module' => 'appel', 'libelle' => 'Faire l’appel de ses classes'],
+    // Décision du client du 08/12/2026 : recopier une liste d'appel papier à toute date passée, sans gérer les absences.
+    'appels.rattraper' => ['module' => 'appel', 'libelle' => 'Recopier ou corriger un appel passé (liste papier), toute classe'],
     'absences.voir' => ['module' => 'vie-scolaire', 'libelle' => 'Consulter les absences, les retards et l’assiduité'],
     'absences.gerer' => ['module' => 'vie-scolaire', 'libelle' => 'Enregistrer les retards, justifier les absences, corriger les appels, prévenir les parents'],
     'infirmerie.voir' => ['module' => 'infirmerie', 'libelle' => 'Consulter le registre médical de l’entité'],

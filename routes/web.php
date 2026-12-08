@@ -327,6 +327,7 @@ Route::middleware('auth')->group(function () {
                 ->whereNumber('bulletin')->middleware('can:bulletins.imprimer');
             // Vie scolaire (L5).
             Route::livewire('/appel', FaireAppel::class)->name('appel')->middleware('can:appels.faire');
+            Route::livewire('/appel/rattrapage', FaireAppel::class)->name('appel.rattrapage')->middleware('can:appels.rattraper');
             Route::livewire('/vie-scolaire', VueDuJour::class)->name('vie-scolaire')->middleware('can:absences.voir');
             Route::livewire('/infirmerie', EcranInfirmerie::class)->name('infirmerie')->middleware('can:infirmerie.voir');
             Route::livewire('/eleves/{eleve}/carnet', CarnetCorrespondance::class)->name('eleves.carnet')->whereNumber('eleve')->middleware('can:mots-parents.creer');

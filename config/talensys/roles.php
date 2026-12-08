@@ -22,6 +22,8 @@ return [
             'eleves.voir', 'eleves.corriger_matricule', 'parents.voir',
             // Finances : lecture, et réglage des seuils (matrice §3 : administrateur L).
             'finances.voir', 'finances.parametrer', 'evaluations.parametrer', 'vie-scolaire.parametrer',
+            // Appel papier recopié après le délai de l'enseignant (décision du 08/12/2026 ; rôles proposés, à valider).
+            'appels.rattraper',
             'securite.parametrer',
             'audit.voir',
         ],
@@ -59,6 +61,7 @@ return [
         'emplois-du-temps.voir', 'emplois-du-temps.gerer', 'cahier-textes.voir', 'cahier-textes.viser', 'progressions.modifier',
         'heures.voir', 'heures.confirmer', 'heures.exporter', 'absences-personnel.gerer', 'conseils.voir', 'conseils.tenir', 'conseils.programmer',
         'calendrier.voir', 'calendrier.gerer', 'inscriptions.changer_serie', 'roles-classe.gerer', 'reunions.voir', 'reunions.gerer', 'clubs.voir', 'clubs.gerer',
+        'appels.rattraper',
     ],
         // Menu du cahier des charges (§3) : emplois du temps et cahiers de textes (L6) ; les élèves
         // (aussi par la recherche), la vie scolaire, la discipline et le personnel passent dans « Aussi ».
