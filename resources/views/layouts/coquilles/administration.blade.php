@@ -15,6 +15,9 @@
                 </span>
             </a>
             <x-coquille.campus :entites="$entitesCoquille" :active="$entiteActiveCoquille" id="entite-coquille" />
+            @can('entites.administrer')
+                <a href="{{ route('campus') }}" wire:navigate class="-mt-2 px-1 text-sm font-semibold text-encre-700 hover:underline">Tous les campus</a>
+            @endcan
         </div>
 
         {{-- L’écran ouvert reste visible dans un long menu (super administrateur). --}}

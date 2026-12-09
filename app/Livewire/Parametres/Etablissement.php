@@ -40,6 +40,14 @@ class Etablissement extends Component
     /** Temps de trajet entre campus, en minutes, par paire « a-b » (super administrateur, D-EDT-16). @var array<string, string> */
     public array $trajets = [];
 
+    /** « Ajouter un campus » depuis la page Campus : le formulaire s'ouvre d'emblée. */
+    public function mount(): void
+    {
+        if (request()->query('ajouter') === '1' && auth()->user()?->can('entites.creer')) {
+            $this->creer();
+        }
+    }
+
     public function creer(): void
     {
         $this->authorize('entites.creer');

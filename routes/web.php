@@ -97,6 +97,7 @@ use App\Livewire\Gestion\FicheInventaire;
 use App\Livewire\Gestion\PersonnelPaie;
 use App\Livewire\Gestion\Prets;
 use App\Livewire\Gestion\Stock;
+use App\Livewire\Groupe\Campus;
 use App\Livewire\Groupe\TableauDeBord;
 use App\Livewire\Inscriptions\Import;
 use App\Livewire\Inscriptions\ListeInscriptions;
@@ -242,6 +243,9 @@ Route::middleware('auth')->group(function () {
             Route::get('/eleves/pdf', [ElevesController::class, 'pdf'])->name('eleves.pdf')->middleware('can:eleves.exporter');
             // Phase 2, module 5 : tableau de bord consolidé du groupe.
             Route::livewire('/groupe', TableauDeBord::class)->name('groupe')->middleware('can:groupe.voir');
+            // Choix du campus du super administrateur (décision du client du 09/12/2026).
+            // Réservée au super administrateur (contrôle dans l'écran : aucun rôle métier ne l'ouvre).
+            Route::livewire('/campus', Campus::class)->name('campus');
             Route::get('/groupe/excel', [GroupeController::class, 'excel'])->name('groupe.excel')->middleware('can:groupe.exporter');
             Route::livewire('/parents', ListeParents::class)->name('parents')->middleware('can:parents.voir');
             Route::get('/parents/excel', [ParentsController::class, 'excel'])->name('parents.excel')->middleware('can:parents.exporter');

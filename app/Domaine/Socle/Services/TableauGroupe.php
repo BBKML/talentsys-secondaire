@@ -117,8 +117,12 @@ final class TableauGroupe
         ];
     }
 
-    /** @return array{attendu: int, encaisse: int, reste: int, mois: int, depenses_mois: int} */
-    private function finances(Entite $entite, AnneeScolaire $annee, CarbonImmutable $debutMois): array
+    /**
+     * Recouvrement de l'année et mouvements du mois d'un campus (aussi pour la page « Campus »).
+     *
+     * @return array{attendu: int, encaisse: int, reste: int, mois: int, depenses_mois: int}
+     */
+    public function finances(Entite $entite, AnneeScolaire $annee, CarbonImmutable $debutMois): array
     {
         $classes = collect($this->entiteCourante->pour($entite->id, fn () => $this->rapports->recouvrement($annee)));
 

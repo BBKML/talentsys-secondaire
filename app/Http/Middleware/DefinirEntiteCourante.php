@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Domaine\Socle\Services\ChoixCampus;
 use App\Domaine\Socle\Services\EntiteCourante;
 use Closure;
 use Illuminate\Http\Request;
@@ -18,6 +19,7 @@ class DefinirEntiteCourante
     public function __construct(
         private readonly EntiteCourante $entiteCourante,
         private readonly PermissionRegistrar $permissions,
+        private readonly ChoixCampus $choixCampus,
     ) {}
 
     public function handle(Request $requete, Closure $suite): Response
@@ -35,7 +37,12 @@ class DefinirEntiteCourante
         $choisie = (int) $requete->session()->get('entite_id');
         if (! in_array($choisie, $accessibles, true)) {
             $choisie = $accessibles[0];
-            $requete->session()->put('entite_id', $choisie);
+            // Super administrateur et plusieurs campus : il choisit d'abord le sien sur la page « Campus ».
+            if (! $this->choixCampus->doitChoisir($utilisateur, count($accessibles))) {
+                $requete->session()->put('entite_id', $choisie);
+            } elseif ($requete->isMethodSafe() && ! $requete->hasHeader('X-Livewire') && ! $requete->routeIs('campus')) {
+                return redirect()->route('campus');
+            }
         }
 
         $this->entiteCourante->definir([$choisie]);
