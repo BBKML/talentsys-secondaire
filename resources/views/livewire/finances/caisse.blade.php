@@ -108,6 +108,9 @@
                                 <td class="whitespace-nowrap text-right">
                                     <a class="text-sm font-semibold text-encre-700" href="{{ route('encaissements.recu', $recu->id) }}" target="_blank">Reçu A5</a>
                                     · <a class="text-sm font-semibold text-encre-700" href="{{ route('encaissements.recu', ['encaissement' => $recu->id, 'format' => 'ticket']) }}" target="_blank">Ticket</a>
+                                    @if ($recu->statut === \App\Domaine\Finances\Enums\StatutEncaissement::Valide)
+                                        · <x-ui.bouton-whatsapp cas="paiement" :id="$recu->id" compact />
+                                    @endif
                                     @can('encaissements.annuler')
                                         @if ($recu->statut === \App\Domaine\Finances\Enums\StatutEncaissement::Valide)
                                             · <button type="button" class="text-sm font-semibold text-erreur" wire:click="demanderAnnulation({{ $recu->id }})">Annuler</button>

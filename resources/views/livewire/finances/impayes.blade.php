@@ -29,7 +29,7 @@
             <form wire:submit="previsualiser">
                 <div class="overflow-x-auto">
                     <table class="tableau">
-                        <thead><tr><th class="w-px"></th><th>Élève</th><th>Classe</th><th class="text-right">Total échu</th><th class="text-right">0–30 j</th><th class="text-right">31–60 j</th><th class="text-right">&gt; 60 j</th><th>Échéance la plus ancienne</th></tr></thead>
+                        <thead><tr><th class="w-px"></th><th>Élève</th><th>Classe</th><th class="text-right">Total échu</th><th class="text-right">0–30 j</th><th class="text-right">31–60 j</th><th class="text-right">&gt; 60 j</th><th>Échéance la plus ancienne</th>@can('impayes.relancer')<th><span class="sr-only">WhatsApp</span></th>@endcan</tr></thead>
                         <tbody>
                             @foreach ($lignes as $ligne)
                                 @php
@@ -44,6 +44,7 @@
                                     <td class="text-right tabular-nums">{{ Montant::formater($ligne['tranches']['entre_31_60'], false) }}</td>
                                     <td class="text-right tabular-nums">{{ Montant::formater($ligne['tranches']['plus_60'], false) }}</td>
                                     <td class="whitespace-nowrap tabular-nums">{{ $ligne['date_limite']->format('d/m/Y') }}</td>
+                                    @can('impayes.relancer')<td><x-ui.bouton-whatsapp cas="relance" :id="$inscription->id" compact /></td>@endcan
                                 </tr>
                             @endforeach
                         </tbody>

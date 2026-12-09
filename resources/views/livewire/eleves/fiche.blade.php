@@ -231,6 +231,9 @@
                                 @if ($fiche->email) · {{ $fiche->email }}@endif
                             </span>
                             @if ($fiche->profession)<span class="text-sm text-texte-2">{{ $fiche->profession }}</span>@endif
+                            @if ($responsabilite->contact_prioritaire)
+                                <x-ui.bouton-whatsapp cas="contact" :id="$eleve->id" compact />
+                            @endif
                             <div class="flex flex-wrap gap-1.5 pt-1">
                                 @if ($responsabilite->contact_prioritaire)<x-ui.etiquette ton="info">Contact prioritaire</x-ui.etiquette>@endif
                                 @if ($responsabilite->responsable_financier)<x-ui.etiquette>Responsable financier</x-ui.etiquette>@endif

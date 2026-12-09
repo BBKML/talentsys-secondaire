@@ -27,6 +27,7 @@
         @case('chargement')<path d="M20 12a8 8 0 1 1-8-8"/>@break
         @case('livre')<path d="M12 7c-2-1.5-4.5-2-7-2v12c2.5 0 5 .5 7 2 2-1.5 4.5-2 7-2V5c-2.5 0-5 .5-7 2z"/><path d="M12 7v12"/>@break
         @case('calendrier')<rect x="3" y="5" width="18" height="16" rx="1.5"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M7 14h3M14 14h3M7 17.5h3"/>@break
+        @case('message')<path d="M4 19.5 5.3 15A8 8 0 1 1 8.8 18.6z"/><path d="M9 10.5h6M9 13.5h4"/>@break
         @case('appel')<path d="M9 3.5h6v3H9z"/><path d="M9 5H6v16h12V5h-3"/><path d="m9 13.5 2 2 4-4"/>@break
         @case('soleil')<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>@break
         @case('sante')<path d="M12 20s-7.5-4.4-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.6-7.5 10-7.5 10z"/><path d="M12 10.5v4.5M9.75 12.75h4.5"/>@break

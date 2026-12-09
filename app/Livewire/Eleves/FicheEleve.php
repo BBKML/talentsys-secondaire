@@ -42,6 +42,7 @@ use App\Domaine\VieEtablissement\Services\ClubsEtActivites;
 use App\Domaine\VieScolaire\Enums\StatutSanction;
 use App\Domaine\VieScolaire\Modeles\Absence;
 use App\Domaine\VieScolaire\Modeles\Sanction;
+use App\Livewire\Concerns\EnvoieParWhatsApp;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -54,6 +55,8 @@ use Livewire\Component;
  */
 class FicheEleve extends Component
 {
+    use EnvoieParWhatsApp;
+
     public int $eleveId;
 
     /** @var array{nom: string, code: string, identifiant: string}|null code provisoire à remettre quand aucun message n'est parti */

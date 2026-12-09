@@ -73,6 +73,8 @@ final class ModelesMessages
         return [
             'etablissement' => $etablissement,
             'nom' => 'Marc ADOU',
+            'eleve' => 'Marc ADOU',
+            'classe' => '6e 1',
             'montant' => Montant::formater(75000),
             'reste' => Montant::formater(50000),
             'recu' => 'R-2026-00042',

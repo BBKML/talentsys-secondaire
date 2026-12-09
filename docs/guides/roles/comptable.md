@@ -23,6 +23,10 @@ Un encaissement se corrige par une **annulation**, validée par le directeur, ja
 ## Impayés et dépenses
 
 - **Impayés** : liste par classe et par retard ; relance des familles par e-mail ou par courrier.
+- **WhatsApp** (Sprint 2) : « Envoyer par WhatsApp » sur une ligne d'impayé, ou à côté d'un reçu
+  dans « Derniers reçus », ouvre WhatsApp avec le message déjà écrit au numéro du responsable
+  financier. Vous l'envoyez vous-même : l'historique de communication note « préparé », car
+  l'application ne peut pas savoir s'il est réellement parti.
 - **Dépenses** : saisie avec la pièce justificative ; le directeur valide avant le paiement.
 
 ## Personnel et paie (dans « Aussi »)

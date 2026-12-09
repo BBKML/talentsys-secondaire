@@ -14,6 +14,7 @@ use App\Domaine\VieScolaire\Services\Absences;
 use App\Domaine\VieScolaire\Services\AssiduiteJour;
 use App\Domaine\VieScolaire\Services\JustificationsEnLigne;
 use App\Domaine\VieScolaire\Services\NotificationsAbsences;
+use App\Livewire\Concerns\EnvoieParWhatsApp;
 use App\Livewire\Concerns\ProposeAnnulation;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Auth;
@@ -32,6 +33,7 @@ use Throwable;
 #[Title('Vie scolaire')]
 class VueDuJour extends Component
 {
+    use EnvoieParWhatsApp;
     use ProposeAnnulation;
     use WithFileUploads;
 

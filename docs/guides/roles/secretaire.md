@@ -16,6 +16,10 @@ sur votre accueil et sur la fiche de l'élève (encadré « Pièces du dossier �
 demande un motif que la famille lit sur son portail avant de la renvoyer. Rien ne change au
 dossier avant votre réponse.
 
+**WhatsApp** : sur la fiche de l'élève, onglet « Responsables », « Envoyer par WhatsApp » (sous le
+contact prioritaire) ouvre WhatsApp avec un message déjà écrit. Vous l'envoyez vous-même ; les textes
+se modifient dans Paramètres › Communication (modèles « WhatsApp : … »).
+
 ## Documents
 
 - **Documents** : certificat de scolarité, attestation, relevé de notes… Chaque document porte un

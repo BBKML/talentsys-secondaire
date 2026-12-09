@@ -12,6 +12,7 @@ use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Services\EntiteCourante;
+use App\Livewire\Concerns\EnvoieParWhatsApp;
 use App\Livewire\Concerns\Pagine;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
@@ -22,6 +23,7 @@ use Livewire\Component;
 #[Title('Impayés')]
 class Impayes extends Component
 {
+    use EnvoieParWhatsApp;
     use Pagine;
 
     /** Élèves affichés par page : 700 lignes d'un coup ralentissaient la page. */

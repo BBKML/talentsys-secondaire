@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $ref_fournisseur
  * @property string|null $origine_type
  * @property int|null $origine_id
+ * @property int|null $prepare_par S2-08 : auteur d'un message WhatsApp préparé
  * @property CarbonImmutable|null $envoye_le
  * @property CarbonImmutable $created_at
  */
@@ -50,6 +51,11 @@ class MessageSortant extends Model
 
     public const CANAL_COURRIER = 'courrier';
 
+    /** S2-08 : lien WhatsApp ouvert par un utilisateur ; l'envoi réel n'est pas vérifiable. */
+    public const CANAL_WHATSAPP = 'whatsapp';
+
+    public const PREPARE = 'prepare';
+
     protected $table = 'messages_sortants';
 
     /**
@@ -64,7 +70,7 @@ class MessageSortant extends Model
 
     protected $fillable = [
         'entite_id', 'canal', 'destinataire', 'sujet', 'contenu', 'piece_jointe', 'piece_jointe_nom', 'nb_sms', 'statut', 'tentatives',
-        'derniere_erreur', 'ref_fournisseur', 'origine_type', 'origine_id', 'envoye_le',
+        'derniere_erreur', 'ref_fournisseur', 'origine_type', 'origine_id', 'envoye_le', 'prepare_par',
     ];
 
     protected function casts(): array
