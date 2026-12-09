@@ -10,7 +10,7 @@ return [
     'administrateur' => [
         'libelle' => 'Administrateur',
         'permissions' => [
-            'parametres.voir', 'entites.creer', 'entites.modifier', 'apparence.modifier',
+            'parametres.voir', 'entites.creer', 'entites.modifier', 'apparence.modifier', 'etablissement.entete',
             'annees.creer', 'annees.modifier', 'annees.activer', 'annees.cloturer', 'annees.rouvrir',
             'utilisateurs.voir', 'utilisateurs.creer', 'utilisateurs.modifier', 'utilisateurs.activer', 'utilisateurs.reinitialiser',
             'sauvegardes.voir', 'sauvegardes.lancer', 'sauvegardes.parametrer',
@@ -33,7 +33,7 @@ return [
     'directeur' => [
         'libelle' => 'Directeur',
         'permissions' => [
-            'parametres.voir', 'utilisateurs.voir', 'sauvegardes.voir', 'communication.voir', 'classes.voir', 'personnel.voir', 'personnel.exporter',
+            'parametres.voir', 'etablissement.entete', 'utilisateurs.voir', 'sauvegardes.voir', 'communication.voir', 'classes.voir', 'personnel.voir', 'personnel.exporter',
             'eleves.voir', 'eleves.voir_sante', 'eleves.exporter', 'eleves.donnees_personnelles', 'parents.voir', 'parents.exporter', 'documents.annuler', 'audit.voir',
             // Finances : lecture et validation (remises, plus tard annulations et dépenses).
             'finances.voir', 'remises.valider', 'validations.voir',

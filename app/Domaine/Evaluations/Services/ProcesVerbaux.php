@@ -17,6 +17,7 @@ use App\Domaine\Evaluations\Modeles\MesureEleveConseil;
 use App\Domaine\Socle\Documents\Pdf;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\Entite;
+use App\Domaine\Socle\Services\EnteteDocuments;
 use App\Domaine\Socle\Services\JournalAudit;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -279,7 +280,7 @@ final class ProcesVerbaux
             ])->all(),
             'conseil' => $conseil,
             'entite' => $entite,
-            'entete' => array_values((array) config('talensys.general.entete_documents')),
+            'entete' => app(EnteteDocuments::class)->pour($entite),
             'logo' => $this->image($entite->logo_chemin),
             'president' => $president,
             'projet' => ! $this->estValide($conseil),
@@ -321,7 +322,7 @@ final class ProcesVerbaux
             'periode' => $conseil->periode,
             'annee' => $conseil->classe->anneeScolaire,
             'entite' => $entite,
-            'entete' => array_values((array) config('talensys.general.entete_documents')),
+            'entete' => app(EnteteDocuments::class)->pour($entite),
             'logo' => $this->image($entite->logo_chemin),
             'presents' => $membres->where('present', true)->values(),
             // ELV-15 : responsables de la classe à la date du conseil.

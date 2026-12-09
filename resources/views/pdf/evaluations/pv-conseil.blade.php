@@ -47,22 +47,7 @@
         @if ($projet) · PROJET non validé @else · version {{ $conseil->pv_version }} validée le {{ $conseil->pv_valide_le?->format('d/m/Y') }} @endif
     </div>
 
-    <table class="entete" style="width: 100%;"><tr>
-        <td style="width: 38%;">
-            @foreach ($entete as $ligne)
-                <div class="{{ $loop->index === 1 ? 'devise' : 'officiel' }}">{{ $ligne }}</div>
-            @endforeach
-        </td>
-        <td style="width: 24%; text-align: center;">
-            @if ($logo)<img src="{{ $logo }}" alt="" style="max-height: 52pt; max-width: 110pt;">@endif
-        </td>
-        <td style="width: 38%;" class="etablissement">
-            <strong>{{ $entite->nom }}</strong>
-            @if ($entite->adresse)<div class="discret">{{ $entite->adresse }}</div>@endif
-            @if ($entite->telephone)<div class="discret">Tél. {{ $entite->telephone }}</div>@endif
-            @if ($entite->numero_autorisation)<div class="discret">Autorisation n° {{ $entite->numero_autorisation }}</div>@endif
-        </td>
-    </tr></table>
+    <x-pdf.entete :entete="$entete" :logo="$logo" />
 
     <h1>Procès-verbal du conseil de classe</h1>
     <div class="sous-titre">{{ $classe->nom }} · {{ $periode->libelle }} · Année scolaire {{ $annee->libelle }}</div>

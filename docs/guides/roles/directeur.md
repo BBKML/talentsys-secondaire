@@ -19,6 +19,11 @@ Résultats, Vie scolaire, Rapports. Vos autres écrans sont dans « Aussi ».
   préparés par le comptable. Une fois validé, un bulletin ne change plus ; une erreur se corrige
   par un rectificatif.
 
+## En début d'année
+
+- **Paramètres › En-tête des documents** : vérifiez la DRENA, le code MENA et les lignes de
+  l'en-tête officiel (bulletins, certificats, procès-verbaux), puis imprimez un bulletin d'essai.
+
 ## Chaque trimestre
 
 - **Conseils de classe** : vous les présidez ou les déléguez au censeur ; vous validez les décisions.

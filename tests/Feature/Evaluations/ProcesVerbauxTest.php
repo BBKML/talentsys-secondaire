@@ -217,7 +217,7 @@ class ProcesVerbauxTest extends EvaluationsTestCase
         $conseil = $this->seanceCloseCollege();
         $texte = $this->texte($conseil);
 
-        foreach (['République de Côte d’Ivoire', 'Procès-verbal du conseil de classe', '6e 1', 'Salle des professeurs', '15h05',
+        foreach (['RÉPUBLIQUE DE CÔTE D’IVOIRE', 'Procès-verbal du conseil de classe', '6e 1', 'Salle des professeurs', '15h05',
             'YAO Konan', 'DIALLO Fanta', 'Convocation à la DRENA', 'Classe moyenne, géométrie en difficulté.',
             'Tableau d’honneur', 'Avertissement de travail', 'Soutien ou remédiation', 'COULIBALY Sali', 'De 12 à moins de 14',
             '1 mesure(s) de suivi interne'] as $attendu) {

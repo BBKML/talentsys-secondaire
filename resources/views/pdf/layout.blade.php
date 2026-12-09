@@ -33,6 +33,7 @@
     <div class="pied">
         {{ $entite->nom }} · édité le {{ now()->format('d/m/Y à H:i') }}
     </div>
+    <x-pdf.entete :entete="app(\App\Domaine\Socle\Services\EnteteDocuments::class)->pour($entite)" compact />
     <table class="entete" style="width: 100%;"><tr>
         @if ($logoListe)<td style="width: 48pt;"><img src="{{ $logoListe }}" alt="" style="max-height: 40pt; max-width: 44pt;"></td>@endif
         <td>

@@ -109,6 +109,7 @@ use App\Livewire\Parametres\Apparence as ParametresApparence;
 use App\Livewire\Parametres\Cloture;
 use App\Livewire\Parametres\Communication;
 use App\Livewire\Parametres\DoubleAuthentification as PolitiqueDoubleAuthentification;
+use App\Livewire\Parametres\EnteteDocuments as ParametresEntete;
 use App\Livewire\Parametres\Etablissement;
 use App\Livewire\Parametres\Evaluations as ParametresEvaluations;
 use App\Livewire\Parametres\Finances as ParametresFinances;
@@ -235,6 +236,7 @@ Route::middleware('auth')->group(function () {
             Route::livewire('/parametres/pieces', PiecesDossier::class)->name('parametres.pieces')->middleware('can:parametres.voir');
             Route::livewire('/parametres/communication', Communication::class)->name('parametres.communication')->middleware('can:communication.voir');
             Route::livewire('/parametres/apparence', ParametresApparence::class)->name('parametres.apparence')->middleware('can:apparence.modifier');
+            Route::livewire('/parametres/entete', ParametresEntete::class)->name('parametres.entete')->middleware('can:etablissement.entete');
             Route::livewire('/parametres/finances', ParametresFinances::class)->name('parametres.finances')->middleware('can:finances.parametrer');
             Route::livewire('/parametres/evaluations', ParametresEvaluations::class)->name('parametres.evaluations')->middleware('can:evaluations.parametrer');
             Route::livewire('/parametres/vie-scolaire', ParametresVieScolaire::class)->name('parametres.vie-scolaire')->middleware('can:vie-scolaire.parametrer');

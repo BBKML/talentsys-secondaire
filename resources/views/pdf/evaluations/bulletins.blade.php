@@ -45,22 +45,7 @@
     @php($c = $d['contenu'])
     @php($colonnes = 6 + (($c['colonnes']['rang'] ?? false) ? 1 : 0) + (($c['colonnes']['professeurs'] ?? false) ? 1 : 0))
     <div class="bulletin{{ $loop->last ? ' dernier' : '' }}">
-        <table class="entete" style="width: 100%;"><tr>
-            <td style="width: 38%;">
-                @foreach ($c['entete'] as $ligne)
-                    <div class="{{ $loop->index === 1 ? 'devise' : 'officiel' }}">{{ $ligne }}</div>
-                @endforeach
-            </td>
-            <td style="width: 24%; text-align: center;">
-                @if ($logo)<img src="{{ $logo }}" alt="" style="max-height: 48pt; max-width: 100pt;">@endif
-            </td>
-            <td style="width: 38%;" class="etablissement">
-                <strong>{{ $c['etablissement']['nom'] }}</strong>
-                @if ($c['etablissement']['adresse'])<div class="discret">{{ $c['etablissement']['adresse'] }}</div>@endif
-                @if ($c['etablissement']['telephone'])<div class="discret">Tél. {{ $c['etablissement']['telephone'] }}</div>@endif
-                @if ($c['etablissement']['autorisation'])<div class="discret">Autorisation n° {{ $c['etablissement']['autorisation'] }}</div>@endif
-            </td>
-        </tr></table>
+        <x-pdf.entete :entete="$c" :logo="$logo" hauteur-logo="48pt" />
 
         <h1>{{ ($c['type'] ?? 'periode') === 'annuel' ? 'Bulletin annuel' : 'Bulletin de notes' }}</h1>
         <div class="sous-titre">{{ ($c['type'] ?? 'periode') === 'annuel' ? '' : $c['periode'].' · ' }}Année scolaire {{ $c['annee'] }}</div>

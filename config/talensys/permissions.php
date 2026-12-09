@@ -19,6 +19,7 @@ return [
     'entites.modifier' => ['module' => 'parametres', 'libelle' => "Modifier les informations d'une entité"],
     'entites.administrer' => ['module' => 'parametres', 'libelle' => 'Désactiver ou réactiver un campus, désigner le siège (super administrateur)'],
     'apparence.modifier' => ['module' => 'parametres', 'libelle' => 'Personnaliser le logo et la couleur du campus'],
+    'etablissement.entete' => ['module' => 'parametres', 'libelle' => 'Régler l’en-tête officiel des documents (DRENA, code MENA, lignes d’en-tête)'],
     'groupe.voir' => ['module' => 'groupe', 'libelle' => 'Voir le tableau de bord consolidé du groupe (campus où ce droit est donné)'],
     'groupe.exporter' => ['module' => 'groupe', 'libelle' => 'Exporter le tableau de bord du groupe'],
     'annees.creer' => ['module' => 'parametres', 'libelle' => 'Créer une année scolaire'],

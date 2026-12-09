@@ -19,6 +19,7 @@ use App\Domaine\Socle\Documents\Pdf;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Modeles\Periode;
+use App\Domaine\Socle\Services\EnteteDocuments;
 use App\Domaine\Socle\Services\Parametres;
 use App\Domaine\Socle\Support\Montant;
 use App\Domaine\Socle\Support\Nombre;
@@ -285,9 +286,10 @@ final class Bulletins
                 'nom' => $entite->nom, 'adresse' => $entite->adresse,
                 'telephone' => $entite->telephone ? Telephone::formater($entite->telephone) : null,
                 'autorisation' => $entite->numero_autorisation,
+                'code_mena' => $entite->code_mena, 'iepp' => $entite->iepp,
                 'signataire_titre' => $entite->signataire_titre ?? 'Le chef d’établissement', 'signataire_nom' => $entite->signataire_nom,
             ],
-            'entete' => array_values((array) config('talensys.general.entete_documents')),
+            'entete' => app(EnteteDocuments::class)->lignes($entite),
             'annee' => $classe->anneeScolaire->libelle,
             'classe' => $classe->nom,
             'effectif' => $effectif,
@@ -358,10 +360,10 @@ final class Bulletins
         $groupes = [];
         foreach ($resultats['matieres'] as $colonne) {
             $saMatiere = $ligne['matieres'][$colonne['matiere']->id] ?? null;
+            $cle = $colonne['groupe']->value;
             if ($saMatiere === null) {
                 continue;
             }
-            $cle = $colonne['groupe']->value;
             $groupes[$cle] ??= ['libelle' => $colonne['groupe']->libelle(), 'lignes' => [], 'points' => '0', 'coefficients' => '0'];
             $groupes[$cle]['lignes'][] = [
                 'matiere' => $colonne['matiere']->libelle.($colonne['facultative'] ? ' (facultative)' : ''),

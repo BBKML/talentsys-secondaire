@@ -24,6 +24,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  * @property string|null $telephone
  * @property string|null $email
  * @property string|null $numero_autorisation
+ * @property string|null $drena
+ * @property string|null $iepp
+ * @property string|null $code_mena
+ * @property list<string>|null $entete_lignes
  * @property string|null $reglement_interieur
  * @property string|null $signataire_nom
  * @property string|null $signataire_titre
@@ -45,7 +49,7 @@ class Entite extends Model
 
     protected $fillable = [
         'code', 'nom', 'sigle', 'type', 'adresse', 'telephone', 'email',
-        'numero_autorisation', 'reglement_interieur', 'signataire_nom', 'signataire_titre', 'logo_chemin', 'cachet_chemin', 'actif',
+        'numero_autorisation', 'drena', 'iepp', 'code_mena', 'entete_lignes', 'reglement_interieur', 'signataire_nom', 'signataire_titre', 'logo_chemin', 'cachet_chemin', 'actif',
         'siege_unique', 'responsable_id', 'desactivee_le', 'desactivee_par', 'motif_desactivation',
     ];
 
@@ -53,6 +57,7 @@ class Entite extends Model
     {
         return [
             'type' => TypeEntite::class,
+            'entete_lignes' => 'array',
             'actif' => 'boolean',
             'siege_unique' => 'integer',
             'desactivee_le' => 'immutable_datetime',

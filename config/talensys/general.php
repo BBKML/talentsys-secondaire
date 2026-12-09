@@ -17,12 +17,7 @@ return [
         'numero_inscription' => env('TALENSYS_FORMAT_INSCRIPTION', '{AAAA}-{NNNNN}'),
     ],
 
-    // En-tête officiel des documents délivrés (certificats, attestations), ligne par ligne.
-    'entete_documents' => [
-        'République de Côte d’Ivoire',
-        'Union – Discipline – Travail',
-        'Ministère de l’Éducation nationale et de l’Alphabétisation',
-    ],
+    // L'en-tête officiel des documents se règle par établissement (S2-04, EnteteDocuments).
 
     // Devise (RG-FIN-01) : montants en entiers dans l'unité de la devise ; le franc CFA n'a pas de centimes.
     'devise' => [
