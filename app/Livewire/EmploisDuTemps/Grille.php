@@ -16,6 +16,7 @@ use App\Domaine\Socle\Services\EntiteCourante;
 use App\Domaine\Socle\Services\Parametres;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -352,6 +353,18 @@ class Grille extends Component
             'salle' => Salle::query()->orderBy('nom')->pluck('nom', 'id')->all(),
             default => [],
         };
+        // Par salle : nombre de séances de la version dans chaque salle ; aucune, on montre la version qui en a.
+        $seancesParSalle = $this->vue === 'salle' && $emploi ? $emploi->cours()->whereNotNull('salle_id')->groupBy('salle_id')->pluck(DB::raw('count(*)'), 'salle_id')->all() : [];
+        if ($this->vue === 'salle') {
+            foreach ($choix as $id => $nom) {
+                $n = (int) ($seancesParSalle[$id] ?? 0);
+                $choix[$id] = $nom.' · '.($n > 0 ? $n.' séance'.($n > 1 ? 's' : '') : 'libre');
+            }
+        }
+        $versionAvecSalles = $this->vue === 'salle' && $emploi && $seancesParSalle === []
+            ? $versions->filter(fn (EmploiDuTemps $v) => $v->id !== $emploi->id)->sortByDesc('id')
+                ->first(fn (EmploiDuTemps $v) => $v->cours()->whereNotNull('salle_id')->exists())
+            : null;
         if (in_array($this->vue, ['creneaux', 'generation'], true) && ! $gestion) {
             $this->vue = 'classe';
         }
@@ -384,6 +397,8 @@ class Grille extends Component
             'lectureGlobale' => $utilisateur->can('emplois-du-temps.voir'),
             'versions' => $versions,
             'emploiCourant' => $emploi,
+            'sansSalles' => $this->vue === 'salle' && $emploi && $seancesParSalle === [],
+            'versionAvecSalles' => $versionAvecSalles,
             'choix' => $choix,
             'jours' => array_intersect_key(CoursPlanifie::JOURS, array_flip(array_map('intval', (array) $parametres->valeur('vie_scolaire.jours', $entiteId)))),
             'creneaux' => $creneaux,

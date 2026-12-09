@@ -341,7 +341,7 @@ final class Generations
         $donnees = [
             'libelle' => $exceptionnelle
                 ? mb_substr('Modification du '.$g->valide_du->format('d/m/Y').' ('.mb_strtolower(Generation::MOTIFS[$g->motif] ?? '').')', 0, 80)
-                : 'Génération du '.$g->valide_du->format('d/m/Y'),
+                : 'Génération du '.now()->format('d/m/Y').' à '.now()->format('H \h i'),
             'valide_du' => $g->valide_du->toDateString(),
             'valide_au' => $exceptionnelle ? $base?->valide_au?->toDateString() : null,
             'alternance' => (bool) ($g->reglages['alternance'] ?? false),

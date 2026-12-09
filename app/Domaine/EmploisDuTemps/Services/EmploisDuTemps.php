@@ -6,6 +6,7 @@ use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\EmploisDuTemps\Modeles\CoursPlanifie;
 use App\Domaine\EmploisDuTemps\Modeles\Creneau;
 use App\Domaine\EmploisDuTemps\Modeles\EmploiDuTemps;
+use App\Domaine\EmploisDuTemps\Modeles\Generation;
 use App\Domaine\EmploisDuTemps\Modeles\IndisponibilitePersonnel;
 use App\Domaine\Pedagogie\Modeles\Affectation;
 use App\Domaine\Pedagogie\Modeles\Classe;
@@ -176,7 +177,11 @@ final class EmploisDuTemps
         return hash('sha256', implode("\n", $lignes));
     }
 
-    /** Un brouillon vide se supprime ; un emploi du temps publié se remplace par une nouvelle version. */
+    /**
+     * Un brouillon se supprime avec ses cours ; un emploi du temps publié se remplace par une nouvelle
+     * version. Brouillon d'une génération automatique : la génération reste à l'historique, abandonnée,
+     * et celles qui en partaient perdent seulement ce point de départ.
+     */
     public function supprimer(EmploiDuTemps $emploi, User $auteur): void
     {
         $this->exigerGestion($auteur);
@@ -184,6 +189,10 @@ final class EmploisDuTemps
             throw new RegleMetierException('Un emploi du temps publié ne se supprime pas : créez une nouvelle version à partir de la date voulue.');
         }
         DB::transaction(function () use ($emploi) {
+            Generation::query()->where('emploi_produit_id', $emploi->id)->whereIn('statut', [Generation::EN_COURS, Generation::TERMINEE])
+                ->update(['statut' => Generation::ABANDONNEE, 'en_cours_unique' => null, 'probleme' => null, 'etat' => null]);
+            Generation::query()->where('emploi_produit_id', $emploi->id)->update(['emploi_produit_id' => null]);
+            Generation::query()->where('emploi_base_id', $emploi->id)->update(['emploi_base_id' => null]);
             $emploi->cours()->delete();
             $emploi->delete();
         });

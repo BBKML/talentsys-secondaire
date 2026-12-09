@@ -27,6 +27,7 @@ use App\Domaine\Socle\Services\EntiteCourante;
 use App\Domaine\Socle\Services\Parametres;
 use App\Domaine\VieScolaire\Services\Appels;
 use App\Livewire\EmploisDuTemps\Calcul;
+use App\Livewire\EmploisDuTemps\Grille;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
@@ -215,6 +216,34 @@ class GenerationAutomatiqueTest extends EvaluationsTestCase
         $this->assertSame(1, $cours->where('classe_id', $this->sixieme2->id)->pluck('salle_id')->unique()->count());
         $this->assertEqualsCanonicalizing([$a->id, $b->id], $cours->pluck('salle_id')->unique()->values()->all());
         $this->assertNull($this->sixieme1->fresh()->salle_id);
+    }
+
+    public function test_brouillons_nommes_a_l_heure_vus_par_salle_et_supprimables(): void
+    {
+        // Sans salle enregistrée : un brouillon sans aucune salle, nommé au jour et à l'heure du calcul.
+        $sans = $this->lancer()->emploiProduit;
+        $this->assertMatchesRegularExpression('#^Génération du \d{2}/\d{2}/\d{4} à \d{2} h \d{2}$#u', $sans->libelle);
+        Salle::query()->create(['nom' => 'Salle A', 'type' => 'salle_de_classe']);
+        Salle::query()->create(['nom' => 'Salle B', 'type' => 'COURS']);
+        $generation = $this->lancer(['base_id' => $sans->id]);
+        $avec = $generation->emploiProduit;
+        $this->assertSame($sans->id, $generation->emploi_base_id);
+
+        // « Par salle » d'une version sans salle : on le dit et on mène à la version qui en a.
+        $this->connecter($this->censeur, $this->entite);
+        Livewire::test(Grille::class)->set('vue', 'salle')->set('emploiId', $sans->id)
+            ->assertSee('n’a de salle')->assertSee('Afficher cette version')->assertSee('Salle A · libre')
+            ->set('emploiId', $avec->id)
+            ->assertDontSee('n’a de salle')->assertDontSee('Salle A · libre')->assertSee('séances');
+
+        // Les brouillons générés se suppriment ; la génération reste à l'historique, abandonnée.
+        $this->service->supprimer($sans, $this->censeur);
+        $this->assertNull(EmploiDuTemps::query()->find($sans->id));
+        $this->assertNull($generation->fresh()->emploi_base_id);
+        $this->service->supprimer($avec, $this->censeur);
+        $this->assertNull(EmploiDuTemps::query()->find($avec->id));
+        $this->assertSame(Generation::ABANDONNEE, $generation->fresh()->statut);
+        $this->assertNull($generation->fresh()->emploi_produit_id);
     }
 
     public function test_ca_edt_09_aucune_seance_sur_une_indisponibilite_impossible(): void

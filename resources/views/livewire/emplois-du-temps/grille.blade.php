@@ -22,7 +22,7 @@
                 <label for="choix-version" class="sr-only">Version</label>
                 <select id="choix-version" wire:model.live="emploiId" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                     @foreach ($versions as $version)
-                        <option value="{{ $version->id }}">{{ $version->libelle }} ({{ $version->periode() }}){{ $version->estPublie() ? '' : ' · brouillon' }}</option>
+                        <option value="{{ $version->id }}">{{ $version->libelle }} ({{ $version->periode() }}){{ $version->estPublie() ? '' : ' · brouillon créé le '.$version->created_at?->format('d/m à H \h i') }}</option>
                     @endforeach
                 </select>
             @endif
@@ -97,6 +97,16 @@
                     @endforelse
                 </select>
             </div>
+        @endif
+
+        @if ($sansSalles)
+            <x-ui.alerte ton="attention">
+                Aucun cours de « {{ $emploiCourant->libelle }} » n’a de salle : la grille de chaque salle est vide.
+                @if ($versionAvecSalles)
+                    La version « {{ $versionAvecSalles->libelle }} »{{ $versionAvecSalles->estPublie() ? '' : ' (brouillon)' }} en a.
+                    <button type="button" wire:click="$set('emploiId', {{ $versionAvecSalles->id }})" class="font-semibold text-encre-700 underline">Afficher cette version</button>
+                @endif
+            </x-ui.alerte>
         @endif
 
         @if ($creneaux->isEmpty())
