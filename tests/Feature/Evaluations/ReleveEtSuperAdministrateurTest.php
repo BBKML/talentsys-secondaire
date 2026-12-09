@@ -151,7 +151,7 @@ class ReleveEtSuperAdministrateurTest extends EvaluationsTestCase
         // Il note l'évaluation d'un enseignant comme l'enseignant : sans motif, sans trace de correction.
         [$adou] = $this->eleves;
         Livewire::test(SaisieNotes::class, ['evaluation' => $this->evals['comp']->id])->assertViewHas('correction', false)
-            ->call('enregistrerNote', $this->eleves[2]->id, '28')->assertReturned(['ok' => true, 'affichage' => '28']);
+            ->call('enregistrerNote', $this->eleves[2]->id, '28')->assertReturned(['ok' => true, 'affichage' => '28', 'modifiee' => false]);
         app(Notes::class)->saisir($this->evals['ie'], $adou, '13', $super);
         $this->assertSame($super->id, Note::query()->where('evaluation_id', $this->evals['ie']->id)->where('inscription_id', $adou->id)->value('saisie_par'));
         $this->assertSame(0, DB::table('journal_audit')->where('action', 'correction_note')->count());

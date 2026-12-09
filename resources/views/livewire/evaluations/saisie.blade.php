@@ -6,7 +6,7 @@
 @endphp
 {{-- Saisie des notes (P-ENS-1, maquette « Enseignant · Saisie des notes ») : la grille à gauche,
      l'évaluation (avancement, statistiques, actions) à droite et toujours visible. --}}
-<div class="flex flex-col gap-6" x-data="grilleNotes({{ $evaluation->id }})">
+<div class="flex flex-col gap-6" x-data="grilleNotes({{ $evaluation->id }}, @js($modifiees))">
     <x-ui.en-tete :surtitre="'Notes · '.$evaluation->classe->nom.' · '.$evaluation->matiere->libelle"
         :titre="$evaluation->type->libelle.($evaluation->titre ? ' · '.$evaluation->titre : '')"
         :sous-titre="$evaluation->periode->libelle.' · '.$evaluation->date_evaluation->translatedFormat('D j M Y').' · barème '.Nombre::decimal($evaluation->bareme)">
@@ -69,6 +69,11 @@
                                         x-on:change="quitter($event)" x-on:keydown.enter.prevent="suivante($event)" x-on:paste="coller($event)"
                                         :class="{ 'border-erreur text-erreur': etats[{{ $inscription->id }}] === 'erreur', 'border-attention': etats[{{ $inscription->id }}] === 'attente', 'border-succes': etats[{{ $inscription->id }}] === 'ok' }"
                                         class="h-10 w-24 rounded-champ border border-trait-fort bg-white text-center text-[16px] font-semibold tabular-nums transition-[border-color,box-shadow] duration-150 focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none disabled:bg-discret disabled:font-normal">
+                                    <button type="button" x-show="modifiees[{{ $inscription->id }}]" @if (! in_array($inscription->id, $modifiees, true)) x-cloak @endif
+                                        x-on:click="$wire.voirHistorique({{ $inscription->id }})"
+                                        class="mx-auto mt-1 flex items-center gap-1 rounded-champ px-1.5 py-0.5 text-sm font-medium text-encre-700 hover:bg-encre-50">
+                                        <x-ui.icone nom="horloge" taille="size-4" />Modifiée
+                                    </button>
                                 </td>
                                 <td class="text-sm max-sm:hidden">
                                     <span x-show="etats[{{ $inscription->id }}] === 'erreur'" x-text="messages[{{ $inscription->id }}]" class="text-erreur"></span>
@@ -139,6 +144,20 @@
             @endunless
         </aside>
     </div>
+
+    @if ($historique !== null)
+        <x-ui.panneau-lateral :titre="'Historique de la note · '.$historique['eleve']">
+            <p class="text-[15px] text-texte-2">Chaque modification et chaque effacement de cette note, du plus ancien au plus récent. Cet historique ne peut être ni modifié ni supprimé.</p>
+            <ol class="flex flex-col gap-3 text-[15px]">
+                @foreach ($historique['phrases'] as $phrase)
+                    <li class="border-t border-trait-doux pt-3 first:border-t-0 first:pt-0">{{ $phrase }}</li>
+                @endforeach
+            </ol>
+            <x-slot:pied>
+                <x-ui.bouton variante="secondaire" wire:click="fermerPanneau">Fermer</x-ui.bouton>
+            </x-slot:pied>
+        </x-ui.panneau-lateral>
+    @endif
 
     @if ($apercu !== null)
         @php

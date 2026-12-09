@@ -6,6 +6,7 @@ use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Evaluations\Enums\EtatEvaluation;
 use App\Domaine\Evaluations\Enums\EtatNote;
+use App\Domaine\Evaluations\Enums\SourceNote;
 use App\Domaine\Evaluations\Modeles\Evaluation;
 use App\Domaine\Evaluations\Modeles\Note;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
@@ -22,7 +23,8 @@ use Illuminate\Support\Facades\DB;
  * justifié), « d » (dispensé) ou vide pour effacer. Contrôlée au barème et au pas
  * paramétré ; refusée sur une période verrouillée (CA-EVA-05). Le censeur corrige
  * avec un motif (RG-EVA-02) ; le super administrateur note comme l'enseignant ;
- * après « Terminer », toute modification est tracée (RG-EVA-03).
+ * après « Terminer », toute modification est tracée (RG-EVA-03). Toute modification ou
+ * tout effacement d'une note existante entre dans l'historique des notes, avec sa source (S1-02).
  */
 final class Notes
 {
@@ -31,10 +33,11 @@ final class Notes
         private readonly Verrouillages $verrouillages,
         private readonly Parametres $parametres,
         private readonly JournalAudit $journal,
+        private readonly HistoriqueNotes $historique,
     ) {}
 
     /** @return Note|null la note enregistrée, ou null si la case a été vidée */
-    public function saisir(Evaluation $evaluation, Inscription $inscription, string $saisie, User $auteur, ?string $motif = null): ?Note
+    public function saisir(Evaluation $evaluation, Inscription $inscription, string $saisie, User $auteur, ?string $motif = null, SourceNote $source = SourceNote::Ecran): ?Note
     {
         $evaluation->loadMissing(['periode', 'classe']);
         $this->verrouillages->exigerOuverte($evaluation->periode, $evaluation->classe);
@@ -55,12 +58,18 @@ final class Notes
 
         [$etat, $valeur] = $this->lire($saisie, (string) $evaluation->bareme, $evaluation->entite_id);
 
-        return DB::transaction(function () use ($evaluation, $inscription, $etat, $valeur, $auteur, $correction, $motif) {
+        $source = $correction ? SourceNote::Correction : $source;
+
+        return DB::transaction(function () use ($evaluation, $inscription, $etat, $valeur, $auteur, $correction, $motif, $source) {
             $note = Note::query()->lockForUpdate()->where('evaluation_id', $evaluation->id)->where('inscription_id', $inscription->id)->first();
             $avant = $note?->affichage();
+            [$ancienEtat, $ancienneValeur, $noteId] = [$note?->etat, $note?->valeur === null ? null : (string) $note->valeur, $note?->id];
 
             if ($etat === null) {
-                $note?->delete();
+                if ($note !== null) {
+                    $note->delete();
+                    $this->historique->enregistrer($evaluation, $inscription, $noteId, $ancienEtat, $ancienneValeur, null, null, $auteur, $source, $motif);
+                }
                 $this->tracer($correction, $evaluation, $inscription, $motif, $avant, null);
 
                 return null;
@@ -74,6 +83,9 @@ final class Notes
                 'etat' => $etat, 'valeur' => $valeur, 'saisie_par' => $auteur->id, 'saisie_le' => now(),
                 'modifiee_apres_fin' => $note->modifiee_apres_fin || ($note->exists && $evaluation->etat === EtatEvaluation::Terminee),
             ])->save();
+            if ($noteId !== null) {
+                $this->historique->enregistrer($evaluation, $inscription, $noteId, $ancienEtat, $ancienneValeur, $etat, $valeur, $auteur, $source, $motif);
+            }
             $this->tracer($correction, $evaluation, $inscription, $motif, $avant, $note->affichage());
 
             return $note;

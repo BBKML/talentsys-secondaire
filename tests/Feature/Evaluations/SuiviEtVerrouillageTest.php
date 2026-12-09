@@ -104,7 +104,7 @@ class SuiviEtVerrouillageTest extends EvaluationsTestCase
 
         $this->get(route('notes.saisie', $evaluation->id))->assertOk()->assertSee('ADOU Marc', false)->assertSee('Sans note');
         Livewire::test(SaisieNotes::class, ['evaluation' => $evaluation->id])
-            ->call('enregistrerNote', $this->eleves[0]->id, '12,5')->assertReturned(['ok' => true, 'affichage' => '12,5'])
+            ->call('enregistrerNote', $this->eleves[0]->id, '12,5')->assertReturned(['ok' => true, 'affichage' => '12,5', 'modifiee' => false])
             ->call('enregistrerNote', $this->eleves[1]->id, '21')->assertReturned(['ok' => false, 'message' => 'La note dépasse le barème (20).'])
             ->call('terminer')->assertHasNoErrors()->assertSee('Saisie terminée');
 
@@ -149,7 +149,7 @@ class SuiviEtVerrouillageTest extends EvaluationsTestCase
             'components' => [['snapshot' => $snapshot, 'updates' => [], 'calls' => [['path' => '', 'method' => 'enregistrerNote', 'params' => [$this->eleves[0]->id, '14,75']]]]],
         ])->assertOk();
 
-        $this->assertSame(['ok' => true, 'affichage' => '14,75'], $reponse->json('components.0.effects.returns.0'));
+        $this->assertSame(['ok' => true, 'affichage' => '14,75', 'modifiee' => false], $reponse->json('components.0.effects.returns.0'));
         $this->assertSame('14.75', Note::query()->sole()->valeur);
     }
 

@@ -38,7 +38,7 @@ return [
             // Finances : lecture et validation (remises, plus tard annulations et dépenses).
             'finances.voir', 'remises.valider', 'validations.voir',
             'encaissements.valider_annulation', 'depenses.voir', 'depenses.valider', 'echeanciers.valider',
-            'bulletins.imprimer', 'resultats.voir', 'impayes.voir', 'rapports.finances', 'exports.finances', 'absences.voir',
+            'bulletins.imprimer', 'resultats.voir', 'notes.historique', 'impayes.voir', 'rapports.finances', 'exports.finances', 'absences.voir',
             'infirmerie.voir',
             'sanctions.voir', 'sanctions.valider', 'annonces.publier', 'emplois-du-temps.voir', 'cahier-textes.voir', 'heures.voir', 'heures.exporter',
             'conseils.voir', 'conseils.tenir', 'conseils.programmer', 'conseils.valider',
@@ -57,7 +57,7 @@ return [
     'censeur' => ['libelle' => 'Censeur', 'permissions' => [
         'classes.voir', 'classes.creer', 'classes.modifier', 'programme.modifier', 'affectations.modifier',
         'personnel.voir', 'personnel.creer', 'personnel.modifier', 'personnel.exporter', 'eleves.voir', 'eleves.exporter', 'parents.voir', 'parents.exporter',
-        'notes.suivre', 'notes.corriger', 'periodes.verrouiller', 'conseils.gerer', 'bulletins.imprimer', 'resultats.voir', 'absences.voir', 'sanctions.voir', 'annonces.publier',
+        'notes.suivre', 'notes.corriger', 'notes.historique', 'periodes.verrouiller', 'conseils.gerer', 'bulletins.imprimer', 'resultats.voir', 'absences.voir', 'sanctions.voir', 'annonces.publier',
         'emplois-du-temps.voir', 'emplois-du-temps.gerer', 'cahier-textes.voir', 'cahier-textes.viser', 'progressions.modifier',
         'heures.voir', 'heures.confirmer', 'heures.exporter', 'absences-personnel.gerer', 'conseils.voir', 'conseils.tenir', 'conseils.programmer',
         'calendrier.voir', 'calendrier.gerer', 'inscriptions.changer_serie', 'roles-classe.gerer', 'reunions.voir', 'reunions.gerer', 'clubs.voir', 'clubs.gerer',

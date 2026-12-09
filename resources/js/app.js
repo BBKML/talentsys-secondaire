@@ -46,8 +46,11 @@ window.Alpine = Alpine
     // Saisie des notes (P-ENS-1, CA-EVA-01) : chaque note part dès qu'on quitte la case, dans
     // l'ordre de saisie. Sans réseau, elle reste en file sur ce poste (localStorage) et repart
     // seule au retour de la connexion ; une colonne copiée depuis Excel se colle en une fois.
-    window.Alpine.data('grilleNotes', (evaluationId) => ({
+    // La source (écran, colonne collée, hors connexion) accompagne chaque envoi : elle entre
+    // dans l'historique des notes (S1-02). « modifiees » : notes qui ont un historique visible.
+    window.Alpine.data('grilleNotes', (evaluationId, modifiees = []) => ({
         cle: `talensys-notes-${evaluationId}`,
+        modifiees: Object.fromEntries(modifiees.map((id) => [id, true])),
         etats: {},
         messages: {},
         attente: {},
@@ -82,14 +85,15 @@ window.Alpine = Alpine
         memoriser() {
             localStorage.setItem(this.cle, JSON.stringify(this.attente))
         },
-        enregistrer(id, valeur) {
+        enregistrer(id, valeur, source = 'ecran') {
             this.etats[id] = 'envoi'
             delete this.messages[id]
-            this.file = this.file.then(() => this.$wire.enregistrerNote(Number(id), valeur).then((reponse) => {
+            this.file = this.file.then(() => this.$wire.enregistrerNote(Number(id), valeur, source).then((reponse) => {
                 delete this.attente[id]
                 this.memoriser()
                 if (reponse && reponse.ok) {
                     this.etats[id] = 'ok'
+                    if (reponse.modifiee) this.modifiees[id] = true
                     const champ = this.champ(id)
                     if (champ && document.activeElement !== champ) {
                         champ.value = reponse.affichage
@@ -110,7 +114,7 @@ window.Alpine = Alpine
         renvoyer() {
             if (!navigator.onLine) return
             Object.entries(this.attente).forEach(([id, valeur]) => {
-                if (this.etats[id] !== 'envoi') this.enregistrer(id, valeur)
+                if (this.etats[id] !== 'envoi') this.enregistrer(id, valeur, 'hors_connexion')
             })
         },
         quitter(evenement) {
@@ -143,7 +147,7 @@ window.Alpine = Alpine
                 if (!champ || champ.disabled) return
                 champ.value = valeur
                 champ.dataset.initiale = valeur
-                this.enregistrer(champ.dataset.inscription, valeur)
+                this.enregistrer(champ.dataset.inscription, valeur, 'collage')
             })
         },
     }))
