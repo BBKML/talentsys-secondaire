@@ -52,7 +52,22 @@ final class EtatSysteme
     {
         $derniere ??= Sauvegarde::query()->where('statut', Sauvegarde::REUSSIE)->latest('demarree_le')->first();
 
-        return $this->alertesSauvegarde($derniere);
+        return [...$this->alertesDiagnostic(), ...$this->alertesSauvegarde($derniere)];
+    }
+
+    /**
+     * S1-04 : APP_DEBUG=true hors poste de développement (APP_ENV=local) affiche
+     * les traces d'erreur, chemins et requêtes aux utilisateurs.
+     *
+     * @return list<Alerte>
+     */
+    public function alertesDiagnostic(): array
+    {
+        if (! config('app.debug') || app()->environment('local')) {
+            return [];
+        }
+
+        return [['cle' => 'mode_diagnostic', 'niveau' => 'rouge', 'message' => 'Le mode de diagnostic est activé : des informations techniques peuvent être visibles par les utilisateurs. Demandez à votre technicien de le désactiver.']];
     }
 
     /**
