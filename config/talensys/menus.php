@@ -27,6 +27,7 @@ return [
     ['cle' => 'discipline-propositions', 'libelle' => 'Discipline', 'route' => 'discipline', 'icone' => 'alerte', 'section' => 'vie-scolaire', 'permission' => 'sanctions.proposer'],
     ['cle' => 'notes', 'libelle' => 'Notes', 'route' => 'notes', 'icone' => 'crayon', 'section' => 'enseignement', 'permission' => 'notes.saisir'],
     ['cle' => 'suivi-notes', 'libelle' => 'Suivi des notes', 'route' => 'suivi-notes', 'icone' => 'rapports', 'section' => 'enseignement', 'permission' => 'notes.suivre'],
+    ['cle' => 'consulter-notes', 'libelle' => 'Consulter les notes', 'route' => 'notes.consulter', 'icone' => 'liste', 'section' => 'enseignement', 'permission' => 'notes.consulter'],
     ['cle' => 'mes-conseils', 'libelle' => 'Mes conseils', 'route' => 'mes-conseils', 'icone' => 'conseil', 'section' => 'enseignement', 'permission' => 'conseils.contribuer'],
     // ELV-15 : chef de classe et sous-chef (censeur, professeur principal, éducateur).
     ['cle' => 'roles-classe', 'libelle' => 'Responsables de classe', 'route' => 'roles-classe', 'icone' => 'badge', 'section' => 'enseignement', 'permission' => 'roles-classe.gerer'],

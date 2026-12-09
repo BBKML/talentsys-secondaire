@@ -110,6 +110,7 @@ return [
     // L4 — Évaluations (matrice §3 : enseignant É sur ses matières, censeur L + verrouillage).
     'notes.saisir' => ['module' => 'notes', 'libelle' => 'Créer ses évaluations et saisir les notes de ses classes'],
     'notes.suivre' => ['module' => 'suivi-notes', 'libelle' => 'Suivre l’avancement de la saisie des notes et relancer les enseignants'],
+    'notes.consulter' => ['module' => 'suivi-notes', 'libelle' => 'Consulter les notes en lecture seule (sans pouvoir les modifier)'],
     'notes.historique' => ['module' => 'suivi-notes', 'libelle' => 'Voir l’historique complet des modifications de notes (tous les auteurs)'],
     'notes.corriger' => ['module' => 'suivi-notes', 'libelle' => 'Corriger une note avec un motif, créer une composition commune à un niveau'],
     'periodes.verrouiller' => ['module' => 'suivi-notes', 'libelle' => 'Verrouiller et déverrouiller une période pour une classe'],

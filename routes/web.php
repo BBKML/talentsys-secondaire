@@ -75,6 +75,7 @@ use App\Livewire\Enseignants\Heures as HeuresEnseignants;
 use App\Livewire\Evaluations\AppreciationsMatiere;
 use App\Livewire\Evaluations\ConseilDeClasse;
 use App\Livewire\Evaluations\Conseils;
+use App\Livewire\Evaluations\ConsultationNotes;
 use App\Livewire\Evaluations\Examens;
 use App\Livewire\Evaluations\MaClasse;
 use App\Livewire\Evaluations\MesConseils;
@@ -311,6 +312,8 @@ Route::middleware('auth')->group(function () {
             Route::livewire('/notes', MesNotes::class)->name('notes')->middleware('can:notes.saisir');
             Route::livewire('/notes/evaluations/{evaluation}', SaisieNotes::class)->name('notes.saisie')->whereNumber('evaluation')->middleware('can:notes.saisir');
             Route::livewire('/suivi-notes', SuiviNotes::class)->name('suivi-notes')->middleware('can:notes.suivre');
+            // S2-01 : consultation en lecture seule (direction, censeur), pour trancher les litiges.
+            Route::livewire('/consulter-notes', ConsultationNotes::class)->name('notes.consulter')->middleware('can:notes.consulter');
             Route::livewire('/suivi-notes/evaluations/{evaluation}', SaisieNotes::class)->name('suivi-notes.correction')->whereNumber('evaluation')->middleware('can:notes.corriger');
             // Listes de la classe (alphabétique, appel, notes vierge) : l'enseignant affecté, depuis « Notes ».
             Route::get('/notes/listes/{classe}/{modele}', [ListeClasseController::class, 'pdf'])->name('notes.liste')
