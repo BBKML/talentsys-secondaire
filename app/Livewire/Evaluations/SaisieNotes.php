@@ -25,7 +25,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Grille de saisie d'une évaluation (P-ENS-1) : une note par élève, enregistrée dès
- * qu'on quitte la case (Entrée = élève suivant), a = absent, d = dispensé ; une colonne
+ * qu'on quitte la case (Entrée = élève suivant), a = absent, d = dispensé, ou les boutons
+ * « Abs. » et « Disp. » sur téléphone (S2-03, un second appui annule) ; une colonne
  * copiée depuis Excel se colle en une fois. Les notes non envoyées (coupure réseau)
  * sont gardées par le navigateur et renvoyées seules (CA-EVA-01).
  * Le censeur y corrige avec un motif (route « suivi-notes.correction », RG-EVA-02).
@@ -278,6 +279,8 @@ class SaisieNotes extends Component
                 'min' => $notees->isEmpty() ? null : $notees->reduce(fn ($m, $v) => $m === null || bccomp($v, $m, 2) < 0 ? $v : $m),
                 'max' => $notees->isEmpty() ? null : $notees->reduce(fn ($m, $v) => $m === null || bccomp($v, $m, 2) > 0 ? $v : $m),
                 'manquantes' => $eleves->reject(fn (Inscription $i) => $notes->has($i->id))->count(),
+                'absents' => $notes->filter(fn (Note $n) => in_array($n->etat, [EtatNote::Absent, EtatNote::AbsentJustifie], true))->count(),
+                'dispenses' => $notes->filter(fn (Note $n) => $n->etat === EtatNote::Dispense)->count(),
             ],
         ])->title('Notes · '.$evaluation->classe->nom.' · '.$evaluation->matiere->libelle);
     }
