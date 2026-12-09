@@ -44,6 +44,7 @@ use App\Domaine\Evaluations\Modeles\BanqueAppreciation;
 use App\Domaine\Evaluations\Modeles\ConseilClasse;
 use App\Domaine\Evaluations\Modeles\ContributionConseil;
 use App\Domaine\Evaluations\Modeles\DecisionConseil;
+use App\Domaine\Evaluations\Modeles\DispenseMatiere;
 use App\Domaine\Evaluations\Modeles\Evaluation;
 use App\Domaine\Evaluations\Modeles\MembreConseil;
 use App\Domaine\Evaluations\Modeles\MesureConseil;
@@ -224,6 +225,7 @@ class AppServiceProvider extends ServiceProvider
             'type_evaluation' => TypeEvaluation::class,
             'evaluation' => Evaluation::class,
             'note' => Note::class,
+            'dispense_matiere' => DispenseMatiere::class,
             'conseil_classe' => ConseilClasse::class,
             'appreciation' => Appreciation::class,
             'banque_appreciation' => BanqueAppreciation::class,

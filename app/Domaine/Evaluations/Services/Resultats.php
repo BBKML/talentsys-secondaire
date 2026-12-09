@@ -34,7 +34,7 @@ use Illuminate\Database\Eloquent\Collection;
  *     inscription: Inscription,
  *     matieres: array<int, LigneMatiere>,
  *     moyenne: ?string, exacte: ?string, rang: ?string, classe: bool,
- *     points: string, coefficients: string,
+ *     points: string, coefficients: string, dispenses: list<int>,
  *     note_conduite: ?string,
  *     distinction_proposee: Distinction, distinction: Distinction, distinction_decidee: bool,
  *     sanction_travail_proposee: Sanction, sanction_travail: Sanction, sanction_travail_decidee: bool, sanction_conduite: Sanction,
@@ -137,6 +137,9 @@ final class Resultats
         $appreciations = Appreciation::query()->where('periode_id', $periode->id)->whereIn('inscription_id', $ids)->get()
             ->keyBy(fn (Appreciation $a) => $a->inscription_id.'|'.($a->matiere_id ?? 0));
         $decisions = $conseil ? DecisionConseil::query()->where('conseil_classe_id', $conseil->id)->get()->keyBy('inscription_id') : collect();
+        // S2-05 : matières dont l'élève est dispensé pour toute la période, retirées de son calcul.
+        $dispenses = app(DispensesMatiere::class)->pourPeriode($periode, $ids);
+        $dispensees = [];
 
         // Moyenne exacte de chaque élève dans chaque matière qu'il suit.
         $exactes = [];
@@ -144,6 +147,11 @@ final class Resultats
             foreach ($colonnes as $colonne) {
                 $matiereId = $colonne['matiere']->id;
                 if ($colonne['option_id'] !== null && ! $inscription->options->contains('id', $colonne['option_id'])) {
+                    continue;
+                }
+                if (isset($dispenses[$inscription->id][$matiereId]) && ! $colonne['conduite']) {
+                    $dispensees[$inscription->id][] = $matiereId;
+
                     continue;
                 }
                 if ($colonne['conduite']) {
@@ -215,6 +223,7 @@ final class Resultats
                 'classe' => $generale['classe'],
                 'points' => $moyennes->arrondir($generale['points']),
                 'coefficients' => $generale['coefficients_notes'],
+                'dispenses' => $dispensees[$inscription->id] ?? [],
                 'note_conduite' => $decision?->note_conduite === null ? null : (string) $decision->note_conduite,
                 'distinction_proposee' => $distinctionProposee,
                 // Rien n'est retenu d'office (CC-3) : sans choix du conseil, aucune mention.

@@ -137,6 +137,10 @@
                 @endif
             </x-ui.panneau>
 
+            @if ($inscription)
+                <livewire:eleves.dispenses-eleve :inscription="$inscription->id" :key="'dispenses-'.$inscription->id" />
+            @endif
+
             <x-ui.panneau titre="Pièces du dossier" class="min-w-0 flex-[1_1_320px]">
                 @if ($pieces->isEmpty())
                     <p class="px-5 pt-1 pb-5 text-sm text-texte-2">Aucune pièce n'est exigée pour cette inscription.</p>

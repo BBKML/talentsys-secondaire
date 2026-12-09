@@ -66,6 +66,7 @@ return [
 
     'eleves.voir' => ['module' => 'eleves', 'libelle' => 'Voir la liste et les fiches des élèves'],
     'eleves.modifier' => ['module' => 'eleves', 'libelle' => "Modifier l'identité, la photo et les responsables d'un élève"],
+    'eleves.dispenser' => ['module' => 'eleves', 'libelle' => 'Dispenser un élève d’une matière, ou lever sa dispense'],
     'eleves.voir_sante' => ['module' => 'eleves', 'libelle' => 'Voir et modifier les informations de santé (direction, vie scolaire)'],
     'eleves.corriger_matricule' => ['module' => 'eleves', 'libelle' => "Corriger le matricule d'un élève"],
     'eleves.exporter' => ['module' => 'eleves', 'libelle' => 'Exporter la liste des élèves et les listes de classe (Excel, PDF)'],

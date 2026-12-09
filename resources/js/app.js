@@ -160,7 +160,8 @@ window.Alpine = Alpine
         suivante(evenement) {
             this.quitter(evenement)
             const champ = evenement.target
-            const suivant = this.$root.querySelector(`[data-ligne="${Number(champ.dataset.ligne) + 1}"]:not(:disabled)`)
+            // Ligne suivante qui a une case (un élève dispensé de la matière n'en a pas).
+            const suivant = [...this.$root.querySelectorAll('[data-ligne]:not(:disabled)')].find((c) => Number(c.dataset.ligne) > Number(champ.dataset.ligne))
             if (suivant) {
                 suivant.focus()
                 suivant.select()

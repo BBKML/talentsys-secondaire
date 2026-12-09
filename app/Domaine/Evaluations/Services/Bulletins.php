@@ -361,6 +361,16 @@ final class Bulletins
         foreach ($resultats['matieres'] as $colonne) {
             $saMatiere = $ligne['matieres'][$colonne['matiere']->id] ?? null;
             $cle = $colonne['groupe']->value;
+            if ($saMatiere === null && in_array($colonne['matiere']->id, $ligne['dispenses'] ?? [], true)) {
+                // S2-05 : dispensé, ni note ni coefficient ni rang.
+                $groupes[$cle] ??= ['libelle' => $colonne['groupe']->libelle(), 'lignes' => [], 'points' => '0', 'coefficients' => '0'];
+                $groupes[$cle]['lignes'][] = [
+                    'matiere' => $colonne['matiere']->libelle, 'coefficient' => '—', 'moyenne' => 'Dispensé', 'points' => null, 'rang' => null,
+                    'enseignant' => $colonne['enseignant'], 'appreciation' => null, 'moyenne_classe' => $virgule($colonne['statistiques']['moyenne']),
+                ];
+
+                continue;
+            }
             if ($saMatiere === null) {
                 continue;
             }

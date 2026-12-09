@@ -68,6 +68,10 @@
                                     </span>
                                 </td>
                                 <td class="px-1 py-1.5 text-center">
+                                    @if (in_array($inscription->id, $dispensesMatiere, true))
+                                        {{-- S2-05 : dispensé de la matière (fiche de l'élève) : rien à saisir. --}}
+                                        <span class="inline-flex min-h-11 items-center rounded-champ bg-discret px-3 text-[15px] font-semibold text-encre-800">Dispensé de la matière</span>
+                                    @else
                                     <input type="text" inputmode="decimal" autocomplete="off" value="{{ $valeur }}" data-initiale="{{ $valeur }}"
                                         data-ligne="{{ $i }}" data-colonne="0" data-inscription="{{ $inscription->id }}"
                                         aria-label="Note de {{ $inscription->eleve->nom }} {{ $inscription->eleve->prenoms }}"
@@ -88,6 +92,7 @@
                                         </span>
                                     @endunless
                                     <span class="mt-1 block text-sm font-semibold text-encre-800" x-text="libelleEtat({{ $inscription->id }})">{{ $note !== null && $note->etat !== \App\Domaine\Evaluations\Enums\EtatNote::Notee ? $note->etat->libelle() : '' }}</span>
+                                    @endif
                                     <button type="button" x-show="modifiees[{{ $inscription->id }}]" @if (! in_array($inscription->id, $modifiees, true)) x-cloak @endif
                                         x-on:click="$wire.voirHistorique({{ $inscription->id }})"
                                         class="mx-auto mt-1 flex items-center gap-1 rounded-champ px-1.5 py-0.5 text-sm font-medium text-encre-700 hover:bg-encre-50">
