@@ -19,6 +19,7 @@ use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Modeles\Periode;
 use App\Domaine\Socle\Services\DemandesValidation;
+use App\Domaine\Socle\Services\DemarrageServeur;
 use App\Domaine\Socle\Services\EntiteCourante;
 use App\Domaine\Socle\Services\EtatSysteme;
 use App\Domaine\VieEtablissement\Modeles\Club;
@@ -48,11 +49,16 @@ class Accueil extends Component
     {
         $utilisateur = Auth::user();
         $etat = $utilisateur->can('parametres.voir') ? $etatSysteme->releve() : null;
+        $superAdministrateur = app(Comptes::class)->estSuperAdministrateur($utilisateur);
+        if ($etat !== null && $superAdministrateur) {
+            // S2-02 : le redémarrage est signalé une fois, puis devient « vu ».
+            app(DemarrageServeur::class)->marquerVu();
+        }
 
         return view('livewire.accueil', [
             'utilisateur' => $utilisateur,
             // S1-03 à S1-05 : alertes d'exploitation en bandeau, pour le super administrateur.
-            'bandeaux' => $etat !== null && app(Comptes::class)->estSuperAdministrateur($utilisateur) ? $etat['alertes'] : [],
+            'bandeaux' => $etat !== null && $superAdministrateur ? $etat['alertes'] : [],
             // Direction : demandes des autres comptes à valider (remises…).
             'aValider' => $utilisateur->can('validations.voir') ? $demandes->enAttentePour($utilisateur)->where('demandee_par', '!=', $utilisateur->id)->count() : 0,
             // L'administrateur et le directeur voient l'état du système (SOC-13).

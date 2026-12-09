@@ -343,6 +343,9 @@
                     <dt class="text-sm text-texte-2">Version · heure du serveur</dt>
                     <dd>
                         <span class="tabular-nums">TalentSys Secondaire {{ $etat['version'] }} · {{ $etat['heure_serveur']->format('H:i') }} ({{ config('app.timezone') }})</span>
+                        @if ($etat['demarrage'])
+                            <span class="block text-sm text-texte-2">Serveur démarré le {{ $etat['demarrage']->format('d/m/Y à H:i') }}</span>
+                        @endif
                         @if ($etat['migrations_en_attente'] > 0 || $etat['droits_manquants'] > 0)
                             <x-ui.etiquette ton="attention" class="ml-2">Mise à jour à terminer</x-ui.etiquette>
                             <p class="mt-1 text-sm text-attention">

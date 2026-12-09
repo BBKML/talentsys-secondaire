@@ -7,6 +7,7 @@
 ## Pour l'informaticien
 
 - [Installation](installation.md) : prérequis, réglages, installation, tâches planifiées, base de démonstration.
+- [Checklist du serveur](checklist-serveur.md) : une page à imprimer et à cocher le jour de l'installation.
 - [Exploitation](exploitation.md) : sauvegardes, restauration, mises à jour, comptes, surveillance.
 
 ## Pour les utilisateurs (un guide court par rôle)

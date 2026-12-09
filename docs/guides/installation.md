@@ -106,9 +106,54 @@ selon l'installation :
 
 Ouvrez une **invite de commandes en administrateur** pour toutes les commandes qui suivent.
 
-**1. La base de données doit démarrer avec Windows.** Avec Laragon, cochez dans ses préférences
-« Lancer Laragon au démarrage de Windows » et « Tout démarrer automatiquement ». Sinon, installez
-MySQL ou MariaDB comme service Windows.
+**1. La base de données et le serveur web démarrent avec Windows, sans session ouverte.**
+
+Laragon ne démarre MySQL et Apache **qu'à l'ouverture d'une session** Windows. Après une coupure de
+courant, le serveur redémarre sur l'écran de connexion : tant que personne ne tape le mot de passe,
+TalentSys reste injoignable, et les sauvegardes et les e-mails ne partent pas. Sur un serveur d'école,
+installez donc MySQL et Apache comme **services Windows**, qui démarrent tout seuls.
+
+Dans une invite de commandes **en administrateur** (adaptez les numéros de version à vos dossiers
+`C:\laragon\bin\mysql` et `C:\laragon\bin\apache`) :
+
+```bat
+rem D'abord : dans Laragon, bouton « Arrêter tout ». Puis :
+cd /d C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin
+mysqld --install TalentSysMySQL --defaults-file="C:\laragon\bin\mysql\mysql-8.4.3-winx64\my.ini"
+sc config TalentSysMySQL start= auto
+net start TalentSysMySQL
+
+cd /d C:\laragon\bin\apache\httpd-2.4.62-240904-win64-VS17\bin
+httpd -k install -n TalentSysApache
+sc config TalentSysApache start= auto
+net start TalentSysApache
+```
+
+Puis, dans Laragon (Menu › Préférences) : décochez « Tout démarrer automatiquement », pour que Laragon
+ne lance pas un second MySQL sur le même port. Vérification : `sc query TalentSysMySQL` et
+`sc query TalentSysApache` affichent `RUNNING` ; redémarrez le serveur **sans ouvrir de session** et
+ouvrez TalentSys depuis un autre poste. Avec une installation classique de MySQL (MySQL Installer),
+cochez « Configure MySQL Server as a Windows Service » et « Start the MySQL Server at System Startup ».
+
+**1 bis. Redémarrer tout seul quand le courant revient (BIOS).** Beaucoup d'ordinateurs restent
+éteints au retour du courant. Au démarrage, appuyez sur la touche du BIOS (souvent `Suppr`, `F2` ou
+`F10`, indiquée à l'écran), cherchez dans « Power » ou « Advanced » l'option **AC Power Recovery**,
+**Restore on AC Power Loss** ou **After Power Loss**, et choisissez **Power On** (ou « Last State »).
+Enregistrez avec `F10`. Essai : débranchez le serveur allumé, rebranchez-le : il redémarre seul.
+
+**1 ter. Pas de mise en veille ; les mises à jour de Windows hors des heures de cours.** En
+administrateur :
+
+```bat
+powercfg /change standby-timeout-ac 0
+powercfg /change hibernate-timeout-ac 0
+powercfg /hibernate off
+```
+
+Puis Paramètres › Windows Update › Options avancées › **Heures d'activité** : de **6 h à 23 h** (les
+cours et la sauvegarde de 22 h). Windows ne redémarre alors pour ses mises à jour qu'en dehors de ces
+heures. Après un redémarrage, l'accueil du super administrateur l'indique une fois (« Le serveur a
+redémarré le … ») : vérifiez qu'aucune alerte rouge ne suit.
 
 **2. Le planificateur (Planificateur de tâches).** Une tâche qui lance `schedule:run` chaque minute,
 même sans session ouverte :
@@ -122,6 +167,21 @@ Vérification : `schtasks /Query /TN "TalentSys planificateur" /V /FO LIST` doit
 « Dernier résultat » égal à 0. Le compte SYSTEM ne voit pas les chemins de l'utilisateur : renseignez
 `TALENSYS_MYSQLDUMP` (et `TALENSYS_MYSQL`) avec le chemin complet, par exemple
 `C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysqldump.exe`.
+
+**Vérifier que le compte SYSTEM trouve PHP et `mysqldump`.** Faites lancer la commande de contrôle
+par le compte SYSTEM lui-même, puis lisez son résultat :
+
+```bat
+schtasks /Create /TN "TalentSys test SYSTEM" /SC ONCE /ST 23:59 /RU SYSTEM /F /TR "cmd /c cd /d C:\laragon\www\talensys && C:\laragon\bin\php\php-8.3.30-Win32-vs16-x64\php.exe artisan talensys:verifier-serveur > storage\logs\test-system.txt 2>&1"
+schtasks /Run /TN "TalentSys test SYSTEM"
+timeout /t 15
+type C:\laragon\www\talensys\storage\logs\test-system.txt
+schtasks /Delete /TN "TalentSys test SYSTEM" /F
+```
+
+Le fichier doit indiquer le compte `SYSTEM` (ou le nom du poste suivi de `$`) et finir par « Tout est
+en ordre ». Une ligne « introuvable » : corrigez le chemin dans `.env`, lancez
+`php artisan config:clear`, puis recommencez.
 
 **3. La file d'attente comme service Windows (NSSM).** Le planificateur lance déjà un traitement de
 la file chaque minute ; le service la traite sans attendre et redémarre seul après une erreur ou un
@@ -168,6 +228,9 @@ Le planificateur lance lui-même :
 3. Lancez une première sauvegarde depuis l'écran « Sauvegardes » et vérifiez qu'elle apparaît.
 
 ## 7. Liste de contrôle avant la mise en service
+
+Une version **d'une page, à imprimer et à cocher le jour de l'installation** :
+[checklist-serveur.md](checklist-serveur.md).
 
 - [ ] `.env` : `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` en `https://` si l'application est
       ouverte hors de l'établissement.
