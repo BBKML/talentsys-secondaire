@@ -36,6 +36,19 @@ final class Sauvegardes
         File::ensureDirectoryExists($dossier);
 
         $nom = 'talensys-'.now()->format('Ymd-His').'.zip';
+
+        // S1-03 : jamais d'archive en clair sur le serveur réel.
+        if (app()->environment('production') && $this->motDePasse() === null) {
+            $refusee = Sauvegarde::query()->create([
+                'fichier' => $nom, 'statut' => Sauvegarde::ECHOUEE, 'demarree_le' => now(), 'terminee_le' => now(),
+                'declenchee_par' => $auteur?->id, 'chiffree' => false,
+                'erreur' => 'Sauvegarde refusée : aucun mot de passe de chiffrement (TALENSYS_SAUVEGARDE_MOT_DE_PASSE). Une archive en clair exposerait les données des élèves.',
+            ]);
+            $this->alertes->sauvegardeEchouee($refusee);
+
+            return $refusee;
+        }
+
         $sauvegarde = Sauvegarde::query()->create([
             'fichier' => $nom,
             'statut' => Sauvegarde::EN_COURS,

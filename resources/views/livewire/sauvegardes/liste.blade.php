@@ -11,6 +11,10 @@
         </x-slot:actions>
     </x-ui.en-tete>
 
+    @foreach ($alertes as $alerte)
+        <x-ui.alerte :ton="$alerte['niveau'] === 'rouge' ? 'erreur' : 'attention'" wire:key="alerte-{{ $alerte['cle'] }}">{{ $alerte['message'] }}</x-ui.alerte>
+    @endforeach
+
     @unless ($mysqldumpTrouve)
         <x-ui.alerte ton="erreur">L'outil mysqldump est introuvable sur ce serveur : aucune sauvegarde ne peut réussir. Renseignez son chemin (TALENSYS_MYSQLDUMP) dans le fichier .env.</x-ui.alerte>
     @endunless

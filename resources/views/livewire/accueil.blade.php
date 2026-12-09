@@ -37,7 +37,7 @@
         $bibliotheque ? ['libelle' => 'Livres prêtés', 'valeur' => $bibliotheque['enCours'], 'detail' => $bibliotheque['enRetard'] ? $bibliotheque['enRetard'].' en retard' : 'aucun retard', 'lien' => route('bibliotheque', ['onglet' => 'prets']), 'ton' => $bibliotheque['enRetard'] > 0 ? 'attention' : null] : null,
         $finances && $finances['taux'] !== null ? ['libelle' => 'Recouvrement de l’année', 'valeur' => $finances['taux'].' %', 'barre' => (float) $finances['taux'], 'lien' => auth()->user()->can('rapports.finances') ? route('rapports') : null] : null,
     ])->filter()->values();
-    $systemeAlerte = $etat && (! $etat['annee_active'] || $etat['sauvegarde_en_retard'] || ! $etat['mysqldump_trouve'] || $etat['taches_en_echec'] > 0 || $etat['migrations_en_attente'] > 0 || $etat['droits_manquants'] > 0);
+    $systemeAlerte = $etat && (! $etat['annee_active'] || $etat['sauvegarde_en_retard'] || ! $etat['mysqldump_trouve'] || $etat['taches_en_echec'] > 0 || $etat['migrations_en_attente'] > 0 || $etat['droits_manquants'] > 0 || collect($etat['alertes'])->contains(fn (array $a) => $a['niveau'] !== 'info'));
 @endphp
 <div class="flex flex-col gap-8">
     <x-ui.en-tete :surtitre="ucfirst(now()->translatedFormat('l j F Y'))" :titre="'Bonjour, '.$utilisateur->prenoms"
@@ -48,6 +48,14 @@
             </x-slot:actions>
         @endcan
     </x-ui.en-tete>
+
+    @if ($bandeaux !== [])
+        <div class="flex flex-col gap-3">
+            @foreach ($bandeaux as $alerte)
+                <x-ui.alerte :ton="match ($alerte['niveau']) { 'rouge' => 'erreur', 'orange' => 'attention', default => 'info' }" wire:key="bandeau-{{ $alerte['cle'] }}">{{ $alerte['message'] }}</x-ui.alerte>
+            @endforeach
+        </div>
+    @endif
 
     {{-- Espace Enseignant : la journée d'abord (séances et appels), puis les notes encore en saisie. --}}
     @if ($journee)

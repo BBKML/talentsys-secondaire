@@ -72,8 +72,8 @@ return [
         'mysqldump' => env('TALENSYS_MYSQLDUMP'),
         'mysql' => env('TALENSYS_MYSQL'),
         'retention' => ['quotidiennes' => 7, 'hebdomadaires' => 4, 'mensuelles' => 12],
-        // Au-delà, l'état du système signale l'absence de sauvegarde récente.
-        'alerte_heures' => 48,
+        // Au-delà, l'état du système signale en rouge l'absence de sauvegarde récente (S1-03).
+        'alerte_heures' => 36,
     ],
 
 ];

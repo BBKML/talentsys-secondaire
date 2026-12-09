@@ -8,7 +8,12 @@ use App\Domaine\Socle\Modeles\Sauvegarde;
 use App\Domaine\Socle\Sauvegardes\OutilsMysql;
 use Illuminate\Support\Facades\DB;
 
-/** Ce que l'administrateur doit surveiller (SOC-13). */
+/**
+ * Ce que l'administrateur doit surveiller (SOC-13). Les « alertes » sont écrites pour
+ * un non-technicien : bandeaux de l'accueil du super administrateur et de l'écran Sauvegardes.
+ *
+ * @phpstan-type Alerte array{cle: string, niveau: 'rouge'|'orange'|'info', message: string}
+ */
 final class EtatSysteme
 {
     public function __construct(
@@ -38,7 +43,47 @@ final class EtatSysteme
             'heure_serveur' => now(),
             'migrations_en_attente' => $this->migrationsEnAttente(),
             'droits_manquants' => $this->droitsManquants(),
+            'alertes' => $this->alertes($derniere),
         ];
+    }
+
+    /** @return list<Alerte> */
+    public function alertes(?Sauvegarde $derniere = null): array
+    {
+        $derniere ??= Sauvegarde::query()->where('statut', Sauvegarde::REUSSIE)->latest('demarree_le')->first();
+
+        return $this->alertesSauvegarde($derniere);
+    }
+
+    /**
+     * S1-03 : mot de passe absent, copie externe absente ou inaccessible, dernière sauvegarde trop ancienne.
+     *
+     * @return list<Alerte>
+     */
+    public function alertesSauvegarde(?Sauvegarde $derniere = null): array
+    {
+        $derniere ??= Sauvegarde::query()->where('statut', Sauvegarde::REUSSIE)->latest('demarree_le')->first();
+        $alertes = [];
+        $motDePasse = config('talensys.general.sauvegarde.mot_de_passe');
+        if (! is_string($motDePasse) || $motDePasse === '') {
+            $alertes[] = ['cle' => 'sauvegarde_mot_de_passe', 'niveau' => 'rouge', 'message' => 'Vos sauvegardes ne sont pas protégées par un mot de passe. Si l’ordinateur ou le disque est volé, les données des élèves pourront être lues. Sur le serveur réel, aucune sauvegarde n’est faite tant que ce mot de passe manque : demandez à votre technicien de le renseigner (TALENSYS_SAUVEGARDE_MOT_DE_PASSE).'];
+        }
+
+        $copie = config('talensys.general.sauvegarde.copie_externe');
+        if (! is_string($copie) || trim($copie) === '') {
+            $alertes[] = ['cle' => 'sauvegarde_copie', 'niveau' => 'orange', 'message' => 'Vos sauvegardes restent sur le même ordinateur. Si son disque tombe en panne, toutes les données seront perdues. Branchez un disque externe et renseignez-le dans les paramètres (TALENSYS_SAUVEGARDE_COPIE).'];
+        } elseif (! is_dir($copie) || ! is_writable($copie)) {
+            $alertes[] = ['cle' => 'sauvegarde_copie', 'niveau' => 'orange', 'message' => 'Le disque qui reçoit la copie des sauvegardes est introuvable ('.$copie.') : les sauvegardes restent sur le même ordinateur. Branchez le disque externe ou vérifiez le partage réseau.'];
+        }
+
+        $heures = (int) config('talensys.general.sauvegarde.alerte_heures');
+        if ($derniere === null || $derniere->demarree_le->lessThan(now()->subHours($heures))) {
+            $alertes[] = ['cle' => 'sauvegarde_ancienne', 'niveau' => 'rouge', 'message' => $derniere === null
+                ? 'Aucune sauvegarde n’a encore réussi. Lancez-en une depuis l’écran Sauvegardes et vérifiez qu’elle apparaît.'
+                : 'La dernière sauvegarde réussie date du '.$derniere->demarree_le->format('d/m/Y à H:i').', il y a plus de '.$heures.' heures. Lancez-en une depuis l’écran Sauvegardes ; si elle échoue, appelez votre technicien.'];
+        }
+
+        return $alertes;
     }
 
     /**
