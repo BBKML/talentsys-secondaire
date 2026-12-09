@@ -22,6 +22,15 @@ dossier avant votre réponse.
   code de vérification ; une erreur se corrige en annulant le document puis en le refaisant.
 - Bulletins : imprimez-les une fois le conseil de classe validé.
 
+## Candidats aux examens
+
+- **Élèves › Exporter › Candidats aux examens** : liste des candidats au BEPC (3e) ou au BAC
+  (terminales, par série). Corrigez d'abord les points signalés (matricule national, lieu de
+  naissance, orthographe, photo, série, doublon) : chaque phrase mène à la fiche de l'élève.
+- Exports **Excel** et **PDF signé** (en-tête officiel). Aucun modèle officiel n'est fourni :
+  « Colonnes de l'export » permet de choisir les colonnes et leur ordre selon le fichier demandé.
+- Les candidats libres ne sont pas gérés pour l'instant.
+
 ## Familles
 
 - **Comptes du portail** (dans « Aussi ») : ouvrez l'accès des parents ; ils reçoivent par e-mail un

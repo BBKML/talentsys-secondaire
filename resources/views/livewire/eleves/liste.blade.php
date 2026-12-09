@@ -69,6 +69,7 @@
                         <x-ui.menu libelle="Exporter" icone="telecharger">
                             <x-ui.menu-lien :href="route('eleves.excel', $exportParametres)" detail="La liste affichée, filtres compris">Excel</x-ui.menu-lien>
                             <x-ui.menu-lien :href="route('eleves.pdf', $exportParametres)" target="_blank" detail="La liste affichée, à imprimer">PDF</x-ui.menu-lien>
+                            <x-ui.menu-lien :href="route('examens.candidats')" detail="BEPC et BAC, avec contrôle avant l’export">Candidats aux examens</x-ui.menu-lien>
                             @if ($classe)
                                 <x-ui.menu-lien :href="route('classes.export', $classe)" detail="Fiche complète de la classe">Excel de la classe</x-ui.menu-lien>
                             @endif

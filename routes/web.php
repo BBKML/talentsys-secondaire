@@ -85,6 +85,7 @@ use App\Livewire\Evaluations\ResultatsOfficiels;
 use App\Livewire\Evaluations\SaisieNotes;
 use App\Livewire\Evaluations\SeanceConseil;
 use App\Livewire\Evaluations\SuiviNotes;
+use App\Livewire\Examens\Candidats as CandidatsExamens;
 use App\Livewire\Finances\Caisse;
 use App\Livewire\Finances\Depenses;
 use App\Livewire\Finances\EcartsGrille;
@@ -374,6 +375,7 @@ Route::middleware('auth')->group(function () {
                 ->whereNumber('conseil')->middleware('can:sanctions.voir');
             // Fin d'année et résultats officiels (L4-c).
             Route::livewire('/conseils/examens', Examens::class)->name('conseils.examens')->middleware('can:conseils.gerer');
+            Route::livewire('/examens/candidats', CandidatsExamens::class)->name('examens.candidats')->middleware('can:eleves.exporter');
             Route::livewire('/ma-classe', MaClasse::class)->name('ma-classe')->middleware('can:conseils.apprecier');
             Route::livewire('/resultats', ResultatsOfficiels::class)->name('resultats')->middleware('can:resultats.voir');
             // {periode} : identifiant de la période, ou « annee » pour les résultats annuels ; niveau en paramètre facultatif.

@@ -138,4 +138,7 @@ return [
     'bibliotheque.duree_pret_jours' => 14,
     'bibliotheque.emprunts_max_eleve' => 3,
     'bibliotheque.emprunts_max_personnel' => 5,
+    // S2-06 : colonnes de l'export des candidats au BEPC et au BAC, dans l'ordre (vide = toutes,
+    // dans l'ordre proposé). Aucun modèle officiel fourni : à régler selon le fichier demandé.
+    'examens.candidats.colonnes' => [],
 ];
