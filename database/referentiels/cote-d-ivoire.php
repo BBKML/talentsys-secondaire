@@ -81,6 +81,8 @@ return [
         ['code' => 'EXA', 'libelle' => "Frais d'examen", 'nature' => 'examen', 'obligatoire' => false, 'periodicite' => 'unique', 'ordre_imputation' => 7],
         ['code' => 'ACT', 'libelle' => 'Activités', 'nature' => 'activite', 'obligatoire' => false, 'periodicite' => 'unique', 'ordre_imputation' => 8],
         ['code' => 'FOU', 'libelle' => 'Fournitures', 'nature' => 'autre', 'obligatoire' => false, 'periodicite' => 'unique', 'ordre_imputation' => 9],
+        // Participation COGES (comité de gestion) demandée aux familles : facultative, montant fixé par grille (à valider).
+        ['code' => 'COG', 'libelle' => 'COGES', 'nature' => 'autre', 'obligatoire' => false, 'periodicite' => 'unique', 'ordre_imputation' => 10],
     ],
 
     // Types d'évaluation (EVA-01) et poids proposés au §6, à confirmer sur les bulletins réels (D4).
