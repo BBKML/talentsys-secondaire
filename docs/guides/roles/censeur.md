@@ -30,4 +30,7 @@ Emplois du temps, Cahiers de textes, Résultats.
    **Fiche Excel du conseil** (écran de la séance), notez-y les décisions ; ensuite, ouvrez la séance
    (présences d'après l'émargement), déposez la fiche remplie à l'**Examen individuel**, vérifiez,
    enregistrez, puis clôturez à l'écran.
+   Le rang dans chaque matière n'est pas imprimé par défaut : cochez « Afficher le rang par
+   matière sur le bulletin » dans Paramètres › Évaluations avant de valider le conseil (même règle
+   que le rang général, ex-aequo compris ; un élève dispensé n'a pas de rang dans la matière).
 4. **Résultats** : comparaison des classes et des niveaux.

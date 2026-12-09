@@ -48,7 +48,8 @@ return [
     // la consultation des notes) ; désactivé par défaut.
     'bulletins.retenue_impayes' => false,
     // Bulletin (EVA-10) : colonnes facultatives et texte libre en pied de page.
-    'bulletins.rang_matiere' => true,
+    // S2-12 : désactivé par défaut (docs/validation-censeur.md absent, à valider avec le censeur).
+    'bulletins.rang_matiere' => false,
     'bulletins.professeurs' => true,
     'bulletins.pied' => '',
     // Vie scolaire (L5) : appel par demi-journée (éducateur) ou par séance (l'enseignant choisit

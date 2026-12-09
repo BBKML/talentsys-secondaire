@@ -64,7 +64,7 @@
                     <x-ui.champ libelle="Avertissement de travail sous" nom="avertissement" inputmode="decimal" wire:model="avertissement" aide="Proposé au conseil, qui décide." />
                     <x-ui.champ libelle="Blâme de travail sous" nom="blame" inputmode="decimal" wire:model="blame" />
                 </div>
-                <label class="flex items-center gap-2.5 text-[15px]"><input type="checkbox" wire:model="rangMatiere" class="size-[18px] accent-encre-600"> Bulletin : rang dans chaque matière</label>
+                <label class="flex items-center gap-2.5 text-[15px]"><input type="checkbox" wire:model="rangMatiere" class="size-[18px] accent-encre-600"> Afficher le rang par matière sur le bulletin</label>
                 <label class="flex items-center gap-2.5 text-[15px]"><input type="checkbox" wire:model="professeurs" class="size-[18px] accent-encre-600"> Bulletin : nom du professeur de chaque matière</label>
                 <div class="sm:col-span-2">
                     <x-ui.champ libelle="Texte en pied de bulletin" nom="pied" wire:model="pied" facultatif aide="Par exemple : « Il n’est pas délivré de duplicata. »" />
