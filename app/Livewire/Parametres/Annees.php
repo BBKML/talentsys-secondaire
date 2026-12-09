@@ -109,6 +109,14 @@ class Annees extends Component
         $this->dispatch('notifier', message: 'Périodes enregistrées.');
     }
 
+    /** S1-01 : passe une année aux poids égaux à 1-2-2, après confirmation (journalisé). */
+    public function appliquerPoidsUsuels(AnneesScolaires $annees): void
+    {
+        $this->authorize('annees.modifier');
+        $this->executer(fn () => $annees->appliquerPoidsUsuels(AnneeScolaire::query()->findOrFail($this->anneeSelectionnee)),
+            'Poids 1-2-2 appliqués : 1er trimestre × 1, 2e et 3e trimestres × 2.');
+    }
+
     public function activer(int $id, AnneesScolaires $annees): void
     {
         $this->authorize('annees.activer');
@@ -157,13 +165,15 @@ class Annees extends Component
         $this->selectionner($this->anneeSelectionnee);
     }
 
-    public function render()
+    public function render(AnneesScolaires $service)
     {
         $annees = AnneeScolaire::query()->orderByDesc('date_debut')->get();
+        $selection = $annees->firstWhere('id', $this->anneeSelectionnee);
 
         return view('livewire.parametres.annees', [
             'annees' => $annees,
-            'selection' => $annees->firstWhere('id', $this->anneeSelectionnee),
+            'selection' => $selection,
+            'poidsEgaux' => $selection !== null && ! $selection->estCloturee() && $service->aDesPoidsEgaux($selection),
             'libellesPeriodes' => Periode::query()->where('annee_scolaire_id', $this->anneeSelectionnee)->pluck('libelle', 'id'),
             'anneeAReouvrirModele' => $annees->firstWhere('id', $this->anneeAReouvrir),
         ]);

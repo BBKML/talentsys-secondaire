@@ -56,6 +56,25 @@ final class ResultatsAnnuels
         );
     }
 
+    /**
+     * Formule de la moyenne annuelle écrite en clair (PV du conseil de fin d'année, S1-01),
+     * d'après les poids des périodes de l'entité et la méthode réglée.
+     */
+    public function formule(int $anneeId, ?int $entiteId): string
+    {
+        $periodes = Periode::query()->where('annee_scolaire_id', $anneeId)->orderBy('ordre')->get();
+        $nombre = fn (string $valeur) => str_replace('.', ',', rtrim(rtrim(bcadd($valeur, '0', 2), '0'), '.'));
+        $termes = $periodes->map(fn (Periode $p) => $p->libelle.' × '.$nombre((string) $p->poids))->implode(' + ');
+        $total = $nombre($periodes->reduce(fn (string $somme, Periode $p) => bcadd($somme, (string) $p->poids, 2), '0'));
+        $calcul = '('.$termes.') / '.$total;
+
+        $texte = $this->parametres->valeur('evaluations.annuelle.methode', $entiteId) === 'matieres'
+            ? 'Moyenne annuelle de chaque matière = '.$calcul.', puis moyenne générale avec les coefficients des matières.'
+            : 'Moyenne annuelle = '.$calcul.'.';
+
+        return $texte.' Une période où l’élève n’est pas classé est retirée du calcul avec son poids.';
+    }
+
     /** Le conseil de la dernière période de l'année prend aussi les décisions de fin d'année. */
     public function estDernierePeriode(Periode $periode): bool
     {

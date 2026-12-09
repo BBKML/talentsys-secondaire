@@ -3,6 +3,8 @@
 namespace App\Domaine\Socle\Services;
 
 use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Evaluations\Enums\StatutConseil;
+use App\Domaine\Evaluations\Modeles\ConseilClasse;
 use App\Domaine\Socle\Enums\EtatAnnee;
 use App\Domaine\Socle\Enums\TypePeriode;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
@@ -69,7 +71,7 @@ final class AnneesScolaires
                     'libelle' => $type->libelle($ordre),
                     'date_debut' => $periode['debut'],
                     'date_fin' => $periode['fin'],
-                    'poids' => 1,
+                    'poids' => $type->poidsParDefaut($ordre),
                 ]);
             }
         });
@@ -153,6 +155,50 @@ final class AnneesScolaires
             foreach ($nouvelles as [$periode, $debut, $fin, $poids]) {
                 $periode->update(['date_debut' => $debut, 'date_fin' => $fin, 'poids' => $poids]);
             }
+        });
+    }
+
+    /**
+     * Année en trimestres dont les périodes de l'entité courante ont toutes le même poids :
+     * créée avant les poids 1-2-2 par défaut (S1-01), à signaler sans la modifier en silence.
+     */
+    public function aDesPoidsEgaux(AnneeScolaire $annee): bool
+    {
+        $periodes = Periode::query()->where('annee_scolaire_id', $annee->id)->get();
+
+        return $periodes->count() === TypePeriode::Trimestre->nombre()
+            && $periodes->every(fn (Periode $p) => $p->type === TypePeriode::Trimestre)
+            && $periodes->pluck('poids')->map(fn ($p) => bcadd((string) $p, '0', 2))->unique()->count() === 1;
+    }
+
+    /**
+     * Passe les trimestres de l'entité courante aux poids 1-2-2, sur demande explicite :
+     * refusé une fois un conseil de fin d'année validé (les moyennes annuelles sont figées).
+     */
+    public function appliquerPoidsUsuels(AnneeScolaire $annee): void
+    {
+        if ($annee->estCloturee()) {
+            throw new RegleMetierException("L'année {$annee->libelle} est clôturée : ses périodes ne peuvent plus être modifiées.");
+        }
+
+        if (! $this->aDesPoidsEgaux($annee)) {
+            throw new RegleMetierException("Les trimestres de l'année {$annee->libelle} n'ont pas tous le même poids : modifiez-les à la main si besoin.");
+        }
+
+        $periodes = Periode::query()->where('annee_scolaire_id', $annee->id)->orderBy('ordre')->get();
+        $conseilValide = ConseilClasse::query()->whereIn('periode_id', $periodes->modelKeys())
+            ->where('avec_decisions_annuelles', true)->whereIn('statut', StatutConseil::figes())->exists();
+        if ($conseilValide) {
+            throw new RegleMetierException('Un conseil de fin d’année est déjà validé : les moyennes annuelles sont figées sur les bulletins. Rouvrez d’abord ce conseil si les poids doivent changer.');
+        }
+
+        DB::transaction(function () use ($annee, $periodes) {
+            $avant = $periodes->mapWithKeys(fn (Periode $p) => [$p->libelle => (string) $p->poids])->all();
+            foreach ($periodes as $periode) {
+                $periode->update(['poids' => TypePeriode::Trimestre->poidsParDefaut($periode->ordre)]);
+            }
+            $apres = $periodes->mapWithKeys(fn (Periode $p) => [$p->libelle => (string) $p->poids])->all();
+            $this->journal->noter($annee, 'poids_1_2_2', null, ['avant' => $avant, 'apres' => $apres]);
         });
     }
 

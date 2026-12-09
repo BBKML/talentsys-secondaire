@@ -18,4 +18,13 @@ enum TypePeriode: string
 
         return $rang.' '.$this->value;
     }
+
+    /**
+     * Poids proposé pour la moyenne annuelle : en trimestres, pratique ivoirienne
+     * (T1 × 1, T2 × 2, T3 × 2) ; en semestres, poids égaux (à valider par le censeur).
+     */
+    public function poidsParDefaut(int $ordre): int
+    {
+        return $this === self::Trimestre && $ordre > 1 ? 2 : 1;
+    }
 }
