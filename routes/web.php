@@ -119,6 +119,7 @@ use App\Livewire\Parametres\NiveauxSeries;
 use App\Livewire\Parametres\PiecesDossier;
 use App\Livewire\Parametres\Salles;
 use App\Livewire\Parametres\VieScolaire as ParametresVieScolaire;
+use App\Livewire\Rapports\Ministere as RapportsMinistere;
 use App\Livewire\Sauvegardes\ListeSauvegardes;
 use App\Livewire\Socle\Calendrier as CalendrierAnnee;
 use App\Livewire\Utilisateurs\DroitsRoleLivre;
@@ -389,6 +390,7 @@ Route::middleware('auth')->group(function () {
             Route::livewire('/impayes', Impayes::class)->name('impayes')->middleware('can:impayes.voir');
             Route::livewire('/depenses', Depenses::class)->name('depenses')->middleware('can:depenses.voir');
             Route::livewire('/rapports', Rapports::class)->name('rapports')->middleware('can:rapports.finances');
+            Route::livewire('/rapports/ministere', RapportsMinistere::class)->name('rapports.ministere')->middleware('can:rapports.ministere');
             Route::get('/rapports/imprimer', [RapportFinancierController::class, 'imprimer'])->name('rapports.imprimer')->middleware('can:rapports.finances');
             Route::get('/rapports/export', [RapportFinancierController::class, 'exporter'])->name('rapports.export')->middleware('can:exports.finances');
             Route::get('/inscriptions/{inscription}/releve', ReleveCompteController::class)->name('finances.releve')->whereNumber('inscription')->middleware('can:finances.voir');

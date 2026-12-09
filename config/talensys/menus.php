@@ -71,6 +71,8 @@ return [
     // Entrée de ceux qui saisissent les dépenses ; la direction les valide depuis « À valider ».
     ['cle' => 'depenses', 'libelle' => 'Dépenses', 'route' => 'depenses', 'icone' => 'depenses', 'section' => 'finances', 'permission' => 'depenses.creer'],
     ['cle' => 'rapports', 'libelle' => 'Rapports', 'route' => 'rapports', 'icone' => 'rapports', 'section' => 'finances', 'permission' => 'rapports.finances'],
+    // S2-07 : état des élèves affectés et statistiques d'effectifs pour la DRENA.
+    ['cle' => 'rapports-ministere', 'libelle' => 'Rapports au ministère', 'route' => 'rapports.ministere', 'icone' => 'rapports', 'section' => 'eleves', 'permission' => 'rapports.ministere'],
     ['cle' => 'utilisateurs', 'libelle' => 'Utilisateurs', 'route' => 'utilisateurs', 'icone' => 'utilisateurs', 'section' => 'administration', 'permission' => 'utilisateurs.voir'],
     ['cle' => 'roles', 'libelle' => 'Rôles', 'route' => 'utilisateurs.roles', 'icone' => 'utilisateurs', 'section' => 'administration', 'permission' => 'roles.gerer'],
     ['cle' => 'sauvegardes', 'libelle' => 'Sauvegardes', 'route' => 'sauvegardes', 'icone' => 'sauvegarde', 'section' => 'administration', 'permission' => 'sauvegardes.voir'],

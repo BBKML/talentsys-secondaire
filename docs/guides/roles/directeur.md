@@ -15,6 +15,10 @@ Résultats, Vie scolaire, Rapports. Vos autres écrans sont dans « Aussi ».
 
 - **Rapports** : recettes, dépenses, état de la caisse ; export Excel ou PDF.
 - **Impayés** : familles en retard ; les relances partent du comptable.
+- **Rapports au ministère** (dans « Aussi », aussi pour le censeur et l'administrateur) : état
+  mensuel des élèves affectés par l'État (absences du mois, transferts, abandons) et statistiques
+  d'effectifs (niveau, série, sexe, âge au 1er janvier, statut, nouveaux, redoublants, départs).
+  Export Excel ou PDF au format générique : le fichier type d'ÉcoleMédia n'a pas encore été fourni.
 - **Personnel et paie** (dans « Aussi ») : validez les fiches de vacation et les bulletins de paie
   préparés par le comptable. Une fois validé, un bulletin ne change plus ; une erreur se corrige
   par un rectificatif.

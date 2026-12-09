@@ -106,6 +106,7 @@ return [
     'depenses.creer' => ['module' => 'depenses', 'libelle' => 'Enregistrer une dépense'],
     'depenses.valider' => ['module' => 'accueil', 'libelle' => 'Valider ou refuser une dépense'],
     'echeanciers.valider' => ['module' => 'accueil', 'libelle' => 'Valider ou refuser un échéancier personnalisé'],
+    'rapports.ministere' => ['module' => 'rapports', 'libelle' => 'Produire les rapports au ministère (élèves affectés, statistiques d’effectifs)'],
     'rapports.finances' => ['module' => 'rapports', 'libelle' => 'Consulter les rapports financiers (journal de caisse, recouvrement…)'],
     'exports.finances' => ['module' => 'rapports', 'libelle' => 'Exporter les rapports financiers (Excel)'],
 
