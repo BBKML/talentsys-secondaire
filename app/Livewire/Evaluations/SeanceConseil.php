@@ -192,7 +192,7 @@ class SeanceConseil extends Component
         if ($this->executer(function () use ($seances, &$compte) {
             $compte = $seances->cloturer($this->conseil(), $this->auteur());
         })) {
-            $this->dispatch('notifier', message: 'Séance close : décisions arrêtées, '.($compte['nouveaux'] + $compte['rectificatifs']).' bulletin(s) figé(s). Le procès-verbal attend la validation du président.');
+            $this->dispatch('notifier', message: 'Séance close : décisions arrêtées. Génération de '.$compte['a_generer'].' bulletin(s) en cours (écran du conseil). Le procès-verbal attend la validation du président.');
         }
     }
 

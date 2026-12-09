@@ -1,4 +1,4 @@
-<div class="flex flex-col gap-6">
+<div class="flex flex-col gap-6" @if ($generation && $generation['etat']?->enCours()) wire:poll.3s @endif>
     <x-ui.en-tete :titre="'Conseil de classe · '.$conseil->classe->nom" :sous-titre="$conseil->periode->libelle.' · '.$conseil->statut->libelle()" surtitre="Conseils de classe">
         <x-slot:actions>
             <x-ui.bouton variante="secondaire" :href="route('conseils', ['periode' => $conseil->periode_id])" wire:navigate>Toutes les classes</x-ui.bouton>
@@ -166,10 +166,35 @@
             </x-ui.panneau>
         @endif
     @else
+        {{-- S2-09 : génération des bulletins dans la file d'attente. --}}
+        @if ($generation['etat']?->enCours())
+            <x-ui.panneau titre="Génération des bulletins">
+                <div class="flex flex-col gap-3 px-5 pb-5">
+                    <div class="h-3 w-full overflow-hidden rounded-full bg-encre-50" role="progressbar" aria-valuemin="0" aria-valuemax="{{ $generation['total'] }}" aria-valuenow="{{ $generation['faits'] }}">
+                        <div class="h-full rounded-full bg-encre-600 transition-[width] duration-500" style="width: {{ max(4, $generation['pourcentage']) }}%"></div>
+                    </div>
+                    <p class="text-[15px]"><span class="font-semibold">Génération en cours : {{ $generation['faits'] }} bulletin(s) sur {{ $generation['total'] }}</span>. Vous pouvez quitter cet écran ; le conseil est déjà validé.</p>
+                    @if ($generation['file_arretee'] || $generation['bloquee'])
+                        <x-ui.alerte ton="erreur">La génération n’avance pas : les tâches de fond du serveur ne tournent pas. Prévenez votre technicien (service TalentSys et tâche planifiée), puis relancez la génération.</x-ui.alerte>
+                        @if ($generation['bloquee'])
+                            <div><x-ui.bouton variante="secondaire" wire:click="relancerGeneration">Relancer la génération</x-ui.bouton></div>
+                        @endif
+                    @endif
+                </div>
+            </x-ui.panneau>
+        @elseif ($generation['etat']?->value === 'echec')
+            <x-ui.alerte ton="erreur">
+                La génération des bulletins a échoué ({{ $generation['faits'] }} sur {{ $generation['total'] }}) : {{ $generation['erreur'] }} Le conseil reste validé.
+                <div class="mt-2"><x-ui.bouton variante="secondaire" wire:click="relancerGeneration">Relancer la génération</x-ui.bouton></div>
+            </x-ui.alerte>
+        @elseif ($generation['etat']?->value === 'terminee' && $conseil->generation_maj_le?->greaterThan(now()->subMinutes(10)))
+            <x-ui.alerte ton="succes">Bulletins prêts : {{ $generation['total'] }} bulletin(s) générés.</x-ui.alerte>
+        @endif
+
         @if ($retenus !== [])
             <x-ui.alerte>{{ count($retenus) }} bulletin(s) retenu(s) pour un solde échu : ils ne s’impriment ni ne se publient avant règlement (les notes restent consultables).</x-ui.alerte>
         @endif
-        @if ($conseil->bulletins_chemin === null)
+        @if ($conseil->bulletins_chemin === null && $generation['etat'] === null)
             <x-ui.alerte>La période a été verrouillée depuis le suivi des notes, sans tenir le conseil : rouvrez-la pour préparer le conseil et générer les bulletins.</x-ui.alerte>
         @endif
 
@@ -182,7 +207,7 @@
                 @if ($conseil->statut->value !== 'archive')
                     <x-ui.bouton variante="discret" wire:click="ouvrirReouverture">Rouvrir</x-ui.bouton>
                 @endif
-                @if ($conseil->bulletins_chemin)
+                @if ($conseil->bulletins_chemin && $bulletinsPrets)
                     <x-ui.bouton variante="secondaire" :href="route('conseils.pv', $conseil->id)" target="_blank">Procès-verbal</x-ui.bouton>
                     <x-ui.bouton variante="secondaire" :href="route('bulletins.classe', $conseil->id)" target="_blank">Bulletins de la classe</x-ui.bouton>
                     @if ($conseil->annuels_chemin)

@@ -30,6 +30,11 @@ Emplois du temps, Cahiers de textes, Résultats.
    **Fiche Excel du conseil** (écran de la séance), notez-y les décisions ; ensuite, ouvrez la séance
    (présences d'après l'émargement), déposez la fiche remplie à l'**Examen individuel**, vérifiez,
    enregistrez, puis clôturez à l'écran.
+   À la clôture, les bulletins se génèrent en tâche de fond : l'écran du conseil affiche
+   « Génération en cours : 23 bulletin(s) sur 64 », puis « Bulletins prêts » et le bouton
+   « Bulletins de la classe ». Vous pouvez quitter l'écran entre-temps. En cas d'échec, le conseil
+   reste validé : cliquez sur « Relancer la génération » (les bulletins déjà faits ne sont pas
+   recréés). Si l'écran signale que les tâches de fond ne tournent pas, prévenez le technicien.
    Le rang dans chaque matière n'est pas imprimé par défaut : cochez « Afficher le rang par
    matière sur le bulletin » dans Paramètres › Évaluations avant de valider le conseil (même règle
    que le rang général, ex-aequo compris ; un élève dispensé n'a pas de rang dans la matière).

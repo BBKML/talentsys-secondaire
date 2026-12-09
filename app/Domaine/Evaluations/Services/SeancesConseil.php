@@ -301,11 +301,11 @@ final class SeancesConseil
     }
 
     /**
-     * « Clore la séance » : chaque élève doit avoir été examiné. Les décisions sont arrêtées, les
-     * bulletins figés et la période verrouillée pour la classe ; le procès-verbal attend ensuite
-     * la validation du président.
+     * « Clore la séance » : chaque élève doit avoir été examiné. Les décisions sont arrêtées et la
+     * période verrouillée pour la classe ; les bulletins se génèrent dans la file d'attente (S2-09) ;
+     * le procès-verbal attend ensuite la validation du président.
      *
-     * @return array{nouveaux: int, rectificatifs: int, inchanges: int}
+     * @return array{a_generer: int}
      */
     public function cloturer(ConseilClasse $conseil, User $auteur): array
     {

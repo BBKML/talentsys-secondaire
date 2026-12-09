@@ -6,6 +6,7 @@ use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Evaluations\Enums\DecisionAnnuelle;
 use App\Domaine\Evaluations\Enums\Distinction;
+use App\Domaine\Evaluations\Enums\EtatGenerationBulletins;
 use App\Domaine\Evaluations\Enums\EtatNote;
 use App\Domaine\Evaluations\Enums\Sanction;
 use App\Domaine\Evaluations\Enums\StatutBulletin;
@@ -36,6 +37,7 @@ final class ConseilsClasse
         private readonly Evaluations $evaluations,
         private readonly JournalAudit $journal,
         private readonly ResultatsAnnuels $annuels,
+        private readonly GenerationBulletins $generation,
     ) {}
 
     /** « Préparer » : le conseil de la classe pour la période, créé au premier passage. */
@@ -113,20 +115,16 @@ final class ConseilsClasse
     }
 
     /**
-     * « Valider le conseil » : décisions arrêtées, bulletins figés, période verrouillée pour la classe.
+     * « Valider le conseil » : décisions arrêtées, période verrouillée pour la classe. Les bulletins
+     * se génèrent ensuite dans la file d'attente (S2-09, PERF-05) : la validation rend la main
+     * aussitôt, l'écran suit la progression.
      *
-     * @return array{nouveaux: int, rectificatifs: int, inchanges: int}
+     * @return array{a_generer: int}
      */
     public function valider(ConseilClasse $conseil, User $auteur): array
     {
         $conseil->loadMissing(['periode', 'classe']);
         $this->exigerPreparation($conseil);
-        // Une classe de 60 élèves doit passer en moins d'une minute (CA-EVA-06) ; marge pour un poste
-        // lent. On ne fait qu'allonger une limite existante (0 = sans limite, en ligne de commande).
-        $limite = (int) ini_get('max_execution_time');
-        if ($limite > 0 && $limite < 300) {
-            set_time_limit(300);
-        }
 
         return DB::transaction(function () use ($conseil, $auteur) {
             $resultats = $this->resultats->classe($conseil->classe, $conseil->periode, $conseil);
@@ -151,20 +149,18 @@ final class ConseilsClasse
                     ],
                 );
             }
-            $compte = $this->bulletins->figer($conseil, $resultats, $auteur);
             if ($annuels !== null) {
                 $this->arreterDecisions($conseil, $annuels);
-                $appreciations = collect($resultats['eleves'])->mapWithKeys(fn (array $l) => [$l['inscription']->id => $l['appreciation']])->all();
-                foreach ($this->bulletins->figerAnnuels($conseil, $annuels, $appreciations, $auteur) as $cle => $nombre) {
-                    $compte[$cle] += $nombre;
-                }
             }
-            // Décisions arrêtées, bulletins figés : la séance est « terminée » ; le procès-verbal
-            // attend la validation du président (CC-4).
-            $conseil->update(['statut' => StatutConseil::Termine, 'valide_le' => now(), 'valide_par' => $auteur->id, 'motif_reouverture' => null]);
-            $this->journal->noter($conseil, 'validation_conseil', null, $compte);
+            // Décisions arrêtées : la séance est « terminée » ; le procès-verbal attend la validation
+            // du président (CC-4). Les bulletins partent dans la file d'attente.
+            // Le motif de réouverture reste jusqu'à la fin de la génération : il figure sur les rectificatifs.
+            $conseil->update(['statut' => StatutConseil::Termine, 'valide_le' => now(), 'valide_par' => $auteur->id]);
+            $total = count($resultats['eleves']) + ($annuels === null ? 0 : count($annuels['eleves']));
+            $this->journal->noter($conseil, 'validation_conseil', null, ['a_generer' => $total]);
+            $this->generation->preparer($conseil, $total, $auteur);
 
-            return $compte;
+            return ['a_generer' => $total];
         });
     }
 
@@ -182,6 +178,7 @@ final class ConseilsClasse
         if ($conseil->statut === StatutConseil::Termine) {
             throw new RegleMetierException('Le procès-verbal doit d’abord être validé par le président du conseil : les bulletins se publient ensuite.');
         }
+        $this->exigerBulletinsGeneres($conseil);
 
         return DB::transaction(function () use ($conseil, $auteur) {
             $aPublier = Bulletin::query()->with('inscription')->where('conseil_classe_id', $conseil->id)
@@ -236,11 +233,26 @@ final class ConseilsClasse
         if ($conseil->statut === StatutConseil::Archive) {
             throw new RegleMetierException('Ce conseil est archivé : il ne se rouvre plus. Une erreur se signale dans un nouveau procès-verbal ou par une correction motivée du président.');
         }
+        if ($conseil->generation_etat?->enCours() && ! $this->generation->bloquee($conseil)) {
+            throw new RegleMetierException('Les bulletins sont en cours de génération : attendez la fin (quelques minutes) avant de rouvrir le conseil.');
+        }
         DB::transaction(function () use ($conseil, $motif, $auteur) {
             $this->verrouillages->deverrouiller($conseil->periode, $conseil->classe, $motif, $auteur);
             // Le procès-verbal repasse en rédaction ; ses versions validées restent sur le disque.
             $conseil->refresh()->update(['pv_soumis_le' => null, 'pv_soumis_par' => null, 'pv_retour' => null, 'pv_valide_le' => null, 'pv_valide_par' => null]);
         });
+    }
+
+    /** S2-09 : on ne publie pas des bulletins dont la génération n'est pas terminée. */
+    public function exigerBulletinsGeneres(ConseilClasse $conseil): void
+    {
+        $etat = $conseil->generation_etat;
+        if ($etat === null || $etat === EtatGenerationBulletins::Terminee) {
+            return;
+        }
+        throw new RegleMetierException($etat === EtatGenerationBulletins::Echec
+            ? 'La génération des bulletins a échoué : relancez-la depuis l’écran du conseil.'
+            : 'Les bulletins sont en cours de génération : patientez jusqu’au message « Bulletins prêts ».');
     }
 
     private function exigerPreparation(ConseilClasse $conseil): void

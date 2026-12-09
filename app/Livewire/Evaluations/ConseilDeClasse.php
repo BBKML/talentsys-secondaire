@@ -6,11 +6,13 @@ use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Evaluations\Enums\DecisionAnnuelle;
 use App\Domaine\Evaluations\Enums\Distinction;
+use App\Domaine\Evaluations\Enums\EtatGenerationBulletins;
 use App\Domaine\Evaluations\Enums\Sanction;
 use App\Domaine\Evaluations\Modeles\ConseilClasse;
 use App\Domaine\Evaluations\Services\Appreciations;
 use App\Domaine\Evaluations\Services\Bulletins;
 use App\Domaine\Evaluations\Services\ConseilsClasse;
+use App\Domaine\Evaluations\Services\GenerationBulletins;
 use App\Domaine\Evaluations\Services\Resultats;
 use App\Domaine\Evaluations\Services\ResultatsAnnuels;
 use App\Domaine\Pedagogie\Modeles\Classe;
@@ -103,6 +105,20 @@ class ConseilDeClasse extends Component
             .($compte['retenus'] > 0 ? ', '.$compte['retenus'].' élève(s) retenu(s) pour impayé : publiez de nouveau après règlement.' : '.'));
     }
 
+    /** S2-09 : après un échec, ou une génération qui ne progresse plus. */
+    public function relancerGeneration(GenerationBulletins $generation): void
+    {
+        $this->authorize('conseils.gerer');
+        try {
+            $generation->relancer($this->conseil(), $this->auteur());
+        } catch (RegleMetierException $erreur) {
+            $this->dispatch('notifier', ton: 'erreur', message: $erreur->getMessage());
+
+            return;
+        }
+        $this->dispatch('notifier', message: 'Génération des bulletins relancée.');
+    }
+
     public function ouvrirReport(int $inscriptionId): void
     {
         $this->authorize('conseils.gerer');
@@ -172,16 +188,21 @@ class ConseilDeClasse extends Component
         return $utilisateur;
     }
 
-    public function render(Resultats $resultats, ConseilsClasse $conseils, Bulletins $bulletins, Appreciations $appreciations, ResultatsAnnuels $annuels)
+    public function render(Resultats $resultats, ConseilsClasse $conseils, Bulletins $bulletins, Appreciations $appreciations, ResultatsAnnuels $annuels, GenerationBulletins $generation)
     {
         $conseil = $this->conseil();
         $enPreparation = $conseil->statut->estModifiable();
         $donnees = $enPreparation ? $resultats->classe($conseil->classe, $conseil->periode, $conseil) : null;
-        $enVigueur = $enPreparation ? collect() : $bulletins->enVigueur($conseil);
+        $suivi = $enPreparation ? null : $generation->suivi($conseil);
+        // Pendant la génération, on n'affiche pas les bulletins de la version précédente.
+        $prets = $suivi !== null && ($suivi['etat'] === null || $suivi['etat'] === EtatGenerationBulletins::Terminee);
+        $enVigueur = $prets ? $bulletins->enVigueur($conseil) : collect();
 
         return view('livewire.evaluations.conseil', [
             'conseil' => $conseil,
             'enPreparation' => $enPreparation,
+            'generation' => $suivi,
+            'bulletinsPrets' => $prets,
             'resultats' => $donnees,
             'completude' => $donnees ? $conseils->completude($donnees) : null,
             'bulletins' => $enVigueur,
