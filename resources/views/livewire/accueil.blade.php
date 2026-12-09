@@ -324,6 +324,15 @@
                         @if ($etat['taches_en_echec'] > 0)
                             · <span class="text-erreur">{{ $etat['taches_en_echec'] }} en échec</span>
                         @endif
+                        <span class="block text-sm text-texte-2">
+                            @if ($etat['taches']['synchrone'])
+                                Exécutées pendant chaque action (mode « sync »).
+                            @elseif ($etat['taches']['file'])
+                                Dernier passage de la file : {{ $etat['taches']['file']->format('d/m/Y H:i') }}
+                            @else
+                                La file d’attente n’a encore jamais tourné.
+                            @endif
+                        </span>
                     </dd>
                 </div>
                 <div class="flex flex-col gap-1 border-b border-trait-doux px-5 py-4 sm:border-r sm:border-b-0">

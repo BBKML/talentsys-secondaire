@@ -35,8 +35,8 @@
 | `MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | Le serveur d'envoi des e-mails : `MAIL_MAILER=smtp`, port 465 = SSL, 587 = STARTTLS. Pour Gmail ou Outlook, un « mot de passe d'application » |
 | `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | L'adresse et le nom d'expéditeur : une adresse de l'établissement, autorisée par ce serveur |
 | `TALENSYS_MYSQLDUMP` | Chemin complet de `mysqldump` s'il n'est pas trouvé tout seul |
-| `TALENSYS_SAUVEGARDE_COPIE` | Un second dossier (disque externe, partage réseau) qui reçoit une copie de chaque sauvegarde (facultatif) |
-| `TALENSYS_SAUVEGARDE_MOT_DE_PASSE` | Mot de passe qui chiffre les archives de sauvegarde (facultatif, conseillé) |
+| `TALENSYS_SAUVEGARDE_COPIE` | Un second dossier (disque externe, partage réseau) qui reçoit une copie de chaque sauvegarde. Fortement conseillé : sans lui, l'état du système affiche une alerte |
+| `TALENSYS_SAUVEGARDE_MOT_DE_PASSE` | Mot de passe qui chiffre les archives de sauvegarde, **12 caractères au moins, obligatoire**. `talensys:installer` le demande ou en génère un ; en production, aucune sauvegarde n'est faite sans lui |
 | `TALENSYS_SMS_*` | Passerelle SMS, si l'établissement en a une ; sinon laissez `TALENSYS_SMS_ACTIF=false` |
 
 Laissez `APP_ENV=production` et `APP_DEBUG=false` sur un serveur réel.
@@ -60,6 +60,13 @@ administrateur et la première année scolaire, et charge les référentiels (ni
 Elle affiche un **mot de passe temporaire** : notez-le, l'administrateur devra le changer à sa
 première connexion. L'identifiant de connexion est le numéro de téléphone.
 
+**Mot de passe des sauvegardes.** Si `TALENSYS_SAUVEGARDE_MOT_DE_PASSE` n'est pas déjà dans `.env`,
+la commande le demande (12 caractères au moins). Laissez la réponse vide pour qu'elle en génère un au
+hasard. Dans les deux cas, elle l'inscrit dans `.env` et l'affiche **une seule fois**.
+**Notez-le sur papier et rangez-le au coffre de l'établissement** : sans lui, aucune archive ne peut
+être restaurée, même par le prestataire. En installation automatisée, passez-le avec
+`--mot-de-passe-sauvegarde=...`, ou laissez la commande le générer.
+
 Sans questions (installation automatisée) :
 
 ```bash
@@ -73,11 +80,74 @@ Une seconde installation est refusée : pour une nouvelle version, voir le
 
 ## 5. Planifier les tâches automatiques
 
-Les sauvegardes, les e-mails et les alertes partent par le planificateur, qui doit tourner **chaque minute** :
+Les sauvegardes, les e-mails, les alertes aux parents et la génération des emplois du temps
+dépendent de deux mécanismes :
 
-- Linux (cron) : `* * * * * cd /var/www/talensys && php artisan schedule:run >> /dev/null 2>&1`
-- Windows : Planificateur de tâches, une tâche répétée toutes les minutes qui lance
-  `php artisan schedule:run` depuis le dossier de l'application.
+- le **planificateur** (`php artisan schedule:run`), qui doit tourner **chaque minute** ;
+- la **file d'attente** (`php artisan queue:work`), qui exécute les tâches mises en attente.
+
+S'ils s'arrêtent, rien ne prévient l'utilisateur : les e-mails ne partent plus, les sauvegardes
+ne se font plus. L'accueil du super administrateur et le panneau « État du système » le signalent
+en rouge après 5 minutes sans planificateur et 10 minutes sans traitement de la file.
+
+- Linux (cron) : `* * * * * cd /var/www/talensys && php artisan schedule:run >> /dev/null 2>&1`,
+  et un service `systemd` (ou Supervisor) pour `php artisan queue:work --tries=3 --max-time=3600`.
+- Windows : voir ci-dessous.
+
+### Serveur Windows
+
+Les exemples supposent l'application dans `C:\laragon\www\talensys`. Remplacez le chemin de PHP
+selon l'installation :
+
+| Installation | Chemin de `php.exe` (exemple) |
+|---|---|
+| Laragon | `C:\laragon\bin\php\php-8.3.30-Win32-vs16-x64\php.exe` (le dossier exact est dans `C:\laragon\bin\php`) |
+| PHP classique | `C:\php\php.exe` |
+
+Ouvrez une **invite de commandes en administrateur** pour toutes les commandes qui suivent.
+
+**1. La base de données doit démarrer avec Windows.** Avec Laragon, cochez dans ses préférences
+« Lancer Laragon au démarrage de Windows » et « Tout démarrer automatiquement ». Sinon, installez
+MySQL ou MariaDB comme service Windows.
+
+**2. Le planificateur (Planificateur de tâches).** Une tâche qui lance `schedule:run` chaque minute,
+même sans session ouverte :
+
+```bat
+schtasks /Create /TN "TalentSys planificateur" /SC MINUTE /MO 1 /RU SYSTEM /RL HIGHEST ^
+  /TR "\"C:\laragon\bin\php\php-8.3.30-Win32-vs16-x64\php.exe\" \"C:\laragon\www\talensys\artisan\" schedule:run"
+```
+
+Vérification : `schtasks /Query /TN "TalentSys planificateur" /V /FO LIST` doit indiquer un
+« Dernier résultat » égal à 0. Le compte SYSTEM ne voit pas les chemins de l'utilisateur : renseignez
+`TALENSYS_MYSQLDUMP` (et `TALENSYS_MYSQL`) avec le chemin complet, par exemple
+`C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysqldump.exe`.
+
+**3. La file d'attente comme service Windows (NSSM).** Le planificateur lance déjà un traitement de
+la file chaque minute ; le service la traite sans attendre et redémarre seul après une erreur ou un
+redémarrage du serveur. Téléchargez NSSM (https://nssm.cc), copiez `nssm.exe` (dossier `win64`) dans
+`C:\nssm\`, puis :
+
+```bat
+C:\nssm\nssm.exe install TalentSysFile "C:\laragon\bin\php\php-8.3.30-Win32-vs16-x64\php.exe" "artisan queue:work --sleep=3 --tries=3 --max-time=3600"
+C:\nssm\nssm.exe set TalentSysFile AppDirectory "C:\laragon\www\talensys"
+C:\nssm\nssm.exe set TalentSysFile DisplayName "TalentSys - taches automatiques"
+C:\nssm\nssm.exe set TalentSysFile Start SERVICE_AUTO_START
+C:\nssm\nssm.exe set TalentSysFile AppExit Default Restart
+C:\nssm\nssm.exe set TalentSysFile AppRestartDelay 5000
+C:\nssm\nssm.exe set TalentSysFile AppStdout "C:\laragon\www\talensys\storage\logs\file-attente.log"
+C:\nssm\nssm.exe set TalentSysFile AppStderr "C:\laragon\www\talensys\storage\logs\file-attente.log"
+C:\nssm\nssm.exe set TalentSysFile AppRotateFiles 1
+C:\nssm\nssm.exe set TalentSysFile AppRotateBytes 10485760
+C:\nssm\nssm.exe start TalentSysFile
+```
+
+`--max-time=3600` fait redémarrer l'ouvrier chaque heure (NSSM le relance aussitôt) : il prend ainsi
+en compte une nouvelle version sans intervention. Vérification : `C:\nssm\nssm.exe status TalentSysFile`
+doit répondre `SERVICE_RUNNING`. « Redémarrer le service TalentSys » veut dire :
+`C:\nssm\nssm.exe restart TalentSysFile`. Journaux : `storage\logs\file-attente.log`.
+
+Après une mise à jour du code : `php artisan queue:restart` (le service repart avec la nouvelle version).
 
 Le planificateur lance lui-même :
 
@@ -96,6 +166,22 @@ Le planificateur lance lui-même :
 2. Suivez le [guide de l'administrateur](roles/administrateur.md) : établissement, année, classes,
    comptes du personnel.
 3. Lancez une première sauvegarde depuis l'écran « Sauvegardes » et vérifiez qu'elle apparaît.
+
+## 7. Liste de contrôle avant la mise en service
+
+- [ ] `.env` : `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` en `https://` si l'application est
+      ouverte hors de l'établissement.
+- [ ] `TALENSYS_SAUVEGARDE_MOT_DE_PASSE` renseigné (12 caractères au moins) et **noté sur papier, au coffre**.
+- [ ] `TALENSYS_SAUVEGARDE_COPIE` pointe sur un disque externe ou un partage réseau ; une restauration
+      a été essayée une fois sur un autre poste.
+- [ ] Planificateur de tâches : « TalentSys planificateur » chaque minute, dernier résultat 0.
+- [ ] Service de la file d'attente « TalentSysFile » démarré, en démarrage automatique.
+- [ ] **Le lendemain** : la sauvegarde de 22 h figure sur l'écran « Sauvegardes » et l'état du
+      système ne montre aucune alerte rouge.
+- [ ] **Onduleur** sur le serveur (et sur le commutateur réseau) : une coupure de courant pendant une
+      écriture peut abîmer la base de données. Réglez l'arrêt propre de Windows quand la batterie faiblit.
+- [ ] Serveur d'e-mails testé depuis « Paramètres → Communication ».
+- [ ] Aucun compte de démonstration sur la base réelle ; `php artisan db:seed` n'est pas nécessaire.
 
 ## Base de démonstration
 

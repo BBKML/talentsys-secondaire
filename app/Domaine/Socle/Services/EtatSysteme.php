@@ -18,6 +18,7 @@ final class EtatSysteme
 {
     public function __construct(
         private readonly OutilsMysql $outils,
+        private readonly SurveillanceTaches $surveillance,
     ) {}
 
     /** @return array<string, mixed> */
@@ -43,6 +44,7 @@ final class EtatSysteme
             'heure_serveur' => now(),
             'migrations_en_attente' => $this->migrationsEnAttente(),
             'droits_manquants' => $this->droitsManquants(),
+            'taches' => $this->surveillance->releve(),
             'alertes' => $this->alertes($derniere),
         ];
     }
@@ -52,7 +54,34 @@ final class EtatSysteme
     {
         $derniere ??= Sauvegarde::query()->where('statut', Sauvegarde::REUSSIE)->latest('demarree_le')->first();
 
-        return [...$this->alertesDiagnostic(), ...$this->alertesSauvegarde($derniere)];
+        return [...$this->alertesDiagnostic(), ...$this->alertesTaches(), ...$this->alertesSauvegarde($derniere)];
+    }
+
+    /**
+     * S1-05 : planificateur sans battement depuis 5 minutes, file d'attente non traitée
+     * depuis 10 minutes (rouge) ; en mode « sync », une note d'information.
+     *
+     * @return list<Alerte>
+     */
+    public function alertesTaches(): array
+    {
+        $taches = $this->surveillance->releve();
+        $alertes = [];
+
+        if ($taches['planificateur_arrete']) {
+            $depuis = $taches['planificateur'] ? 'depuis le '.$taches['planificateur']->format('d/m/Y à H:i') : 'depuis l’installation';
+            $alertes[] = ['cle' => 'planificateur', 'niveau' => 'rouge', 'message' => "Le planificateur des tâches ne tourne plus ($depuis) : les sauvegardes, les e-mails et les alertes aux parents ne partent plus. Vérifiez la tâche « TalentSys planificateur » du serveur ou appelez votre technicien."];
+        }
+
+        if ($taches['synchrone']) {
+            $alertes[] = ['cle' => 'file_synchrone', 'niveau' => 'info', 'message' => 'Les tâches automatiques s’exécutent pendant chaque action des utilisateurs (réglage QUEUE_CONNECTION=sync) : la file d’attente n’est pas surveillée.'];
+        } elseif ($taches['file_arretee']) {
+            $attente = DB::table('jobs')->count();
+            $echec = DB::table('failed_jobs')->count();
+            $alertes[] = ['cle' => 'file_attente', 'niveau' => 'rouge', 'message' => "Les tâches automatiques (e-mails, alertes aux parents, sauvegardes) ne fonctionnent plus. Redémarrez le service TalentSys ou appelez votre technicien. ($attente tâche(s) en attente, $echec en échec.)"];
+        }
+
+        return $alertes;
     }
 
     /**
