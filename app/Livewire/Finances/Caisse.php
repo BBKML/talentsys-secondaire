@@ -76,6 +76,8 @@ class Caisse extends Component
         $this->authorize('caisse.gerer');
         $this->authorize('encaissements.creer');
         $this->cleIdempotence = (string) Str::uuid();
+        // S3-05 : tuile « Clôturer la caisse du jour » de l'accueil.
+        $this->clotureOuverte = request()->boolean('cloturer');
     }
 
     public function selectionner(int $inscriptionId, Encaissements $encaissements): void
