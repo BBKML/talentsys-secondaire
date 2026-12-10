@@ -12,6 +12,7 @@ use App\Domaine\Socle\Documents\Pdf;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Services\EntiteCourante;
+use App\Domaine\Socle\Services\Modules;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -154,6 +155,8 @@ final class Contrats
             $contrats = Contrat::query()->with('personnel')->where('statut', Contrat::ACTIF)->whereNull('alerte_envoyee_le')
                 ->whereBetween('date_fin', [CarbonImmutable::today()->toDateString(), CarbonImmutable::today()->addDays(Contrat::JOURS_ALERTE)->toDateString()])
                 ->orderBy('date_fin')->get();
+            // S2-10 : module « Contrats et paie » désactivé : pas d'alerte (elle partira à la réactivation).
+            $contrats = $contrats->filter(fn (Contrat $c) => app(Modules::class)->actif('paie', $c->entite_id))->values();
             foreach ($contrats as $contrat) {
                 $contrat->update(['alerte_envoyee_le' => now()]);
                 foreach ($this->destinataires($contrat->entite_id) as $destinataire) {

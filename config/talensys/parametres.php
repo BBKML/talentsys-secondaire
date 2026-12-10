@@ -142,4 +142,6 @@ return [
     // S2-06 : colonnes de l'export des candidats au BEPC et au BAC, dans l'ordre (vide = toutes,
     // dans l'ordre proposé). Aucun modèle officiel fourni : à régler selon le fichier demandé.
     'examens.candidats.colonnes' => [],
+    // S2-10 : modules désactivés de l'établissement (Paramètres › Modules) ; vide = tout est actif.
+    'modules.desactives' => [],
 ];

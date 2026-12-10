@@ -92,6 +92,7 @@ use App\Domaine\Socle\Modeles\RapportCloture;
 use App\Domaine\Socle\Modeles\Sauvegarde;
 use App\Domaine\Socle\Services\Apparence;
 use App\Domaine\Socle\Services\EntiteCourante;
+use App\Domaine\Socle\Services\Modules;
 use App\Domaine\VieEtablissement\Modeles\Activite;
 use App\Domaine\VieEtablissement\Modeles\BudgetCoges;
 use App\Domaine\VieEtablissement\Modeles\Club;
@@ -138,6 +139,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(Apparence::class);
         // Catalogue des rôles (livrés et personnalisés), lu une fois par requête.
         $this->app->scoped(RolesEtPermissions::class);
+        $this->app->scoped(Modules::class);
 
         // Fournisseur de SMS choisi dans le .env (D12) ; « journal » pour les essais.
         $this->app->bind(PasserelleSms::class, fn () => match (config('talensys.general.sms.pilote')) {

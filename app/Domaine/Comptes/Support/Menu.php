@@ -4,6 +4,7 @@ namespace App\Domaine\Comptes\Support;
 
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Comptes\Services\RolesEtPermissions;
+use App\Domaine\Socle\Services\Modules;
 use Illuminate\Support\Facades\Route;
 
 /**
@@ -126,6 +127,10 @@ final class Menu
                 continue;
             }
             if ($entree['permission'] !== null && ! $utilisateur->can($entree['permission'])) {
+                continue;
+            }
+            // S2-10 : écran d'un module désactivé (les droits du module sont déjà refusés).
+            if (app(Modules::class)->moduleInactifDeRoute($entree['route']) !== null) {
                 continue;
             }
             $permises[$entree['cle']] = $entree;

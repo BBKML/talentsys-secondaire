@@ -8,6 +8,7 @@ use App\Http\Middleware\EnTetesSecurite;
 use App\Http\Middleware\ExigerCompteValide;
 use App\Http\Middleware\ExigerDeuxFacteurs;
 use App\Http\Middleware\ExpirerInactivite;
+use App\Http\Middleware\VerifierModule;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
@@ -32,6 +33,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'deuxfacteurs' => ExigerDeuxFacteurs::class,
             'portail' => DefinirEntitesPortail::class,
             'inactivite' => ExpirerInactivite::class,
+            'module' => VerifierModule::class,
         ]);
 
         $middleware->redirectGuestsTo(fn () => route('connexion'));

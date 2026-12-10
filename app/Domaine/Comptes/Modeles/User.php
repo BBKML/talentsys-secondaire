@@ -8,6 +8,8 @@ use App\Domaine\Eleves\Modeles\Tuteur;
 use App\Domaine\Pedagogie\Modeles\Personnel;
 use App\Domaine\Socle\Concerns\Journalise;
 use App\Domaine\Socle\Modeles\Entite;
+use App\Domaine\Socle\Services\Modules;
+use BackedEnum;
 use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -17,6 +19,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Traits\HasRoles;
 
 /**
@@ -48,9 +51,32 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory;
 
-    use HasRoles;
+    use HasRoles {
+        hasPermissionTo as protected permissionAttribuee;
+    }
     use Journalise;
     use Notifiable;
+
+    /**
+     * S2-10 : un droit dont le module est désactivé dans l'établissement courant est refusé,
+     * même au super administrateur (Paramètres › Modules pour le réactiver).
+     *
+     * @param  string|int|Permission|BackedEnum  $permission
+     */
+    public function hasPermissionTo($permission, ?string $guardName = null): bool
+    {
+        $nom = match (true) {
+            is_string($permission) => $permission,
+            $permission instanceof Permission => $permission->name,
+            $permission instanceof BackedEnum => (string) $permission->value,
+            default => null,
+        };
+        if ($nom !== null && app(Modules::class)->permissionBloquee($nom)) {
+            return false;
+        }
+
+        return $this->permissionAttribuee($permission, $guardName);
+    }
 
     protected static function newFactory(): UserFactory
     {

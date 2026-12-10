@@ -3,6 +3,7 @@
         ['route' => 'parametres', 'libelle' => 'Établissement', 'permission' => 'parametres.voir'],
         ['route' => 'parametres.apparence', 'libelle' => 'Apparence', 'permission' => 'apparence.modifier'],
         ['route' => 'parametres.entete', 'libelle' => 'En-tête des documents', 'permission' => 'etablissement.entete'],
+        ['route' => 'parametres.modules', 'libelle' => 'Modules', 'permission' => 'modules.gerer'],
         ['route' => 'parametres.annees', 'libelle' => 'Années scolaires', 'permission' => 'parametres.voir'],
         ['route' => 'parametres.niveaux', 'libelle' => 'Niveaux et séries', 'permission' => 'parametres.voir'],
         ['route' => 'parametres.matieres', 'libelle' => 'Matières', 'permission' => 'parametres.voir'],

@@ -27,6 +27,12 @@ Résultats, Vie scolaire, Rapports. Vos autres écrans sont dans « Aussi ».
 
 - **Paramètres › En-tête des documents** : vérifiez la DRENA, le code MENA et les lignes de
   l'en-tête officiel (bulletins, certificats, procès-verbaux), puis imprimez un bulletin d'essai.
+- **Paramètres › Modules** (directeur et super administrateur) : un interrupteur par module.
+  Commencez avec peu de modules, puis activez les autres au fur et à mesure. Un module désactivé
+  disparaît du menu et de l'accueil, son adresse affiche « Ce module n'est pas activé pour votre
+  établissement » et ses tâches automatiques s'arrêtent ; **ses données sont conservées** et
+  réapparaissent à la réactivation. Un module dont un autre dépend (exemple : « Frais scolaires »,
+  dont dépend la caisse) ne se désactive qu'après celui-ci.
 
 ## Chaque trimestre
 

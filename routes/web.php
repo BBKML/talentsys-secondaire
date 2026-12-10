@@ -115,6 +115,7 @@ use App\Livewire\Parametres\Etablissement;
 use App\Livewire\Parametres\Evaluations as ParametresEvaluations;
 use App\Livewire\Parametres\Finances as ParametresFinances;
 use App\Livewire\Parametres\Matieres;
+use App\Livewire\Parametres\Modules as ParametresModules;
 use App\Livewire\Parametres\NiveauxSeries;
 use App\Livewire\Parametres\PiecesDossier;
 use App\Livewire\Parametres\Salles;
@@ -213,7 +214,7 @@ Route::middleware('auth')->group(function () {
         // Photo de profil : servie à son seul titulaire (et au super administrateur), dans tous les espaces.
         Route::get('/profil/photo/{utilisateur}', [ProfilController::class, 'photo'])->name('profil.photo')->whereNumber('utilisateur');
 
-        Route::middleware(['deuxfacteurs', 'entite', 'inactivite'])->group(function () {
+        Route::middleware(['deuxfacteurs', 'entite', 'inactivite', 'module'])->group(function () {
             Route::post('/entite', ChoisirEntiteController::class)->name('entite.choisir');
 
             Route::livewire('/', Accueil::class)->name('accueil');
@@ -239,6 +240,7 @@ Route::middleware('auth')->group(function () {
             Route::livewire('/parametres/communication', Communication::class)->name('parametres.communication')->middleware('can:communication.voir');
             Route::livewire('/parametres/apparence', ParametresApparence::class)->name('parametres.apparence')->middleware('can:apparence.modifier');
             Route::livewire('/parametres/entete', ParametresEntete::class)->name('parametres.entete')->middleware('can:etablissement.entete');
+            Route::livewire('/parametres/modules', ParametresModules::class)->name('parametres.modules')->middleware('can:modules.gerer');
             Route::livewire('/parametres/finances', ParametresFinances::class)->name('parametres.finances')->middleware('can:finances.parametrer');
             Route::livewire('/parametres/evaluations', ParametresEvaluations::class)->name('parametres.evaluations')->middleware('can:evaluations.parametrer');
             Route::livewire('/parametres/vie-scolaire', ParametresVieScolaire::class)->name('parametres.vie-scolaire')->middleware('can:vie-scolaire.parametrer');
