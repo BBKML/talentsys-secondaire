@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Domaine\Pedagogie\Services\ChargeurReferentiels;
+use App\Domaine\Socle\Support\GardeBase;
 use Illuminate\Database\Seeder;
 use RuntimeException;
 
@@ -14,6 +15,9 @@ class DatabaseSeeder extends Seeder
 {
     public function run(ChargeurReferentiels $chargeur): void
     {
+        // Sprint 2.1 : jamais sur une base réelle (nom sans _test), même hors production.
+        GardeBase::exiger('db:seed');
+
         if (app()->environment('production')) {
             throw new RuntimeException('Le seeder ne s’exécute pas en production : pour compléter les référentiels, lancez « php artisan talensys:referentiels ».');
         }

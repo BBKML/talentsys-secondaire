@@ -93,6 +93,7 @@ use App\Domaine\Socle\Modeles\Sauvegarde;
 use App\Domaine\Socle\Services\Apparence;
 use App\Domaine\Socle\Services\EntiteCourante;
 use App\Domaine\Socle\Services\Modules;
+use App\Domaine\Socle\Support\GardeBase;
 use App\Domaine\VieEtablissement\Modeles\Activite;
 use App\Domaine\VieEtablissement\Modeles\BudgetCoges;
 use App\Domaine\VieEtablissement\Modeles\Club;
@@ -120,9 +121,12 @@ use App\View\Composers\Coquille;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Database\Events\MigrationsStarted;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -156,6 +160,12 @@ class AppServiceProvider extends ServiceProvider
         // cloisonnées invisibles. Ils sont rejoués dans l'ordre de la route ; la double
         // authentification l'est aussi, sinon une action contournerait le second facteur.
         Livewire::addPersistentMiddleware([ExigerCompteValide::class, ExigerDeuxFacteurs::class, DefinirEntiteCourante::class, ExpirerInactivite::class]);
+
+        // Sprint 2.1 : aucune migration, aucun seeder ni effacement sur une base qui n'est pas *_test,
+        // sauf par talensys:installer, talensys:mettre-a-jour (après sauvegarde) ou talensys:demo.
+        Event::listen(CommandStarting::class, [GardeBase::class, 'surCommande']);
+        Event::listen(MigrationsStarted::class, [GardeBase::class, 'surMigrations']);
+        GardeBase::interdireCommandesDestructrices();
 
         // Garde-fou repris du Supérieur : jamais de pile d'erreurs exposée en production.
         if ($this->app->environment('production') && config('app.debug')) {

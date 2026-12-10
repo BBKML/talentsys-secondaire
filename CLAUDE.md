@@ -1,5 +1,8 @@
 # TalentSys Secondaire — conventions du projet
 
+> **Règle n° 1 : ne jamais lancer `migrate`, `db:seed` ou une commande qui écrit en base sur une base qui ne finit pas par `_test`.**
+> La garde `App\Domaine\Socle\Support\GardeBase` refuse migrations, seeders et effacements hors base `*_test` ; seuls `talensys:installer`, `talensys:mettre-a-jour` (sauvegarde d'abord) et `talensys:demo` (base vide) migrent une base réelle. Vérifier une base sans la modifier : `php artisan talensys:verifier-base`.
+
 Logiciel de gestion des collèges et lycées, vendu avec son code source et installé chez chaque établissement (pas de SaaS). Conception : `docs/` (audit, architecture, modèle de données) ; cahier des charges et maquettes dans Claude (liens dans `docs/README.md`).
 
 ## Pile
