@@ -109,27 +109,31 @@
 
         <div class="grid gap-6 lg:grid-cols-2">
             <x-ui.panneau titre="Avancement par période">
-                <table class="tableau">
-                    <thead><tr><th>Période</th><th class="text-right">Conseils tenus</th><th class="text-right">À venir</th></tr></thead>
-                    <tbody>
-                        @foreach ($parPeriode as $ligne)
-                            <tr><td>{{ $ligne['periode']->libelle }}</td><td class="text-right tabular-nums">{{ $ligne['tenus'] }}</td><td class="text-right tabular-nums">{{ $ligne['programmes'] }}</td></tr>
-                        @endforeach
-                    </tbody>
-                </table>
+                <div class="overflow-x-auto">
+                    <table class="tableau">
+                        <thead><tr><th>Période</th><th class="text-right">Conseils tenus</th><th class="text-right">À venir</th></tr></thead>
+                        <tbody>
+                            @foreach ($parPeriode as $ligne)
+                                <tr><td>{{ $ligne['periode']->libelle }}</td><td class="text-right tabular-nums">{{ $ligne['tenus'] }}</td><td class="text-right tabular-nums">{{ $ligne['programmes'] }}</td></tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
             </x-ui.panneau>
             <x-ui.panneau titre="Par niveau, pour cette période">
                 @if ($parNiveau->isEmpty())
                     <x-ui.etat-vide titre="Aucun conseil programmé pour cette période" />
                 @else
-                    <table class="tableau">
-                        <thead><tr><th>Niveau</th><th class="text-right">Tenus</th><th class="text-right">Programmés</th></tr></thead>
-                        <tbody>
-                            @foreach ($parNiveau as $libelleNiveau => $ligne)
-                                <tr><td>{{ $libelleNiveau }}</td><td class="text-right tabular-nums">{{ $ligne['tenus'] }}</td><td class="text-right tabular-nums">{{ $ligne['total'] }}</td></tr>
-                            @endforeach
-                        </tbody>
-                    </table>
+                    <div class="overflow-x-auto">
+                        <table class="tableau">
+                            <thead><tr><th>Niveau</th><th class="text-right">Tenus</th><th class="text-right">Programmés</th></tr></thead>
+                            <tbody>
+                                @foreach ($parNiveau as $libelleNiveau => $ligne)
+                                    <tr><td>{{ $libelleNiveau }}</td><td class="text-right tabular-nums">{{ $ligne['tenus'] }}</td><td class="text-right tabular-nums">{{ $ligne['total'] }}</td></tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
                 @endif
             </x-ui.panneau>
         </div>

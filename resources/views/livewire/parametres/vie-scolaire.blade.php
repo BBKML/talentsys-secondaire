@@ -66,19 +66,21 @@
     {{-- ELV-15 : rôles que les élèves peuvent tenir dans leur classe (commun à tout le groupe). --}}
     <x-ui.panneau titre="Rôles d’élèves dans la classe" class="overflow-hidden">
         <p class="px-5 pb-3 text-[15px] text-texte-2">Désignés par le censeur, le professeur principal ou l’éducateur dans « Responsables de classe ». Un rôle « unique » n’a qu’un titulaire par classe.</p>
-        <table class="tableau">
-            <thead><tr><th>Rôle</th><th>Titulaire</th><th>État</th><th class="text-right"><span class="sr-only">Actions</span></th></tr></thead>
-            <tbody>
-                @foreach ($rolesEleve as $role)
-                    <tr wire:key="role-eleve-{{ $role->id }}">
-                        <td class="font-semibold">{{ $role->libelle }}</td>
-                        <td class="text-sm">{{ $role->un_par_classe ? 'Unique' : 'Plusieurs possibles' }}</td>
-                        <td><x-ui.etiquette :ton="$role->actif ? 'succes' : 'neutre'">{{ $role->actif ? 'Proposé' : 'Retiré' }}</x-ui.etiquette></td>
-                        <td class="text-right"><x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="basculerRole({{ $role->id }})">{{ $role->actif ? 'Retirer' : 'Proposer de nouveau' }}</x-ui.bouton></td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
+        <div class="overflow-x-auto">
+            <table class="tableau">
+                <thead><tr><th>Rôle</th><th>Titulaire</th><th>État</th><th class="text-right"><span class="sr-only">Actions</span></th></tr></thead>
+                <tbody>
+                    @foreach ($rolesEleve as $role)
+                        <tr wire:key="role-eleve-{{ $role->id }}">
+                            <td class="font-semibold">{{ $role->libelle }}</td>
+                            <td class="text-sm">{{ $role->un_par_classe ? 'Unique' : 'Plusieurs possibles' }}</td>
+                            <td><x-ui.etiquette :ton="$role->actif ? 'succes' : 'neutre'">{{ $role->actif ? 'Proposé' : 'Retiré' }}</x-ui.etiquette></td>
+                            <td class="text-right"><x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="basculerRole({{ $role->id }})">{{ $role->actif ? 'Retirer' : 'Proposer de nouveau' }}</x-ui.bouton></td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
         <form wire:submit="ajouterRole" class="flex flex-wrap items-end gap-4 border-t border-trait px-5 py-4">
             <div class="w-72"><x-ui.champ libelle="Nouveau rôle" nom="nouveauRole" wire:model="nouveauRole" placeholder="Responsable de la propreté" /></div>
             <label class="flex h-10 items-center gap-2 text-[15px]"><input type="checkbox" wire:model="nouveauRoleUnique" class="size-[18px] accent-encre-600"> Un seul par classe</label>

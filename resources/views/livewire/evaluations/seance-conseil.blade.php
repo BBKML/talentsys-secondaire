@@ -89,16 +89,18 @@
         </section>
         <div class="grid gap-6 lg:grid-cols-2">
             <x-ui.panneau titre="Disciplines">
-                <table class="tableau">
-                    <thead><tr><th>Discipline</th><th class="text-right">Moyenne</th><th class="text-right">Réussite</th></tr></thead>
-                    <tbody>
-                        @foreach ($synthese['matieres'] as $m)
-                            <tr><td>{{ $m['matiere'] }} @if ($m['faible'])<x-ui.etiquette ton="attention">difficile</x-ui.etiquette>@endif</td>
-                                <td class="text-right tabular-nums">{{ $m['statistiques']['moyenne'] ?? '—' }}</td>
-                                <td class="text-right tabular-nums">{{ $m['taux'] !== null ? $m['taux'].' %' : '—' }}</td></tr>
-                        @endforeach
-                    </tbody>
-                </table>
+                <div class="overflow-x-auto">
+                    <table class="tableau">
+                        <thead><tr><th>Discipline</th><th class="text-right">Moyenne</th><th class="text-right">Réussite</th></tr></thead>
+                        <tbody>
+                            @foreach ($synthese['matieres'] as $m)
+                                <tr><td>{{ $m['matiere'] }} @if ($m['faible'])<x-ui.etiquette ton="attention">difficile</x-ui.etiquette>@endif</td>
+                                    <td class="text-right tabular-nums">{{ $m['statistiques']['moyenne'] ?? '—' }}</td>
+                                    <td class="text-right tabular-nums">{{ $m['taux'] !== null ? $m['taux'].' %' : '—' }}</td></tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
             </x-ui.panneau>
             <x-ui.panneau titre="Observations des professeurs et de l’éducateur">
                 <ul class="flex flex-col divide-y divide-trait px-5 pb-3">

@@ -114,6 +114,39 @@
         }
     }
 
+    @media (width < 48rem) {
+        /* S3-08 (UX-08) : sur téléphone, toute cible tactile fait au moins 44 px (WCAG 2.5.5),
+           sans retoucher les écrans : boutons, sélecteurs, champs, liens d'action en bloc,
+           cases à cocher et boutons radio par leur libellé. */
+        button,
+        [role="button"],
+        select,
+        summary,
+        input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="range"]),
+        a.flex,
+        a.inline-flex,
+        a.block {
+            min-height: 44px;
+        }
+
+        button:has(> svg:only-child),
+        a.inline-flex:has(> svg:only-child) {
+            min-width: 44px;
+        }
+
+        label:has(> input[type="checkbox"]),
+        label:has(> input[type="radio"]) {
+            min-height: 44px;
+            align-items: center;
+        }
+
+        input[type="checkbox"],
+        input[type="radio"] {
+            min-width: 22px;
+            min-height: 22px;
+        }
+    }
+
     @media (prefers-reduced-motion: reduce) {
         *,
         *::before,

@@ -19,49 +19,53 @@
                 <x-slot:actions>
                     <x-ui.bouton icone="plus" wire:click="ouvrirDesignation">Désigner un élève</x-ui.bouton>
                 </x-slot:actions>
-                <table class="tableau">
-                    <thead><tr><th>Rôle</th><th>Élève</th><th>Depuis le</th><th class="text-right"><span class="sr-only">Actions</span></th></tr></thead>
-                    <tbody>
-                        @foreach ($rolesProposes as $role)
-                            @php($mandats = $enCours->where('role_eleve_id', $role->id))
-                            @forelse ($mandats as $mandat)
-                                <tr wire:key="mandat-{{ $mandat->id }}">
-                                    <td class="font-semibold">{{ $role->libelle }}</td>
-                                    <td>{{ $mandat->inscription->eleve->nomComplet() }}</td>
-                                    <td class="tabular-nums">{{ $mandat->date_debut->format('d/m/Y') }}</td>
-                                    <td class="text-right">
-                                        <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="ouvrirDesignation({{ $role->id }})">Remplacer</x-ui.bouton>
-                                        <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="demanderFin({{ $mandat->id }})">Terminer</x-ui.bouton>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr wire:key="vacant-{{ $role->id }}">
-                                    <td class="font-semibold">{{ $role->libelle }}</td>
-                                    <td class="text-texte-2">Personne</td>
-                                    <td></td>
-                                    <td class="text-right"><x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="ouvrirDesignation({{ $role->id }})">Désigner</x-ui.bouton></td>
-                                </tr>
-                            @endforelse
-                        @endforeach
-                    </tbody>
-                </table>
+                <div class="overflow-x-auto">
+                    <table class="tableau">
+                        <thead><tr><th>Rôle</th><th>Élève</th><th>Depuis le</th><th class="text-right"><span class="sr-only">Actions</span></th></tr></thead>
+                        <tbody>
+                            @foreach ($rolesProposes as $role)
+                                @php($mandats = $enCours->where('role_eleve_id', $role->id))
+                                @forelse ($mandats as $mandat)
+                                    <tr wire:key="mandat-{{ $mandat->id }}">
+                                        <td class="font-semibold">{{ $role->libelle }}</td>
+                                        <td>{{ $mandat->inscription->eleve->nomComplet() }}</td>
+                                        <td class="tabular-nums">{{ $mandat->date_debut->format('d/m/Y') }}</td>
+                                        <td class="text-right">
+                                            <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="ouvrirDesignation({{ $role->id }})">Remplacer</x-ui.bouton>
+                                            <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="demanderFin({{ $mandat->id }})">Terminer</x-ui.bouton>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr wire:key="vacant-{{ $role->id }}">
+                                        <td class="font-semibold">{{ $role->libelle }}</td>
+                                        <td class="text-texte-2">Personne</td>
+                                        <td></td>
+                                        <td class="text-right"><x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="ouvrirDesignation({{ $role->id }})">Désigner</x-ui.bouton></td>
+                                    </tr>
+                                @endforelse
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
             </x-ui.panneau>
 
             @if ($historique->isNotEmpty())
                 <x-ui.panneau titre="Historique des mandats" class="overflow-hidden">
-                    <table class="tableau">
-                        <thead><tr><th>Rôle</th><th>Élève</th><th>Du</th><th>Au</th></tr></thead>
-                        <tbody>
-                            @foreach ($historique as $mandat)
-                                <tr wire:key="historique-{{ $mandat->id }}">
-                                    <td>{{ $mandat->role->libelle }}</td>
-                                    <td>{{ $mandat->inscription->eleve->nomComplet() }}</td>
-                                    <td class="tabular-nums">{{ $mandat->date_debut->format('d/m/Y') }}</td>
-                                    <td class="tabular-nums">{{ $mandat->date_fin?->format('d/m/Y') ?? 'en cours' }}</td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
+                    <div class="overflow-x-auto">
+                        <table class="tableau">
+                            <thead><tr><th>Rôle</th><th>Élève</th><th>Du</th><th>Au</th></tr></thead>
+                            <tbody>
+                                @foreach ($historique as $mandat)
+                                    <tr wire:key="historique-{{ $mandat->id }}">
+                                        <td>{{ $mandat->role->libelle }}</td>
+                                        <td>{{ $mandat->inscription->eleve->nomComplet() }}</td>
+                                        <td class="tabular-nums">{{ $mandat->date_debut->format('d/m/Y') }}</td>
+                                        <td class="tabular-nums">{{ $mandat->date_fin?->format('d/m/Y') ?? 'en cours' }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
                 </x-ui.panneau>
             @endif
         @endif

@@ -191,18 +191,20 @@
         @endphp
         <x-ui.panneau-lateral titre="Notes du fichier" fermer="annulerImport">
             <p class="text-[15px]"><strong>{{ $aEnregistrer }}</strong> note(s) à enregistrer @if ($enErreur > 0) · <strong class="text-erreur">{{ $enErreur }}</strong> ligne(s) en erreur, ignorée(s)@endif. Une case vide ou une note identique ne change rien.</p>
-            <table class="w-full text-[15px]">
-                <thead><tr class="text-left text-sm text-texte-2"><th class="py-1.5">Élève</th><th class="py-1.5 text-right">Avant</th><th class="py-1.5 text-right">Fichier</th></tr></thead>
-                <tbody>
-                    @foreach ($apercu as $ligne)
-                        <tr class="border-t border-trait-doux">
-                            <td class="py-1.5">{{ $ligne['eleve'] }}@if ($ligne['erreur'])<span class="block text-sm text-erreur">Ligne {{ $ligne['ligne'] }} : {{ $ligne['erreur'] }}</span>@endif</td>
-                            <td class="py-1.5 text-right tabular-nums text-texte-2">{{ $ligne['avant'] }}</td>
-                            <td class="py-1.5 text-right tabular-nums {{ $ligne['change'] ? 'font-semibold' : 'text-texte-2' }}">{{ $ligne['saisie'] }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
+            <div class="overflow-x-auto">
+                <table class="w-full text-[15px]">
+                    <thead><tr class="text-left text-sm text-texte-2"><th class="py-1.5">Élève</th><th class="py-1.5 text-right">Avant</th><th class="py-1.5 text-right">Fichier</th></tr></thead>
+                    <tbody>
+                        @foreach ($apercu as $ligne)
+                            <tr class="border-t border-trait-doux">
+                                <td class="py-1.5">{{ $ligne['eleve'] }}@if ($ligne['erreur'])<span class="block text-sm text-erreur">Ligne {{ $ligne['ligne'] }} : {{ $ligne['erreur'] }}</span>@endif</td>
+                                <td class="py-1.5 text-right tabular-nums text-texte-2">{{ $ligne['avant'] }}</td>
+                                <td class="py-1.5 text-right tabular-nums {{ $ligne['change'] ? 'font-semibold' : 'text-texte-2' }}">{{ $ligne['saisie'] }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
             <x-slot:pied>
                 <x-ui.bouton variante="secondaire" wire:click="annulerImport">Annuler</x-ui.bouton>
                 <x-ui.bouton wire:click="importerFichier" chargement="importerFichier" :disabled="$aEnregistrer === 0">Enregistrer {{ $aEnregistrer }} note(s)</x-ui.bouton>
