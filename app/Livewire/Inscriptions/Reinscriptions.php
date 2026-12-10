@@ -32,6 +32,7 @@ class Reinscriptions extends Component
 
     /**
      * S2-11 : numéro de chaque responsable, par élève : confirme, modifie (avec le nouveau numéro) ou a_verifier.
+     * Rien n'est présélectionné : la secrétaire choisit pour chaque numéro.
      *
      * @var array<int|string, array<int|string, array{etat?: ?string, telephone?: ?string}>>
      */
@@ -66,6 +67,26 @@ class Reinscriptions extends Component
         $this->choix[$inscriptionId]['classe'] = null;
     }
 
+    /** Le parent est présent : tous les numéros de sa famille sont confirmés (dans chaque ligne où ils figurent). */
+    public function confirmerFamille(int $inscriptionId): void
+    {
+        $source = Inscription::query()->with('eleve.tuteurs')->find($inscriptionId);
+        if ($source === null) {
+            return;
+        }
+        $tuteurs = $source->eleve->tuteurs->pluck('id')->all();
+        foreach ($this->numeros as $ligne => $parTuteur) {
+            foreach (array_keys($parTuteur) as $tuteurId) {
+                if (in_array((int) $tuteurId, $tuteurs, true)) {
+                    $this->numeros[$ligne][$tuteurId] = ['etat' => 'confirme', 'telephone' => null];
+                }
+            }
+        }
+        foreach ($tuteurs as $tuteurId) {
+            $this->numeros[$inscriptionId][$tuteurId] = ['etat' => 'confirme', 'telephone' => null];
+        }
+    }
+
     public function reinscrire(ServiceReinscriptions $reinscriptions): void
     {
         $this->authorize('inscriptions.creer');
@@ -87,6 +108,10 @@ class Reinscriptions extends Component
             }
 
             try {
+                $sansChoix = $reinscriptions->numerosSansChoix($source, $this->numeros[$inscriptionId] ?? []);
+                if ($sansChoix !== []) {
+                    throw new RegleMetierException('indiquez pour le numéro de '.implode(' et de ', $sansChoix).' : « Confirmé », « Modifié » ou « À vérifier plus tard ».');
+                }
                 $classe = Classe::query()->find($choix['classe'] ?? 0)
                     ?? throw new RegleMetierException('choisissez sa classe.');
                 $reinscriptions->reinscrire($source, $classe, (bool) ($choix['redouble'] ?? false), $auteur, $this->numeros[$inscriptionId] ?? []);
@@ -118,7 +143,7 @@ class Reinscriptions extends Component
         foreach ($lignes as $ligne) {
             $id = $ligne['source']->id;
             foreach ($ligne['source']->eleve->tuteurs as $tuteur) {
-                $this->numeros[$id][$tuteur->id] ??= ['etat' => 'a_verifier', 'telephone' => null];
+                $this->numeros[$id][$tuteur->id] ??= ['etat' => null, 'telephone' => null];
             }
             $this->choix[$id] ??= ['coche' => false, 'redouble' => $ligne['decision']?->redouble() ?? false, 'classe' => null];
             $proposee = ($this->choix[$id]['redouble'] ?? false) ? $ligne['classeRedoublement'] : $ligne['classeAdmis'];

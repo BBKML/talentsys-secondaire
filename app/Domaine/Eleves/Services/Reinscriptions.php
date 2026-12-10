@@ -6,6 +6,7 @@ use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Eleves\Enums\TypeInscription;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Eleves\Modeles\PieceFournie;
+use App\Domaine\Eleves\Modeles\Tuteur;
 use App\Domaine\Evaluations\Enums\DecisionAnnuelle;
 use App\Domaine\Evaluations\Enums\StatutConseil;
 use App\Domaine\Evaluations\Modeles\DecisionConseil;
@@ -161,6 +162,23 @@ final class Reinscriptions
 
             return $inscription->refresh();
         });
+    }
+
+    /**
+     * Responsables dont le numéro n'a reçu aucun choix : la secrétaire choisit elle-même
+     * (Confirmé, Modifié ou À vérifier plus tard), rien n'est présélectionné.
+     *
+     * @param  array<int|string, array{etat?: ?string, telephone?: ?string}>  $numeros
+     * @return list<string> noms des responsables sans choix
+     */
+    public function numerosSansChoix(Inscription $source, array $numeros): array
+    {
+        $valeurs = [Responsables::NUMERO_CONFIRME, self::NUMERO_MODIFIE, Responsables::NUMERO_A_VERIFIER];
+
+        return $source->eleve->tuteurs()->get()
+            ->reject(fn (Tuteur $tuteur) => in_array($numeros[$tuteur->id]['etat'] ?? null, $valeurs, true))
+            ->map(fn (Tuteur $tuteur) => $tuteur->nomComplet())
+            ->values()->all();
     }
 
     /** @param  array<int|string, array{etat?: ?string, telephone?: ?string}>  $numeros */

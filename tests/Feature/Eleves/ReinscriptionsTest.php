@@ -90,8 +90,8 @@ class ReinscriptionsTest extends ElevesTestCase
     /** P-SEC-2 : une classe entière en une fois. */
     public function test_reinscrire_une_classe_depuis_l_ecran(): void
     {
-        $this->inscrire();
-        $this->inscrire(['identite' => ['nom' => 'Bamba', 'prenoms' => 'Issa', 'sexe' => 'M']]);
+        $kouassi = $this->inscrire();
+        $bamba = $this->inscrire(['identite' => ['nom' => 'Bamba', 'prenoms' => 'Issa', 'sexe' => 'M']]);
         $redoublant = $this->inscrire(['identite' => ['nom' => 'Diallo', 'prenoms' => 'Fanta']]);
         $this->connecter($this->secretaire, $this->entite);
 
@@ -101,6 +101,10 @@ class ReinscriptionsTest extends ElevesTestCase
             ->assertSet('anneeId', $this->rentree->id)
             ->call('basculerDecision', $redoublant->id)
             ->assertSee('Redouble')
+            // Correction S2.1 : aucun choix présélectionné pour les numéros, la secrétaire confirme chaque famille.
+            ->call('confirmerFamille', $kouassi->id)
+            ->call('confirmerFamille', $bamba->id)
+            ->call('confirmerFamille', $redoublant->id)
             ->call('reinscrire')
             ->assertSet('erreurs', [])
             ->assertDispatched('notifier')

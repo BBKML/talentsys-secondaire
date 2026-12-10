@@ -24,6 +24,7 @@ use App\Livewire\Accueil;
 use App\Livewire\Communication\ComptesPortail;
 use App\Livewire\Eleves\FicheEleve;
 use App\Livewire\Inscriptions\NouvelleInscription;
+use App\Livewire\Inscriptions\Reinscriptions as EcranReinscriptions;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -262,6 +263,45 @@ class NumeroPartageTest extends ElevesTestCase
         $this->assertNotNull($jean->fresh()->telephone_confirme_le);
         $this->assertCount(0, app(Responsables::class)->numerosAVerifier());
         $this->assertCount(2, $this->journal('numero_confirme'), 'Koffi (modifié) puis Jean (confirmé sur la fiche).');
+    }
+
+    /** Correction S2.1 : rien n'est présélectionné, la secrétaire choisit ; bouton « famille confirmée » ; nombre sur l'accueil. */
+    public function test_ecran_de_reinscription_sans_choix_preselectionne_et_famille_confirmee(): void
+    {
+        [$aya, $paul, $cinquieme] = $this->deuxFamillesEtRentree();
+        $jean = $aya->eleve->tuteurs()->firstOrFail();
+        $koffi = $paul->eleve->tuteurs()->firstOrFail();
+        $this->connecter($this->secretaire, $this->entite);
+        Livewire::test(Accueil::class)->assertDontSee('Numéros à vérifier');
+
+        $ecran = Livewire::test(EcranReinscriptions::class)
+            ->assertSet("numeros.{$aya->id}.{$jean->id}.etat", null)
+            ->assertSet("numeros.{$paul->id}.{$koffi->id}.etat", null)
+            ->assertSee('Tous les numéros de cette famille sont confirmés')
+            // Sans choix, aucun élève n'est réinscrit et le message dit quoi faire.
+            ->call('reinscrire')
+            ->assertSet('erreurs', [
+                'KOUASSI Aya : indiquez pour le numéro de KOUASSI Jean : « Confirmé », « Modifié » ou « À vérifier plus tard ».',
+                'YAO Paul : indiquez pour le numéro de YAO Koffi : « Confirmé », « Modifié » ou « À vérifier plus tard ».',
+            ]);
+        $this->assertSame(0, Inscription::query()->where('annee_scolaire_id', $cinquieme->annee_scolaire_id)->count());
+
+        // Parent présent : un clic confirme tous les numéros de sa famille, et seulement ceux-là.
+        $ecran->call('confirmerFamille', $aya->id)
+            ->assertSet("numeros.{$aya->id}.{$jean->id}.etat", 'confirme')
+            ->assertSet("numeros.{$paul->id}.{$koffi->id}.etat", null)
+            ->set("numeros.{$paul->id}.{$koffi->id}.etat", 'a_verifier')
+            ->call('reinscrire')
+            ->assertSet('erreurs', []);
+
+        $this->assertSame(2, Inscription::query()->where('annee_scolaire_id', $cinquieme->annee_scolaire_id)->count());
+        $this->assertSame(Responsables::NUMERO_CONFIRME, $jean->fresh()->telephone_etat);
+        $this->assertSame(Responsables::NUMERO_A_VERIFIER, $koffi->fresh()->telephone_etat);
+
+        // L'accueil affiche le nombre de numéros à vérifier.
+        Livewire::test(Accueil::class)
+            ->assertSeeInOrder(['Numéros à vérifier', '1', 'pas de SMS automatique avant confirmation'])
+            ->assertSee('Numéro à vérifier : YAO Koffi');
     }
 
     public function test_aucun_sms_automatique_vers_un_numero_a_verifier(): void

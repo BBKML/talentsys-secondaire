@@ -85,7 +85,7 @@
                                     <td class="text-sm">
                                         @unless ($ligne['deja'] || ! $niveauVise)
                                             @foreach ($ligne['source']->eleve->tuteurs as $tuteur)
-                                                @php $etat = $numeros[$id][$tuteur->id]['etat'] ?? 'a_verifier'; @endphp
+                                                @php $etat = $numeros[$id][$tuteur->id]['etat'] ?? null; @endphp
                                                 <fieldset wire:key="numero-{{ $id }}-{{ $tuteur->id }}" class="mb-2 min-w-[220px]">
                                                     <legend class="font-semibold">{{ $tuteur->nomComplet() }} · <span class="tabular-nums">{{ \App\Domaine\Comptes\Support\Telephone::formater($tuteur->telephone) }}</span></legend>
                                                     <div class="mt-1 flex flex-wrap gap-x-3 gap-y-1">
@@ -99,6 +99,9 @@
                                                     @endif
                                                 </fieldset>
                                             @endforeach
+                                            @if ($ligne['source']->eleve->tuteurs->isNotEmpty())
+                                                <x-ui.bouton variante="secondaire" type="button" wire:click="confirmerFamille({{ $id }})">Tous les numéros de cette famille sont confirmés</x-ui.bouton>
+                                            @endif
                                         @endunless
                                     </td>
                                     <td class="text-sm">
@@ -116,7 +119,7 @@
                     </table>
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-3 border-t border-trait px-5 py-4">
-                    <span class="text-sm text-texte-2">Même statut et même régime que l'an dernier ; les pièces déjà fournies restent acquises. Un numéro « à vérifier » ne reçoit plus de SMS automatique et s'affiche sur l'accueil jusqu'à sa confirmation.</span>
+                    <span class="text-sm text-texte-2">Même statut et même régime que l'an dernier ; les pièces déjà fournies restent acquises. Pour chaque numéro, choisissez « Confirmé », « Modifié » ou « À vérifier plus tard ». Un numéro « à vérifier » ne reçoit plus de SMS automatique et s'affiche sur l'accueil jusqu'à sa confirmation.</span>
                     <x-ui.bouton wire:click="reinscrire" chargement="reinscrire" :disabled="$aReinscrire === 0">
                         {{ $aReinscrire > 1 ? 'Réinscrire les '.$aReinscrire.' élèves cochés' : 'Réinscrire l’élève coché' }}
                     </x-ui.bouton>
