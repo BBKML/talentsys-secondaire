@@ -524,3 +524,15 @@ Les branches des Sprints 1, 2 et 3 ne sont pas encore fusionnées dans `main`.
 **Suite complète en fin de sprint** : 851 tests, 851 réussis, 9 729 vérifications, en 17 min 52 s (`php artisan test --parallel --processes=6`). Pint, PHPStan niveau 5 et `npm run build` passent.
 
 **Déploiement du Sprint 3** : aucune migration, aucune permission, aucune variable `.env` nouvelle ; `php artisan talensys:mettre-a-jour` suffit. `composer audit` signale des avis moyens sur `laravel/framework` (corrigés en 13.46) et `nesbot/carbon`, et faibles sur `guzzlehttp/guzzle` : mise à jour des dépendances à décider.
+
+### Sprint 3 — corrections après validation (11/12/2026)
+
+| Point | Commit | Statut |
+|---|---|---|
+| **1** Contrôles avant conseil : blocage seulement si aucun élève qui suit la matière (classe, ou groupe de l'option) n'a de note ; élève seul sans note : avertissement nominatif, NC dans la matière, règle du seuil de coefficients | d0c5136 | ✅ ; les 6 tests modifiés en S3-03 restent modifiés : le groupe Espagnol LV2 s'y réduit à une élève sans note, donc bloqué par cette même règle |
+| **2** Appréciation générale : 300 caractères au plus, compteur pendant la saisie ; bulletin de 15 matières avec 300 caractères sur une page (migration 000067, colonne élargie) | 69b0db1 | ✅ |
+| **3** Fiche élève à 390 px : onglets défilants non coupés ; deux débordements de page corrigés (actions de panneau, texte pour lecteur d'écran dans les tableaux) | 366ae37 | ✅ |
+| **4** Sécurité : laravel/framework 13.46.0, nesbot/carbon 3.15.2, guzzlehttp/guzzle 8.7.0 ; `composer audit` sans avis | 4d45364 | ✅ ; suite complète : 859 tests réussis en 17 min 41 s |
+| **5** Réinscription sans choix présélectionné pour la confirmation des numéros | 16cbfe3 (Sprint 2.1) | ✅ vérifié |
+
+**Déploiement** : `php artisan talensys:mettre-a-jour` (migration 000067 : `appreciations.texte` passe de 255 à 300 caractères, sans perte).
