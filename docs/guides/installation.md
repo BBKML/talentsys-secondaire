@@ -256,6 +256,6 @@ php artisan talensys:demo --eleves=1500
 
 La commande crée un groupe fictif (un collège et un lycée) sur trois années scolaires : classes,
 inscriptions, paiements, notes, appels, personnel, contrats et stock. Elle affiche les comptes de
-démonstration (un par rôle et par établissement), tous avec le mot de passe `Demo-2026!`.
+démonstration (un par rôle et par établissement), tous avec le même mot de passe, tiré au hasard et affiché une seule fois à la fin de la commande : notez-le.
 Sur une base sans aucune table, elle crée d'abord les tables. Comptez environ 30 minutes pour
 1 500 élèves sur un poste de bureau.

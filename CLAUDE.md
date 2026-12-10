@@ -25,7 +25,7 @@ Logiciel de gestion des collèges et lycées, vendu avec son code source et inst
 ## Base de données
 - Clés étrangères en `RESTRICT` ; `CASCADE` uniquement sur les tables pivots listées dans `tests/Architecture/ArchitectureTest.php`.
 - Pas de suppression logique : on archive ou on annule (date, auteur, motif).
-- Montants en entiers (`BIGINT`), notes en `DECIMAL`, calculs en `brick/math`. Jamais de `float` pour une note ou un montant.
+- Montants en entiers (`BIGINT`), notes en `DECIMAL`. Calcul décimal exact : extension `bcmath` (`bcadd`, `bcmul`…) pour les notes, moyennes et rangs (`app/Domaine/Evaluations`) ; `brick/math` (`BigDecimal`) pour la paie, le Coges et le suivi des familles. Les deux sont déclarés dans `composer.json`. Jamais de `float` pour une note ou un montant.
 - Unicité sur colonne facultative : colonne générée `IFNULL(col, 0)` ; « un seul actif » : colonne `*_unique` valant 1 ou NULL.
 - Migrations livrées après la V1 : uniquement additives.
 - Nom d'une nouvelle migration : continuer la suite existante, date **et** numéro (`2026_12_25_000052_…` après `2026_12_24_000051_…`), jamais la date du jour donnée par `make:migration`. Les fichiers portent des dates en avance sur le calendrier : une migration datée d'aujourd'hui s'exécuterait avant celles dont elle dépend sur une base neuve.

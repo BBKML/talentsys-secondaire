@@ -8,7 +8,7 @@
 //   3. DB_DATABASE=talensys_secondaire_captures_test php artisan talensys:demo --eleves=300 ;
 //   4. serveur avec les mêmes variables :
 //      cd public && php -S 127.0.0.1:8123 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
-//   5. node scripts/captures-ecrans.mjs   (CAPTURES_URL, CAPTURES_CHROME, CAPTURES_ELEVE, CAPTURES_ENSEIGNANT…)
+//   5. CAPTURES_MOT_DE_PASSE=<mot de passe affiché à l'étape 3> node scripts/captures-ecrans.mjs   (CAPTURES_URL, CAPTURES_CHROME, CAPTURES_ELEVE, CAPTURES_ENSEIGNANT…)
 //
 // Le navigateur est le Chrome (ou Edge) installé : playwright-core ne télécharge rien.
 
@@ -19,7 +19,8 @@ import { fileURLToPath } from 'node:url';
 
 const racine = join(dirname(fileURLToPath(import.meta.url)), '..');
 const base = process.env.CAPTURES_URL ?? 'http://127.0.0.1:8123';
-const motDePasse = process.env.CAPTURES_MOT_DE_PASSE ?? 'Demo-2026!';
+// Mot de passe affiché une seule fois par talensys:demo.
+const motDePasse = process.env.CAPTURES_MOT_DE_PASSE;
 const navigateur = process.env.CAPTURES_CHROME
     ?? ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', '/usr/bin/google-chrome']
         .find((chemin) => existsSync(chemin));
@@ -53,6 +54,10 @@ const ecrans = [
 ];
 const largeurs = [[390, 844], [1366, 768]];
 
+if (!motDePasse) {
+    console.error('Indiquez dans CAPTURES_MOT_DE_PASSE le mot de passe affiché par talensys:demo.');
+    process.exit(1);
+}
 if (!navigateur) {
     console.error('Aucun Chrome ni Edge trouvé : indiquez son chemin dans CAPTURES_CHROME.');
     process.exit(1);
