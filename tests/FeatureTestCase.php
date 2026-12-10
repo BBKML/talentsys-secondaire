@@ -5,7 +5,6 @@ namespace Tests;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Comptes\Services\CodeTemporel;
 use App\Domaine\Comptes\Services\DoubleAuthentification;
-use App\Domaine\Comptes\Services\RolesEtPermissions;
 use App\Domaine\Finances\Modeles\TypeFrais;
 use App\Domaine\Finances\Services\Tarifs;
 use App\Domaine\Pedagogie\Services\ChargeurReferentiels;
@@ -25,14 +24,24 @@ use Spatie\Permission\PermissionRegistrar;
 
 abstract class FeatureTestCase extends TestCase
 {
-    use RefreshDatabase;
+    /** S3-01 : rôles et permissions installés une fois par processus, après la création de la base. */
+    protected string $seeder = DroitsDesTests::class;
+
+    use RefreshDatabase {
+        migrateFreshUsing as protected optionsMigrateFreshLaravel;
+    }
+
+    /** S3-01 : base créée d'un coup depuis le schéma SQL des tests (voir SchemaDesTests). */
+    protected function migrateFreshUsing()
+    {
+        return SchemaDesTests::options($this->optionsMigrateFreshLaravel());
+    }
 
     protected function setUp(): void
     {
         parent::setUp();
 
         $this->withoutVite();
-        app(RolesEtPermissions::class)->synchroniser();
         // D18 (v1.1) : les messages aux familles partent par e-mail ; la passerelle SMS est désactivée.
         $this->canalFamilles('email');
     }

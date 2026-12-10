@@ -36,7 +36,7 @@
                 <x-ui.etat-vide titre="Aucune séance ce mois-ci" texte="Les séances viennent de l’emploi du temps publié et des rattrapages planifiés." />
             @else
                 <div class="overflow-x-auto">
-                    <table class="w-full text-[15px]">
+                    <table class="tableau">
                         <thead>
                             <tr class="text-left text-sm text-texte-2">
                                 <th class="px-5 py-2 font-medium">Enseignant</th>

@@ -36,20 +36,22 @@
                     Recouvrement : {{ $montant($donnees['encaisse']) }} sur {{ $montant($donnees['attendu']) }}@if ($donnees['taux'] !== null) ({{ str_replace('.', ',', $donnees['taux']) }} %)@endif.
                     Arriérés reportés sur l’année suivante : {{ $montant($donnees['arrieres']) }}.
                 </p>
-                <table class="tableau">
-                    <thead><tr><th>Classe</th><th class="text-right">Effectif</th><th class="text-right">Moyenne annuelle</th><th>Décisions</th><th class="text-right">Reste dû</th></tr></thead>
-                    <tbody>
-                        @foreach ($donnees['classes'] as $ligne)
-                            <tr>
-                                <td class="font-semibold">{{ $ligne['classe'] }}</td>
-                                <td class="text-right tabular-nums">{{ $ligne['effectif'] }}</td>
-                                <td class="text-right tabular-nums">{{ $ligne['moyenne'] ?? '—' }}</td>
-                                <td class="text-sm">{{ collect($ligne['decisions'])->map(fn ($n, $cle) => ($libelles[$cle] ?? $cle).' : '.$n)->implode(' · ') ?: '—' }}</td>
-                                <td class="text-right tabular-nums">{{ $montant($ligne['reste']) }}</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+                <div class="overflow-x-auto">
+                    <table class="tableau">
+                        <thead><tr><th>Classe</th><th class="text-right">Effectif</th><th class="text-right">Moyenne annuelle</th><th>Décisions</th><th class="text-right">Reste dû</th></tr></thead>
+                        <tbody>
+                            @foreach ($donnees['classes'] as $ligne)
+                                <tr>
+                                    <td class="font-semibold">{{ $ligne['classe'] }}</td>
+                                    <td class="text-right tabular-nums">{{ $ligne['effectif'] }}</td>
+                                    <td class="text-right tabular-nums">{{ $ligne['moyenne'] ?? '—' }}</td>
+                                    <td class="text-sm">{{ collect($ligne['decisions'])->map(fn ($n, $cle) => ($libelles[$cle] ?? $cle).' : '.$n)->implode(' · ') ?: '—' }}</td>
+                                    <td class="text-right tabular-nums">{{ $montant($ligne['reste']) }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
             </x-ui.panneau>
         @endforeach
 
@@ -84,19 +86,21 @@
         @if ($rapports->isEmpty())
             <p class="px-5 pb-5 text-[15px] text-texte-2">Aucun rapport : il sera produit à la clôture.</p>
         @else
-            <table class="tableau">
-                <thead><tr><th>Établissement</th><th>Version</th><th>Clôturée le</th><th class="text-right"><span class="sr-only">Télécharger</span></th></tr></thead>
-                <tbody>
-                    @foreach ($rapports as $rapport)
-                        <tr wire:key="rapport-{{ $rapport->id }}">
-                            <td class="font-semibold">{{ $rapport->entite?->nom }}</td>
-                            <td class="tabular-nums">{{ $rapport->version }}</td>
-                            <td class="tabular-nums">{{ $rapport->cree_le->format('d/m/Y à H:i') }}</td>
-                            <td class="text-right"><a href="{{ route('parametres.rapport-cloture', $rapport) }}" class="font-semibold text-encre-700 hover:underline">Télécharger le PDF</a></td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
+            <div class="overflow-x-auto">
+                <table class="tableau">
+                    <thead><tr><th>Établissement</th><th>Version</th><th>Clôturée le</th><th class="text-right"><span class="sr-only">Télécharger</span></th></tr></thead>
+                    <tbody>
+                        @foreach ($rapports as $rapport)
+                            <tr wire:key="rapport-{{ $rapport->id }}">
+                                <td class="font-semibold">{{ $rapport->entite?->nom }}</td>
+                                <td class="tabular-nums">{{ $rapport->version }}</td>
+                                <td class="tabular-nums">{{ $rapport->cree_le->format('d/m/Y à H:i') }}</td>
+                                <td class="text-right"><a href="{{ route('parametres.rapport-cloture', $rapport) }}" class="font-semibold text-encre-700 hover:underline">Télécharger le PDF</a></td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
         @endif
     </x-ui.panneau>
 </div>

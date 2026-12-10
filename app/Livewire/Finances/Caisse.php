@@ -21,6 +21,7 @@ use App\Domaine\Socle\Support\Montant;
 use App\Livewire\Concerns\EnvoieParWhatsApp;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
@@ -76,6 +77,8 @@ class Caisse extends Component
         $this->authorize('caisse.gerer');
         $this->authorize('encaissements.creer');
         $this->cleIdempotence = (string) Str::uuid();
+        // S3-05 : tuile « Clôturer la caisse du jour » de l'accueil.
+        $this->clotureOuverte = request()->boolean('cloturer');
     }
 
     public function selectionner(int $inscriptionId, Encaissements $encaissements): void
@@ -268,10 +271,9 @@ class Caisse extends Component
         $utilisateur = $this->auteur();
         $session = $sessions->ouvertePour($utilisateur);
         $annee = AnneeScolaire::active();
-        $resultats = $this->resultats($rechercheEleves, $annee)->map(fn (Inscription $candidate) => [
-            'inscription' => $candidate,
-            'sansFrais' => ! $candidate->obligations()->exists(),
-            'echu' => $encaissements->echeancesDisponibles($candidate)
+        $resultats = $this->resultats($rechercheEleves, $annee)->map(fn (array $trouve) => $trouve + [
+            'sansFrais' => ! $trouve['inscription']->obligations()->exists(),
+            'echu' => $encaissements->echeancesDisponibles($trouve['inscription'])
                 ->filter(fn ($echeance) => $echeance->estEchue())
                 ->sum(fn ($echeance) => $echeance->reste()),
         ]);
@@ -321,21 +323,40 @@ class Caisse extends Component
         ]);
     }
 
-    /** @return Collection<int, Inscription> */
-    private function resultats(RechercheEleves $rechercheEleves, ?AnneeScolaire $annee): Collection
+    /** @return SupportCollection<int, array{inscription: Inscription, suggestion: bool}> */
+    private function resultats(RechercheEleves $rechercheEleves, ?AnneeScolaire $annee): SupportCollection
     {
         if ($annee === null || mb_strlen(trim($this->recherche)) < 2) {
-            return new Collection;
+            return collect();
         }
 
         $eleves = tap(Eleve::query()->visibles(), fn ($requete) => $rechercheEleves->filtrer($requete, $this->recherche))
             ->orderBy('nom')->orderBy('prenoms')->limit(10)->pluck('id');
 
-        return Inscription::query()->actives()
+        $trouvees = Inscription::query()->actives()
             ->where('annee_scolaire_id', $annee->id)
             ->whereIn('eleve_id', $eleves)
             ->with(['eleve', 'classe'])
             ->orderBy('classe_id')->get();
+
+        $exactes = $trouvees->map(fn (Inscription $inscription) => ['inscription' => $inscription, 'suggestion' => false])->toBase();
+        if ($trouvees->count() >= RechercheEleves::SEUIL_SUGGESTIONS) {
+            return $exactes;
+        }
+
+        // S3-06 : « Vous cherchiez peut-être : » noms proches parmi les inscrits de l'année.
+        $proches = $rechercheEleves->suggestions(
+            Eleve::query()->whereHas('inscriptions', fn ($q) => $q->actives()->where('annee_scolaire_id', $annee->id)),
+            $this->recherche,
+            $trouvees->pluck('eleve_id')->all(),
+        )->modelKeys();
+        $suggestions = $proches === [] ? new Collection : Inscription::query()->actives()
+            ->where('annee_scolaire_id', $annee->id)
+            ->whereIn('eleve_id', $proches)
+            ->with(['eleve', 'classe'])->get()
+            ->sortBy(fn (Inscription $inscription) => array_search($inscription->eleve_id, $proches, true));
+
+        return $exactes->concat($suggestions->map(fn (Inscription $inscription) => ['inscription' => $inscription, 'suggestion' => true]))->values();
     }
 
     private function inscriptionActive(int $id): Inscription

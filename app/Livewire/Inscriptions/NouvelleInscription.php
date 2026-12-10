@@ -341,6 +341,25 @@ class NouvelleInscription extends Component
             'entite' => app(EntiteCourante::class)->principale(),
             'frais' => $frais,
             'tarifManquant' => $classe ? $obligations->tarifManquant($classe, $statut, $regime) : null,
+            'etapes' => $this->etapes($classe !== null),
         ]);
+    }
+
+    /**
+     * S3-07 : état des étapes affiché sur téléphone (« complète » / « à compléter »).
+     *
+     * @return array<int, bool>
+     */
+    private function etapes(bool $classeChoisie): array
+    {
+        $rempli = fn (array $valeurs) => collect($valeurs)->every(fn ($valeur) => trim((string) $valeur) !== '');
+        $responsable = $this->responsables[0] ?? [];
+        $etapes = [
+            1 => $this->eleveId !== null || $rempli([$this->nom, $this->prenoms, $this->sexe, $this->dateNaissance]),
+            2 => $this->eleveId !== null || $rempli([$responsable['telephone'] ?? '', $responsable['nom'] ?? '', $responsable['prenoms'] ?? '', $responsable['lien'] ?? '']),
+            3 => $classeChoisie && $rempli([$this->type, $this->statut, $this->regime]),
+        ];
+
+        return $etapes + [4 => ! in_array(false, $etapes, true)];
     }
 }

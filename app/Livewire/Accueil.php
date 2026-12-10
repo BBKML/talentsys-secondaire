@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Domaine\Bibliotheque\Modeles\Emprunt;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Comptes\Services\Comptes;
+use App\Domaine\Comptes\Support\Taches;
 use App\Domaine\Comptes\Support\Telephone;
 use App\Domaine\Eleves\Modeles\DepotPiece;
 use App\Domaine\Eleves\Modeles\Inscription;
@@ -61,6 +62,8 @@ class Accueil extends Component
 
         return view('livewire.accueil', [
             'utilisateur' => $utilisateur,
+            // S3-05 : « Que voulez-vous faire ? », les tâches fréquentes du rôle.
+            'taches' => Taches::pour($utilisateur),
             // S1-03 à S1-05 : alertes d'exploitation en bandeau, pour le super administrateur.
             'bandeaux' => $etat !== null && $superAdministrateur ? $etat['alertes'] : [],
             // Direction : demandes des autres comptes à valider (remises…).

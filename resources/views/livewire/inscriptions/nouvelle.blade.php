@@ -4,7 +4,7 @@
     $derniereClasse = fn ($eleve) => $eleve->inscriptions->sortByDesc('annee_scolaire_id')->first()?->classe?->nom;
 @endphp
 <div class="flex flex-col gap-6">
-    <x-ui.en-tete titre="Inscrire un élève" :sous-titre="$annee ? 'Année '.$annee->libelle : null">
+    <x-ui.en-tete titre="Inscrire un élève" aide="inscription" :sous-titre="$annee ? 'Année '.$annee->libelle : null">
         <x-slot:actions>
             @if ($annees->count() > 1 && ! $inscription)
                 <label for="annee-inscription" class="sr-only">Année scolaire</label>
@@ -56,10 +56,10 @@
     @else
         @error('inscription')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
 
-        <form id="form-inscription" wire:submit="inscrire" class="grid grid-cols-[minmax(0,1fr)_300px] items-start gap-6 max-lg:grid-cols-1">
+        <form id="form-inscription" wire:submit="inscrire" x-data="{ etape: 1 }" class="grid grid-cols-[minmax(0,1fr)_300px] items-start gap-6 max-lg:grid-cols-1">
             <div class="flex min-w-0 flex-col gap-6">
                 {{-- 1. Élève --}}
-                <x-ui.panneau titre="Élève">
+                <x-ui.etape :numero="1" libelle="Élève" titre="Élève" :complete="$etapes[1]" suivante="2. Parents">
                     <div class="flex flex-col gap-4 px-5 pt-1 pb-5">
                         @if ($eleveChoisi)
                             <div class="flex items-center justify-between gap-4 rounded-[8px] bg-fond px-4 py-3">
@@ -125,10 +125,10 @@
                             </details>
                         @endif
                     </div>
-                </x-ui.panneau>
+                </x-ui.etape>
 
                 {{-- 2. Responsable --}}
-                <x-ui.panneau :titre="$eleveChoisi ? 'Responsables' : 'Responsable'">
+                <x-ui.etape :numero="2" libelle="Parents" :titre="$eleveChoisi ? 'Responsables' : 'Responsable'" :complete="$etapes[2]" suivante="3. Classe et frais">
                     <div class="flex flex-col gap-4 px-5 pt-1 pb-5">
                         @if ($eleveChoisi)
                             @forelse ($eleveChoisi->tuteurs as $tuteur)
@@ -198,10 +198,10 @@
                             </div>
                         @endif
                     </div>
-                </x-ui.panneau>
+                </x-ui.etape>
 
                 {{-- 3. Scolarité --}}
-                <x-ui.panneau titre="Scolarité">
+                <x-ui.etape :numero="3" libelle="Classe et frais" titre="Scolarité" :complete="$etapes[3]" suivante="4. Vérifier et inscrire">
                     <div class="flex flex-col gap-4 px-5 pt-1 pb-5">
                         <fieldset class="flex flex-col gap-2">
                             <legend class="mb-1 text-sm font-semibold">Type d'inscription</legend>
@@ -295,11 +295,14 @@
                             Redoublant
                         </label>
                     </div>
-                </x-ui.panneau>
+                    <div class="px-5 pb-5 lg:hidden">
+                        @include('livewire.inscriptions._frais', ['cle' => 'etape'])
+                    </div>
+                </x-ui.etape>
 
                 @if ($type !== 'reinscription')
                     {{-- ELV-14 : dernière année avant l'arrivée, d'après le bulletin apporté par la famille. --}}
-                    <x-ui.panneau titre="Année précédente (facultatif)">
+                    <x-ui.panneau titre="Année précédente (facultatif)" x-bind:class="etape === 3 ? '' : 'max-lg:hidden'">
                         <div class="flex flex-col gap-4 px-5 pt-1 pb-5">
                             <p class="text-sm text-texte-2">Elle ouvre le parcours scolaire de l'élève. Vous pourrez ajouter d'autres années sur sa fiche.</p>
                             <div class="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
@@ -317,49 +320,39 @@
             </div>
 
             {{-- Récapitulatif : classe et frais de l'année (FIN-04). --}}
-            <aside class="sticky top-6 flex flex-col gap-4 rounded-[10px] border border-trait bg-white p-5">
-                <h2 class="text-[17px] font-semibold">Récapitulatif</h2>
+            <aside data-etape="etape-4" class="sticky top-6 flex flex-col gap-4 rounded-[10px] border border-trait bg-white p-5 max-lg:static">
+                <button type="button" class="flex min-h-11 w-full items-center justify-between gap-3 text-left lg:hidden"
+                    x-on:click="etape = etape === 4 ? 0 : 4" x-bind:aria-expanded="etape === 4 ? 'true' : 'false'">
+                    <span class="text-[17px] leading-6 font-semibold">4. Vérifier et inscrire</span>
+                    <span class="flex shrink-0 items-center gap-2">
+                        @if ($etapes[4])
+                            <x-ui.etiquette ton="succes">complète</x-ui.etiquette>
+                        @else
+                            <x-ui.etiquette ton="attention">à compléter</x-ui.etiquette>
+                        @endif
+                        <x-ui.icone nom="chevron-bas" class="text-texte-2 transition-transform" x-bind:class="etape === 4 ? 'rotate-180' : ''" />
+                    </span>
+                </button>
+                <h2 class="text-[17px] font-semibold max-lg:hidden">Récapitulatif</h2>
+                <div class="contents" x-bind:class="etape === 4 ? '' : 'max-lg:hidden'">
                 <dl class="flex flex-col gap-2 text-[15px]">
                     <div class="flex justify-between gap-3"><dt class="text-texte-2">Élève</dt><dd class="text-right font-medium">{{ $eleveChoisi ? $eleveChoisi->nom.' '.$eleveChoisi->prenoms : (trim($nom.' '.$prenoms) ?: '—') }}</dd></div>
+                    {{-- Sur téléphone, le récapitulatif reprend aussi l'identité, le responsable et la scolarité (S3-07). --}}
+                    @php
+                        $premierResponsable = $responsables[0] ?? [];
+                        $tuteurChoisi = $eleveChoisi?->tuteurs->first();
+                    @endphp
+                    <div class="flex justify-between gap-3 lg:hidden"><dt class="text-texte-2">Naissance</dt><dd class="text-right">@if ($eleveChoisi){{ $eleveChoisi->sexe === 'F' ? 'Fille, née' : 'Garçon, né' }} le {{ $eleveChoisi->date_naissance->format('d/m/Y') }}@elseif ($sexe !== '' && $dateNaissance !== ''){{ $sexe === 'F' ? 'Fille, née' : 'Garçon, né' }} le {{ \Carbon\CarbonImmutable::parse($dateNaissance)->format('d/m/Y') }}@else — @endif</dd></div>
+                    <div class="flex justify-between gap-3 lg:hidden"><dt class="text-texte-2">Responsable</dt><dd class="text-right">@if ($tuteurChoisi){{ $tuteurChoisi->nomComplet() }}<span class="block tabular-nums text-texte-2">{{ Telephone::formater($tuteurChoisi->telephone) }}</span>@elseif (trim(($premierResponsable['nom'] ?? '').($premierResponsable['prenoms'] ?? '')) !== ''){{ mb_strtoupper($premierResponsable['nom']) }} {{ $premierResponsable['prenoms'] }}<span class="block tabular-nums text-texte-2">{{ $premierResponsable['telephone'] }}</span>@else — @endif</dd></div>
+                    <div class="flex justify-between gap-3 lg:hidden"><dt class="text-texte-2">Inscription</dt><dd class="text-right">{{ \App\Domaine\Eleves\Enums\TypeInscription::tryFrom($type)?->libelle() }}<span class="block text-texte-2">{{ $statut === 'affecte' ? 'Affecté' : 'Non affecté' }} · {{ \App\Domaine\Eleves\Enums\Regime::tryFrom($regime)?->libelle() }}</span></dd></div>
                     <div class="flex justify-between gap-3"><dt class="text-texte-2">Classe</dt><dd class="text-right font-medium">{{ $classe?->nom ?? '—' }}</dd></div>
                     @if ($classe)
                         <div class="flex justify-between gap-3"><dt class="text-texte-2">Effectif après</dt><dd class="text-right tabular-nums">{{ $classe->effectif + 1 }} / {{ $classe->capacite }}</dd></div>
                     @endif
                 </dl>
-                @if ($classe)
-                    @php
-                        $choisis = collect($frais)->filter(fn ($f) => $f['obligatoire'] || ($fraisFacultatifs[$f['type']->id] ?? false));
-                        $mensuels = $choisis->filter(fn ($f) => $f['type']->periodicite->value === 'mensuelle');
-                    @endphp
-                    <div class="flex flex-col gap-2 border-t border-trait pt-3">
-                        <h3 class="text-sm font-semibold">Frais de l'année</h3>
-                        @if ($tarifManquant)
-                            <x-ui.alerte ton="erreur">{{ $tarifManquant }}</x-ui.alerte>
-                        @else
-                            @foreach ($frais as $f)
-                                <label wire:key="frais-{{ $f['type']->id }}" class="flex items-center justify-between gap-3 text-[15px]">
-                                    <span class="flex items-center gap-2">
-                                        @if ($f['obligatoire'])
-                                            <input type="checkbox" checked disabled class="size-[18px] accent-encre-600" aria-label="{{ $f['type']->libelle }} (obligatoire)">
-                                        @else
-                                            <input type="checkbox" wire:model.live="fraisFacultatifs.{{ $f['type']->id }}" class="size-[18px] accent-encre-600">
-                                        @endif
-                                        {{ $f['type']->libelle }}
-                                    </span>
-                                    <span class="tabular-nums text-texte-2">{{ \App\Domaine\Socle\Support\Montant::formater((int) $f['montant']) }}{{ $f['type']->periodicite->value === 'mensuelle' ? ' / mois' : '' }}</span>
-                                </label>
-                            @endforeach
-                            <div class="flex justify-between gap-3 border-t border-trait pt-2 text-[15px] font-semibold">
-                                <span>Total{{ $mensuels->isNotEmpty() ? ' hors mensualités' : '' }}</span>
-                                <span class="tabular-nums">{{ \App\Domaine\Socle\Support\Montant::formater((int) $choisis->reject(fn ($f) => $f['type']->periodicite->value === 'mensuelle')->sum('montant')) }}</span>
-                            </div>
-                            @if ($mensuels->isNotEmpty())
-                                <p class="text-sm text-texte-2">Plus {{ \App\Domaine\Socle\Support\Montant::formater((int) $mensuels->sum('montant')) }} par mois jusqu'à la fin de l'année.</p>
-                            @endif
-                        @endif
-                    </div>
-                @endif
+                @include('livewire.inscriptions._frais', ['cle' => 'recapitulatif'])
                 <x-ui.bouton type="submit" form="form-inscription" chargement="inscrire" class="w-full">Inscrire</x-ui.bouton>
+                </div>
             </aside>
         </form>
     @endif

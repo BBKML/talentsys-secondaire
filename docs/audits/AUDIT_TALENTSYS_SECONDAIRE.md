@@ -5,6 +5,7 @@
 > Avancement : rapport terminé · Phase 0 ✅ · Phase 1 ✅ · Phase 2 ✅ · Phase 3 ✅ · Phase 4 ✅ · Phase 5 ✅
 > **Sprint 1 réalisé le 09/12/2026** sur la branche `sprint-1-bloquants` (commits 0130379 à f81fe09) : voir la section « Sprint 1 — suivi » en fin de rapport.
 > **Sprint 2 réalisé du 09 au 10/12/2026** sur la branche `sprint-2-conformite-ux` (commits db3ddc2 à 3f22040, S2-11 repris au Sprint 2.1) : voir les sections « Sprint 2 — suivi » et « Sprint 2.1 » en fin de rapport.
+> **Sprint 3 réalisé le 10/12/2026** sur la branche `sprint-3-logique-ux-design` (commits 5f1ab18 à 58816e9) : voir la section « Sprint 3 — suivi » en fin de rapport.
 
 ## 1. Résumé exécutif
 | Axe | Note | En une phrase |
@@ -109,7 +110,7 @@ Les rôles sont modifiables par établissement (rôles personnalisés + « droit
 | Cycles 1er / 2nd avec examen BEPC / BAC | ✅ | `database/referentiels/cote-d-ivoire.php:14-15` |
 | Niveaux 6e → Tle, niveau suivant chaîné | ✅ | `database/referentiels/cote-d-ivoire.php:20-26` |
 | Séries A (2nde), C, A1, A2, D | ✅ | `cote-d-ivoire.php:31-35` |
-| Séries techniques E, F, G | ⚠️ livrées **désactivées** et non détaillées (pas de F1–F4, G1–G2, ni de série B) | `cote-d-ivoire.php:36-38` |
+| Séries techniques E, F, G | ✅ **corrigé au Sprint 3 (5668e9e)** : F1–F4, G1, G2 et B ajoutées au référentiel, désactivées par défaut (à activer selon l'établissement). Constat initial : ⚠️ livrées **désactivées** et non détaillées (pas de F1–F4, G1–G2, ni de série B) | `cote-d-ivoire.php:36-38` |
 | Classes multiples par niveau (6e1, 6e2…) | ✅ | table `classes`, `app/Domaine/Pedagogie/Services/Classes.php` |
 | Coefficients par **niveau ET série**, par année et par campus | ✅ | `database/migrations/2026_11_30_000009_create_programmes_table.php:18-29` (unicité niveau + série + matière) |
 | Matière facultative | ✅ | `programmes.est_facultative` `:25` ; calcul « bonus » ou « normale » paramétrable `config/talensys/parametres.php:35` |
@@ -215,7 +216,7 @@ Les rôles sont modifiables par établissement (rôles personnalisés + « droit
 ### 2.1 Matrice de couverture fonctionnelle
 | Besoin | Module / écran | Statut |
 |---|---|---|
-| Cycles, niveaux, séries, classes | Paramètres › Niveaux et séries, Classes | ✅ (séries techniques à compléter) |
+| Cycles, niveaux, séries, classes | Paramètres › Niveaux et séries, Classes | ✅ séries techniques : corrigé au Sprint 3 (5668e9e) |
 | Coefficients par niveau et série | Classes › Programme | ✅ |
 | Matières EDHC, LV2, EPS, conduite, facultatives | Paramètres › Matières, Programme | ✅ dispense annuelle : corrigé au Sprint 2 (fd50a06) |
 | Année active, clôture, passage | Paramètres › Années, Clôture ; Inscriptions › Réinscriptions | ✅ |
@@ -261,7 +262,7 @@ Les rôles sont modifiables par établissement (rôles personnalisés + « droit
 | `.env.example` sûr (`APP_ENV=production`, `APP_DEBUG=false`, sessions chiffrées) | ✅ | `.env.example` |
 | Alerte si le mode debug reste actif en production | ✅ **corrigé au Sprint 1 (ef6d600)**. Constat initial : ❌ NON TROUVÉE (l'écran d'état du système ne le contrôle pas) | `Socle/Services/EtatSysteme.php` |
 | Documentation d'installation et d'exploitation, guides par rôle (8) | ✅ | `docs/guides/installation.md`, `exploitation.md`, `docs/guides/roles/*.md`, aide intégrée `/aide` |
-| Jeu de démonstration, refusé en production et sur une base utilisée | ✅ (mot de passe commun connu `Demo-2026!`) | `Socle/Demonstration/JeuDemonstration.php:56,108-111` |
+| Jeu de démonstration, refusé en production et sur une base utilisée | ✅ **corrigé au Sprint 3 (58816e9)** : mot de passe tiré au hasard à chaque génération, affiché une seule fois. Constat initial : mot de passe commun connu `Demo-2026!` | `Socle/Demonstration/JeuDemonstration.php:56,108-111` |
 | Paramétrage initial (référentiels ivoiriens idempotents) | ✅ | `Pedagogie/Services/ChargeurReferentiels.php:31-57`, `talensys:referentiels` |
 | Tests automatisés | ✅ 117 fichiers ; **690 / 690 réussis** pendant l'audit | `tests/` |
 
@@ -303,7 +304,7 @@ Les rôles sont modifiables par établissement (rôles personnalisés + « droit
 | SEC-06 | 🟢 Conforme | SQL brut uniquement avec des fragments constants ou des liaisons `?` | `Finances/Services/Impayes.php:177-191`, `Audit/Journal.php:61` | Pas d'injection SQL | — | — |
 | SEC-07 | 🟢 Conforme | Uploads : type et taille contrôlés, images **réencodées** (GD), archive ZIP lue entrée par entrée sans extraction sur disque | `PortailController.php:102`, `Comptes/Services/Profils.php:42-46`, `Eleves/Services/ImportEleves.php:168-203` | Pas de fichier exécutable déposé | — | — |
 | SEC-08 | 🟢 Conforme | Connexion : verrouillage du compte (5 essais / 15 min) + limite par poste (10 / min), 2FA, en-têtes de sécurité, HSTS en HTTPS | `config/talensys/general.php:36-40`, `Livewire/Comptes/Connexion.php:42-58`, `Http/Middleware/EnTetesSecurite.php:16-23` | — | — | — |
-| SEC-09 | 🟡 Mineur | Pas de `Content-Security-Policy` | `EnTetesSecurite.php` (absente) | Défense en profondeur contre le XSS absente | CSP compatible Livewire / Alpine (`script-src 'self'` + nonce) | M |
+| SEC-09 | ✅ Corrigé au Sprint 3 (58816e9) : `script-src 'self'` + nonce par page, `'unsafe-eval'` pour Alpine, `object-src 'none'`, cadres limités aux vidéos intégrées ; aucune violation sur 14 écrans dans Chrome — 🟡 Mineur | Pas de `Content-Security-Policy` | `EnTetesSecurite.php` (absente) | Défense en profondeur contre le XSS absente | CSP compatible Livewire / Alpine (`script-src 'self'` + nonce) | M |
 | SEC-10 | ✅ Corrigé au Sprint 1 (ef6d600) — 🟡 Mineur | Aucune alerte quand `APP_DEBUG=true` en production (le poste audité tourne en debug, ce qui est normal en développement) | `php artisan about` (Debug Mode ENABLED), `EtatSysteme.php` | Traces d'erreur et chemins visibles si l'installateur oublie | Contrôle dans l'état du système + bandeau rouge pour le super administrateur | S |
 | SEC-11 | ✅ Corrigé au Sprint 1 (91ee633) — 🟠 Majeur | Sauvegardes **non chiffrées par défaut** et stockées sur le même disque si la copie n'est pas réglée | `Socle/Sauvegardes/Sauvegardes.php:44,102` | Fuite de données d'élèves mineurs (santé, téléphones) en cas de vol du PC ; perte totale si le disque meurt | Rendre le mot de passe obligatoire à l'installation, alerter tant que la copie externe n'est pas réglée | S |
 | SEC-12 | 🔵 Suggestion | Mot de passe commun des comptes de démonstration connu | `JeuDemonstration.php:56` | Faible : la démo est refusée en production | Le générer au hasard et l'afficher | S |
@@ -357,7 +358,7 @@ Moyennes imprimées 14,25 ; 12,50 ; 12,50 ; 11,00 ; NC → **1er, 2e ex, 2e ex, 
 - PHPStan niveau 5 et Pint exigés (CLAUDE.md).
 - Dette relevée :
   - ✅ `DatabaseSeeder` laissé au gabarit Laravel : corrigé au Sprint 1 (f81fe09) ;
-  - calcul en `bcmath` alors que la convention CLAUDE.md cite `brick/math` (sans conséquence, mais à aligner dans la documentation) ;
+  - ✅ corrigé au Sprint 3 (58816e9) : calcul en `bcmath` alors que la convention CLAUDE.md cite `brick/math` ; CLAUDE.md décrit désormais les deux (bcmath pour les notes, brick/math pour la paie, le Coges et le suivi des familles), déclarés dans `composer.json` ;
   - quelques styles en ligne dans des écrans (`resources/views/livewire/accueil.blade.php:146`), contraires à la convention du projet ;
   - ✅ faute de typographie « l’annulation; il » (`Encaissements.php:374`) : corrigée au Sprint 1 (f81fe09).
 
@@ -389,9 +390,9 @@ Moyennes imprimées 14,25 ; 12,50 ; 12,50 ; 11,00 ; NC → **1er, 2e ex, 2e ex, 
 | UX-03 | 🟢 Conforme | Confirmations avant actions dangereuses : 110 `x-ui.confirmation` | recherche dans `resources/views/livewire` | — | — | — |
 | UX-04 | 🟢 Conforme | États vides (142 `x-ui.etat-vide`) ; chargement géré par le bouton commun (`wire:loading`, bouton désactivé) | `resources/views/components/ui/bouton.blade.php:16-18` | — | — | — |
 | UX-05 | 🟢 Conforme | Recherche d'élève **sans accents ni majuscules** (collation), mots dans n'importe quel ordre, par matricule, matricule national ou téléphone du parent | `Eleves/Services/RechercheEleves.php:11-35` | — | — | — |
-| UX-06 | 🟡 Mineur | Recherche **sans tolérance aux fautes** : « Kouame » trouve bien « Kouamé » (collation), mais « Kwame » ou « Kouhamé » ne le trouvent pas | `RechercheEleves.php:31` (`LIKE %mot%`) | Les homonymes mal orthographiés ne sont pas retrouvés | Ajouter une recherche phonétique (SOUNDEX ou métaphone adapté au français) en second passage | M |
+| UX-06 | ✅ Corrigé au Sprint 3 (4806cf0) : « Vous cherchiez peut-être : » (clé phonétique, recherche Ctrl K, liste des élèves, caisse) ; 5 000 élèves en 0,1 s — 🟡 Mineur | Recherche **sans tolérance aux fautes** : « Kouame » trouve bien « Kouamé » (collation), mais « Kwame » ou « Kouhamé » ne le trouvent pas | `RechercheEleves.php:31` (`LIKE %mot%`) | Les homonymes mal orthographiés ne sont pas retrouvés | Ajouter une recherche phonétique (SOUNDEX ou métaphone adapté au français) en second passage | M |
 | UX-07 | ✅ Corrigé au Sprint 2 (f1c2d83) — 🟠 Majeur | Saisie sur téléphone : le clavier numérique ne propose pas « a » / « d » | `resources/views/livewire/evaluations/saisie.blade.php:65` | L'enseignant ne peut pas marquer un absent sans changer de clavier | Deux boutons « Abs. » et « Disp. » sur la ligne de l'élève (mobile seulement) | S |
-| UX-08 | 🟡 Mineur | Boutons de 40 px de haut (`h-10`) | `bouton.blade.php:3` | Cible un peu petite sur téléphone (44–48 px recommandés) | `h-11` sur mobile | S |
+| UX-08 | ✅ Corrigé au Sprint 3 (81d2453) : cibles de 44 px sur téléphone, tableaux à défilement horizontal — 🟡 Mineur | Boutons de 40 px de haut (`h-10`) | `bouton.blade.php:3` | Cible un peu petite sur téléphone (44–48 px recommandés) | `h-11` sur mobile | S |
 | UX-09 | 🟢 Conforme | Montants « 150 000 F CFA » (espace insécable fine) ; dates jj/mm/aaaa dans les écrans et PDF | `Socle/Support/Montant.php:11-16`, ex. `grille.blade.php` `format('d/m/Y')` | — | — | — |
 | UX-10 | ✅ Corrigé au Sprint 1 (f81fe09) — 🟡 Mineur | Faute de typographie dans un message de caisse | `Encaissements.php:374` (« l’annulation; il ») | Image de finition | « l’annulation : il » | S |
 
@@ -402,11 +403,11 @@ Moyennes imprimées 14,25 ; 12,50 ; 12,50 ; 11,00 ; NC → **1er, 2e ex, 2e ex, 
 | ID | Gravité | Constat | Preuve | Correction | Effort |
 |---|---|---|---|---|---|
 | DES-01 | 🟢 Conforme | Système de composants unique `x-ui.*` (19 composants : bouton, champ, sélecteur, panneau, panneau latéral, confirmation, état vide, onglets…), une seule action principale par écran | `resources/views/components/ui/` | — | — |
-| DES-02 | ✅ Corrigé au Sprint 1 (f81fe09), sauf la pastille du compteur — 🟢 Conforme | Texte de 14 px minimum : seulement 4 exceptions (pastille de compteur 11 px, mois d'un calendrier en `text-xs`, deux lignes du portail) | `livewire/notifications/cloche.blade.php:6`, `portail/enfant.blade.php:448`, `layouts/portail.blade.php:60,176` | Porter le mois du calendrier à 14 px | S |
+| DES-02 | ✅ Corrigé au Sprint 1 (f81fe09) ; pastille du compteur corrigée au Sprint 3 (17a9dc7), test bloquant sur le texte < 14 px — 🟢 Conforme | Texte de 14 px minimum : seulement 4 exceptions (pastille de compteur 11 px, mois d'un calendrier en `text-xs`, deux lignes du portail) | `livewire/notifications/cloche.blade.php:6`, `portail/enfant.blade.php:448`, `layouts/portail.blade.php:60,176` | Porter le mois du calendrier à 14 px | S |
 | DES-03 | 🟢 Conforme | Couleur de campus refusée si le contraste avec le blanc est < 4,5 (WCAG AA) | `Socle/Services/Apparence.php:90-91` | — | — |
 | DES-04 | 🟢 Conforme | Charte bleue « Encre & Craie », personnalisable par campus | `resources/css/app.css`, `Apparence.php:67-75` | — | — |
-| DES-05 | 🟡 Mineur | Icônes : la plupart ont un libellé visible ; 115 `aria-label` dont une partie sur des boutons icône seule (« Fermer », menus) | recherche `aria-label` | Vérifier qu'aucun bouton d'action métier n'est une icône seule | S |
-| DES-06 | 🟡 Mineur | Styles en ligne dans des écrans (barre de progression de l'accueil, rapports imprimables) | `livewire/accueil.blade.php:146`, `finances/rapport.blade.php:18,38`, `finances/releve.blade.php:22-25` | Utiliser `<progress>` ou des utilitaires, comme sur la page Campus | S |
+| DES-05 | ✅ Corrigé au Sprint 3 (17a9dc7) : boutons icône seule limités à « Fermer » et aux menus (test bloquant) ; zoom du lecteur libellé — 🟡 Mineur | Icônes : la plupart ont un libellé visible ; 115 `aria-label` dont une partie sur des boutons icône seule (« Fermer », menus) | recherche `aria-label` | Vérifier qu'aucun bouton d'action métier n'est une icône seule | S |
+| DES-06 | ✅ Corrigé au Sprint 3 (17a9dc7) : composant `x-ui.jauge` (`<progress>`), aucun `style=` dans les écrans (test bloquant) — 🟡 Mineur | Styles en ligne dans des écrans (barre de progression de l'accueil, rapports imprimables) | `livewire/accueil.blade.php:146`, `finances/rapport.blade.php:18,38`, `finances/releve.blade.php:22-25` | Utiliser `<progress>` ou des utilitaires, comme sur la page Campus | S |
 | DES-07 | 🟢 Conforme | Impression : bulletins A4 avec marges fixées, saut de page par élève, police embarquée, QR, cachet et signature | `pdf/evaluations/bulletins.blade.php:6-40` | — | — |
 | DES-08 | ✅ Corrigé au Sprint 2 (510a61b) — 🟠 Majeur | En-tête des documents non modifiable à l'écran et sans DRENA | `config/talensys/general.php:21-25` | Écran Paramètres › Établissement : 3 à 5 lignes d'en-tête + DRENA + code MENA | M |
 
@@ -414,8 +415,8 @@ Moyennes imprimées 14,25 ; 12,50 ; 12,50 ; 11,00 ; NC → **1er, 2e ex, 2e ex, 
 1. **Saisie des notes sur téléphone** (UX-07) : écran le plus utilisé par le plus grand nombre de comptes.
 2. **En-tête des documents officiels** (DES-08) : visible par chaque famille sur chaque bulletin.
 3. ✅ (049cca2) **Validation du conseil de classe** (PERF-05) : attente sans retour visuel sur une grosse classe.
-4. **Nouvelle inscription sur téléphone** : formulaire long, à découper en étapes repliables sur petit écran.
-5. **Finitions** : textes < 14 px, styles en ligne, boutons de 40 px.
+4. ✅ (d940220) **Nouvelle inscription sur téléphone** : formulaire long, à découper en étapes repliables sur petit écran.
+5. ✅ (81d2453, 17a9dc7) **Finitions** : textes < 14 px, styles en ligne, boutons de 40 px.
 
 ---
 
@@ -499,3 +500,39 @@ Moyennes imprimées 14,25 ; 12,50 ; 12,50 ; 11,00 ; NC → **1er, 2e ex, 2e ex, 
 | **6** S2-11 corrigé : contact et compte séparés. Plusieurs fiches peuvent porter un même numéro (migration 000066) ; « même personne » proposé seulement si le nom est proche ; avertissement et journal quand un numéro déjà utilisé est saisi ; un compte portail et un message par numéro, nom du compte modifiable ; la clôture ne ferme plus le portail : fermeture le lendemain de la date limite (31/10 par défaut, 6 h) ou action manuelle, journalisées ; réinscription non bloquante (Confirmé / Modifié / À vérifier plus tard) | 204d6c3 | ✅ corrigé au Sprint 2.1 (réglages par défaut à valider) |
 | **6b** Accueil du secrétariat : alerte 7 jours avant la date limite (singulier/pluriel, liste des familles), puis résumé après la fermeture | bc89ed4 | ✅ |
 | **7** Rapport d'audit rangé dans `docs/audits/` | (ce commit) | ✅ |
+
+## Sprint 3 — suivi (10/12/2026, branche `sprint-3-logique-ux-design`)
+
+Les branches des Sprints 1, 2 et 3 ne sont pas encore fusionnées dans `main`.
+
+| Tâche | Commit | Statut |
+|---|---|---|
+| **S3-01** Tests plus rapides : paratest (6 processus, une base `_test_<n>` chacun), schéma SQL des tests (`talensys:schema-tests`), droits installés une fois par processus | 5f1ab18 | ✅ corrigé au Sprint 3 : de 75–90 min à 14–18 min |
+| **S3-02** Année témoin : moyennes, rangs et décisions d'une classe recalculés à la main | 418f55d | ✅ aucun écart entre le calcul à la main et le code (coefficients de test, à remplacer par ceux du client) |
+| **S3-03** Contrôles de cohérence avant le conseil de classe (matière à coefficient sans note : validation bloquée) | 3560293 | ✅ corrigé au Sprint 3 |
+| **S3-04** Séries techniques F1–F4, G1, G2 et B, désactivées par défaut | 5668e9e | ✅ corrigé au Sprint 3 |
+| **S3-05** Accueil « Que voulez-vous faire ? » : tuiles par rôle (6 au plus) | e00c434 | ✅ corrigé au Sprint 3 |
+| **S3-06** Recherche phonétique (UX-06) | 4806cf0 | ✅ corrigé au Sprint 3 |
+| **S3-07** Nouvelle inscription en étapes sur téléphone | d940220 | ✅ corrigé au Sprint 3 ; fiche élève inchangée (déjà en onglets), **à valider** |
+| **S3-08** Cibles de 44 px et tableaux défilants (UX-08) | 81d2453 | ✅ corrigé au Sprint 3 |
+| **S3-09** Aide intégrée « Comment faire ? » sur six écrans | 41ac943 | ✅ corrigé au Sprint 3 |
+| **S3-10** Design system documenté (`docs/design.md`), jauge, contrastes AA, tests bloquants (DES-02, DES-05, DES-06) | 17a9dc7 | ✅ corrigé au Sprint 3 |
+| **S3-11** PDF : bulletin de 15 matières sur une page, reçu A5 sur une page, numéro de page sur le bulletin, exemples dans `docs/captures/pdf/` | 30b9e13 | ✅ corrigé au Sprint 3 ; appréciations libres très longues : débordement possible |
+| **S3-12** Captures d'écran 390 et 1366 px (`node scripts/captures-ecrans.mjs`, index `docs/captures/INDEX.md`, dossier non versionné) | 3291772 | ✅ |
+| **S3-13** CSP (SEC-09), mot de passe de démonstration aléatoire, test des listes de l'année active, CLAUDE.md aligné sur bcmath | 58816e9 | ✅ corrigé au Sprint 3 ; pagination SQL des impayés **non faite** (somme déjà en SQL, tri en PHP : à valider) |
+
+**Suite complète en fin de sprint** : 851 tests, 851 réussis, 9 729 vérifications, en 17 min 52 s (`php artisan test --parallel --processes=6`). Pint, PHPStan niveau 5 et `npm run build` passent.
+
+**Déploiement du Sprint 3** : aucune migration, aucune permission, aucune variable `.env` nouvelle ; `php artisan talensys:mettre-a-jour` suffit. `composer audit` signale des avis moyens sur `laravel/framework` (corrigés en 13.46) et `nesbot/carbon`, et faibles sur `guzzlehttp/guzzle` : mise à jour des dépendances à décider.
+
+### Sprint 3 — corrections après validation (11/12/2026)
+
+| Point | Commit | Statut |
+|---|---|---|
+| **1** Contrôles avant conseil : blocage seulement si aucun élève qui suit la matière (classe, ou groupe de l'option) n'a de note ; élève seul sans note : avertissement nominatif, NC dans la matière, règle du seuil de coefficients | d0c5136 | ✅ ; les 6 tests modifiés en S3-03 restent modifiés : le groupe Espagnol LV2 s'y réduit à une élève sans note, donc bloqué par cette même règle |
+| **2** Appréciation générale : 300 caractères au plus, compteur pendant la saisie ; bulletin de 15 matières avec 300 caractères sur une page (migration 000067, colonne élargie) | 69b0db1 | ✅ |
+| **3** Fiche élève à 390 px : onglets défilants non coupés ; deux débordements de page corrigés (actions de panneau, texte pour lecteur d'écran dans les tableaux) | 366ae37 | ✅ |
+| **4** Sécurité : laravel/framework 13.46.0, nesbot/carbon 3.15.2, guzzlehttp/guzzle 8.7.0 ; `composer audit` sans avis | 4d45364 | ✅ ; suite complète : 859 tests réussis en 17 min 41 s |
+| **5** Réinscription sans choix présélectionné pour la confirmation des numéros | 16cbfe3 (Sprint 2.1) | ✅ vérifié |
+
+**Déploiement** : `php artisan talensys:mettre-a-jour` (migration 000067 : `appreciations.texte` passe de 255 à 300 caractères, sans perte).

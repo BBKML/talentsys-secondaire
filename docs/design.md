@@ -1,0 +1,103 @@
+# Design system « Encre & Craie »
+
+Règles d'interface de TalentSys Secondaire (S3-10). Les jetons (couleurs, rayons, ombres) sont dans
+`resources/css/app.css` ; les composants dans `resources/views/components/ui` (`x-ui.*`). Les
+règles marquées **(testé)** sont vérifiées par `tests/Architecture/DesignTest.php` et
+`tests/Architecture/InterfaceMobileTest.php`.
+
+## Échelle typographique
+
+Police : Source Sans 3. **Aucun texte sous 14 px (testé)** : `text-xs` et `text-[10–13px]` sont
+interdits dans les écrans, composants et gabarits.
+
+| Usage | Classe | Taille / interligne |
+| --- | --- | --- |
+| Titre de page (`x-ui.en-tete`) | `text-[28px] leading-9 font-semibold` | 28 / 36 px |
+| Chiffre clé d'indicateur | `text-[22px]` à `text-[28px]` `font-semibold tabular-nums` | 22–28 px |
+| Titre de panneau latéral | `text-[19px] font-semibold` | 19 px |
+| Titre de panneau (`x-ui.panneau`) | `text-[17px] leading-6 font-semibold` | 17 / 24 px |
+| Texte courant, champs, boutons | `text-[15px]` | 15 / 22 px |
+| Libellés, aides, textes secondaires | `text-sm` | 14 px |
+
+Nombres alignés : `tabular-nums` ; montants « 150 000 F CFA » (`Montant::formater`), dates jj/mm/aaaa.
+
+## Espacements
+
+Pas de 4 px. Entre panneaux d'une page : `gap-6` (24 px). Dans un panneau : marges `px-5`, contenu
+`pt-1 pb-5`, champs espacés de `gap-4` (16 px). Libellé et champ : `gap-1.5`. Lignes de tableau :
+48 px de haut environ (`.tableau td`).
+
+## Couleurs et états
+
+| Jeton | Rôle |
+| --- | --- |
+| `texte` #171c26, `texte-2` #4a505c, `texte-3` #646a76 | texte principal, secondaire, tertiaire |
+| `fond`, `discret`, `survol`, `trait*` | fonds et filets |
+| `encre-50…900` | couleur de l'établissement (boutons, liens, sélection) |
+| `succes`, `attention`, `erreur` (+ `-fond`) | états |
+
+- **Contraste AA (testé)** : chaque couleur de texte atteint 4,5:1 sur les fonds où elle s'emploie
+  (`texte-3` foncé de #676d79 à #646a76 au Sprint 3 : 4,48 → 4,68:1 sur `discret`). La couleur
+  choisie par l'établissement est refusée en dessous de 4,5:1 (Paramètres › Apparence).
+- **Un état n'est jamais porté par la seule couleur** : toujours un mot. `x-ui.etiquette`
+  ton `succes` « Complet », `attention` « Incomplet » / « à compléter », `erreur` « Refusé »…
+  Une jauge (`x-ui.jauge`) est toujours accompagnée de sa valeur écrite (« 12 sur 30 », « 85 % »).
+
+## Modèle de page
+
+1. `x-ui.en-tete` : surtitre facultatif, titre, sous-titre d'une phrase, lien « Comment faire ? »
+   (`aide="…"`, S3-09) et, à droite, les actions (`<x-slot:actions>`).
+2. Alertes (`x-ui.alerte`) sous l'en-tête.
+3. Contenu en `x-ui.panneau`, empilés avec `gap-6`.
+4. **Un seul bouton principal** par écran (`x-ui.bouton` variante `principal`) ; les autres en
+   `secondaire` ou `discret`.
+5. Édition dans `x-ui.panneau-lateral` ; fenêtre modale réservée aux confirmations (`x-ui.confirmation`).
+
+Exceptions assumées : écrans de connexion (mise en page centrée sans en-tête), fiche élève (en-tête
+avec photo) et lecteur de la bibliothèque.
+
+## Modèle de tableau
+
+- `<table class="tableau">` ; sur téléphone, `tableau-adaptatif` transforme chaque ligne en fiche
+  (`data-libelle` sur chaque cellule, `principale`, `nombre`, `actions`).
+- **Tout tableau d'écran défile horizontalement (testé)** : parent direct `overflow-x-auto`, ou
+  `tableau-adaptatif`.
+- Montants et nombres alignés à droite (`.nombre`, `text-right tabular-nums`).
+- Grilles de travail hors modèle, volontairement : saisie des notes (`evaluations/saisie`) et grille
+  d'emploi du temps (`emplois-du-temps/grille`).
+
+## Modèle de formulaire
+
+- Champs par `x-ui.champ` et `x-ui.selecteur` : libellé visible au-dessus, « (facultatif) » plutôt
+  qu'astérisque, erreur sous le champ avec icône, aide en `text-sm`.
+- Deux colonnes sur ordinateur (`grid grid-cols-2 gap-4 max-sm:grid-cols-1`).
+- Long formulaire : étapes repliables sur téléphone (`x-ui.etape`, S3-07), page unique sur ordinateur.
+- Récapitulatif avant l'action principale (nouvelle inscription).
+
+## Boutons et cibles tactiles
+
+- **Libellé visible sur tout bouton d'action (testé)**. Icône seule admise uniquement pour
+  « Fermer » et l'ouverture d'un menu, avec `aria-label`.
+- **44 px minimum sur téléphone (testé)** : règle commune de `app.css` (sous 48 rem) pour
+  boutons, sélecteurs, champs, liens d'action en bloc ; cases à cocher et boutons radio par leur
+  libellé (S3-08).
+
+## Styles
+
+- **Aucun style en ligne dans les écrans (testé)** : utilitaires Tailwind ou composant `x-ui`.
+  Valeurs dynamiques : `x-ui.jauge` (`<progress>`) pour une proportion ; attributs SVG (`fill`)
+  pour l'aperçu d'une couleur choisie (Paramètres › Apparence).
+- Classes Tailwind écrites en entier dans les vues (pas de concaténation), puis `npm run build`.
+
+## Inventaire du Sprint 3 (S3-10)
+
+| Constat | Nombre | Traitement |
+| --- | --- | --- |
+| Styles en ligne dans `resources/views/livewire` | 11 | 6 jauges → `x-ui.jauge` ; 5 aperçus de couleur → SVG |
+| Texte sous 14 px (badge de la cloche, 11 px) | 1 | 14 px |
+| Bouton à icône seule hors « Fermer » (zoom du lecteur) | 2 | libellés « Réduire », « Agrandir » |
+| Contraste < 4,5:1 (`texte-3` sur `discret`) | 1 | `texte-3` #646a76 |
+| Tableaux d'écran sans défilement horizontal | 15 | `overflow-x-auto` (S3-08) |
+| Tableaux hors classe `tableau` | 7 | 5 harmonisés (cahier de textes, heures, infirmerie) ; 2 grilles conservées |
+| Écrans sans `x-ui.en-tete` | 18 sur 106 | exceptions listées ci-dessus ; à reprendre au cas par cas |
+| Champs bruts hors `x-ui.champ` | 20 | non traités (saisies en grille, filtres compacts) |

@@ -20,7 +20,7 @@ class ReferentielsTest extends FeatureTestCase
     {
         $ajouts = app(ChargeurReferentiels::class)->charger();
 
-        $this->assertSame(['cycles' => 2, 'niveaux' => 7, 'series' => 8, 'options' => 2, 'matieres' => 14, 'pieces' => 5, 'types_frais' => 10, 'modes_paiement' => 7, 'types_evaluation' => 5, 'banque_appreciations' => 14, 'motifs_absence' => 7, 'types_sanction' => 5, 'motifs_disciplinaires' => 8, 'mesures_conseil' => 10], $ajouts);
+        $this->assertSame(['cycles' => 2, 'niveaux' => 7, 'series' => 15, 'options' => 2, 'matieres' => 14, 'pieces' => 5, 'types_frais' => 10, 'modes_paiement' => 7, 'types_evaluation' => 5, 'banque_appreciations' => 14, 'motifs_absence' => 7, 'types_sanction' => 5, 'motifs_disciplinaires' => 8, 'mesures_conseil' => 10], $ajouts);
         $this->assertSame(['6e', '5e', '4e', '3e', '2nde', '1ère', 'Tle'], Niveau::query()->orderBy('ordre')->pluck('code')->all());
         $this->assertSame('2nde', Niveau::query()->where('code', '3e')->first()?->niveauSuivant?->code);
         $this->assertSame(['3e', 'Tle'], Niveau::query()->where('est_niveau_examen', true)->orderBy('ordre')->pluck('code')->all());
@@ -86,11 +86,11 @@ class ReferentielsTest extends FeatureTestCase
         $referentiels = app(Referentiels::class);
         $niveaux = Niveau::query()->whereIn('code', ['1ère', 'Tle'])->pluck('id')->all();
 
-        $serie = $referentiels->creerSerie(['code' => 'g2', 'libelle' => 'Techniques quantitatives de gestion', 'type' => 'technique'], $niveaux);
-        $this->assertSame('G2', $serie->code);
+        $serie = $referentiels->creerSerie(['code' => 'g3', 'libelle' => 'Techniques commerciales', 'type' => 'technique'], $niveaux);
+        $this->assertSame('G3', $serie->code);
         $this->assertSame(['1ère', 'Tle'], $serie->niveaux->pluck('code')->all());
 
-        foreach (['G2' => 'existe déjà', 'Tle D' => 'Code de série invalide', '' => 'Code de série invalide'] as $code => $message) {
+        foreach (['G3' => 'existe déjà', 'Tle D' => 'Code de série invalide', '' => 'Code de série invalide'] as $code => $message) {
             try {
                 $referentiels->creerSerie(['code' => $code, 'libelle' => 'Essai', 'type' => 'generale'], []);
                 $this->fail("Le code « $code » aurait dû être refusé.");

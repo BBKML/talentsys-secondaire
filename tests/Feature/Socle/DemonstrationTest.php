@@ -7,6 +7,7 @@ use App\Domaine\Socle\Demonstration\JeuDemonstration;
 use App\Domaine\Socle\Enums\EtatAnnee;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Modeles\Entite;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
 use Tests\FeatureTestCase;
 
@@ -20,9 +21,11 @@ class DemonstrationTest extends FeatureTestCase
     {
         $this->stockageIsole();
 
-        $this->artisan('talensys:demo', ['--eleves' => 40])
-            ->expectsOutputToContain('Jeu de démonstration créé')
-            ->assertSuccessful();
+        $demo = $this->app->make(JeuDemonstration::class);
+        $this->app->instance(JeuDemonstration::class, $demo);
+        $this->assertSame(0, Artisan::call('talensys:demo', ['--eleves' => 40]));
+        $sortie = Artisan::output();
+        $this->assertStringContainsString('Jeu de démonstration créé', $sortie);
 
         $this->assertSame(['DEMO-C', 'DEMO-L'], Entite::query()->orderBy('code')->pluck('code')->all());
         $annees = AnneeScolaire::query()->orderBy('libelle')->get();
@@ -37,9 +40,15 @@ class DemonstrationTest extends FeatureTestCase
         $this->assertGreaterThan(0, $this->nombreLignes('contrats'));
         $this->assertGreaterThan(0, $this->nombreLignes('prets'));
 
-        // Les comptes affichés se connectent avec le mot de passe de démonstration.
+        // S3-13 : mot de passe tiré au hasard à chaque génération, affiché une seule fois ; tous les
+        // comptes affichés se connectent avec lui, aucun avec l'ancien mot de passe fixe.
+        $motDePasse = $demo->motDePasse();
+        $this->assertSame(12, mb_strlen($motDePasse));
+        $this->assertSame(1, substr_count($sortie, $motDePasse), 'Le mot de passe est affiché une fois.');
         $directeur = User::query()->whereHas('roles', fn ($q) => $q->where('name', 'directeur'))->firstOrFail();
-        $this->assertTrue(Hash::check(JeuDemonstration::MOT_DE_PASSE, $directeur->password));
+        $this->assertTrue(Hash::check($motDePasse, $directeur->password));
+        $this->assertFalse(Hash::check('Demo-2026!', $directeur->password));
+        $this->assertNotSame($motDePasse, $this->app->build(JeuDemonstration::class)->motDePasse(), 'Un nouveau jeu tire un nouveau mot de passe.');
     }
 
     public function test_refus_sur_une_base_deja_utilisee_et_hors_bornes(): void

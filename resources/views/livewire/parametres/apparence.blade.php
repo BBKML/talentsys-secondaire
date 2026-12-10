@@ -42,7 +42,7 @@
                         @foreach ($proposees as $hex => $nom)
                             <button type="button" wire:click="choisir('{{ $hex }}')" title="{{ $nom }}" aria-label="{{ $nom }}" aria-pressed="{{ $apercu === $hex ? 'true' : 'false' }}"
                                 @class(['size-10 rounded-full border-2 transition-transform duration-150 hover:scale-110 focus-visible:scale-110', 'border-texte ring-2 ring-offset-2 ring-texte/30' => $apercu === $hex, 'border-white shadow-[0_0_0_1px_rgba(0,0,0,0.12)]' => $apercu !== $hex])
-                                style="background-color: {{ $hex }}"></button>
+                                ><svg viewBox="0 0 40 40" class="size-full rounded-full" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="{{ $hex }}" /></svg><span class="sr-only">{{ $nom }}</span></button>
                         @endforeach
                     </div>
                 </fieldset>
@@ -67,15 +67,16 @@
                     <div class="flex flex-col gap-3 rounded-[10px] border border-trait bg-fond p-4" aria-label="Aperçu">
                         <span class="text-sm font-semibold text-texte-2">Aperçu</span>
                         <div class="flex flex-wrap items-center gap-3">
-                            <span class="inline-flex h-10 items-center rounded-[6px] px-4 text-[15px] font-semibold text-white transition-colors duration-200" style="background-color: {{ $teintes[600] }}">Bouton principal</span>
-                            <span class="inline-flex h-10 items-center rounded-[6px] px-3 text-[15px] font-semibold transition-colors duration-200" style="background-color: {{ $teintes[50] }}; color: {{ $teintes[700] }}">Entrée du menu active</span>
-                            <span class="text-[15px] font-semibold underline transition-colors duration-200" style="color: {{ $teintes[700] }}">Un lien</span>
+                            {{-- Couleurs de l'aperçu en attributs SVG (fill), sans style en ligne (S3-10). --}}
+                            <svg width="150" height="40" class="text-[15px] font-semibold" role="img" aria-label="Bouton principal"><rect width="150" height="40" rx="6" fill="{{ $teintes[600] }}" /><text x="16" y="25" fill="#ffffff">Bouton principal</text></svg>
+                            <svg width="190" height="40" class="text-[15px] font-semibold" role="img" aria-label="Entrée du menu active"><rect width="190" height="40" rx="6" fill="{{ $teintes[50] }}" /><text x="12" y="25" fill="{{ $teintes[700] }}">Entrée du menu active</text></svg>
+                            <svg width="70" height="40" class="text-[15px] font-semibold" role="img" aria-label="Un lien"><text x="0" y="25" fill="{{ $teintes[700] }}" text-decoration="underline">Un lien</text></svg>
                         </div>
-                        <div class="flex overflow-hidden rounded-md">
+                        <svg viewBox="0 0 {{ count($teintes) }} 1" preserveAspectRatio="none" class="h-5 w-full overflow-hidden rounded-md" aria-hidden="true">
                             @foreach ($teintes as $teinte => $hex)
-                                <span class="h-5 flex-1" style="background-color: {{ $hex }}" title="{{ $teinte }}"></span>
+                                <rect x="{{ $loop->index }}" y="0" width="1.02" height="1" fill="{{ $hex }}"><title>{{ $teinte }}</title></rect>
                             @endforeach
-                        </div>
+                        </svg>
                     </div>
                 @endif
 

@@ -26,7 +26,10 @@ Emplois du temps, Cahiers de textes, Résultats.
 1. Verrouillez la période quand toutes les notes sont saisies.
 2. **Conseils de classe** : programmez-les ; les enseignants préparent leurs appréciations dans
    « Mes conseils ».
-3. Tenez le conseil, puis imprimez les bulletins. Sans connexion pendant la réunion : imprimez la
+3. Avant de valider, lisez les **Contrôles avant la validation** de l'écran du conseil : une
+   matière sans aucune note sur la période bloque la validation ; les autres points (notes
+   manquantes, élève non classé, appréciations) sont à vérifier.
+   Tenez le conseil, puis imprimez les bulletins. Sans connexion pendant la réunion : imprimez la
    **Fiche Excel du conseil** (écran de la séance), notez-y les décisions ; ensuite, ouvrez la séance
    (présences d'après l'émargement), déposez la fiche remplie à l'**Examen individuel**, vérifiez,
    enregistrez, puis clôturez à l'écran.

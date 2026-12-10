@@ -25,7 +25,7 @@ Logiciel de gestion des collèges et lycées, vendu avec son code source et inst
 ## Base de données
 - Clés étrangères en `RESTRICT` ; `CASCADE` uniquement sur les tables pivots listées dans `tests/Architecture/ArchitectureTest.php`.
 - Pas de suppression logique : on archive ou on annule (date, auteur, motif).
-- Montants en entiers (`BIGINT`), notes en `DECIMAL`, calculs en `brick/math`. Jamais de `float` pour une note ou un montant.
+- Montants en entiers (`BIGINT`), notes en `DECIMAL`. Calcul décimal exact : extension `bcmath` (`bcadd`, `bcmul`…) pour les notes, moyennes et rangs (`app/Domaine/Evaluations`) ; `brick/math` (`BigDecimal`) pour la paie, le Coges et le suivi des familles. Les deux sont déclarés dans `composer.json`. Jamais de `float` pour une note ou un montant.
 - Unicité sur colonne facultative : colonne générée `IFNULL(col, 0)` ; « un seul actif » : colonne `*_unique` valant 1 ou NULL.
 - Migrations livrées après la V1 : uniquement additives.
 - Nom d'une nouvelle migration : continuer la suite existante, date **et** numéro (`2026_12_25_000052_…` après `2026_12_24_000051_…`), jamais la date du jour donnée par `make:migration`. Les fichiers portent des dates en avance sur le calendrier : une migration datée d'aujourd'hui s'exécuterait avant celles dont elle dépend sur une base neuve.
@@ -48,12 +48,15 @@ Logiciel de gestion des collèges et lycées, vendu avec son code source et inst
 - Après toute modification de vue : `npm run build` (sinon des classes Tailwind manquent). Variable `NODE_ENV=production` sur ce poste : utiliser `npm ci --include=dev`.
 
 ## Tests et qualité
-- `php vendor/bin/phpunit` (base `talensys_secondaire_test` ; le `TestCase` refuse toute base dont le nom ne finit pas par `_test`).
+- Suite complète : `php artisan test --parallel --processes=6` (environ 17 min ; une base par processus, `talensys_secondaire_test_test_1`, `_2`…). Un fichier seul : `php artisan test tests/Feature/...`. Le `TestCase` et `GardeBase` refusent toute base dont le nom ne finit pas par `_test` ou `_test_<numéro>`.
+- La base de test se crée d'un coup depuis `database/schema/mysql-tests-schema.sql` (structure et lignes écrites par les migrations, aucune donnée d'établissement). Après de nouvelles migrations, le régénérer : `php artisan talensys:schema-tests` avec `DB_DATABASE=talensys_secondaire_test` (sans cela, les nouvelles migrations s'exécutent quand même après le schéma, plus lentement).
+- Chaque test tourne dans une transaction annulée à la fin (`RefreshDatabase`) ; les rôles et permissions sont installés une fois par processus (`Tests\DroitsDesTests`). Seul `SauvegardeRestaurationTest` recrée la base à chaque test (`DatabaseMigrations`) : la sauvegarde et la restauration passent par `mysqldump`/`mysql`, hors de la transaction du test.
 - `php vendor/bin/pint` et `php vendor/bin/phpstan analyse` (niveau 5) doivent passer.
 - Fichiers dans un test : `$this->stockageIsole()` (FeatureTestCase), jamais `Storage::fake('local')` : sous Windows, le dossier factice commun se verrouille entre deux tests et l'écriture échoue sans erreur.
 - Ne jamais appeler `set_time_limit()` sans condition : en ligne de commande la limite vaut 0 (illimitée) et l'abaisser tue la suite de tests. On n'allonge qu'une limite existante (`ConseilsClasse::valider`).
 - Chaque critère d'acceptation du cahier des charges devient un test.
+- Captures d'écran (390 et 1366 px) : `node scripts/captures-ecrans.mjs` contre un serveur `php -S` lancé depuis `public/` sur une base de démonstration `*_test` (procédure en tête du script) ; exemples de PDF : `php artisan test --group=captures`. Résultats dans `docs/captures/` (non versionné, index `docs/captures/INDEX.md`).
 
 ## À ne pas faire
 - Modifier `../Talensys_Superieur` (référence en lecture seule).
-- Committer `.env`, des dumps SQL ou des données réelles.
+- Committer `.env`, des dumps SQL ou des données réelles (seule exception : le schéma des tests `database/schema/mysql-tests-schema.sql`, structure sans donnée d'établissement, produit par `talensys:schema-tests`).

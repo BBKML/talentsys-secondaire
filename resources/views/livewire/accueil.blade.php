@@ -75,6 +75,24 @@
         </div>
     @endif
 
+    {{-- S3-05 : les tâches les plus fréquentes du rôle, en grandes tuiles (icône et libellé). --}}
+    @if ($taches !== [])
+        <section aria-labelledby="titre-taches" class="flex flex-col gap-3">
+            <h2 id="titre-taches" class="text-[17px] font-semibold">Que voulez-vous faire ?</h2>
+            <ul @class(['grid grid-cols-2 gap-3 sm:grid-cols-3', match (count($taches)) { 4 => 'lg:grid-cols-4', 5 => 'lg:grid-cols-5', 6 => 'lg:grid-cols-6', default => 'lg:grid-cols-3' }])>
+                @foreach ($taches as $tache)
+                    <li>
+                        <a href="{{ $tache['lien'] }}" wire:navigate
+                            class="flex min-h-28 flex-col items-center justify-center gap-2.5 rounded-panneau border border-trait bg-white px-4 py-5 text-center text-[15px] font-semibold text-texte shadow-pose transition-[border-color,box-shadow] duration-150 hover:border-encre-200 hover:shadow-[0_4px_14px_rgb(23_28_38/0.07)] focus-visible:ring-3 focus-visible:ring-encre-100 focus-visible:outline-none">
+                            <span class="flex size-11 items-center justify-center rounded-full bg-encre-50 text-encre-700"><x-ui.icone :nom="$tache['icone']" taille="size-6" /></span>
+                            {{ $tache['libelle'] }}
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
     {{-- Espace Enseignant : la journée d'abord (séances et appels), puis les notes encore en saisie. --}}
     @if ($journee)
         <div class="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -169,7 +187,7 @@
                     </span>
                     <span class="text-[28px] leading-9 font-semibold tracking-[-0.01em] tabular-nums {{ ($indicateur['ton'] ?? null) === 'attention' ? 'text-attention' : 'text-texte' }}">{{ $indicateur['valeur'] }}</span>
                     @isset($indicateur['barre'])
-                        <span class="h-1.5 overflow-hidden rounded-full bg-discret" aria-hidden="true"><span class="block h-full rounded-full bg-encre-600" style="width: {{ min(100, $indicateur['barre']) }}%"></span></span>
+                        <x-ui.jauge :valeur="$indicateur['barre']" />
                     @endisset
                     @if ($indicateur['detail'] ?? null)
                         <span class="text-sm text-texte-2">{{ $indicateur['detail'] }}</span>
@@ -221,7 +239,7 @@
                         <span class="text-sm text-texte-2">{{ $libelle }}</span>
                         <span class="text-[26px] leading-8 font-semibold tracking-[-0.01em] tabular-nums">{{ $valeur }}</span>
                         @if ($i === 2 && $finances['taux'] !== null)
-                            <span class="mt-1 h-1.5 overflow-hidden rounded-full bg-discret" aria-hidden="true"><span class="block h-full rounded-full bg-encre-600" style="width: {{ min(100, (float) $finances['taux']) }}%"></span></span>
+                            <x-ui.jauge :valeur="(float) $finances['taux']" class="mt-1" />
                         @endif
                     </div>
                 @endforeach
@@ -242,7 +260,7 @@
                         @foreach ($saisie['classes'] as $ligne)
                             <li class="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)_3.5rem] items-center gap-4 border-b border-trait-doux py-3 last:border-b-0">
                                 <span class="truncate text-[15px] font-medium">{{ $ligne['classe']->nom }}</span>
-                                <span class="h-2 overflow-hidden rounded-full bg-discret" aria-hidden="true"><span class="block h-full rounded-full {{ $ligne['taux'] < 70 ? 'bg-ocre-500' : 'bg-encre-600' }}" style="width: {{ $ligne['taux'] }}%"></span></span>
+                                <x-ui.jauge :valeur="$ligne['taux']" :ton="$ligne['taux'] < 70 ? 'ocre' : 'encre'" hauteur="h-2" />
                                 <span class="text-right text-[15px] tabular-nums {{ $ligne['taux'] < 70 ? 'font-semibold text-ocre-700' : '' }}">{{ $ligne['taux'] }} %</span>
                             </li>
                         @endforeach

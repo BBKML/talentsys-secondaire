@@ -53,7 +53,10 @@ use Spatie\Permission\PermissionRegistrar;
  */
 final class JeuDemonstration
 {
-    public const MOT_DE_PASSE = 'Demo-2026!';
+    /** Longueur du mot de passe commun aux comptes du jeu, tiré au hasard à chaque génération (S3-13). */
+    public const LONGUEUR_MOT_DE_PASSE = 12;
+
+    private ?string $motDePasse = null;
 
     /** @var array<int, array{0: string|null, 1: string|null, 2: bool}> Sort de chaque inscription précédente. */
     private array $destinations = [];
@@ -98,6 +101,15 @@ final class JeuDemonstration
         private readonly Encaissements $encaissements,
         private readonly SessionsCaisse $sessions,
     ) {}
+
+    /**
+     * Mot de passe commun aux comptes de ce jeu : tiré au hasard (générateur sûr, hors de la graine
+     * des données), jamais enregistré en clair ; la commande l'affiche une seule fois.
+     */
+    public function motDePasse(): string
+    {
+        return $this->motDePasse ??= $this->comptesService->motDePasseTemporaire(self::LONGUEUR_MOT_DE_PASSE);
+    }
 
     /**
      * @param  callable(string): void  $progres
@@ -188,7 +200,7 @@ final class JeuDemonstration
                 ['nom' => $this->nom(), 'prenoms' => $this->prenom(mt_rand(0, 1) === 1), 'telephone' => $this->numero()],
                 [$e->id => [$role]],
             ));
-            $this->comptesService->changerMotDePasse($compte, self::MOT_DE_PASSE);
+            $this->comptesService->changerMotDePasse($compte, $this->motDePasse());
             $this->comptes[$e->id][$role] = $compte;
         }
     }
@@ -320,7 +332,7 @@ final class JeuDemonstration
                 $personnel = app(Personnels::class)->creer(['nom' => $this->nom(), 'prenoms' => $this->prenom($fille), 'sexe' => $fille ? 'F' : 'M', 'telephone' => $this->numero(),
                     'fonction' => 'enseignant', 'statut_contrat' => $vacataire ? 'vacataire' : 'permanent', 'charge_statutaire' => '18'], [$matiereId]);
                 [$compte] = app(Personnels::class)->creerCompte($personnel, 'enseignant');
-                $this->comptesService->changerMotDePasse($compte, self::MOT_DE_PASSE);
+                $this->comptesService->changerMotDePasse($compte, $this->motDePasse());
                 app(Contrats::class)->enregistrer($personnel, null, $vacataire
                     ? ['type' => 'vacation', 'date_debut' => $annee->date_debut->toDateString(), 'date_fin' => $annee->date_fin->toDateString(), 'taux_horaire' => '2500']
                     : ['type' => 'permanent', 'date_debut' => '2020-09-01', 'salaire_base' => (string) (mt_rand(18, 30) * 10000), 'parts_fiscales' => (string) (mt_rand(2, 6) / 2),

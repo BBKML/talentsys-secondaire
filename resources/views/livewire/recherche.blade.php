@@ -29,6 +29,22 @@
             @empty
                 <p class="px-4 py-3 text-sm text-texte-2">Aucun élève ne correspond à « {{ $terme }} ».</p>
             @endforelse
+            @if ($suggestions->isNotEmpty())
+                <p class="border-t border-trait px-4 pt-2.5 pb-1 text-sm font-semibold text-texte-2">Vous cherchiez peut-être :</p>
+                @foreach ($suggestions as $eleve)
+                    @php
+                        $courante = $eleve->inscriptions->firstWhere('annee_scolaire_id', $anneeActive) ?? $eleve->inscriptions->sortByDesc('annee_scolaire_id')->first();
+                    @endphp
+                    <a href="{{ route('eleves.fiche', $eleve->id) }}" wire:navigate wire:key="suggestion-{{ $eleve->id }}"
+                        class="flex items-center justify-between gap-3 px-4 py-2.5 no-underline hover:bg-fond focus:bg-fond focus:outline-none">
+                        <span class="flex min-w-0 flex-col">
+                            <span class="truncate text-[15px] font-semibold text-texte">{{ $eleve->nom }} {{ $eleve->prenoms }}</span>
+                            <span class="text-sm tabular-nums text-texte-2">{{ $eleve->matricule }}</span>
+                        </span>
+                        <span class="shrink-0 text-sm text-texte-2">{{ $courante?->classe?->nom }}</span>
+                    </a>
+                @endforeach
+            @endif
         </div>
     @endif
 </div>

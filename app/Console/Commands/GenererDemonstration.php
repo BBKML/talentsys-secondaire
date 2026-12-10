@@ -40,8 +40,9 @@ class GenererDemonstration extends Command
             Storage::disk('local')->put(Installer::VERROU, now()->toIso8601String());
         }
 
-        $this->components->info('Jeu de démonstration créé en '.round(microtime(true) - $debut).' s. Comptes (mot de passe '.JeuDemonstration::MOT_DE_PASSE.') :');
+        $this->components->info('Jeu de démonstration créé en '.round(microtime(true) - $debut).' s. Comptes :');
         $this->table(['Établissement', 'Rôle', 'Identifiant'], array_map(fn (array $c) => [$c['entite'], $c['role'], $c['identifiant']], $comptes));
+        $this->components->warn('Mot de passe de tous ces comptes : '.$demo->motDePasse().' (affiché une seule fois : notez-le maintenant).');
         $this->components->warn('Données fictives : ne jamais utiliser cette base en production.');
 
         return self::SUCCESS;

@@ -229,7 +229,7 @@ final class ImportConseil
                 default => throw new RegleMetierException('choisissez aucune, avertissement ou blâme.'),
             })->value,
             'note_conduite' => $this->noteConduite($saisie, $entiteId),
-            'appreciation' => mb_strlen($saisie) > Appreciations::LONGUEUR_MAX ? throw new RegleMetierException('l’appréciation tient en '.Appreciations::LONGUEUR_MAX.' caractères.') : $saisie,
+            'appreciation' => mb_strlen($saisie) > Appreciations::LONGUEUR_MAX_GENERALE ? throw new RegleMetierException('l’appréciation tient en '.Appreciations::LONGUEUR_MAX_GENERALE.' caractères.') : $saisie,
             default => mb_strlen($saisie) > 2000 ? throw new RegleMetierException('l’observation tient en 2 000 caractères.') : $saisie,
         };
     }

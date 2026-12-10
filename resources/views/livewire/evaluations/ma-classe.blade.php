@@ -1,3 +1,4 @@
+@php($maxAppreciation = \App\Domaine\Evaluations\Services\Appreciations::LONGUEUR_MAX_GENERALE)
 <div class="flex flex-col gap-6">
     <x-ui.en-tete titre="Ma classe" sous-titre="Résultats provisoires de votre classe et appréciation générale de chaque élève, pour le conseil." />
 
@@ -49,11 +50,14 @@
                                     <td class="text-right font-semibold tabular-nums">{{ $ligne['moyenne'] === null ? 'NC' : str_replace('.', ',', $ligne['moyenne']) }}</td>
                                     <td class="whitespace-nowrap">{{ $ligne['classe'] ? $ligne['rang'] : 'Non classé' }}</td>
                                     <td>
-                                        <input type="text" list="phrases-pp" maxlength="255" @disabled($verrouillee)
+                                        <div x-data="{ n: {{ mb_strlen((string) $ligne['appreciation']) }} }" class="flex flex-col gap-0.5">
+                                            <input x-on:input="n = $event.target.value.length" aria-describedby="compteur-{{ $id }}" type="text" list="phrases-pp" maxlength="{{ $maxAppreciation }}" @disabled($verrouillee)
                                             aria-label="Appréciation générale de {{ $ligne['inscription']->eleve->prenoms }}"
                                             value="{{ $ligne['appreciation'] }}" placeholder="{{ $appreciations->suggestion('conseil', $ligne['moyenne']) }}"
                                             wire:change="enregistrer({{ $id }}, $event.target.value)"
                                             class="h-9 w-full min-w-80 rounded-md border border-trait-fort px-2 text-[15px] disabled:bg-fond">
+                                            <span id="compteur-{{ $id }}" data-compteur-max="{{ $maxAppreciation }}" class="text-right text-sm tabular-nums text-texte-2" x-bind:class="n >= {{ $maxAppreciation }} && 'text-erreur'"><span x-text="n">{{ mb_strlen((string) $ligne['appreciation']) }}</span> / {{ $maxAppreciation }}</span>
+                                        </div>
                                     </td>
                                 </tr>
                             @endforeach

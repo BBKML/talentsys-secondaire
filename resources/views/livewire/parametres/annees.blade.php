@@ -22,38 +22,40 @@
     @else
         <div class="flex flex-wrap items-start gap-6">
             <x-ui.panneau class="min-w-0 flex-[1_1_380px] overflow-hidden">
-                <table class="tableau">
-                    <thead><tr><th>Année</th><th>Dates</th><th>État</th><th class="text-right"><span class="sr-only">Actions</span></th></tr></thead>
-                    <tbody>
-                        @foreach ($annees as $annee)
-                            <tr wire:key="annee-{{ $annee->id }}" @class(['bg-encre-50' => $annee->id === $anneeSelectionnee])>
-                                <td>
-                                    <button type="button" wire:click="selectionner({{ $annee->id }})" class="font-semibold tabular-nums text-texte hover:text-encre-700">{{ $annee->libelle }}</button>
-                                </td>
-                                <td class="text-sm tabular-nums text-texte-2">{{ $annee->date_debut->format('d/m/Y') }} – {{ $annee->date_fin->format('d/m/Y') }}</td>
-                                <td><x-ui.etiquette :ton="$tons[$annee->etat->value]">{{ $annee->etat->libelle() }}</x-ui.etiquette></td>
-                                <td class="text-right">
-                                    @if ($annee->etat === EtatAnnee::Preparation)
-                                        @can('annees.activer')
-                                            <x-ui.confirmation titre="Activer l'année {{ $annee->libelle }} ?" confirmer="Activer" action="activer({{ $annee->id }})">
-                                                <x-slot:declencheur><x-ui.bouton variante="discret" class="h-8 px-2.5">Activer</x-ui.bouton></x-slot:declencheur>
-                                                Elle deviendra l'année de travail de tout le groupe. Une seule année peut être active à la fois.
-                                            </x-ui.confirmation>
-                                        @endcan
-                                    @elseif ($annee->etat === EtatAnnee::Active)
-                                        @can('annees.cloturer')
-                                            <x-ui.bouton variante="discret" class="h-8 px-2.5" :href="route('parametres.cloture', $annee)">Clôturer</x-ui.bouton>
-                                        @endcan
-                                    @else
-                                        @can('annees.rouvrir')
-                                            <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="demanderReouverture({{ $annee->id }})">Rouvrir</x-ui.bouton>
-                                        @endcan
-                                    @endif
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+                <div class="overflow-x-auto">
+                    <table class="tableau">
+                        <thead><tr><th>Année</th><th>Dates</th><th>État</th><th class="text-right"><span class="sr-only">Actions</span></th></tr></thead>
+                        <tbody>
+                            @foreach ($annees as $annee)
+                                <tr wire:key="annee-{{ $annee->id }}" @class(['bg-encre-50' => $annee->id === $anneeSelectionnee])>
+                                    <td>
+                                        <button type="button" wire:click="selectionner({{ $annee->id }})" class="font-semibold tabular-nums text-texte hover:text-encre-700">{{ $annee->libelle }}</button>
+                                    </td>
+                                    <td class="text-sm tabular-nums text-texte-2">{{ $annee->date_debut->format('d/m/Y') }} – {{ $annee->date_fin->format('d/m/Y') }}</td>
+                                    <td><x-ui.etiquette :ton="$tons[$annee->etat->value]">{{ $annee->etat->libelle() }}</x-ui.etiquette></td>
+                                    <td class="text-right">
+                                        @if ($annee->etat === EtatAnnee::Preparation)
+                                            @can('annees.activer')
+                                                <x-ui.confirmation titre="Activer l'année {{ $annee->libelle }} ?" confirmer="Activer" action="activer({{ $annee->id }})">
+                                                    <x-slot:declencheur><x-ui.bouton variante="discret" class="h-8 px-2.5">Activer</x-ui.bouton></x-slot:declencheur>
+                                                    Elle deviendra l'année de travail de tout le groupe. Une seule année peut être active à la fois.
+                                                </x-ui.confirmation>
+                                            @endcan
+                                        @elseif ($annee->etat === EtatAnnee::Active)
+                                            @can('annees.cloturer')
+                                                <x-ui.bouton variante="discret" class="h-8 px-2.5" :href="route('parametres.cloture', $annee)">Clôturer</x-ui.bouton>
+                                            @endcan
+                                        @else
+                                            @can('annees.rouvrir')
+                                                <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="demanderReouverture({{ $annee->id }})">Rouvrir</x-ui.bouton>
+                                            @endcan
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
             </x-ui.panneau>
 
             @if ($selection)

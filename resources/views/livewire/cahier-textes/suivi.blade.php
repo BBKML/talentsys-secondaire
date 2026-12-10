@@ -55,19 +55,21 @@
             @if ($manquants === [])
                 <x-ui.etat-vide titre="Aucune séance sans cahier" texte="Toutes les séances passées de l’emploi du temps publié ont leur page." />
             @else
-                <table class="w-full text-[15px]">
-                    <thead><tr class="text-left text-sm text-texte-2"><th class="px-5 py-2 font-medium">Séance</th><th class="px-2 py-2 font-medium">Classe</th><th class="px-2 py-2 font-medium">Matière</th><th class="px-5 py-2 font-medium">Enseignant</th></tr></thead>
-                    <tbody>
-                        @foreach ($manquants as $m)
-                            <tr class="border-t border-trait-doux">
-                                <td class="px-5 py-2 tabular-nums">{{ ucfirst($m['date']->translatedFormat('D j M')) }} · {{ $m['heure'] }}</td>
-                                <td class="px-2 py-2">{{ $m['classe']->nom }}</td>
-                                <td class="px-2 py-2">{{ $m['matiere']->libelle }}</td>
-                                <td class="px-5 py-2">{{ $m['enseignant'] }}</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+                <div class="overflow-x-auto">
+                    <table class="tableau">
+                        <thead><tr class="text-left text-sm text-texte-2"><th class="px-5 py-2 font-medium">Séance</th><th class="px-2 py-2 font-medium">Classe</th><th class="px-2 py-2 font-medium">Matière</th><th class="px-5 py-2 font-medium">Enseignant</th></tr></thead>
+                        <tbody>
+                            @foreach ($manquants as $m)
+                                <tr class="border-t border-trait-doux">
+                                    <td class="px-5 py-2 tabular-nums">{{ ucfirst($m['date']->translatedFormat('D j M')) }} · {{ $m['heure'] }}</td>
+                                    <td class="px-2 py-2">{{ $m['classe']->nom }}</td>
+                                    <td class="px-2 py-2">{{ $m['matiere']->libelle }}</td>
+                                    <td class="px-5 py-2">{{ $m['enseignant'] }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
             @endif
         </x-ui.panneau>
     @else
@@ -75,19 +77,21 @@
             @if ($avancement === [])
                 <x-ui.etat-vide titre="Aucune progression pour ce niveau" texte="Les enseignants saisissent leurs chapitres dans leur cahier de textes, onglet « Ma progression »." />
             @else
-                <table class="w-full text-[15px]">
-                    <thead><tr class="text-left text-sm text-texte-2"><th class="px-5 py-2 font-medium">Matière</th><th class="px-2 py-2 font-medium">Chapitre atteint</th><th class="px-2 py-2 font-medium">Rang</th><th class="px-5 py-2 text-right font-medium">Séances écrites</th></tr></thead>
-                    <tbody>
-                        @foreach ($avancement as $a)
-                            <tr class="border-t border-trait-doux">
-                                <td class="px-5 py-2 font-semibold">{{ $a['matiere']->libelle }}</td>
-                                <td class="px-2 py-2">{{ $a['atteint']?->titre ?? 'Pas encore commencé' }}</td>
-                                <td class="px-2 py-2 tabular-nums">{{ $a['rang'] }} / {{ $a['chapitres'] }}</td>
-                                <td class="px-5 py-2 text-right tabular-nums">{{ $a['pages'] }}</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+                <div class="overflow-x-auto">
+                    <table class="tableau">
+                        <thead><tr class="text-left text-sm text-texte-2"><th class="px-5 py-2 font-medium">Matière</th><th class="px-2 py-2 font-medium">Chapitre atteint</th><th class="px-2 py-2 font-medium">Rang</th><th class="px-5 py-2 text-right font-medium">Séances écrites</th></tr></thead>
+                        <tbody>
+                            @foreach ($avancement as $a)
+                                <tr class="border-t border-trait-doux">
+                                    <td class="px-5 py-2 font-semibold">{{ $a['matiere']->libelle }}</td>
+                                    <td class="px-2 py-2">{{ $a['atteint']?->titre ?? 'Pas encore commencé' }}</td>
+                                    <td class="px-2 py-2 tabular-nums">{{ $a['rang'] }} / {{ $a['chapitres'] }}</td>
+                                    <td class="px-5 py-2 text-right tabular-nums">{{ $a['pages'] }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
             @endif
         </x-ui.panneau>
     @endif

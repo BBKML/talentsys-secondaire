@@ -41,6 +41,7 @@ class ParcoursTest extends EvaluationsTestCase
                 $notes->saisir($evaluation, $this->eleves[$indice], $note, $this->professeur);
             }
         }
+        $this->noterEspagnolCommeLesMaths();
         $this->connecter($this->censeur, $this->entite);
         $conseils = app(ConseilsClasse::class);
         foreach (Periode::query()->where('annee_scolaire_id', $this->annee->id)->orderBy('ordre')->get() as $periode) {

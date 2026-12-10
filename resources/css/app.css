@@ -32,7 +32,7 @@
     --color-trait-fort: #cdcbc4;
     --color-texte: #171c26;
     --color-texte-2: #4a505c;
-    --color-texte-3: #676d79;
+    --color-texte-3: #646a76;
 
     /* Ocre : accent unique, réservé à ce qui attend une action (« à valider », « à faire »). */
     --color-ocre-50: #fbf5e9;
@@ -114,6 +114,39 @@
         }
     }
 
+    @media (width < 48rem) {
+        /* S3-08 (UX-08) : sur téléphone, toute cible tactile fait au moins 44 px (WCAG 2.5.5),
+           sans retoucher les écrans : boutons, sélecteurs, champs, liens d'action en bloc,
+           cases à cocher et boutons radio par leur libellé. */
+        button,
+        [role="button"],
+        select,
+        summary,
+        input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="range"]),
+        a.flex,
+        a.inline-flex,
+        a.block {
+            min-height: 44px;
+        }
+
+        button:has(> svg:only-child),
+        a.inline-flex:has(> svg:only-child) {
+            min-width: 44px;
+        }
+
+        label:has(> input[type="checkbox"]),
+        label:has(> input[type="radio"]) {
+            min-height: 44px;
+            align-items: center;
+        }
+
+        input[type="checkbox"],
+        input[type="radio"] {
+            min-width: 22px;
+            min-height: 22px;
+        }
+    }
+
     @media (prefers-reduced-motion: reduce) {
         *,
         *::before,
@@ -125,6 +158,29 @@
 }
 
 @layer components {
+    /* S3-10 : jauge (x-ui.jauge). La couleur de la barre suit « currentColor » (text-…), le fond
+       suit la classe bg-… de l'élément. */
+    .jauge {
+        appearance: none;
+        overflow: hidden;
+        border: 0;
+    }
+
+    .jauge::-webkit-progress-bar {
+        background: transparent;
+    }
+
+    .jauge::-webkit-progress-value {
+        border-radius: 9999px;
+        background: currentColor;
+        transition: width 0.5s;
+    }
+
+    .jauge::-moz-progress-bar {
+        border-radius: 9999px;
+        background: currentColor;
+    }
+
     /* Tableau de données. En-tête discret, lignes de 48 px, survol à peine marqué. */
     .tableau {
         @apply w-full border-collapse text-[15px];
@@ -217,5 +273,15 @@
     /* Touche de clavier affichée dans un texte d'aide (Ctrl K, Entrée…). */
     .touche {
         @apply inline-flex h-6 min-w-6 items-center justify-center rounded-[5px] border border-trait-fort bg-white px-1.5 font-sans text-sm leading-none text-texte-2 shadow-pose;
+    }
+}
+
+/* Texte réservé aux lecteurs d'écran dans un tableau qui défile (« Actions »…) : en position absolue
+   sans parent positionné, il s'échappait du défilement et élargissait la page sur téléphone (fiche
+   élève › Parcours à 390 px : 619 px de large). Il reste dans le flux, sur 1 px masqué. Couche
+   « utilities » : la règle l'emporte sur .sr-only par sa spécificité. */
+@layer utilities {
+    :is(th, td) .sr-only {
+        position: static;
     }
 }

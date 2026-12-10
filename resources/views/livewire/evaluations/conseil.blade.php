@@ -1,28 +1,40 @@
+@php($maxAppreciation = \App\Domaine\Evaluations\Services\Appreciations::LONGUEUR_MAX_GENERALE)
 <div class="flex flex-col gap-6" @if ($generation && $generation['etat']?->enCours()) wire:poll.3s @endif>
-    <x-ui.en-tete :titre="'Conseil de classe · '.$conseil->classe->nom" :sous-titre="$conseil->periode->libelle.' · '.$conseil->statut->libelle()" surtitre="Conseils de classe">
+    <x-ui.en-tete aide="conseil" :titre="'Conseil de classe · '.$conseil->classe->nom" :sous-titre="$conseil->periode->libelle.' · '.$conseil->statut->libelle()" surtitre="Conseils de classe">
         <x-slot:actions>
             <x-ui.bouton variante="secondaire" :href="route('conseils', ['periode' => $conseil->periode_id])" wire:navigate>Toutes les classes</x-ui.bouton>
         </x-slot:actions>
     </x-ui.en-tete>
 
     @if ($enPreparation)
-        {{-- Contrôle de complétude (P-CEN-2) --}}
-        @if ($completude['complet'])
-            <x-ui.alerte ton="succes">Toutes les moyennes et toutes les appréciations sont là : le conseil peut siéger.</x-ui.alerte>
+        {{-- S3-03 : contrôles de cohérence avant la validation (P-CEN-2), chacun avec un lien pour corriger. --}}
+        @if ($controles === [] && $completude['complet'])
+            <x-ui.alerte ton="succes">Contrôles avant la validation : tout est en ordre, le conseil peut siéger.</x-ui.alerte>
         @else
-            <x-ui.alerte>
-                <p class="font-semibold">Ce qui manque encore</p>
-                <ul class="mt-1 list-disc pl-5">
-                    @foreach ($completude['matieres'] as $manque)
-                        <li>{{ $manque['matiere'] }} :
-                            {{ $manque['sans_moyenne'] > 0 ? $manque['sans_moyenne'].' élève(s) sans moyenne' : '' }}{{ $manque['sans_moyenne'] > 0 && $manque['sans_appreciation'] > 0 ? ', ' : '' }}{{ $manque['sans_appreciation'] > 0 ? $manque['sans_appreciation'].' sans appréciation' : '' }}</li>
+            <x-ui.panneau titre="Contrôles avant la validation">
+                <ul class="divide-y divide-trait">
+                    @foreach ($controles as $controle)
+                        <li class="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+                            <span class="flex items-start gap-2">
+                                <x-ui.etiquette :ton="$controle['bloquant'] ? 'erreur' : 'attention'">{{ $controle['bloquant'] ? 'Bloquant' : 'À vérifier' }}</x-ui.etiquette>
+                                <span>{{ $controle['texte'] }}</span>
+                            </span>
+                            @if ($controle['lien'])
+                                <x-ui.bouton variante="secondaire" :href="$controle['lien']">Corriger</x-ui.bouton>
+                            @endif
+                        </li>
                     @endforeach
-                    @if ($completude['sans_appreciation_conseil'] > 0)
-                        <li>Appréciation du conseil : {{ $completude['sans_appreciation_conseil'] }} élève(s)</li>
-                    @endif
+                    @foreach ($completude['matieres'] as $manque)
+                        @if ($manque['sans_appreciation'] > 0)
+                            <li class="flex items-start gap-2 px-5 py-3">
+                                <x-ui.etiquette ton="attention">À vérifier</x-ui.etiquette>
+                                <span>{{ $manque['matiere'] }} : {{ $manque['sans_appreciation'] }} élève(s) sans appréciation de l’enseignant.</span>
+                            </li>
+                        @endif
+                    @endforeach
                 </ul>
-                <p class="mt-1 text-sm">Le conseil peut siéger malgré tout : une matière sans note est « NC » et sort de la moyenne avec son coefficient.</p>
-            </x-ui.alerte>
+                <p class="px-5 pb-4 text-sm text-texte-2">Seule une matière à coefficient sans aucune note empêche la validation ; les autres points peuvent être corrigés ou laissés en l’état.</p>
+            </x-ui.panneau>
         @endif
 
         <x-ui.panneau titre="Grille du conseil">
@@ -89,7 +101,10 @@
                                         </select>
                                     </td>
                                     <td>
-                                        <input type="text" list="phrases-conseil" maxlength="255" aria-label="Appréciation du conseil pour {{ $ligne['inscription']->eleve->prenoms }}" value="{{ $ligne['appreciation'] }}" wire:change="enregistrer({{ $id }}, 'appreciation', $event.target.value)" class="h-9 w-full min-w-72 rounded-md border border-trait-fort px-2 text-[15px]">
+                                        <div x-data="{ n: {{ mb_strlen((string) $ligne['appreciation']) }} }" class="flex flex-col gap-0.5">
+                                            <input x-on:input="n = $event.target.value.length" aria-describedby="compteur-{{ $id }}" type="text" list="phrases-conseil" maxlength="{{ $maxAppreciation }}" aria-label="Appréciation du conseil pour {{ $ligne['inscription']->eleve->prenoms }}" value="{{ $ligne['appreciation'] }}" wire:change="enregistrer({{ $id }}, 'appreciation', $event.target.value)" class="h-9 w-full min-w-72 rounded-md border border-trait-fort px-2 text-[15px]">
+                                            <span id="compteur-{{ $id }}" data-compteur-max="{{ $maxAppreciation }}" class="text-right text-sm tabular-nums text-texte-2" x-bind:class="n >= {{ $maxAppreciation }} && 'text-erreur'"><span x-text="n">{{ mb_strlen((string) $ligne['appreciation']) }}</span> / {{ $maxAppreciation }}</span>
+                                        </div>
                                     </td>
                                 </tr>
                             @endforeach
@@ -170,9 +185,7 @@
         @if ($generation['etat']?->enCours())
             <x-ui.panneau titre="Génération des bulletins">
                 <div class="flex flex-col gap-3 px-5 pb-5">
-                    <div class="h-3 w-full overflow-hidden rounded-full bg-encre-50" role="progressbar" aria-valuemin="0" aria-valuemax="{{ $generation['total'] }}" aria-valuenow="{{ $generation['faits'] }}">
-                        <div class="h-full rounded-full bg-encre-600 transition-[width] duration-500" style="width: {{ max(4, $generation['pourcentage']) }}%"></div>
-                    </div>
+                    <x-ui.jauge :valeur="$generation['pourcentage']" :minimum="4" fond="encre" hauteur="h-3" libelle="Bulletins générés" />
                     <p class="text-[15px]"><span class="font-semibold">Génération en cours : {{ $generation['faits'] }} bulletin(s) sur {{ $generation['total'] }}</span>. Vous pouvez quitter cet écran ; le conseil est déjà validé.</p>
                     @if ($generation['file_arretee'] || $generation['bloquee'])
                         <x-ui.alerte ton="erreur">La génération n’avance pas : les tâches de fond du serveur ne tournent pas. Prévenez votre technicien (service TalentSys et tâche planifiée), puis relancez la génération.</x-ui.alerte>

@@ -7,7 +7,9 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
+        "ext-bcmath": "*",
         "barryvdh/laravel-dompdf": "^3.1",
+        "brick/math": "^1.0",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0",
         "livewire/livewire": "^4.4",
@@ -16,6 +18,7 @@
         "spatie/laravel-permission": "^8.5"
     },
     "require-dev": {
+        "brianium/paratest": "^7.20",
         "fakerphp/faker": "^1.23",
         "larastan/larastan": "^3.15",
         "laravel/pail": "^1.2.5",

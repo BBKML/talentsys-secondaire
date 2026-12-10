@@ -36,27 +36,31 @@
 
         <div class="grid gap-6 lg:grid-cols-2">
             <x-ui.panneau titre="Répartition des moyennes">
-                <table class="tableau">
-                    <thead><tr><th>Tranche</th><th class="text-right">Élèves</th><th class="text-right">Part</th></tr></thead>
-                    <tbody>
-                        @foreach ($synthese['tranches'] as $tranche)
-                            <tr><td>{{ $tranche['libelle'] }}</td><td class="text-right tabular-nums">{{ $tranche['nombre'] }}</td>
-                                <td class="text-right tabular-nums">{{ $synthese['classes'] > 0 ? round($tranche['nombre'] * 100 / $synthese['classes']).' %' : '—' }}</td></tr>
-                        @endforeach
-                    </tbody>
-                </table>
+                <div class="overflow-x-auto">
+                    <table class="tableau">
+                        <thead><tr><th>Tranche</th><th class="text-right">Élèves</th><th class="text-right">Part</th></tr></thead>
+                        <tbody>
+                            @foreach ($synthese['tranches'] as $tranche)
+                                <tr><td>{{ $tranche['libelle'] }}</td><td class="text-right tabular-nums">{{ $tranche['nombre'] }}</td>
+                                    <td class="text-right tabular-nums">{{ $synthese['classes'] > 0 ? round($tranche['nombre'] * 100 / $synthese['classes']).' %' : '—' }}</td></tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
             </x-ui.panneau>
             <x-ui.panneau titre="Filles et garçons">
-                <table class="tableau">
-                    <thead><tr><th></th><th class="text-right">Effectif</th><th class="text-right">Moyenne</th><th class="text-right">Au moins 10</th></tr></thead>
-                    <tbody>
-                        @foreach ($synthese['par_sexe'] as $groupe)
-                            <tr><td>{{ $groupe['libelle'] }}</td><td class="text-right tabular-nums">{{ $groupe['effectif'] }}</td>
-                                <td class="text-right tabular-nums">{{ $groupe['moyenne'] !== null ? number_format((float) $groupe['moyenne'], 2, ',', ' ') : '—' }}</td>
-                                <td class="text-right tabular-nums">{{ $groupe['au_moins_10'] }} / {{ $groupe['classes'] }}</td></tr>
-                        @endforeach
-                    </tbody>
-                </table>
+                <div class="overflow-x-auto">
+                    <table class="tableau">
+                        <thead><tr><th></th><th class="text-right">Effectif</th><th class="text-right">Moyenne</th><th class="text-right">Au moins 10</th></tr></thead>
+                        <tbody>
+                            @foreach ($synthese['par_sexe'] as $groupe)
+                                <tr><td>{{ $groupe['libelle'] }}</td><td class="text-right tabular-nums">{{ $groupe['effectif'] }}</td>
+                                    <td class="text-right tabular-nums">{{ $groupe['moyenne'] !== null ? number_format((float) $groupe['moyenne'], 2, ',', ' ') : '—' }}</td>
+                                    <td class="text-right tabular-nums">{{ $groupe['au_moins_10'] }} / {{ $groupe['classes'] }}</td></tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
                 <p class="px-5 pt-3 pb-4 text-sm text-texte-2">Assiduité de la période : {{ $synthese['assiduite']['heures_justifiees'] }} justifiées, {{ $synthese['assiduite']['heures_non_justifiees'] }} non justifiées, {{ $synthese['assiduite']['retards'] }} retard(s), {{ $synthese['assiduite']['sanctions'] }} sanction(s).</p>
             </x-ui.panneau>
         </div>
@@ -180,21 +184,23 @@
 
             <section aria-label="Résultats par discipline">
                 <h3 class="mb-2 font-semibold">Disciplines</h3>
-                <table class="tableau">
-                    <thead><tr><th>Discipline</th><th class="text-right">Moy.</th><th class="text-right">Rang</th></tr></thead>
-                    <tbody>
-                        @foreach ($fiche['matieres'] as $colonne)
-                            @php($m = $l['matieres'][$colonne['matiere']->id] ?? null)
-                            @if ($m !== null)
-                                <tr>
-                                    <td>{{ $colonne['matiere']->libelle }}@if ($m['appreciation'])<span class="block text-sm text-texte-2">{{ $m['appreciation'] }}</span>@endif</td>
-                                    <td class="text-right tabular-nums">{{ $m['moyenne'] ?? '—' }}</td>
-                                    <td class="text-right tabular-nums">{{ $m['rang'] ?? '—' }}</td>
-                                </tr>
-                            @endif
-                        @endforeach
-                    </tbody>
-                </table>
+                <div class="overflow-x-auto">
+                    <table class="tableau">
+                        <thead><tr><th>Discipline</th><th class="text-right">Moy.</th><th class="text-right">Rang</th></tr></thead>
+                        <tbody>
+                            @foreach ($fiche['matieres'] as $colonne)
+                                @php($m = $l['matieres'][$colonne['matiere']->id] ?? null)
+                                @if ($m !== null)
+                                    <tr>
+                                        <td>{{ $colonne['matiere']->libelle }}@if ($m['appreciation'])<span class="block text-sm text-texte-2">{{ $m['appreciation'] }}</span>@endif</td>
+                                        <td class="text-right tabular-nums">{{ $m['moyenne'] ?? '—' }}</td>
+                                        <td class="text-right tabular-nums">{{ $m['rang'] ?? '—' }}</td>
+                                    </tr>
+                                @endif
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
             </section>
 
             <section aria-label="Signalements">

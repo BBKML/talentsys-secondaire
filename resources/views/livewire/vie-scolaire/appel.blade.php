@@ -1,5 +1,5 @@
 <div class="flex flex-col gap-6">
-    <x-ui.en-tete titre="Appel" sous-titre="Tous présents par défaut : touchez un nom pour le passer à absent, puis en retard." />
+    <x-ui.en-tete titre="Appel" aide="appel" sous-titre="Tous présents par défaut : touchez un nom pour le passer à absent, puis en retard." />
 
     @if (! $annee)
         <x-ui.panneau><x-ui.etat-vide titre="Aucune année active" texte="L’appel se fait dans l’année active." /></x-ui.panneau>

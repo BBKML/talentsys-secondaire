@@ -10,7 +10,7 @@
 {{-- Saisie des notes (P-ENS-1, maquette « Enseignant · Saisie des notes ») : la grille à gauche,
      l'évaluation (avancement, statistiques, actions) à droite et toujours visible. --}}
 <div class="flex flex-col gap-6" x-data="grilleNotes({{ $evaluation->id }}, @js($modifiees))">
-    <x-ui.en-tete :surtitre="'Notes · '.$evaluation->classe->nom.' · '.$evaluation->matiere->libelle"
+    <x-ui.en-tete aide="notes" :surtitre="'Notes · '.$evaluation->classe->nom.' · '.$evaluation->matiere->libelle"
         :titre="$evaluation->type->libelle.($evaluation->titre ? ' · '.$evaluation->titre : '')"
         :sous-titre="$evaluation->periode->libelle.' · '.$evaluation->date_evaluation->translatedFormat('D j M Y').' · barème '.Nombre::decimal($evaluation->bareme)">
         <x-slot:actions>
@@ -121,7 +121,7 @@
                     <span class="font-semibold tabular-nums">{{ $saisies }} sur {{ $total }}</span>
                 </div>
                 <p class="text-sm text-texte-2 tabular-nums max-lg:hidden">{{ $compteur }}</p>
-                <span class="h-2 overflow-hidden rounded-full bg-discret" aria-hidden="true"><span class="block h-full rounded-full {{ $part === 100 ? 'bg-succes' : 'bg-encre-600' }}" style="width: {{ $part }}%"></span></span>
+                <x-ui.jauge :valeur="$part" :ton="$part === 100 ? 'succes' : 'encre'" hauteur="h-2" />
             </div>
             <dl class="flex flex-col text-[15px]">
                 <div class="flex items-baseline justify-between border-t border-trait-doux py-2.5"><dt class="text-texte-2">Moyenne</dt><dd class="font-semibold tabular-nums">{{ $stats['moyenne'] !== null ? Nombre::decimal($stats['moyenne']) : '—' }}</dd></div>
@@ -191,18 +191,20 @@
         @endphp
         <x-ui.panneau-lateral titre="Notes du fichier" fermer="annulerImport">
             <p class="text-[15px]"><strong>{{ $aEnregistrer }}</strong> note(s) à enregistrer @if ($enErreur > 0) · <strong class="text-erreur">{{ $enErreur }}</strong> ligne(s) en erreur, ignorée(s)@endif. Une case vide ou une note identique ne change rien.</p>
-            <table class="w-full text-[15px]">
-                <thead><tr class="text-left text-sm text-texte-2"><th class="py-1.5">Élève</th><th class="py-1.5 text-right">Avant</th><th class="py-1.5 text-right">Fichier</th></tr></thead>
-                <tbody>
-                    @foreach ($apercu as $ligne)
-                        <tr class="border-t border-trait-doux">
-                            <td class="py-1.5">{{ $ligne['eleve'] }}@if ($ligne['erreur'])<span class="block text-sm text-erreur">Ligne {{ $ligne['ligne'] }} : {{ $ligne['erreur'] }}</span>@endif</td>
-                            <td class="py-1.5 text-right tabular-nums text-texte-2">{{ $ligne['avant'] }}</td>
-                            <td class="py-1.5 text-right tabular-nums {{ $ligne['change'] ? 'font-semibold' : 'text-texte-2' }}">{{ $ligne['saisie'] }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
+            <div class="overflow-x-auto">
+                <table class="w-full text-[15px]">
+                    <thead><tr class="text-left text-sm text-texte-2"><th class="py-1.5">Élève</th><th class="py-1.5 text-right">Avant</th><th class="py-1.5 text-right">Fichier</th></tr></thead>
+                    <tbody>
+                        @foreach ($apercu as $ligne)
+                            <tr class="border-t border-trait-doux">
+                                <td class="py-1.5">{{ $ligne['eleve'] }}@if ($ligne['erreur'])<span class="block text-sm text-erreur">Ligne {{ $ligne['ligne'] }} : {{ $ligne['erreur'] }}</span>@endif</td>
+                                <td class="py-1.5 text-right tabular-nums text-texte-2">{{ $ligne['avant'] }}</td>
+                                <td class="py-1.5 text-right tabular-nums {{ $ligne['change'] ? 'font-semibold' : 'text-texte-2' }}">{{ $ligne['saisie'] }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
             <x-slot:pied>
                 <x-ui.bouton variante="secondaire" wire:click="annulerImport">Annuler</x-ui.bouton>
                 <x-ui.bouton wire:click="importerFichier" chargement="importerFichier" :disabled="$aEnregistrer === 0">Enregistrer {{ $aEnregistrer }} note(s)</x-ui.bouton>
