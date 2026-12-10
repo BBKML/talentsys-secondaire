@@ -190,6 +190,7 @@ class ComptesPortail extends Component
             'eleves' => $this->onglet === 'eleves' && $classe ? $eleves->classe($classe) : collect(),
             'nonReinscrits' => $annee && $this->onglet === 'parents' ? $acces->comptesNonReinscrits($annee) : [],
             'limite' => $annee ? $acces->dateLimite($annee, $entiteId) : null,
+            'resumeFermeture' => $this->onglet === 'parents' ? $acces->resumeFermeture($entiteId) : null,
         ]);
     }
 }

@@ -67,6 +67,16 @@
                     <div class="w-40"><x-ui.champ libelle="Date limite (jj/mm)" nom="dateLimite" wire:model="dateLimite" placeholder="31/10" inputmode="numeric" /></div>
                     <x-ui.bouton type="submit" variante="secondaire" chargement="reglerDateLimite">Enregistrer la date</x-ui.bouton>
                 </form>
+                @if ($resumeFermeture)
+                    <x-ui.alerte ton="succes">
+                        Accès fermés le {{ $resumeFermeture['date']->format('d/m/Y') }} ({{ $resumeFermeture['origine'] }}) pour {{ count($resumeFermeture['familles']) }} famille(s) :
+                        <ul class="mt-1 list-disc pl-5">
+                            @foreach ($resumeFermeture['familles'] as $famille)
+                                <li>{{ $famille }}</li>
+                            @endforeach
+                        </ul>
+                    </x-ui.alerte>
+                @endif
                 @if ($nonReinscrits === [])
                     <p class="text-[15px]">Aucun compte concerné pour l’instant.</p>
                 @else

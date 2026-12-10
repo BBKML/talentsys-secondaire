@@ -24,6 +24,18 @@
             'detail' => implode(' · ', $p['pieces']).($i === 4 && count($piecesEnLigne) > 5 ? ' — et '.(count($piecesEnLigne) - 5).' autre'.(count($piecesEnLigne) > 6 ? 's' : '').' élève'.(count($piecesEnLigne) > 6 ? 's' : '') : ''),
             'lien' => route('eleves.fiche', $p['eleve']), 'action' => 'Vérifier',
         ]))
+        ->merge(collect([
+            $alerteFermeture ? [
+                'texte' => count($alerteFermeture['familles']).' famille'.(count($alerteFermeture['familles']) > 1 ? 's non réinscrites perdront' : ' non réinscrite perdra').' l’accès au portail le '.$alerteFermeture['date']->addDay()->format('d/m/Y'),
+                'detail' => 'Pour garder l’accès, réinscrivez l’élève avant le '.$alerteFermeture['date']->format('d/m/Y').'. '.implode(' · ', array_slice($alerteFermeture['familles'], 0, 5)).(count($alerteFermeture['familles']) > 5 ? ' — et '.(count($alerteFermeture['familles']) - 5).' autre(s)' : ''),
+                'lien' => route('comptes-portail'), 'action' => 'Voir la liste',
+            ] : null,
+            $resumeFermeture ? [
+                'texte' => 'Accès au portail fermé le '.$resumeFermeture['date']->format('d/m/Y').' pour '.count($resumeFermeture['familles']).' famille'.(count($resumeFermeture['familles']) > 1 ? 's non réinscrites' : ' non réinscrite').' ('.$resumeFermeture['origine'].')',
+                'detail' => implode(' · ', array_slice($resumeFermeture['familles'], 0, 5)).(count($resumeFermeture['familles']) > 5 ? ' — et '.(count($resumeFermeture['familles']) - 5).' autre(s)' : '').'. Un accès se rouvre depuis la fiche de l’élève.',
+                'lien' => route('comptes-portail'), 'action' => 'Voir',
+            ] : null,
+        ])->filter())
         ->merge(collect($numerosAVerifier)->take(5)->map(fn (array $n, int $i) => [
             'texte' => 'Numéro à vérifier : '.$n['nom'],
             'detail' => $n['enfants'].($i === 4 && count($numerosAVerifier) > 5 ? ' — et '.(count($numerosAVerifier) - 5).' autre'.(count($numerosAVerifier) > 6 ? 's' : '').' responsable'.(count($numerosAVerifier) > 6 ? 's' : '') : ''),

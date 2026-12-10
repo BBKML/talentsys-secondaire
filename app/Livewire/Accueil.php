@@ -19,6 +19,7 @@ use App\Domaine\Finances\Services\RapportsFinanciers;
 use App\Domaine\Gestion\Modeles\BulletinPaie;
 use App\Domaine\Gestion\Services\Contrats;
 use App\Domaine\Pedagogie\Modeles\Classe;
+use App\Domaine\Portail\Services\AccesPortail;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Modeles\Periode;
 use App\Domaine\Socle\Services\DemandesValidation;
@@ -88,6 +89,9 @@ class Accueil extends Component
             'piecesEnLigne' => $utilisateur->can('inscriptions.modifier') && $utilisateur->can('eleves.voir') ? $this->piecesEnLigne() : [],
             // S2-11 : numéros des responsables « à vérifier » (réinscription), pour le secrétariat.
             'numerosAVerifier' => $utilisateur->can('eleves.modifier') ? $this->numerosAVerifier() : [],
+            // S2-11 : fermeture des accès des familles non réinscrites (7 jours avant, puis résumé).
+            'alerteFermeture' => $utilisateur->can('portail.ouvrir') && ($entite = app(EntiteCourante::class)->principale()) ? app(AccesPortail::class)->alerteFermeture($entite) : null,
+            'resumeFermeture' => $utilisateur->can('portail.ouvrir') && ($entite = app(EntiteCourante::class)->principale()) ? app(AccesPortail::class)->resumeFermeture($entite) : null,
             // Demandes d'entrée dans un club, pour son encadreur et la vie scolaire.
             'demandesClub' => $utilisateur->can('clubs.voir') && ($utilisateur->can('clubs.gerer') || $utilisateur->can('clubs.encadrer')) ? $this->demandesClub($utilisateur) : [],
             // Espace Enseignant : la journée (séances, appels faits) et les évaluations encore en saisie.

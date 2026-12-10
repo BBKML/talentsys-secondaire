@@ -313,6 +313,63 @@ class NumeroPartageTest extends ElevesTestCase
         $this->assertSame(0, $acces->fermerApresDateLimite(), 'Rien à refermer.');
     }
 
+    public function test_l_accueil_previent_7_jours_avant_puis_resume_la_fermeture(): void
+    {
+        [, $paul, $cinquieme] = $this->deuxFamillesEtRentree();
+        $this->ouvrirPortail($paul);
+        DB::table('annees_scolaires')->update(['active_unique' => null]);
+        $cinquieme->anneeScolaire->forceFill(['active_unique' => 1])->save();
+        $this->connecter($this->secretaire, $this->entite);
+        $acces = app(AccesPortail::class);
+
+        // 8 jours avant la date limite : rien encore.
+        $this->travelTo(CarbonImmutable::parse('2027-10-23 09:00'));
+        $this->assertNull($acces->alerteFermeture($this->entite->id));
+        Livewire::test(Accueil::class)->assertDontSee('perdra l’accès au portail');
+
+        // 7 jours avant, et jusqu'au jour de la date limite : l'alerte, avec la liste.
+        foreach (['2027-10-24 09:00', '2027-10-31 18:00'] as $jour) {
+            $this->travelTo(CarbonImmutable::parse($jour));
+            Livewire::test(Accueil::class)
+                ->assertSee('1 famille non réinscrite perdra l’accès au portail le 01/11/2027')
+                ->assertSee('Pour garder l’accès, réinscrivez l’élève avant le 31/10/2027.')->assertSee('Koffi YAO — YAO Paul');
+        }
+
+        // La fermeture automatique passe : l'alerte laisse place au résumé, pendant 7 jours.
+        $this->travelTo(CarbonImmutable::parse('2027-11-01 06:00'));
+        $this->assertSame(1, $acces->fermerApresDateLimite());
+        $this->travelTo(CarbonImmutable::parse('2027-11-01 09:00'));
+        Livewire::test(Accueil::class)
+            ->assertDontSee('perdra l’accès')
+            ->assertSee('Accès au portail fermé le 01/11/2027 pour 1 famille non réinscrite (date limite de réinscription)')
+            ->assertSee('Koffi YAO — YAO Paul');
+        Livewire::test(ComptesPortail::class)->assertSee('Accès fermés le 01/11/2027');
+        $this->travelTo(CarbonImmutable::parse('2027-11-09 09:00'));
+        $this->assertNull($acces->resumeFermeture($this->entite->id));
+        Livewire::test(Accueil::class)->assertDontSee('Accès au portail fermé');
+    }
+
+    public function test_alerte_et_resume_au_pluriel_pour_plusieurs_familles(): void
+    {
+        [$aya, $paul, $cinquieme] = $this->deuxFamillesEtRentree();
+        $this->ouvrirPortail($aya);
+        $this->ouvrirPortail($paul);
+        DB::table('annees_scolaires')->update(['active_unique' => null]);
+        $cinquieme->anneeScolaire->forceFill(['active_unique' => 1])->save();
+        $this->connecter($this->secretaire, $this->entite);
+
+        $this->travelTo(CarbonImmutable::parse('2027-10-28 09:00'));
+        Livewire::test(Accueil::class)
+            ->assertSee('2 familles non réinscrites perdront l’accès au portail le 01/11/2027')
+            ->assertSee('Pour garder l’accès, réinscrivez l’élève avant le 31/10/2027.')
+            ->assertSee('Jean KOUASSI — KOUASSI Aya')->assertSee('Koffi YAO — YAO Paul');
+
+        $this->travelTo(CarbonImmutable::parse('2027-11-01 06:00'));
+        $this->assertSame(2, app(AccesPortail::class)->fermerApresDateLimite());
+        Livewire::test(Accueil::class)
+            ->assertSee('Accès au portail fermé le 01/11/2027 pour 2 familles non réinscrites (date limite de réinscription)');
+    }
+
     public function test_fermeture_manuelle_depuis_l_ecran_avec_la_liste_et_la_date_reglable(): void
     {
         [$aya, $paul, $cinquieme] = $this->deuxFamillesEtRentree();

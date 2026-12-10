@@ -186,7 +186,9 @@ final class AccesPortail
         }
         $origine = $auteur === null ? 'date limite de réinscription' : 'action manuelle';
 
-        return DB::transaction(function () use ($annee, $origine) {
+        $familles = array_map(fn (array $l) => $l['nom'].' — '.$l['enfants'], $this->comptesNonReinscrits($annee));
+
+        return DB::transaction(function () use ($annee, $origine, $familles) {
             $fermees = $this->nonReinscrits($annee);
             foreach ($fermees as $responsabilite) {
                 $responsabilite->update(['acces_portail' => false]);
@@ -196,11 +198,59 @@ final class AccesPortail
                 $this->desactiverSansEnfant((int) $tuteurId);
             }
             if ($fermees->isNotEmpty()) {
-                $this->journal->noter($annee, 'fermeture_familles', $origine, ['acces_fermes' => $fermees->count()]);
+                // La liste des familles sert au résumé affiché sur l'accueil du secrétariat.
+                $this->journal->noter($annee, 'fermeture_familles', $origine, ['acces_fermes' => $fermees->count(), 'familles' => array_slice($familles, 0, 500)]);
             }
 
             return $fermees->count();
         });
+    }
+
+    /** Jours d'avance de l'alerte affichée sur l'accueil du secrétariat avant la fermeture automatique. */
+    public const JOURS_ALERTE = 7;
+
+    /**
+     * Accueil du secrétariat, les 7 jours qui précèdent la date limite : familles qui perdront l'accès.
+     *
+     * @return array{date: CarbonImmutable, familles: list<string>}|null
+     */
+    public function alerteFermeture(int $entiteId): ?array
+    {
+        $annee = AnneeScolaire::active();
+        if ($annee === null) {
+            return null;
+        }
+        $limite = $this->dateLimite($annee, $entiteId);
+        $aujourdhui = CarbonImmutable::today();
+        if ($aujourdhui->lt($limite->subDays(self::JOURS_ALERTE)) || $aujourdhui->gt($limite)) {
+            return null;
+        }
+        $familles = array_map(fn (array $l) => $l['nom'].' — '.$l['enfants'], $this->comptesNonReinscrits($annee));
+
+        return $familles === [] ? null : ['date' => $limite, 'familles' => $familles];
+    }
+
+    /**
+     * Accueil du secrétariat, les 7 jours qui suivent une fermeture (date limite ou action manuelle) :
+     * familles dont l'accès a été fermé.
+     *
+     * @return array{date: CarbonImmutable, origine: string, familles: list<string>}|null
+     */
+    public function resumeFermeture(int $entiteId): ?array
+    {
+        $ligne = DB::table('journal_audit')->where('action', 'fermeture_familles')->where('entite_id', $entiteId)
+            ->where('cree_le', '>=', CarbonImmutable::today()->subDays(self::JOURS_ALERTE)->format('Y-m-d H:i:s'))
+            ->orderByDesc('id')->first();
+        if ($ligne === null) {
+            return null;
+        }
+        $donnees = json_decode((string) $ligne->apres, true) ?: [];
+
+        return [
+            'date' => CarbonImmutable::parse($ligne->cree_le),
+            'origine' => (string) $ligne->motif,
+            'familles' => array_values(array_map('strval', (array) ($donnees['familles'] ?? []))),
+        ];
     }
 
     /**
