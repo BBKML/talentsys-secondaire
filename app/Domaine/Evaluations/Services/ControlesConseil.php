@@ -14,7 +14,9 @@ use App\Domaine\Socle\Support\Nombre;
  * chacun avec un lien pour corriger. Les erreurs se voient avant le bulletin imprimé.
  *
  * Aucun ne bloque la validation, sauf une matière à coefficient (ni conduite, ni facultative)
- * sans aucune note sur la période pour toute la classe.
+ * où aucun élève qui la suit (toute la classe, ou le groupe de l'option pour une LV2 ou une
+ * matière à option) n'a de note sur la période. Un élève seul sans note : avertissement
+ * nominatif, NC dans la matière, puis la règle du seuil de coefficients.
  *
  * @phpstan-type Controle array{texte: string, lien: ?string, bloquant: bool}
  */
@@ -61,6 +63,24 @@ final class ControlesConseil
                 $controles[] = ['texte' => "$libelle : aucune note saisie à $quoi.", 'lien' => $lien, 'bloquant' => false];
             } elseif ($manquantes > 0) {
                 $controles[] = ['texte' => "$libelle : $manquantes élève".($manquantes > 1 ? 's' : '')." sans note à $quoi.", 'lien' => $lien, 'bloquant' => false];
+            }
+        }
+
+        // Élève seul sans note dans une matière que ses camarades ont notée (malade, arrivé en cours
+        // de période…) : avertissement nominatif, NC dans la matière ; la règle du seuil de
+        // coefficients décide ensuite s'il est classé. Les dispensés ne figurent pas dans la matière.
+        $sansNote = $this->matieresSansNote($resultats);
+        foreach ($resultats['matieres'] as $colonne) {
+            if ($colonne['conduite'] || in_array($colonne['matiere']->libelle, $sansNote, true)) {
+                continue;
+            }
+            $id = $colonne['matiere']->id;
+            foreach ($resultats['eleves'] as $ligne) {
+                if (array_key_exists($id, $ligne['matieres']) && $ligne['matieres'][$id]['moyenne'] === null) {
+                    $eleve = $ligne['inscription']->eleve;
+                    $controles[] = ['texte' => "{$eleve->nom} {$eleve->prenoms} : aucune note en {$colonne['matiere']->libelle} sur la période, NC dans cette matière.",
+                        'lien' => route('suivi-notes'), 'bloquant' => false];
+                }
             }
         }
 

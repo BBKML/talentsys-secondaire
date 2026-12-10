@@ -6,6 +6,7 @@ use App\Domaine\Evaluations\Modeles\ConseilClasse;
 use App\Domaine\Evaluations\Services\ConseilsClasse;
 use App\Domaine\Evaluations\Services\ControlesConseil;
 use App\Domaine\Evaluations\Services\Notes;
+use App\Domaine\Evaluations\Services\Resultats;
 use App\Domaine\Pedagogie\Modeles\Matiere;
 use App\Domaine\Pedagogie\Modeles\Niveau;
 use App\Domaine\Pedagogie\Services\Programmes;
@@ -17,7 +18,7 @@ use Livewire\Livewire;
 /**
  * S3-03 : contrôles de cohérence avant la validation du conseil de classe, en phrases simples,
  * chacun avec un lien pour corriger. Ils n'empêchent pas la validation, sauf une matière à
- * coefficient sans aucune note.
+ * coefficient où aucun élève qui la suit (la classe, ou le groupe de l'option) n'a de note.
  *
  * 6e 1 : Mathématiques (coef. 4, Mme Kouassi), Espagnol LV2 (coef. 2, suivi par BROU Ines).
  */
@@ -119,6 +120,28 @@ class ControlesConseilTest extends EvaluationsTestCase
         app(Notes::class)->saisir($espagnol, $this->eleves[1], '13', $this->professeur);
         $this->assertNotEmpty(app(ControlesConseil::class)->controles($this->conseil()));
         $this->assertSame(['a_generer' => 3], app(ConseilsClasse::class)->valider($this->conseil(), $this->censeur));
+    }
+
+    public function test_un_eleve_malade_sans_note_ne_bloque_pas_le_conseil(): void
+    {
+        // COULIBALY Sali, malade tout le trimestre : aucune note de mathématiques ; ses camarades sont notés.
+        $evaluation = $this->evaluation();
+        app(Notes::class)->saisir($evaluation, $this->eleves[0], '12', $this->professeur);
+        app(Notes::class)->saisir($evaluation, $this->eleves[1], '14', $this->professeur);
+        $espagnol = $this->evaluation(['matiere_id' => $this->espagnol->id]);
+        app(Notes::class)->saisir($espagnol, $this->eleves[1], '13', $this->professeur);
+
+        $controles = collect(app(ControlesConseil::class)->controles($this->conseil()));
+        $this->assertSame([], $controles->where('bloquant', true)->all(), 'Un élève seul sans note n’est pas bloquant.');
+        $this->assertContains('COULIBALY Sali : aucune note en Mathématiques sur la période, NC dans cette matière.', $controles->pluck('texte')->all());
+        $this->assertNotContains('ADOU Marc : aucune note en Mathématiques sur la période, NC dans cette matière.', $controles->pluck('texte')->all());
+
+        // NC dans la matière ; la règle du seuil de coefficients s'applique (0 sur 4 : non classée).
+        $this->assertSame(['a_generer' => 3], app(ConseilsClasse::class)->valider($this->conseil(), $this->censeur));
+        $resultats = app(Resultats::class)->classe($this->sixieme1, $this->trimestre, $this->conseil());
+        $coulibaly = collect($resultats['eleves'])->firstWhere('inscription.id', $this->eleves[2]->id);
+        $this->assertNull($coulibaly['matieres'][$this->maths->id]['moyenne']);
+        $this->assertFalse($coulibaly['classe']);
     }
 
     public function test_l_ecran_du_conseil_liste_les_controles_avec_leurs_liens(): void
