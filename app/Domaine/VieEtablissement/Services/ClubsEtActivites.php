@@ -13,6 +13,7 @@ use App\Domaine\Finances\Modeles\TypeFrais;
 use App\Domaine\Finances\Services\Obligations;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Services\EntiteCourante;
+use App\Domaine\Socle\Services\Modules;
 use App\Domaine\Socle\Support\Montant;
 use App\Domaine\VieEtablissement\Enums\StatutReunion;
 use App\Domaine\VieEtablissement\Enums\TypeActivite;
@@ -279,6 +280,8 @@ final class ClubsEtActivites
             $responsable = Responsabilite::query()->where('eleve_id', $participant->inscription->eleve_id)
                 ->where('tuteur_id', $parent->tuteur_id)->where('acces_portail', true)->exists();
             abort_unless($responsable, 404);
+            // Sprint 2.1 : module « Clubs et activités » désactivé dans son établissement : introuvable.
+            abort_unless(app(Modules::class)->actif('clubs', $participant->inscription->entite_id), 404);
             if ($parent->exists && $participant->autorisee_le === null) {
                 $this->exigerAutorisable($participant);
                 $participant->update(['autorisee_le' => now(), 'autorisee_par' => $parent->tuteur_id]);

@@ -7,6 +7,8 @@ use App\Domaine\Bibliotheque\Modeles\Ressource;
 use App\Domaine\Bibliotheque\Services\Catalogue;
 use App\Domaine\Bibliotheque\Services\Emprunts;
 use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Eleves\Modeles\Eleve;
+use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Portail\Services\Portail;
 use App\Domaine\Portail\Support\MenuPortail;
 use App\Http\Controllers\Concerns\SertUnFichierDeBibliotheque;
@@ -29,7 +31,8 @@ class PortailBibliothequeController extends Controller
     public function index(Request $requete, Portail $portail, Catalogue $catalogue, Emprunts $emprunts): View
     {
         $parent = $this->parent($requete);
-        $enfants = $portail->enfants($parent);
+        $tous = $portail->enfants($parent);
+        $enfants = $this->avecBibliotheque($portail, $tous);
         // Paramètres d'adresse : texte seulement (un tableau « ?q[]= » est ignoré).
         $texte = fn (string $cle): string => is_string($valeur = $requete->query($cle)) ? mb_substr($valeur, 0, 100) : '';
         $onglet = array_key_exists($texte('onglet'), self::ONGLETS) ? $texte('onglet') : 'numerique';
@@ -37,6 +40,7 @@ class PortailBibliothequeController extends Controller
         $classes = $this->classes($enfants);
 
         $ressources = $onglet === 'emprunts' ? null : $catalogue->pourFamille($classes, $filtres + ['nature' => $onglet])
+            ->whereIn('entite_id', $this->entites($enfants))
             ->with(['matiere', 'niveau'])
             ->when($onglet === 'papier', fn (Builder $q) => $q->withCount(['exemplaires as exemplaires_en_rayon' => fn (Builder $e) => $e->whereNull('retire_le')]))
             ->when($onglet === 'papier', fn (Builder $q) => $q->orderBy('titre'), fn (Builder $q) => $q->orderByDesc('created_at'))
@@ -45,7 +49,7 @@ class PortailBibliothequeController extends Controller
         return view('portail.bibliotheque', [
             'parent' => $parent,
             'pourEleve' => $portail->estEleve($parent),
-            'menuPortail' => MenuPortail::pour($enfants, null, 'bibliotheque'),
+            'menuPortail' => MenuPortail::pour($tous, null, 'bibliotheque'),
             'onglets' => self::ONGLETS,
             'onglet' => $onglet,
             'filtres' => $filtres,
@@ -64,13 +68,14 @@ class PortailBibliothequeController extends Controller
     public function lire(Request $requete, int $ressource, Portail $portail, Catalogue $catalogue): View
     {
         $parent = $this->parent($requete);
-        $enfants = $portail->enfants($parent);
+        $tous = $portail->enfants($parent);
+        $enfants = $this->avecBibliotheque($portail, $tous);
         $modele = $this->ressourceVisible($ressource, $enfants, $catalogue);
         $modele->loadMissing(['matiere', 'niveau']);
 
         return view('portail.bibliotheque-lecture', [
             'parent' => $parent,
-            'menuPortail' => MenuPortail::pour($enfants, null, 'bibliotheque'),
+            'menuPortail' => MenuPortail::pour($tous, null, 'bibliotheque'),
             'ressource' => $modele,
             'urlFichier' => $catalogue->cheminFichier($modele) ? route('portail.bibliotheque.fichier', $modele->id) : null,
             'texte' => $catalogue->texte($modele),
@@ -79,7 +84,7 @@ class PortailBibliothequeController extends Controller
 
     public function fichier(Request $requete, int $ressource, Portail $portail, Catalogue $catalogue): BinaryFileResponse
     {
-        $modele = $this->ressourceVisible($ressource, $portail->enfants($this->parent($requete)), $catalogue);
+        $modele = $this->ressourceVisible($ressource, $this->avecBibliotheque($portail, $portail->enfants($this->parent($requete))), $catalogue);
 
         return $this->servirFichier($requete, $modele, $catalogue);
     }
@@ -90,9 +95,24 @@ class PortailBibliothequeController extends Controller
      *
      * @param  list<array<string, mixed>>  $enfants
      */
+    /**
+     * Sprint 2.1 : seuls comptent les enfants dont l'établissement a le module « Bibliothèque » actif ;
+     * s'il n'y en a aucun, la bibliothèque du portail est introuvable (404).
+     *
+     * @param  list<array{eleve: Eleve, inscription: Inscription, financier: bool}>  $enfants
+     * @return list<array{eleve: Eleve, inscription: Inscription, financier: bool}>
+     */
+    private function avecBibliotheque(Portail $portail, array $enfants): array
+    {
+        $retenus = array_values(array_filter($enfants, fn (array $e) => $portail->modules($e['inscription'])['bibliotheque']));
+        abort_if($retenus === [], 404);
+
+        return $retenus;
+    }
+
     private function ressourceVisible(int $id, array $enfants, Catalogue $catalogue): Ressource
     {
-        $modele = Ressource::query()->enRayon()->where('nature', Ressource::NUMERIQUE)->findOrFail($id);
+        $modele = Ressource::query()->enRayon()->where('nature', Ressource::NUMERIQUE)->whereIn('entite_id', $this->entites($enfants))->findOrFail($id);
         abort_unless($catalogue->visiblePourFamille($modele, $this->classes($enfants)), 404);
 
         return $modele;
@@ -107,6 +127,17 @@ class PortailBibliothequeController extends Controller
     private function classes(array $enfants): array
     {
         return collect($enfants)->map(fn (array $e) => (int) $e['inscription']->classe_id)->unique()->values()->all();
+    }
+
+    /**
+     * Établissements des enfants retenus (module « Bibliothèque » actif).
+     *
+     * @param  list<array<string, mixed>>  $enfants
+     * @return list<int>
+     */
+    private function entites(array $enfants): array
+    {
+        return collect($enfants)->map(fn (array $e) => (int) $e['inscription']->entite_id)->unique()->values()->all();
     }
 
     private function parent(Request $requete): User

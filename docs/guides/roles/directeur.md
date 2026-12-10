@@ -33,6 +33,11 @@ Résultats, Vie scolaire, Rapports. Vos autres écrans sont dans « Aussi ».
   établissement » et ses tâches automatiques s'arrêtent ; **ses données sont conservées** et
   réapparaissent à la réactivation. Un module dont un autre dépend (exemple : « Frais scolaires »,
   dont dépend la caisse) ne se désactive qu'après celui-ci.
+  Le portail des familles suit les mêmes interrupteurs : sans « Notes et bulletins », les parents
+  ne voient ni notes ni bulletins ; sans « Frais scolaires », ni solde ni échéances ; sans
+  « Caisse », pas de reçus ; sans « Absences », ni assiduité ni justification en ligne ; de même
+  pour les clubs, la bibliothèque, les devoirs et l'emploi du temps. Désactiver « Portail des
+  familles » ferme le portail des familles de l'établissement.
 
 ## Chaque trimestre
 

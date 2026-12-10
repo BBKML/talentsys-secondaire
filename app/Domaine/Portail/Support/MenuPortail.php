@@ -4,6 +4,7 @@ namespace App\Domaine\Portail\Support;
 
 use App\Domaine\Eleves\Modeles\Eleve;
 use App\Domaine\Eleves\Modeles\Inscription;
+use App\Domaine\Portail\Services\Portail;
 
 /**
  * Menu du portail des familles (refonte UX) : même coquille que les autres espaces, menu latéral sur
@@ -27,18 +28,50 @@ final class MenuPortail
 
     public const PAR_DEFAUT = 'notes';
 
+    /**
+     * Sprint 2.1 : modules dont dépend chaque rubrique. Elle est masquée quand aucun d'eux n'est actif
+     * dans l'établissement de l'enfant ; une rubrique absente d'ici est toujours visible.
+     */
+    public const MODULES = [
+        'notes' => ['notes'],
+        'cours' => ['cahier-textes', 'emplois-du-temps'],
+        'paiements' => ['frais'],
+        'clubs' => ['clubs'],
+    ];
+
     /** Onglets de la barre du bas (smartphone), en plus de « Tableau de bord » et de « Plus ». */
     private const BARRE = ['notes', 'vie-scolaire', 'paiements', 'cours'];
 
-    /** La rubrique demandée, ramenée à une rubrique existante et visible. */
-    public static function rubrique(?string $demandee, bool $finances): string
+    /**
+     * La rubrique demandée, ramenée à une rubrique existante et visible.
+     *
+     * @param  array<string, bool>  $modules  modules actifs (Portail::modules) ; absent = tous actifs
+     */
+    public static function rubrique(?string $demandee, bool $finances, array $modules = []): string
     {
         $demandee = (string) $demandee;
-        if (! isset(self::RUBRIQUES[$demandee]) || ($demandee === 'paiements' && ! $finances)) {
-            return self::PAR_DEFAUT;
+        if (isset(self::RUBRIQUES[$demandee]) && self::visible($demandee, $finances, $modules)) {
+            return $demandee;
         }
 
-        return $demandee;
+        foreach (array_keys(self::RUBRIQUES) as $cle) {
+            if (self::visible($cle, $finances, $modules)) {
+                return $cle;
+            }
+        }
+
+        return self::PAR_DEFAUT;
+    }
+
+    /** @param  array<string, bool>  $modules */
+    public static function visible(string $rubrique, bool $finances, array $modules = []): bool
+    {
+        if ($rubrique === 'paiements' && ! $finances) {
+            return false;
+        }
+        $requis = self::MODULES[$rubrique] ?? [];
+
+        return $requis === [] || array_filter($requis, fn (string $module) => $modules[$module] ?? true) !== [];
     }
 
     /**
@@ -51,9 +84,11 @@ final class MenuPortail
         // Page hors rubrique d'un enfant (« Mon profil », « Bibliothèque ») : aucun enfant n'est sélectionné.
         $deLEnfant = $rubrique !== null && isset(self::RUBRIQUES[$rubrique]);
         $entrees = [['cle' => 'tableau', 'libelle' => 'Tableau de bord', 'icone' => 'accueil', 'href' => route('portail'), 'actif' => $rubrique === null]];
+        $portail = app(Portail::class);
         if ($enfant !== null) {
+            $modules = $portail->modules($enfant['inscription']);
             foreach (self::RUBRIQUES as $cle => [$libelle, $icone]) {
-                if ($cle === 'paiements' && ! $enfant['financier']) {
+                if (! self::visible($cle, $enfant['financier'], $modules)) {
                     continue;
                 }
                 $entrees[] = ['cle' => $cle, 'libelle' => $libelle, 'icone' => $icone,
@@ -61,7 +96,10 @@ final class MenuPortail
             }
         }
         // Bibliothèque (décision du client du 06/12/2026) : commune à tous les enfants, dans « Plus » sur smartphone.
-        $entrees[] = ['cle' => 'bibliotheque', 'libelle' => 'Bibliothèque', 'icone' => 'bibliotheque', 'href' => route('portail.bibliotheque'), 'actif' => $rubrique === 'bibliotheque'];
+        // Sprint 2.1 : visible si le module est actif dans l'établissement d'au moins un enfant.
+        if (collect($enfants)->contains(fn (array $e) => $portail->modules($e['inscription'])['bibliotheque'])) {
+            $entrees[] = ['cle' => 'bibliotheque', 'libelle' => 'Bibliothèque', 'icone' => 'bibliotheque', 'href' => route('portail.bibliotheque'), 'actif' => $rubrique === 'bibliotheque'];
+        }
         $parCle = array_column($entrees, null, 'cle');
         $barre = array_slice(array_values(array_filter(array_map(fn (string $cle) => $parCle[$cle] ?? null, ['tableau', ...self::BARRE]))), 0, 4);
         $dansBarre = array_column($barre, 'cle');

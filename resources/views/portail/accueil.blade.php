@@ -25,8 +25,17 @@
                 <span class="flex items-center gap-1 text-sm font-semibold text-encre-700">Tout voir<x-ui.icone nom="chevron-droite" taille="size-4" class="transition-transform group-hover:translate-x-0.5" /></span>
             </span>
             <div class="px-4 pb-4">@include('portail.partiels.aujourdhui', ['aujourdhui' => $carte['aujourdhui'], 'avecFinances' => $carte['finances'] !== null])</div>
-            <span class="grid grid-cols-2 border-t border-trait-doux text-[15px] {{ $carte['finances'] ? 'sm:grid-cols-4' : 'sm:grid-cols-3' }}">
-                <span class="col-span-2 flex flex-col gap-1 border-b border-trait-doux px-4 py-3 sm:col-span-1 sm:border-r sm:border-b-0">
+            @php
+                // Sprint 2.1 : une case par module actif dans l'établissement de l'enfant.
+                $avecNotes = $carte['modules']['notes'];
+                $avecAbsences = $carte['modules']['absences'];
+                $cases = 2 * (int) $avecNotes + (int) $avecAbsences + (int) ($carte['finances'] !== null);
+                $colonnes = [1 => 'sm:grid-cols-1', 2 => 'sm:grid-cols-2', 3 => 'sm:grid-cols-3', 4 => 'sm:grid-cols-4'][$cases] ?? 'sm:grid-cols-1';
+            @endphp
+            @if ($cases > 0)
+            <span class="grid grid-cols-1 gap-px border-t border-trait-doux bg-trait-doux text-[15px] {{ $colonnes }}">
+                @if ($avecNotes)
+                <span class="flex flex-col gap-1 bg-white px-4 py-3">
                     <span class="text-sm text-texte-2">Dernières notes :</span>
                     <span class="leading-6">
                         @forelse ($carte['notes'] as $note)
@@ -36,16 +45,21 @@
                         @endforelse
                     </span>
                 </span>
-                <span class="flex flex-col gap-1 border-r border-trait-doux px-4 py-3">
+                @endif
+                @if ($avecAbsences)
+                <span class="flex flex-col gap-1 bg-white px-4 py-3">
                     <span class="text-sm text-texte-2">Absences (30 derniers jours) :</span>
                     <strong class="text-[20px] leading-7 tabular-nums {{ $carte['absences'] > 0 ? 'text-attention' : '' }}">{{ $carte['absences'] }}</strong>
                 </span>
-                <span class="flex flex-col gap-1 px-4 py-3 {{ $carte['finances'] ? 'sm:border-r sm:border-trait-doux' : '' }}">
+                @endif
+                @if ($avecNotes)
+                <span class="flex flex-col gap-1 bg-white px-4 py-3">
                     <span class="text-sm text-texte-2">Bulletins disponibles :</span>
                     <strong class="text-[20px] leading-7 tabular-nums">{{ $carte['bulletins'] }}</strong>
                 </span>
+                @endif
                 @if ($carte['finances'])
-                    <span class="col-span-2 flex flex-col gap-1 border-t border-trait-doux px-4 py-3 sm:col-span-1 sm:border-t-0">
+                    <span class="flex flex-col gap-1 bg-white px-4 py-3">
                         <span class="text-sm text-texte-2">Reste à payer :</span>
                         <strong class="text-[20px] leading-7 tabular-nums {{ $carte['finances']['echu'] > 0 ? 'text-erreur' : '' }}">{{ \App\Domaine\Socle\Support\Montant::formater($reste) }}</strong>
                         @if ($carte['finances']['echu'] > 0)
@@ -56,6 +70,7 @@
                     </span>
                 @endif
             </span>
+            @endif
         </a>
         @if ($carte['piecesManquantes'] > 0)
             {{-- Demande du client du 07/12/2026 : la pièce oubliée s'envoie depuis le portail. --}}
@@ -67,7 +82,7 @@
     @empty
         <div class="flex flex-col items-center gap-2 rounded-panneau border border-trait bg-white px-6 py-10 text-center shadow-pose">
             <p class="text-base font-semibold">{{ $pourEleve ? 'Aucune inscription active' : 'Aucun enfant relié' }}</p>
-            <p class="max-w-md text-[15px] text-texte-2">{{ $pourEleve ? 'Votre inscription de cette année n’est pas encore active. Adressez-vous au secrétariat.' : 'Aucun enfant n’est encore relié à votre compte. Adressez-vous au secrétariat.' }}</p>
+            <p class="max-w-md text-[15px] text-texte-2">{{ $pourEleve ? 'Votre inscription de cette année n’est pas encore active, ou l’établissement n’a pas ouvert le portail. Adressez-vous au secrétariat.' : 'Aucun enfant n’est encore relié à votre compte, ou l’établissement n’a pas ouvert le portail. Adressez-vous au secrétariat.' }}</p>
         </div>
     @endforelse
 

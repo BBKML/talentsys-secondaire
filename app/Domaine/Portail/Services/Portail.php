@@ -21,6 +21,7 @@ use App\Domaine\Evaluations\Modeles\MesureEleveConseil;
 use App\Domaine\Evaluations\Modeles\Note;
 use App\Domaine\Finances\Services\ComptesEleves;
 use App\Domaine\Socle\Services\EntiteCourante;
+use App\Domaine\Socle\Services\Modules;
 use App\Domaine\Socle\Services\Parametres;
 use App\Domaine\VieEtablissement\Services\AdhesionsClub;
 use App\Domaine\VieEtablissement\Services\ClubsEtActivites;
@@ -50,7 +51,27 @@ final class Portail
         private readonly EmploisDuTemps $emplois,
         private readonly CahierTextes $cahier,
         private readonly Parametres $parametres,
+        private readonly Modules $modules,
     ) {}
+
+    /** Sprint 2.1 : modules lus par le portail ; une rubrique d'un module désactivé est masquée. */
+    public const MODULES = ['portail', 'notes', 'frais', 'caisse', 'absences', 'discipline', 'emplois-du-temps', 'cahier-textes', 'clubs', 'reunions', 'bibliotheque'];
+
+    /**
+     * Modules actifs dans l'établissement de cette inscription (Paramètres › Modules).
+     *
+     * @return array<string, bool>
+     */
+    public function modules(Inscription $inscription): array
+    {
+        return array_combine(self::MODULES, array_map(fn (string $module) => $this->modules->actif($module, $inscription->entite_id), self::MODULES));
+    }
+
+    /** Ce module est-il actif dans l'établissement de cette inscription ? Sinon, l'adresse est introuvable (404). */
+    public function exigerModule(Inscription $inscription, string $module): void
+    {
+        abort_unless($this->modules->actif($module, $inscription->entite_id), 404);
+    }
 
     /** Clé de session de l'aperçu du super administrateur : l'identifiant du responsable affiché. */
     public const APERCU = 'portail_apercu_tuteur';
@@ -102,13 +123,14 @@ final class Portail
             $inscription = Inscription::query()->with(['classe.niveau', 'anneeScolaire', 'eleve.compte'])->where('eleve_id', $parent->eleve_id)
                 ->where('etat', EtatInscription::Active)->orderByDesc('annee_scolaire_id')->first();
 
-            return $inscription === null ? [] : [['eleve' => $inscription->eleve, 'inscription' => $inscription, 'financier' => true]];
+            // Sprint 2.1 : portail désactivé dans son établissement : rien n'est visible.
+            return $inscription === null || ! $this->modules->actif('portail', $inscription->entite_id) ? [] : [['eleve' => $inscription->eleve, 'inscription' => $inscription, 'financier' => true]];
         }
         $enfants = [];
         foreach ($this->responsabilites($parent)->load('eleve.compte') as $responsabilite) {
             $inscription = Inscription::query()->with(['classe.niveau', 'anneeScolaire'])->where('eleve_id', $responsabilite->eleve_id)
                 ->orderByDesc('annee_scolaire_id')->first();
-            if ($inscription !== null) {
+            if ($inscription !== null && $this->modules->actif('portail', $inscription->entite_id)) {
                 $enfants[] = ['eleve' => $responsabilite->eleve, 'inscription' => $inscription, 'financier' => $responsabilite->responsable_financier];
             }
         }
@@ -141,15 +163,18 @@ final class Portail
     public function carte(array $enfant): array
     {
         $inscription = $enfant['inscription'];
-        $finances = $enfant['financier'] ? $this->comptes->situation($inscription) : null;
+        $modules = $this->modules($inscription);
+        $finances = $enfant['financier'] && $modules['frais'] ? $this->comptes->situation($inscription) : null;
+        $devoirs = $modules['cahier-textes'] ? $this->cahier->devoirs(collect([$inscription])) : collect();
 
         return [
-            'aujourdhui' => app(SuiviFamille::class)->aujourdhui($inscription, $this->cahier->devoirs(collect([$inscription])), $finances),
-            'notes' => $this->notes($inscription)->take(3),
-            'absences' => Absence::query()->where('inscription_id', $inscription->id)->where('type', TypeAbsence::Absence)
-                ->where('date_absence', '>=', CarbonImmutable::today()->subDays(30)->toDateString())->count(),
+            'modules' => $modules,
+            'aujourdhui' => app(SuiviFamille::class)->aujourdhui($inscription, $devoirs, $finances, $modules),
+            'notes' => $modules['notes'] ? $this->notes($inscription)->take(3) : collect(),
+            'absences' => $modules['absences'] ? Absence::query()->where('inscription_id', $inscription->id)->where('type', TypeAbsence::Absence)
+                ->where('date_absence', '>=', CarbonImmutable::today()->subDays(30)->toDateString())->count() : 0,
             'finances' => $finances,
-            'bulletins' => $this->bulletins($inscription)->count(),
+            'bulletins' => $modules['notes'] ? $this->bulletins($inscription)->count() : 0,
             // Pièces du dossier encore à envoyer (ou refusées, à renvoyer) depuis le portail.
             'piecesManquantes' => collect(app(PiecesEnLigne::class)->dossier($inscription))->whereIn('etat', ['a_fournir', 'refusee'])->count(),
         ];
@@ -164,38 +189,41 @@ final class Portail
     public function detail(array $enfant): array
     {
         $inscription = $enfant['inscription'];
-        $finances = $enfant['financier'] ? $this->comptes->situation($inscription) : null;
-        $devoirs = $this->cahier->devoirs(collect([$inscription]));
+        // Sprint 2.1 : les données d'un module désactivé dans son établissement ne sont pas lues.
+        $modules = $this->modules($inscription);
+        $finances = $enfant['financier'] && $modules['frais'] ? $this->comptes->situation($inscription) : null;
+        $devoirs = $modules['cahier-textes'] ? $this->cahier->devoirs(collect([$inscription])) : collect();
         $suivi = app(SuiviFamille::class);
         $justifications = app(JustificationsEnLigne::class);
 
         return [
-            'notes' => $this->notes($inscription),
-            'bulletins' => $this->bulletins($inscription),
-            'conseils' => $this->decisionsConseil($inscription),
-            'absences' => Absence::query()->with(['motif', 'appel'])->where('inscription_id', $inscription->id)
-                ->orderByDesc('date_absence')->orderBy('demi_journee')->limit(60)->get(),
-            'sanctions' => Sanction::query()->with(['type', 'motifDisciplinaire'])->where('inscription_id', $inscription->id)
-                ->where('statut', StatutSanction::Prononcee)->orderByDesc('date_faits')->get(),
+            'modules' => $modules,
+            'notes' => $modules['notes'] ? $this->notes($inscription) : collect(),
+            'bulletins' => $modules['notes'] ? $this->bulletins($inscription) : collect(),
+            'conseils' => $modules['notes'] ? $this->decisionsConseil($inscription) : [],
+            'absences' => $modules['absences'] ? Absence::query()->with(['motif', 'appel'])->where('inscription_id', $inscription->id)
+                ->orderByDesc('date_absence')->orderBy('demi_journee')->limit(60)->get() : collect(),
+            'sanctions' => $modules['discipline'] ? Sanction::query()->with(['type', 'motifDisciplinaire'])->where('inscription_id', $inscription->id)
+                ->where('statut', StatutSanction::Prononcee)->orderByDesc('date_faits')->get() : collect(),
             // RG-POR-01 : le compte n'apparaît qu'aux responsables financiers (et à l'élève lui-même : décision du client du 06/12/2026, il rappelle à sa famille une échéance oubliée).
             'finances' => $finances,
-            'emploiDuTemps' => $this->emploiDuTemps($inscription),
+            'emploiDuTemps' => $modules['emplois-du-temps'] ? $this->emploiDuTemps($inscription) : null,
             // Demande du client du 07/12/2026 : pièces du dossier envoyées en ligne, clubs rejoints depuis le portail.
             'dossier' => app(PiecesEnLigne::class)->dossier($inscription),
-            'clubs' => app(AdhesionsClub::class)->pourEleve($inscription),
+            'clubs' => $modules['clubs'] ? app(AdhesionsClub::class)->pourEleve($inscription) : [],
             // ENS-02 : le travail à faire inscrit au cahier de textes de sa classe.
             'devoirs' => $devoirs,
             'motsParents' => MotParent::query()->where('inscription_id', $inscription->id)->orderByDesc('cree_le')->limit(30)->get(),
             // ETB-04, RG-ETB-04 : sorties et activités à autoriser.
-            'activites' => app(ClubsEtActivites::class)->autorisationsDe([$inscription->id]),
+            'activites' => $modules['clubs'] ? app(ClubsEtActivites::class)->autorisationsDe([$inscription->id]) : collect(),
             // Suivi au quotidien (refonte UX validée le 06/12/2026).
-            'aujourdhui' => $suivi->aujourdhui($inscription, $devoirs, $finances),
-            'moyennes' => $suivi->moyennes($inscription),
-            'calendrier' => $suivi->calendrier($inscription),
+            'aujourdhui' => $suivi->aujourdhui($inscription, $devoirs, $finances, $modules),
+            'moyennes' => $modules['notes'] ? $suivi->moyennes($inscription) : ['periode' => null, 'matieres' => []],
+            'calendrier' => $suivi->calendrier($inscription, $modules),
             'contacts' => $suivi->contacts($inscription),
-            'recus' => $finances === null ? collect() : $suivi->recus($inscription),
-            'aJustifier' => $justifications->journeesAJustifier($inscription),
-            'demandesJustification' => $justifications->demandesDe($inscription),
+            'recus' => $finances === null || ! $modules['caisse'] ? collect() : $suivi->recus($inscription),
+            'aJustifier' => $modules['absences'] ? $justifications->journeesAJustifier($inscription) : [],
+            'demandesJustification' => $modules['absences'] ? $justifications->demandesDe($inscription) : collect(),
             'motifsAbsence' => MotifAbsence::query()->where('actif', true)->orderBy('libelle')->get(),
         ];
     }
@@ -278,6 +306,7 @@ final class Portail
         $bulletin = Bulletin::query()->with(['inscription', 'periode'])->where('statut', StatutBulletin::Valide)->whereNotNull('publie_le')->find($bulletinId);
         abort_if($bulletin === null, 404);
         $this->enfant($parent, $bulletin->inscription->eleve_id);
+        $this->exigerModule($bulletin->inscription, 'notes');
 
         return $bulletin;
     }
