@@ -48,7 +48,9 @@ Logiciel de gestion des collèges et lycées, vendu avec son code source et inst
 - Après toute modification de vue : `npm run build` (sinon des classes Tailwind manquent). Variable `NODE_ENV=production` sur ce poste : utiliser `npm ci --include=dev`.
 
 ## Tests et qualité
-- `php vendor/bin/phpunit` (base `talensys_secondaire_test` ; le `TestCase` refuse toute base dont le nom ne finit pas par `_test`).
+- Suite complète : `php artisan test --parallel --processes=6` (environ 17 min ; une base par processus, `talensys_secondaire_test_test_1`, `_2`…). Un fichier seul : `php artisan test tests/Feature/...`. Le `TestCase` et `GardeBase` refusent toute base dont le nom ne finit pas par `_test` ou `_test_<numéro>`.
+- La base de test se crée d'un coup depuis `database/schema/mysql-tests-schema.sql` (structure et lignes écrites par les migrations, aucune donnée d'établissement). Après de nouvelles migrations, le régénérer : `php artisan talensys:schema-tests` avec `DB_DATABASE=talensys_secondaire_test` (sans cela, les nouvelles migrations s'exécutent quand même après le schéma, plus lentement).
+- Chaque test tourne dans une transaction annulée à la fin (`RefreshDatabase`) ; les rôles et permissions sont installés une fois par processus (`Tests\DroitsDesTests`). Seul `SauvegardeRestaurationTest` recrée la base à chaque test (`DatabaseMigrations`) : la sauvegarde et la restauration passent par `mysqldump`/`mysql`, hors de la transaction du test.
 - `php vendor/bin/pint` et `php vendor/bin/phpstan analyse` (niveau 5) doivent passer.
 - Fichiers dans un test : `$this->stockageIsole()` (FeatureTestCase), jamais `Storage::fake('local')` : sous Windows, le dossier factice commun se verrouille entre deux tests et l'écriture échoue sans erreur.
 - Ne jamais appeler `set_time_limit()` sans condition : en ligne de commande la limite vaut 0 (illimitée) et l'abaisser tue la suite de tests. On n'allonge qu'une limite existante (`ConseilsClasse::valider`).
@@ -56,4 +58,4 @@ Logiciel de gestion des collèges et lycées, vendu avec son code source et inst
 
 ## À ne pas faire
 - Modifier `../Talensys_Superieur` (référence en lecture seule).
-- Committer `.env`, des dumps SQL ou des données réelles.
+- Committer `.env`, des dumps SQL ou des données réelles (seule exception : le schéma des tests `database/schema/mysql-tests-schema.sql`, structure sans donnée d'établissement, produit par `talensys:schema-tests`).

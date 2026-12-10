@@ -10,12 +10,21 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use ReflectionClass;
+use Tests\SchemaDesTests;
 use Tests\TestCase;
 
 /** Règles de conception vérifiées automatiquement (architecture §3, §4 ; modèle de données §10). */
 class ArchitectureTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase {
+        migrateFreshUsing as protected optionsMigrateFreshLaravel;
+    }
+
+    /** S3-01 : base créée d'un coup depuis le schéma SQL des tests (voir SchemaDesTests). */
+    protected function migrateFreshUsing()
+    {
+        return SchemaDesTests::options($this->optionsMigrateFreshLaravel());
+    }
 
     /** Liste fermée des clés étrangères en CASCADE : tables pivots uniquement. */
     private const CASCADES_AUTORISEES = [

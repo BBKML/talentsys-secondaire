@@ -22,7 +22,7 @@ abstract class TestCase extends BaseTestCase
         $base = GardeBase::base();
 
         if (! GardeBase::estBaseDeTest($base)) {
-            throw new RuntimeException("Tests interrompus : la base « $base » n'est pas une base de test (son nom doit finir par _test).");
+            throw new RuntimeException("Tests interrompus : la base « $base » n'est pas une base de test (son nom doit finir par _test ou _test_<numéro>).");
         }
 
         return $app;

@@ -13,6 +13,7 @@ use RuntimeException;
 
 /**
  * Sprint 2.1 : protection de la base. Sur une base dont le nom ne finit pas par _test
+ * (ni par _test_<numéro>, nom des bases des tests en parallèle, Sprint 3)
  * (la base réelle d'un établissement, ou celle d'un poste de développement) :
  * - les commandes qui vident ou défont la base (migrate:fresh, refresh, reset, rollback, db:wipe)
  *   sont toujours refusées ;
@@ -37,9 +38,13 @@ final class GardeBase
         return (string) config("database.connections.$connexion.database");
     }
 
+    /**
+     * Base de test : nom finissant par _test, ou par _test_<numéro> pour les tests en parallèle
+     * (une base par processus : talensys_secondaire_test_test_1, _2…). Rien d'autre.
+     */
     public static function estBaseDeTest(?string $base = null): bool
     {
-        return str_ends_with($base ?? self::base(), '_test');
+        return preg_match('/_test(_\d+)?$/D', $base ?? self::base()) === 1;
     }
 
     /**
@@ -76,7 +81,7 @@ final class GardeBase
         }
 
         throw new RuntimeException($destructrice
-            ? "Opération refusée : « $operation » effacerait des données de la base « $base », qui n'est pas une base de test (son nom doit finir par _test)."
+            ? "Opération refusée : « $operation » effacerait des données de la base « $base », qui n'est pas une base de test (son nom doit finir par _test ou _test_<numéro>)."
             : "Opération refusée : « $operation » sur la base « $base », qui n'est pas une base de test. Pour mettre à jour la base d'un établissement, lancez « php artisan talensys:mettre-a-jour » (sauvegarde, puis migrations, puis droits).");
     }
 

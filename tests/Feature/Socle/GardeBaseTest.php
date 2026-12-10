@@ -38,6 +38,18 @@ class GardeBaseTest extends FeatureTestCase
         }
     }
 
+    /** S3-01 : tests en parallèle, une base par processus (talensys_secondaire_test_test_1, _2…). */
+    public function test_seuls_les_noms_finissant_par_test_ou_test_numero_sont_des_bases_de_test(): void
+    {
+        $this->assertFalse(GardeBase::estBaseDeTest('talensys_secondaire'));
+        $this->assertTrue(GardeBase::estBaseDeTest('talensys_secondaire_test_3'));
+        $this->assertTrue(GardeBase::estBaseDeTest('talensys_secondaire_test'));
+        $this->assertTrue(GardeBase::estBaseDeTest('talensys_secondaire_test_test_12'));
+        foreach (['talensys_secondaire_testx', 'talensys_secondaire_test_', 'talensys_secondaire_test_3a', 'talensys_secondaire_test_3_prod', 'test', 'talensys_test_secondaire', ''] as $base) {
+            $this->assertFalse(GardeBase::estBaseDeTest($base), $base);
+        }
+    }
+
     public function test_sur_une_base_de_test_tout_est_permis(): void
     {
         $this->assertTrue(GardeBase::estBaseDeTest());
