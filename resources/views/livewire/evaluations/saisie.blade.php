@@ -121,7 +121,7 @@
                     <span class="font-semibold tabular-nums">{{ $saisies }} sur {{ $total }}</span>
                 </div>
                 <p class="text-sm text-texte-2 tabular-nums max-lg:hidden">{{ $compteur }}</p>
-                <span class="h-2 overflow-hidden rounded-full bg-discret" aria-hidden="true"><span class="block h-full rounded-full {{ $part === 100 ? 'bg-succes' : 'bg-encre-600' }}" style="width: {{ $part }}%"></span></span>
+                <x-ui.jauge :valeur="$part" :ton="$part === 100 ? 'succes' : 'encre'" hauteur="h-2" />
             </div>
             <dl class="flex flex-col text-[15px]">
                 <div class="flex items-baseline justify-between border-t border-trait-doux py-2.5"><dt class="text-texte-2">Moyenne</dt><dd class="font-semibold tabular-nums">{{ $stats['moyenne'] !== null ? Nombre::decimal($stats['moyenne']) : '—' }}</dd></div>

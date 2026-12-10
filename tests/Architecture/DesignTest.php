@@ -1,0 +1,122 @@
+<?php
+
+namespace Tests\Architecture;
+
+use PHPUnit\Framework\TestCase;
+
+/**
+ * S3-10 : règles du design system « Encre & Craie » (docs/design.md) vérifiées sur les vues.
+ */
+class DesignTest extends TestCase
+{
+    private static function racine(): string
+    {
+        return dirname(__DIR__, 2);
+    }
+
+    /** @return array<string, string> chemin relatif => contenu */
+    private static function vues(string ...$dossiers): array
+    {
+        $vues = [];
+        foreach ($dossiers as $dossier) {
+            $iterateur = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::racine().'/resources/views/'.$dossier, \FilesystemIterator::SKIP_DOTS));
+            foreach ($iterateur as $fichier) {
+                if (str_ends_with($fichier->getFilename(), '.blade.php')) {
+                    $vues[str_replace([self::racine().'/', '\\'], ['', '/'], $fichier->getPathname())] = (string) file_get_contents($fichier->getPathname());
+                }
+            }
+        }
+
+        return $vues;
+    }
+
+    private static function ligne(string $contenu, int $position): int
+    {
+        return substr_count(substr($contenu, 0, $position), "\n") + 1;
+    }
+
+    public function test_aucun_style_en_ligne_dans_les_ecrans(): void
+    {
+        $fautifs = [];
+        foreach (self::vues('livewire') as $chemin => $contenu) {
+            preg_match_all('/\sstyle=/', $contenu, $trouves, PREG_OFFSET_CAPTURE);
+            foreach ($trouves[0] as [, $position]) {
+                $fautifs[] = $chemin.':'.self::ligne($contenu, $position);
+            }
+        }
+
+        $this->assertSame([], $fautifs, "Style en ligne interdit dans les écrans : utilitaires Tailwind ou composant x-ui.\n".implode("\n", $fautifs));
+    }
+
+    public function test_aucun_texte_d_ecran_sous_14_px(): void
+    {
+        $fautifs = [];
+        foreach (self::vues('livewire', 'components', 'layouts') as $chemin => $contenu) {
+            preg_match_all('/\btext-(xs|\[(?:[0-9]|1[0-3])(?:\.\d+)?px\])(?![\w-])/', $contenu, $trouves, PREG_OFFSET_CAPTURE);
+            foreach ($trouves[0] as [$classe, $position]) {
+                $fautifs[] = $chemin.':'.self::ligne($contenu, $position).' '.$classe;
+            }
+        }
+
+        $this->assertSame([], $fautifs, "Texte de 14 px minimum (text-sm) :\n".implode("\n", $fautifs));
+    }
+
+    /** Un bouton sans texte visible n'est admis que pour fermer ou ouvrir un menu, avec un aria-label. */
+    public function test_les_boutons_d_action_ont_un_libelle_visible(): void
+    {
+        $fautifs = [];
+        foreach (self::vues('livewire', 'components', 'layouts', 'bibliotheque') as $chemin => $contenu) {
+            preg_match_all('/<(button|x-ui\.bouton)\b((?:[^>"]|"[^"]*")*)>(.*?)<\/\1>/s', $contenu, $boutons, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+            foreach ($boutons as $bouton) {
+                $attributs = $bouton[2][0];
+                $texte = preg_replace('/\s+/', '', strip_tags((string) preg_replace('/<x-ui\.icone[^>]*\/>|<svg.*?<\/svg>/s', '', $bouton[3][0])));
+                if ($texte !== '' || str_contains($attributs, 'x-text') || str_contains($bouton[3][0], 'x-text')) {
+                    continue;
+                }
+                if (! preg_match('/aria-label="[^"]*(Fermer|menu)[^"]*"/i', $attributs)) {
+                    $fautifs[] = $chemin.':'.self::ligne($contenu, $bouton[0][1]);
+                }
+            }
+        }
+
+        $this->assertSame([], $fautifs, "Bouton à icône seule hors « Fermer » et menus : ajoutez un libellé visible.\n".implode("\n", $fautifs));
+    }
+
+    /** WCAG AA : 4,5:1 pour les couleurs de texte du thème sur les fonds où elles s'emploient. */
+    public function test_les_couleurs_de_texte_respectent_le_contraste_aa(): void
+    {
+        $css = (string) file_get_contents(self::racine().'/resources/css/app.css');
+        preg_match_all('/--color-([\w-]+):\s*(#[0-9a-f]{6});/i', $css, $jetons);
+        $couleurs = array_combine($jetons[1], $jetons[2]) + ['blanc' => '#ffffff'];
+
+        $paires = [
+            ['texte', 'blanc'], ['texte', 'fond'], ['texte-2', 'blanc'], ['texte-2', 'fond'], ['texte-2', 'discret'], ['texte-2', 'survol'],
+            ['texte-3', 'blanc'], ['texte-3', 'fond'], ['texte-3', 'discret'], ['texte-3', 'survol'],
+            ['encre-700', 'blanc'], ['encre-700', 'encre-50'], ['encre-600', 'blanc'], ['blanc', 'encre-600'],
+            ['succes', 'succes-fond'], ['succes', 'blanc'], ['attention', 'attention-fond'], ['attention', 'blanc'],
+            ['erreur', 'erreur-fond'], ['erreur', 'blanc'], ['blanc', 'erreur'], ['ocre-700', 'ocre-50'],
+        ];
+        $faibles = [];
+        foreach ($paires as [$texte, $fond]) {
+            $rapport = self::contraste($couleurs[$texte], $couleurs[$fond]);
+            if ($rapport < 4.5) {
+                $faibles[] = sprintf('%s sur %s : %.2f', $texte, $fond, $rapport);
+            }
+        }
+
+        $this->assertSame([], $faibles);
+    }
+
+    private static function contraste(string $a, string $b): float
+    {
+        $luminance = function (string $hex): float {
+            $canaux = array_map(fn ($i) => hexdec(substr($hex, $i, 2)) / 255, [1, 3, 5]);
+            $canaux = array_map(fn ($c) => $c <= 0.03928 ? $c / 12.92 : (($c + 0.055) / 1.055) ** 2.4, $canaux);
+
+            return 0.2126 * $canaux[0] + 0.7152 * $canaux[1] + 0.0722 * $canaux[2];
+        };
+        [$clair, $sombre] = [max($luminance($a), $luminance($b)), min($luminance($a), $luminance($b))];
+
+        return ($clair + 0.05) / ($sombre + 0.05);
+    }
+}

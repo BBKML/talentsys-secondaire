@@ -19,7 +19,7 @@
                 <p class="px-5 py-5 text-[15px] text-texte-2">Aucun passage enregistré pour l’année scolaire en cours.</p>
             @else
                 <div class="overflow-x-auto">
-                    <table class="w-full min-w-[760px] text-left">
+                    <table class="tableau min-w-[760px] text-left">
                         <thead class="bg-fond text-sm text-texte-2">
                             <tr><th class="px-5 py-3 font-medium">Arrivée</th><th class="px-3 py-3 font-medium">Élève</th><th class="px-3 py-3 font-medium">Motif et soins</th><th class="px-3 py-3 font-medium">Suite</th><th class="px-5 py-3 font-medium">Responsable</th></tr>
                         </thead>
@@ -61,7 +61,7 @@
                 <p class="px-5 py-5 text-[15px] text-texte-2">Aucune visite médicale enregistrée pour l’année scolaire en cours.</p>
             @else
                 <div class="overflow-x-auto">
-                    <table class="w-full min-w-[640px] text-left">
+                    <table class="tableau min-w-[640px] text-left">
                         <thead class="bg-fond text-sm text-texte-2">
                             <tr><th class="px-5 py-3 font-medium">Date</th><th class="px-3 py-3 font-medium">Élève</th><th class="px-3 py-3 font-medium">Type de visite</th><th class="px-5 py-3 font-medium">Observations</th></tr>
                         </thead>

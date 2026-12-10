@@ -56,7 +56,7 @@
                 <x-ui.etat-vide titre="Aucune séance sans cahier" texte="Toutes les séances passées de l’emploi du temps publié ont leur page." />
             @else
                 <div class="overflow-x-auto">
-                    <table class="w-full text-[15px]">
+                    <table class="tableau">
                         <thead><tr class="text-left text-sm text-texte-2"><th class="px-5 py-2 font-medium">Séance</th><th class="px-2 py-2 font-medium">Classe</th><th class="px-2 py-2 font-medium">Matière</th><th class="px-5 py-2 font-medium">Enseignant</th></tr></thead>
                         <tbody>
                             @foreach ($manquants as $m)
@@ -78,7 +78,7 @@
                 <x-ui.etat-vide titre="Aucune progression pour ce niveau" texte="Les enseignants saisissent leurs chapitres dans leur cahier de textes, onglet « Ma progression »." />
             @else
                 <div class="overflow-x-auto">
-                    <table class="w-full text-[15px]">
+                    <table class="tableau">
                         <thead><tr class="text-left text-sm text-texte-2"><th class="px-5 py-2 font-medium">Matière</th><th class="px-2 py-2 font-medium">Chapitre atteint</th><th class="px-2 py-2 font-medium">Rang</th><th class="px-5 py-2 text-right font-medium">Séances écrites</th></tr></thead>
                         <tbody>
                             @foreach ($avancement as $a)

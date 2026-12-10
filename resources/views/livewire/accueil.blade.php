@@ -187,7 +187,7 @@
                     </span>
                     <span class="text-[28px] leading-9 font-semibold tracking-[-0.01em] tabular-nums {{ ($indicateur['ton'] ?? null) === 'attention' ? 'text-attention' : 'text-texte' }}">{{ $indicateur['valeur'] }}</span>
                     @isset($indicateur['barre'])
-                        <span class="h-1.5 overflow-hidden rounded-full bg-discret" aria-hidden="true"><span class="block h-full rounded-full bg-encre-600" style="width: {{ min(100, $indicateur['barre']) }}%"></span></span>
+                        <x-ui.jauge :valeur="$indicateur['barre']" />
                     @endisset
                     @if ($indicateur['detail'] ?? null)
                         <span class="text-sm text-texte-2">{{ $indicateur['detail'] }}</span>
@@ -239,7 +239,7 @@
                         <span class="text-sm text-texte-2">{{ $libelle }}</span>
                         <span class="text-[26px] leading-8 font-semibold tracking-[-0.01em] tabular-nums">{{ $valeur }}</span>
                         @if ($i === 2 && $finances['taux'] !== null)
-                            <span class="mt-1 h-1.5 overflow-hidden rounded-full bg-discret" aria-hidden="true"><span class="block h-full rounded-full bg-encre-600" style="width: {{ min(100, (float) $finances['taux']) }}%"></span></span>
+                            <x-ui.jauge :valeur="(float) $finances['taux']" class="mt-1" />
                         @endif
                     </div>
                 @endforeach
@@ -260,7 +260,7 @@
                         @foreach ($saisie['classes'] as $ligne)
                             <li class="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)_3.5rem] items-center gap-4 border-b border-trait-doux py-3 last:border-b-0">
                                 <span class="truncate text-[15px] font-medium">{{ $ligne['classe']->nom }}</span>
-                                <span class="h-2 overflow-hidden rounded-full bg-discret" aria-hidden="true"><span class="block h-full rounded-full {{ $ligne['taux'] < 70 ? 'bg-ocre-500' : 'bg-encre-600' }}" style="width: {{ $ligne['taux'] }}%"></span></span>
+                                <x-ui.jauge :valeur="$ligne['taux']" :ton="$ligne['taux'] < 70 ? 'ocre' : 'encre'" hauteur="h-2" />
                                 <span class="text-right text-[15px] tabular-nums {{ $ligne['taux'] < 70 ? 'font-semibold text-ocre-700' : '' }}">{{ $ligne['taux'] }} %</span>
                             </li>
                         @endforeach

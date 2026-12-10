@@ -22,9 +22,9 @@
         <div data-lecteur-pdf="{{ $urlFichier }}" x-data="lecteurPdf" wire:ignore class="flex flex-col overflow-hidden rounded-panneau border border-trait bg-white shadow-pose">
             <div data-barre hidden class="flex flex-wrap items-center gap-2 border-b border-trait px-3 py-2">
                 <span data-compteur class="mr-auto text-[15px] font-medium text-texte-2" aria-live="polite"></span>
-                <button type="button" data-zoom-moins class="{{ $boutonOutil }}" aria-label="Réduire"><x-ui.icone nom="moins" /></button>
+                <button type="button" data-zoom-moins class="{{ $boutonOutil }}" ><x-ui.icone nom="moins" />Réduire</button>
                 <span data-valeur-zoom class="min-w-14 text-center text-[15px] tabular-nums">100 %</span>
-                <button type="button" data-zoom-plus class="{{ $boutonOutil }}" aria-label="Agrandir"><x-ui.icone nom="plus" /></button>
+                <button type="button" data-zoom-plus class="{{ $boutonOutil }}" ><x-ui.icone nom="plus" />Agrandir</button>
                 <button type="button" data-ajuster class="{{ $boutonOutil }}">Largeur de la page</button>
                 <button type="button" data-plein-ecran hidden class="{{ $boutonOutil }}">Plein écran</button>
             </div>

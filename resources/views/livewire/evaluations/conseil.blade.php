@@ -181,9 +181,7 @@
         @if ($generation['etat']?->enCours())
             <x-ui.panneau titre="Génération des bulletins">
                 <div class="flex flex-col gap-3 px-5 pb-5">
-                    <div class="h-3 w-full overflow-hidden rounded-full bg-encre-50" role="progressbar" aria-valuemin="0" aria-valuemax="{{ $generation['total'] }}" aria-valuenow="{{ $generation['faits'] }}">
-                        <div class="h-full rounded-full bg-encre-600 transition-[width] duration-500" style="width: {{ max(4, $generation['pourcentage']) }}%"></div>
-                    </div>
+                    <x-ui.jauge :valeur="$generation['pourcentage']" :minimum="4" fond="encre" hauteur="h-3" libelle="Bulletins générés" />
                     <p class="text-[15px]"><span class="font-semibold">Génération en cours : {{ $generation['faits'] }} bulletin(s) sur {{ $generation['total'] }}</span>. Vous pouvez quitter cet écran ; le conseil est déjà validé.</p>
                     @if ($generation['file_arretee'] || $generation['bloquee'])
                         <x-ui.alerte ton="erreur">La génération n’avance pas : les tâches de fond du serveur ne tournent pas. Prévenez votre technicien (service TalentSys et tâche planifiée), puis relancez la génération.</x-ui.alerte>

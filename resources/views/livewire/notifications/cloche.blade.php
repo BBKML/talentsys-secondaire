@@ -3,7 +3,7 @@
         aria-label="Notifications{{ $nonLues > 0 ? ', '.$nonLues.' non lue'.($nonLues > 1 ? 's' : '') : '' }}" aria-expanded="{{ $ouverte ? 'true' : 'false' }}">
         <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>
         @if ($nonLues > 0)
-            <span class="absolute top-1.5 right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-erreur px-1 text-[11px] leading-none font-bold text-white">{{ $nonLues > 9 ? '9+' : $nonLues }}</span>
+            <span class="absolute top-0.5 right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-erreur px-1 text-sm leading-none font-bold text-white">{{ $nonLues > 9 ? '9+' : $nonLues }}</span>
         @endif
     </button>
 
