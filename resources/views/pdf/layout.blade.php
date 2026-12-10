@@ -27,6 +27,7 @@
         .nombre { text-align: right; }
         .centre { text-align: center; }
         .pied { position: fixed; bottom: -10mm; left: 0; right: 0; font-size: 8.5pt; color: #6b7587; }
+        @yield('styles')
     </style>
 </head>
 <body>

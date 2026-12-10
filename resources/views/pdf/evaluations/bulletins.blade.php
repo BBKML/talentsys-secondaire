@@ -7,11 +7,11 @@
         @font-face { font-family: 'Source Sans 3'; font-weight: 400; src: url('{{ $police('SourceSans3-Regular.ttf') }}') format('truetype'); }
         @font-face { font-family: 'Source Sans 3'; font-weight: 600; src: url('{{ $police('SourceSans3-Semibold.ttf') }}') format('truetype'); }
         @font-face { font-family: 'Source Sans 3'; font-weight: 700; src: url('{{ $police('SourceSans3-Bold.ttf') }}') format('truetype'); }
-        @page { margin: 11mm 12mm 10mm 12mm; }
+        @page { margin: 9mm 12mm 8mm 12mm; }
         body { font-family: 'Source Sans 3', sans-serif; font-size: 9pt; color: #16202e; line-height: 1.25; }
         .bulletin { page-break-after: always; }
         .dernier { page-break-after: auto; }
-        .entete td { vertical-align: top; font-size: 8pt; line-height: 1.25; }
+        .entete td { vertical-align: top; font-size: 8pt; line-height: 10pt; }
         .officiel { text-align: center; font-weight: 600; text-transform: uppercase; }
         .devise { text-align: center; font-size: 7.5pt; color: #4d5868; }
         .etablissement { text-align: center; }
@@ -21,10 +21,13 @@
         .sous-titre { text-align: center; color: #4d5868; font-size: 10pt; margin-bottom: 5pt; }
         .rectificatif { text-align: center; color: #a3261b; font-weight: 700; margin-bottom: 4pt; }
         table.identite { width: 100%; border: 0.75pt solid #b9ccef; border-collapse: collapse; margin-bottom: 5pt; }
-        table.identite td { padding: 2.5pt 6pt; vertical-align: top; }
+        table.identite td { padding: 1.5pt 6pt; vertical-align: top; line-height: 10pt; }
         table.notes { width: 100%; border-collapse: collapse; }
         table.notes th { background: #eef3fb; font-weight: 600; font-size: 8pt; padding: 3pt; border: 0.5pt solid #b9ccef; text-align: center; }
-        table.notes td { border: 0.5pt solid #cdd2da; padding: 2pt 4pt; }
+        /* S3-11 : interligne explicite (dompdf ne l'hérite pas dans les cellules) : 15 matières tiennent sur une page A4. */
+        table.notes th, table.notes td { line-height: 9.5pt; }
+        table.notes td.petit { font-size: 7.5pt; line-height: 8pt; }
+        table.notes td { border: 0.5pt solid #cdd2da; padding: 1pt 4pt; }
         table.notes tr.groupe td { background: #f6f7f9; font-weight: 700; text-transform: uppercase; font-size: 8pt; }
         table.notes tr.sous-total td { background: #fbfbfc; color: #4d5868; }
         table.notes tr.total td { background: #eef3fb; font-weight: 700; }
@@ -32,11 +35,11 @@
         .centre { text-align: center; white-space: nowrap; }
         .petit { font-size: 8pt; }
         table.bilan { width: 100%; border-collapse: collapse; margin-top: 5pt; }
-        table.bilan td { border: 0.75pt solid #b9ccef; padding: 4pt 6pt; vertical-align: top; }
+        table.bilan td { border: 0.75pt solid #b9ccef; padding: 3pt 6pt; vertical-align: top; line-height: 11pt; }
         .moyenne-generale { font-size: 13pt; font-weight: 700; }
         table.signatures { width: 100%; margin-top: 6pt; }
-        table.signatures td { width: 50%; text-align: center; vertical-align: top; height: 62pt; }
-        .verification { margin-top: 4pt; border-top: 0.75pt solid #cdd2da; padding-top: 3pt; font-size: 7.5pt; color: #4d5868; }
+        table.signatures td { width: 50%; text-align: center; vertical-align: top; height: 50pt; }
+        .verification { margin-top: 4pt; border-top: 0.75pt solid #cdd2da; padding-top: 3pt; font-size: 7.5pt; line-height: 9pt; color: #4d5868; }
     </style>
 </head>
 <body>
@@ -218,7 +221,7 @@
         <table class="verification" style="width: 100%;"><tr>
             <td style="width: 46pt;"><img src="{{ $bulletin['qr'] }}" alt="" style="width: 40pt; height: 40pt;"></td>
             <td style="vertical-align: middle;">
-                Bulletin validé le {{ $d['valide_le'] }} · version {{ $d['version'] }}. Il n’est valable qu’en original ; pour vérifier son authenticité, scannez le code ou ouvrez :<br>{{ $bulletin['adresse'] }}
+                Bulletin validé le {{ $d['valide_le'] }} · version {{ $d['version'] }}. Il n’est valable qu’en original ; pour vérifier son authenticité, scannez le code ou ouvrez :<br>{{ $bulletin['adresse'] }} · Page {{ $loop->iteration }} sur {{ $loop->count }} · édité le {{ now()->format('d/m/Y') }}
             </td>
         </tr></table>
     </div>
