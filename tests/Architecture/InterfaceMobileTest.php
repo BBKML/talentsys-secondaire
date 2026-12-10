@@ -48,4 +48,28 @@ class InterfaceMobileTest extends TestCase
 
         $this->assertSame([], $fautifs, "Tableaux sans défilement horizontal sur téléphone (entourer d'un div overflow-x-auto) :\n".implode("\n", $fautifs));
     }
+
+    public function test_les_onglets_de_la_fiche_eleve_defilent_sans_etre_coupes(): void
+    {
+        $vue = (string) file_get_contents(self::racine().'/resources/views/livewire/eleves/fiche.blade.php');
+        $this->assertMatchesRegularExpression('/<nav aria-label="Sections de la fiche" class="[^"]*\boverflow-x-auto\b/', $vue, 'La barre d’onglets défile horizontalement.');
+        $debut = (int) strpos($vue, '<nav aria-label="Sections de la fiche"');
+        $barre = substr($vue, $debut, (int) strpos($vue, '</nav>', $debut) - $debut);
+        foreach (['shrink-0', 'whitespace-nowrap', 'py-2.5'] as $classe) {
+            $this->assertStringContainsString($classe, $barre, "Onglet : classe $classe attendue (ni rétréci, ni coupé, 44 px de haut).");
+        }
+    }
+
+    public function test_les_actions_d_un_panneau_passent_a_la_ligne(): void
+    {
+        // Fiche élève à 390 px : « Corriger », « Changer de classe », « Enregistrer un départ » débordaient de 70 px.
+        $panneau = (string) file_get_contents(self::racine().'/resources/views/components/ui/panneau.blade.php');
+        $this->assertStringContainsString('<div class="flex flex-wrap items-center gap-2">{{ $actions }}</div>', $panneau);
+    }
+
+    public function test_un_texte_pour_lecteur_d_ecran_ne_deborde_pas_d_un_tableau(): void
+    {
+        $css = (string) file_get_contents(self::racine().'/resources/css/app.css');
+        $this->assertMatchesRegularExpression('/@layer utilities \{\s*:is\(th, td\) \.sr-only \{\s*position: static;/', $css);
+    }
 }

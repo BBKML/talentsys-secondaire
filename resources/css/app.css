@@ -275,3 +275,13 @@
         @apply inline-flex h-6 min-w-6 items-center justify-center rounded-[5px] border border-trait-fort bg-white px-1.5 font-sans text-sm leading-none text-texte-2 shadow-pose;
     }
 }
+
+/* Texte réservé aux lecteurs d'écran dans un tableau qui défile (« Actions »…) : en position absolue
+   sans parent positionné, il s'échappait du défilement et élargissait la page sur téléphone (fiche
+   élève › Parcours à 390 px : 619 px de large). Il reste dans le flux, sur 1 px masqué. Couche
+   « utilities » : la règle l'emporte sur .sr-only par sa spécificité. */
+@layer utilities {
+    :is(th, td) .sr-only {
+        position: static;
+    }
+}
