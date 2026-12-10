@@ -3,7 +3,7 @@
 @section('contenu')
     <div class="flex flex-col gap-1">
         <p class="text-sm text-texte-2">{{ ucfirst(now()->translatedFormat('l j F Y')) }}</p>
-        <h1 class="text-[26px] leading-8 font-semibold tracking-[-0.01em]">Bonjour {{ $parent->prenoms }}</h1>
+        <h1 class="text-[26px] leading-8 font-semibold tracking-[-0.01em]">Bonjour {{ $parent->nom_famille ? $parent->nomAffiche() : $parent->prenoms }}</h1>
         @if (count($enfants) > 0)
             <p class="text-[15px] text-texte-2">{{ $pourEleve ? 'Votre scolarité' : 'Le suivi de '.(count($enfants) > 1 ? 'vos enfants' : 'votre enfant') }} en un coup d’œil.</p>
         @endif

@@ -163,7 +163,7 @@ class FicheEleve extends Component
     {
         $this->authorize('eleves.modifier');
         $this->ouvrir('nouveau_responsable');
-        $this->tuteur = ['telephone' => '', 'nom' => '', 'prenoms' => '', 'civilite' => ''];
+        $this->tuteur = ['telephone' => '', 'nom' => '', 'prenoms' => '', 'civilite' => '', 'choix_numero' => '', 'tuteur_existant' => '', 'choix_manuel' => false];
         $this->lien = ['lien' => '', 'contact_prioritaire' => false, 'responsable_financier' => false, 'recoit_emails' => true];
     }
 
@@ -171,6 +171,47 @@ class FicheEleve extends Component
     {
         $this->authorize('eleves.modifier');
         $this->executer(fn () => $responsables->rattacher($this->eleve(), $this->tuteur, $this->lien), 'Responsable ajouté.');
+    }
+
+    /** S2-11 : même logique que l'inscription pour le choix « même personne / autre parent ». */
+    public function updatedTuteur(mixed $valeur, string $cle): void
+    {
+        if ($this->panneau !== 'nouveau_responsable') {
+            return;
+        }
+        if (in_array($cle, ['choix_numero', 'tuteur_existant'], true)) {
+            $this->tuteur['choix_manuel'] = true;
+
+            return;
+        }
+        if (! in_array($cle, ['telephone', 'nom', 'prenoms'], true) || ($this->tuteur['choix_manuel'] ?? false)) {
+            return;
+        }
+        $responsables = app(Responsables::class);
+        $defaut = $responsables->choixParDefaut($responsables->connus($this->tuteur['telephone'] ?? ''), $this->tuteur['nom'] ?? '', $this->tuteur['prenoms'] ?? '');
+        $this->tuteur['choix_numero'] = (string) $defaut['choix'];
+        $this->tuteur['tuteur_existant'] = (string) $defaut['tuteur_id'];
+    }
+
+    /** S2-11 : nom affiché du compte du portail (compte partagé par un numéro). */
+    public string $nomCompte = '';
+
+    public ?int $compteRenomme = null;
+
+    public function ouvrirRenommer(int $id, AccesPortail $acces): void
+    {
+        $this->authorize('portail.ouvrir');
+        $compte = $acces->compteDuNumero((int) $this->responsabilite($id)->tuteur_id) ?? abort(404);
+        $this->ouvrir('renommer');
+        $this->compteRenomme = $compte->id;
+        $this->nomCompte = $compte->nom_famille_personnalise ? (string) $compte->nom_famille : '';
+    }
+
+    public function renommerCompte(AccesPortail $acces): void
+    {
+        $this->authorize('portail.ouvrir');
+        $compte = User::query()->whereNotNull('tuteur_id')->findOrFail((int) $this->compteRenomme);
+        $this->executer(fn () => $acces->renommer($compte, $this->nomCompte, $this->auteur()), 'Nom du compte enregistré.');
     }
 
     public function editerResponsable(int $id): void
@@ -206,6 +247,13 @@ class FicheEleve extends Component
                 'recoit_emails' => (bool) $this->lien['recoit_emails'],
             ]);
         }, 'Responsable modifié.');
+    }
+
+    /** S2-11 : le secrétariat a confirmé le numéro avec la famille. */
+    public function confirmerNumero(int $id, Responsables $responsables): void
+    {
+        $this->authorize('eleves.modifier');
+        $this->executer(fn () => $responsables->marquerNumero($this->responsabilite($id)->tuteur, Responsables::NUMERO_CONFIRME, $this->auteur()), 'Numéro confirmé.');
     }
 
     public function oublierCodePortail(): void
@@ -709,7 +757,14 @@ class FicheEleve extends Component
             'responsabilites' => $eleve->responsabilites->sortByDesc('contact_prioritaire')->values(),
             'freresEtSoeurs' => fn (Responsabilite $r) => $responsables->enfants($r->tuteur)['visibles']->where('id', '!=', $eleve->id),
             'optionsProposees' => $inscription && $this->panneau === 'inscription' ? $inscriptions->optionsProposees($inscription->classe) : collect(),
-            'tuteurConnu' => $this->panneau === 'nouveau_responsable' ? $responsables->parTelephone($this->tuteur['telephone'] ?? null) : null,
+            // S2-11 : autres fiches qui portent ce numéro (ajout : choix ; correction : avertissement).
+            'numeroConnus' => in_array($this->panneau, ['nouveau_responsable', 'responsable'], true)
+                ? $responsables->resume($responsables->connus($this->tuteur['telephone'] ?? null)
+                    ->reject(fn ($t) => $this->panneau === 'responsable' && $t->id === Responsabilite::query()->whereKey((int) $this->responsabiliteId)->value('tuteur_id')))
+                : [],
+            'nomDifferent' => $this->panneau === 'nouveau_responsable' && trim(($this->tuteur['nom'] ?? '').($this->tuteur['prenoms'] ?? '')) !== ''
+                && $responsables->connus($this->tuteur['telephone'] ?? null)->every(fn ($t) => ! $responsables->estProche($t, (string) $this->tuteur['nom'], (string) $this->tuteur['prenoms'])),
+            'comptePortail' => fn (Responsabilite $r) => $r->acces_portail ? app(AccesPortail::class)->compteDuNumero((int) $r->tuteur_id) : null,
             'liens' => LienParente::cases(),
             'regimes' => Regime::cases(),
             'voitSante' => $this->peutVoirSante(),

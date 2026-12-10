@@ -71,6 +71,10 @@ final class MessagesFamilles
     public function adresse(Tuteur $tuteur, ?string $canal = null): ?string
     {
         if (($canal ?? self::EMAIL) === self::SMS) {
+            // S2-11 : numéro « à vérifier » (peut-être recyclé par l'opérateur) : aucun SMS ne part.
+            if ($tuteur->telephone_etat === 'a_verifier') {
+                return null;
+            }
             $numero = Telephone::normaliser((string) $tuteur->telephone);
 
             return $numero !== null && Telephone::estValide($numero) ? $numero : null;

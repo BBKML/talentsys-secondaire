@@ -25,9 +25,13 @@ use Illuminate\Support\Facades\DB;
  */
 final class Reinscriptions
 {
+    /** Choix de la réinscription : nouveau numéro donné par la famille (les deux autres : Responsables). */
+    public const NUMERO_MODIFIE = 'modifie';
+
     public function __construct(
         private readonly EntiteCourante $entiteCourante,
         private readonly Inscriptions $inscriptions,
+        private readonly Responsables $responsables,
     ) {}
 
     /** Année précédente qui a des inscriptions dans l'entité. */
@@ -45,7 +49,7 @@ final class Reinscriptions
     public function propositions(AnneeScolaire $source, AnneeScolaire $cible, ?int $classeId = null): Collection
     {
         $inscrits = Inscription::query()->actives()
-            ->with(['eleve', 'classe.niveau.niveauSuivant', 'classe.serie'])
+            ->with(['eleve.tuteurs', 'classe.niveau.niveauSuivant', 'classe.serie'])
             ->where('annee_scolaire_id', $source->id)
             ->when($classeId, fn ($q) => $q->where('classe_id', $classeId))
             ->get()
@@ -103,8 +107,15 @@ final class Reinscriptions
      * Réinscrit un élève : même statut et même régime que l'an dernier, options
      * gardées si elles sont proposées dans la nouvelle classe ; les pièces déjà
      * fournies restent acquises.
+     *
+     * S2-11, numéros recyclés par les opérateurs : pour chaque responsable, le numéro est
+     * « confirme » avec la famille, « modifie » (nouveau numéro, confirmé) ou « a_verifier ».
+     * Rien ne bloque : un numéro sans réponse est à vérifier ; le responsable apparaît alors sur
+     * l'accueil du secrétariat et ne reçoit plus de SMS automatique.
+     *
+     * @param  array<int|string, array{etat?: ?string, telephone?: ?string}>  $numeros  fiche du responsable => choix
      */
-    public function reinscrire(Inscription $source, Classe $cible, bool $redouble, User $auteur): Inscription
+    public function reinscrire(Inscription $source, Classe $cible, bool $redouble, User $auteur, array $numeros = []): Inscription
     {
         $source->loadMissing(['classe.niveau', 'anneeScolaire', 'options', 'piecesFournies']);
         $cible->loadMissing(['anneeScolaire', 'niveau']);
@@ -123,7 +134,8 @@ final class Reinscriptions
 
         $proposees = $this->inscriptions->optionsProposees($cible)->flatten(1)->pluck('id');
 
-        return DB::transaction(function () use ($source, $cible, $redouble, $auteur, $proposees) {
+        return DB::transaction(function () use ($source, $cible, $redouble, $auteur, $proposees, $numeros) {
+            $this->noterNumeros($source, $numeros, $auteur);
             $inscription = $this->inscriptions->inscrire([
                 'eleve_id' => $source->eleve_id,
                 'classe_id' => $cible->id,
@@ -149,6 +161,26 @@ final class Reinscriptions
 
             return $inscription->refresh();
         });
+    }
+
+    /** @param  array<int|string, array{etat?: ?string, telephone?: ?string}>  $numeros */
+    private function noterNumeros(Inscription $source, array $numeros, User $auteur): void
+    {
+        foreach ($source->eleve->tuteurs()->get() as $tuteur) {
+            $choix = $numeros[$tuteur->id] ?? [];
+            $etat = $choix['etat'] ?? null;
+            if ($etat === self::NUMERO_MODIFIE) {
+                $telephone = trim((string) ($choix['telephone'] ?? ''));
+                if ($telephone === '') {
+                    throw new RegleMetierException('indiquez le nouveau numéro de '.$tuteur->nomComplet().'.');
+                }
+                // Le numéro corrigé avec la famille est confirmé (Responsables::modifierTuteur).
+                $this->responsables->modifierTuteur($tuteur, ['telephone' => $telephone] + $tuteur->only(['civilite', 'nom', 'prenoms', 'telephone_2', 'email', 'profession', 'adresse']));
+                $this->responsables->marquerNumero($tuteur->refresh(), Responsables::NUMERO_CONFIRME, $auteur);
+            } else {
+                $this->responsables->marquerNumero($tuteur, $etat === Responsables::NUMERO_CONFIRME ? Responsables::NUMERO_CONFIRME : Responsables::NUMERO_A_VERIFIER, $auteur);
+            }
+        }
     }
 
     private function moinsChargee(AnneeScolaire $annee, Niveau $niveau, ?int $serieId): ?Classe

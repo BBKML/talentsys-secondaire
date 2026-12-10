@@ -11,6 +11,7 @@ use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Eleves\Modeles\Responsabilite;
 use App\Domaine\Eleves\Modeles\Tuteur;
 use App\Domaine\Eleves\Services\PiecesEnLigne;
+use App\Domaine\Eleves\Services\Responsables;
 use App\Domaine\EmploisDuTemps\Modeles\CoursPlanifie;
 use App\Domaine\EmploisDuTemps\Modeles\Creneau;
 use App\Domaine\EmploisDuTemps\Services\EmploisDuTemps;
@@ -127,11 +128,13 @@ final class Portail
             return $inscription === null || ! $this->modules->actif('portail', $inscription->entite_id) ? [] : [['eleve' => $inscription->eleve, 'inscription' => $inscription, 'financier' => true]];
         }
         $enfants = [];
-        foreach ($this->responsabilites($parent)->load('eleve.compte') as $responsabilite) {
+        // S2-11 : un enfant rattaché à deux fiches du même numéro n'apparaît qu'une fois ; financier si l'une l'est.
+        foreach ($this->responsabilites($parent)->load('eleve.compte')->groupBy('eleve_id') as $liens) {
+            $responsabilite = $liens->first();
             $inscription = Inscription::query()->with(['classe.niveau', 'anneeScolaire'])->where('eleve_id', $responsabilite->eleve_id)
                 ->orderByDesc('annee_scolaire_id')->first();
             if ($inscription !== null && $this->modules->actif('portail', $inscription->entite_id)) {
-                $enfants[] = ['eleve' => $responsabilite->eleve, 'inscription' => $inscription, 'financier' => $responsabilite->responsable_financier];
+                $enfants[] = ['eleve' => $responsabilite->eleve, 'inscription' => $inscription, 'financier' => $liens->contains('responsable_financier', true)];
             }
         }
         usort($enfants, fn ($a, $b) => $a['eleve']->prenoms <=> $b['eleve']->prenoms);
@@ -339,6 +342,7 @@ final class Portail
     /** @return \Illuminate\Database\Eloquent\Collection<int, Responsabilite> */
     private function responsabilites(User $parent): \Illuminate\Database\Eloquent\Collection
     {
-        return Responsabilite::query()->where('tuteur_id', $parent->tuteur_id ?? 0)->where('acces_portail', true)->get();
+        // S2-11 : sa fiche et celles des autres responsables qui ont son numéro (un compte par numéro).
+        return Responsabilite::query()->whereIn('tuteur_id', app(Responsables::class)->tuteursDuCompte($parent))->where('acces_portail', true)->get();
     }
 }

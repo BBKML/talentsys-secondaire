@@ -159,6 +159,8 @@ class ListeParents extends Component
             'classes' => Classe::query()->where('annee_scolaire_id', $annee->id ?? 0)->orderBy('nom')->get(['id', 'nom']),
             'fiche' => $fiche,
             'enfantsFiche' => $fiche ? $annuaire->enfants($fiche) : collect(),
+            // S2-11 : le numéro saisi est déjà celui d'autres responsables (avertissement, journalisé à l'enregistrement).
+            'numeroConnus' => $fiche && $this->edition ? app(Responsables::class)->resume(app(Responsables::class)->connus($this->telephone)->reject(fn (Tuteur $t) => $t->id === $fiche->id)) : [],
             'ailleurs' => $fiche ? $annuaire->enfantsAilleurs($fiche) : [],
             'exportParametres' => array_filter(['q' => $this->recherche, 'classe' => $this->classe, 'enfants' => $this->enfants === 'inscrits' ? null : $this->enfants, 'compte' => $this->compte]),
         ]);

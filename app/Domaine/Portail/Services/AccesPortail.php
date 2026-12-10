@@ -12,11 +12,14 @@ use App\Domaine\Eleves\Enums\EtatInscription;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Eleves\Modeles\Responsabilite;
 use App\Domaine\Eleves\Modeles\Tuteur;
+use App\Domaine\Eleves\Services\Responsables;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Services\EntiteCourante;
 use App\Domaine\Socle\Services\JournalAudit;
+use App\Domaine\Socle\Services\Parametres;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\PermissionRegistrar;
@@ -38,7 +41,203 @@ final class AccesPortail
         private readonly JournalAudit $journal,
         private readonly MessagesFamilles $familles,
         private readonly Activations $activations,
+        private readonly Responsables $responsables,
+        private readonly Parametres $parametres,
     ) {}
+
+    /**
+     * S2-11 : le compte du portail d'une fiche, ou celui d'une autre fiche qui porte le même numéro
+     * (deux parents, un seul compte de connexion par numéro).
+     */
+    public function compteDuNumero(int $tuteurId): ?User
+    {
+        return User::query()->whereIn('tuteur_id', $this->responsables->tuteursDuNumero($tuteurId))
+            ->orderByRaw('tuteur_id = ? desc', [$tuteurId])->orderBy('id')->first();
+    }
+
+    /**
+     * S2-11 : nom affiché d'un compte partagé, « KOUASSI Jean et KOUASSI Ama » (fiches du numéro qui
+     * ont l'accès ouvert) ; un seul responsable : son nom habituel. Un nom choisi par le secrétariat
+     * n'est jamais remplacé.
+     */
+    public function actualiserNomFamille(User $compte): void
+    {
+        if ($compte->nom_famille_personnalise || $compte->tuteur_id === null) {
+            return;
+        }
+        $ids = $this->responsables->tuteursDuNumero((int) $compte->tuteur_id);
+        $avecAcces = Responsabilite::query()->whereIn('tuteur_id', $ids)->where('acces_portail', true)->distinct()->pluck('tuteur_id');
+        $fiches = Tuteur::query()->whereIn('id', $avecAcces)->orderBy('id')->get();
+        $nom = $fiches->count() > 1 ? mb_substr($fiches->map(fn (Tuteur $t) => trim($t->nom.' '.$t->prenoms))->implode(' et '), 0, 190) : null;
+        if ($nom !== $compte->nom_famille) {
+            $compte->forceFill(['nom_famille' => $nom])->save();
+        }
+    }
+
+    /** S2-11 : le secrétariat renomme un compte partagé ; vide, le nom redevient automatique. */
+    public function renommer(User $compte, string $nom, User $auteur): void
+    {
+        $this->exigerDroit($auteur);
+        if ($compte->tuteur_id === null) {
+            throw new RegleMetierException('Seul le compte d’un responsable se renomme ici.');
+        }
+        $nom = trim(preg_replace('/\s+/', ' ', $nom) ?? '');
+        if ($nom !== '' && (mb_strlen($nom) < 3 || mb_strlen($nom) > 190)) {
+            throw new RegleMetierException('Le nom du compte compte de 3 à 190 caractères.');
+        }
+        DB::transaction(function () use ($compte, $nom) {
+            $compte->forceFill(['nom_famille' => $nom === '' ? null : $nom, 'nom_famille_personnalise' => $nom !== ''])->save();
+            $this->actualiserNomFamille($compte);
+            $this->journal->noter($compte, 'compte_renomme', null, ['nom' => $nom === '' ? null : $nom]);
+        });
+    }
+
+    /**
+     * S2-11, numéros recyclés par les opérateurs. La clôture d'année ne ferme rien : les familles
+     * consultent le bulletin annuel et la décision pendant les vacances. Sont concernés les accès
+     * ouverts aux enfants passés par cet établissement qui n'ont pas d'inscription en cours dans
+     * l'année active.
+     *
+     * @return Collection<int, Responsabilite>
+     */
+    public function nonReinscrits(?AnneeScolaire $annee = null): Collection
+    {
+        $annee ??= AnneeScolaire::active();
+        if ($annee === null) {
+            return new Collection;
+        }
+        $passes = Inscription::query()->distinct()->pluck('eleve_id');
+        $inscrits = $this->entiteCourante->sansCloisonnement(fn () => Inscription::query()->where('annee_scolaire_id', $annee->id)
+            ->where('etat', EtatInscription::Active)->distinct()->pluck('eleve_id'));
+
+        return Responsabilite::query()->where('acces_portail', true)->whereIn('eleve_id', $passes)->whereNotIn('eleve_id', $inscrits)
+            ->with(['tuteur', 'eleve'])->orderBy('tuteur_id')->get();
+    }
+
+    /**
+     * Comptes concernés, pour la liste montrée avant confirmation : un compte par numéro, ses enfants.
+     *
+     * @return list<array{compte: ?User, nom: string, identifiant: ?string, enfants: string}>
+     */
+    public function comptesNonReinscrits(?AnneeScolaire $annee = null): array
+    {
+        $lignes = [];
+        foreach ($this->nonReinscrits($annee)->groupBy(fn (Responsabilite $r) => $this->compteDuNumero((int) $r->tuteur_id)->id ?? 't'.$r->tuteur_id) as $groupe) {
+            $premiere = $groupe->first();
+            $compte = $this->compteDuNumero((int) $premiere->tuteur_id);
+            $lignes[] = [
+                'compte' => $compte,
+                'nom' => $compte?->nomAffiche() ?? $premiere->tuteur->nomComplet(),
+                'identifiant' => $compte?->identifiantAffiche(),
+                'enfants' => $groupe->map(fn (Responsabilite $r) => $r->eleve->nomComplet())->unique()->implode(', '),
+            ];
+        }
+
+        return $lignes;
+    }
+
+    /**
+     * Date limite de réinscription de l'année (paramètre portail.date_fermeture_non_reinscrits, « jj/mm »,
+     * 31/10 par défaut) : la première date de ce jour et de ce mois à partir du début de l'année.
+     */
+    public function dateLimite(AnneeScolaire $annee, int $entiteId): CarbonImmutable
+    {
+        $valeur = (string) $this->parametres->valeur('portail.date_fermeture_non_reinscrits', $entiteId);
+        [$jour, $mois] = self::jourMois($valeur) ?? [31, 10];
+        $date = CarbonImmutable::create($annee->date_debut->year, $mois, $jour)->startOfDay();
+
+        return $date->lt($annee->date_debut) ? $date->addYear() : $date;
+    }
+
+    /** « jj/mm » valide, ou null. @return array{0: int, 1: int}|null */
+    public static function jourMois(string $valeur): ?array
+    {
+        if (preg_match('#^(\d{1,2})/(\d{1,2})$#', trim($valeur), $m) !== 1) {
+            return null;
+        }
+        [$jour, $mois] = [(int) $m[1], (int) $m[2]];
+
+        return checkdate($mois, $jour, 2028) ? [$jour, $mois] : null;
+    }
+
+    /** Le secrétariat règle la date limite (« jj/mm »). */
+    public function reglerDateLimite(string $valeur, int $entiteId, User $auteur): void
+    {
+        $this->exigerDroit($auteur);
+        $jourMois = self::jourMois($valeur) ?? throw new RegleMetierException('Indiquez la date limite au format jj/mm, par exemple 31/10.');
+        $this->parametres->definir('portail.date_fermeture_non_reinscrits', sprintf('%02d/%02d', $jourMois[0], $jourMois[1]), $entiteId);
+    }
+
+    /**
+     * Ferme les accès des familles non réinscrites : action manuelle confirmée (auteur) ou date limite
+     * passée (tâche quotidienne, sans auteur). Rien n'est supprimé ; l'accès se rouvre depuis la fiche.
+     * Le compte sans plus aucun enfant est désactivé.
+     *
+     * @return int nombre d'accès fermés
+     */
+    public function fermerNonReinscrits(?User $auteur = null, ?AnneeScolaire $annee = null): int
+    {
+        if ($auteur !== null) {
+            $this->exigerDroit($auteur);
+        }
+        $annee ??= AnneeScolaire::active();
+        if ($annee === null) {
+            return 0;
+        }
+        $origine = $auteur === null ? 'date limite de réinscription' : 'action manuelle';
+
+        return DB::transaction(function () use ($annee, $origine) {
+            $fermees = $this->nonReinscrits($annee);
+            foreach ($fermees as $responsabilite) {
+                $responsabilite->update(['acces_portail' => false]);
+                $this->journal->noter($responsabilite, 'fermeture_portail', 'Non réinscrit en '.$annee->libelle.' ('.$origine.')');
+            }
+            foreach ($fermees->pluck('tuteur_id')->unique() as $tuteurId) {
+                $this->desactiverSansEnfant((int) $tuteurId);
+            }
+            if ($fermees->isNotEmpty()) {
+                $this->journal->noter($annee, 'fermeture_familles', $origine, ['acces_fermes' => $fermees->count()]);
+            }
+
+            return $fermees->count();
+        });
+    }
+
+    /**
+     * Tâche quotidienne : pour chaque établissement dont la date limite de l'année active est passée.
+     *
+     * @return int nombre d'accès fermés
+     */
+    public function fermerApresDateLimite(): int
+    {
+        $annee = AnneeScolaire::active();
+        if ($annee === null) {
+            return 0;
+        }
+        $total = 0;
+        foreach (Entite::query()->pluck('id') as $entiteId) {
+            if (now()->startOfDay()->gt($this->dateLimite($annee, (int) $entiteId))) {
+                $total += $this->entiteCourante->pour((int) $entiteId, fn () => $this->fermerNonReinscrits(null, $annee));
+            }
+        }
+
+        return $total;
+    }
+
+    /** Compte désactivé quand aucune fiche de son numéro n'a plus d'accès ouvert. */
+    private function desactiverSansEnfant(int $tuteurId): void
+    {
+        $ids = $this->responsables->tuteursDuNumero($tuteurId);
+        $compte = $this->compteDuNumero($tuteurId);
+        if ($compte === null) {
+            return;
+        }
+        $restants = Responsabilite::query()->whereIn('tuteur_id', $ids)->where('acces_portail', true)->exists();
+        if (! $restants && $compte->estParentSeulement()) {
+            $compte->forceFill(['actif' => false])->save();
+        }
+        $this->actualiserNomFamille($compte);
+    }
 
     /**
      * Ouvre l'accès du responsable à cet enfant ; crée son compte au premier enfant.
@@ -64,7 +263,8 @@ final class AccesPortail
 
         return DB::transaction(function () use ($responsabilite, $tuteur, $telephone, $email, $inscription, $auteur) {
             $nouveau = false;
-            $compte = User::query()->where('tuteur_id', $tuteur->id)->first();
+            // S2-11 : un compte existe déjà pour ce numéro (autre parent) : il est partagé, pas recréé.
+            $compte = $this->compteDuNumero($tuteur->id);
             if ($compte === null) {
                 [$compte, $emailDuCompte] = $this->compteExistant($telephone, $email);
                 if ($compte === null) {
@@ -88,6 +288,7 @@ final class AccesPortail
 
             $responsabilite->update(['acces_portail' => true]);
             $this->rattacher($compte, $inscription->entite_id);
+            $this->actualiserNomFamille($compte);
             $this->journal->noter($responsabilite, 'ouverture_portail');
             $envoi = $nouveau ? $this->transmettre($compte, $tuteur, $inscription->entite_id, $auteur) : ['lien' => false, 'code' => null];
 
@@ -105,8 +306,8 @@ final class AccesPortail
     {
         $this->exigerDroit($auteur);
         $responsabilite->loadMissing('tuteur');
-        $compte = User::query()->where('tuteur_id', $responsabilite->tuteur_id)->where('actif', true)->first();
-        if ($compte === null || ! $responsabilite->acces_portail) {
+        $compte = $this->compteDuNumero((int) $responsabilite->tuteur_id);
+        if ($compte === null || ! $compte->actif || ! $responsabilite->acces_portail) {
             throw new RegleMetierException('L’accès au portail n’est pas ouvert pour ce responsable.');
         }
         $entiteId = $this->inscriptionActive($responsabilite->eleve_id)->entite_id ?? $this->entiteCourante->principale();
@@ -177,17 +378,14 @@ final class AccesPortail
         DB::transaction(function () use ($responsabilite) {
             $responsabilite->update(['acces_portail' => false]);
             $this->journal->noter($responsabilite, 'fermeture_portail');
-            $restants = Responsabilite::query()->where('tuteur_id', $responsabilite->tuteur_id)->where('acces_portail', true)->exists();
-            $compte = User::query()->where('tuteur_id', $responsabilite->tuteur_id)->first();
-            if (! $restants && $compte !== null && $compte->estParentSeulement()) {
-                $compte->forceFill(['actif' => false])->save();
-            }
+            // S2-11 : le compte reste ouvert tant qu'une fiche de son numéro garde un accès.
+            $this->desactiverSansEnfant((int) $responsabilite->tuteur_id);
         });
     }
 
     public function compte(Tuteur $tuteur): ?User
     {
-        return User::query()->where('tuteur_id', $tuteur->id)->first();
+        return $this->compteDuNumero($tuteur->id);
     }
 
     /** Le compte voit les entités de ses enfants, avec le seul rôle « parent ». */

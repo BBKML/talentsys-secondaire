@@ -5,9 +5,12 @@ namespace App\Livewire;
 use App\Domaine\Bibliotheque\Modeles\Emprunt;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Comptes\Services\Comptes;
+use App\Domaine\Comptes\Support\Telephone;
 use App\Domaine\Eleves\Modeles\DepotPiece;
 use App\Domaine\Eleves\Modeles\Inscription;
+use App\Domaine\Eleves\Modeles\Tuteur;
 use App\Domaine\Eleves\Services\PiecesEnLigne;
+use App\Domaine\Eleves\Services\Responsables;
 use App\Domaine\EmploisDuTemps\Modeles\CoursPlanifie;
 use App\Domaine\EmploisDuTemps\Services\EmploisDuTemps;
 use App\Domaine\Evaluations\Enums\EtatEvaluation;
@@ -83,6 +86,8 @@ class Accueil extends Component
             ] : null,
             // Pièces du dossier envoyées depuis le portail, à vérifier (demande du client du 07/12/2026).
             'piecesEnLigne' => $utilisateur->can('inscriptions.modifier') && $utilisateur->can('eleves.voir') ? $this->piecesEnLigne() : [],
+            // S2-11 : numéros des responsables « à vérifier » (réinscription), pour le secrétariat.
+            'numerosAVerifier' => $utilisateur->can('eleves.modifier') ? $this->numerosAVerifier() : [],
             // Demandes d'entrée dans un club, pour son encadreur et la vie scolaire.
             'demandesClub' => $utilisateur->can('clubs.voir') && ($utilisateur->can('clubs.gerer') || $utilisateur->can('clubs.encadrer')) ? $this->demandesClub($utilisateur) : [],
             // Espace Enseignant : la journée (séances, appels faits) et les évaluations encore en saisie.
@@ -103,6 +108,17 @@ class Accueil extends Component
                 'nom' => $depots->first()->inscription->eleve->nomComplet(),
                 'classe' => $depots->first()->inscription->classe->nom,
                 'pieces' => $depots->map(fn (DepotPiece $d) => $d->pieceRequise->libelle)->values()->all(),
+            ])->values()->all();
+    }
+
+    /** @return list<array{nom: string, eleve: int, enfants: string}> */
+    private function numerosAVerifier(): array
+    {
+        return app(Responsables::class)->numerosAVerifier()
+            ->map(fn (Tuteur $tuteur) => [
+                'nom' => $tuteur->nomComplet().' ('.Telephone::formater($tuteur->telephone).')',
+                'eleve' => $tuteur->eleves->first()->id,
+                'enfants' => $tuteur->eleves->map->nomComplet()->implode(', '),
             ])->values()->all();
     }
 

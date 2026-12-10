@@ -24,6 +24,11 @@
             'detail' => implode(' · ', $p['pieces']).($i === 4 && count($piecesEnLigne) > 5 ? ' — et '.(count($piecesEnLigne) - 5).' autre'.(count($piecesEnLigne) > 6 ? 's' : '').' élève'.(count($piecesEnLigne) > 6 ? 's' : '') : ''),
             'lien' => route('eleves.fiche', $p['eleve']), 'action' => 'Vérifier',
         ]))
+        ->merge(collect($numerosAVerifier)->take(5)->map(fn (array $n, int $i) => [
+            'texte' => 'Numéro à vérifier : '.$n['nom'],
+            'detail' => $n['enfants'].($i === 4 && count($numerosAVerifier) > 5 ? ' — et '.(count($numerosAVerifier) - 5).' autre'.(count($numerosAVerifier) > 6 ? 's' : '').' responsable'.(count($numerosAVerifier) > 6 ? 's' : '') : ''),
+            'lien' => route('eleves.fiche', $n['eleve']), 'action' => 'Vérifier',
+        ]))
         ->merge(collect($demandesClub)->map(fn (array $d) => [
             'texte' => $d['nombre'].' demande'.($d['nombre'] > 1 ? 's' : '').' pour entrer au club '.$d['club']->nom,
             'lien' => route('clubs.fiche', $d['club']->id), 'action' => 'Répondre',

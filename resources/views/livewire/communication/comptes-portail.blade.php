@@ -56,6 +56,39 @@
                 </div>
             </x-ui.panneau>
         @endif
+
+        <x-ui.panneau titre="Familles non réinscrites">
+            <div class="flex flex-col gap-4 px-5 pb-5">
+                <p class="text-[15px] text-texte-2">
+                    La clôture de l’année ne ferme aucun accès : les familles consultent le bulletin annuel et la décision pendant les vacances.
+                    Les accès des familles dont aucun enfant n’est inscrit en {{ $annee->libelle }} se ferment le lendemain de la date limite de réinscription @if ($limite)({{ $limite->format('d/m/Y') }})@endif, ou dès maintenant par le bouton ci-dessous. Rien n’est supprimé : un accès se rouvre depuis la fiche de l’élève.
+                </p>
+                <form wire:submit="reglerDateLimite" class="flex flex-wrap items-end gap-3">
+                    <div class="w-40"><x-ui.champ libelle="Date limite (jj/mm)" nom="dateLimite" wire:model="dateLimite" placeholder="31/10" inputmode="numeric" /></div>
+                    <x-ui.bouton type="submit" variante="secondaire" chargement="reglerDateLimite">Enregistrer la date</x-ui.bouton>
+                </form>
+                @if ($nonReinscrits === [])
+                    <p class="text-[15px]">Aucun compte concerné pour l’instant.</p>
+                @else
+                    <div>
+                        <x-ui.confirmation titre="Fermer les accès des familles non réinscrites ?" confirmer="Fermer les accès" action="fermerNonReinscrits" variante="danger">
+                            <x-slot:declencheur><x-ui.bouton variante="secondaire">Fermer les accès des familles non réinscrites ({{ count($nonReinscrits) }})</x-ui.bouton></x-slot:declencheur>
+                            Ces comptes ne verront plus les enfants listés ; un compte sans plus aucun enfant est désactivé. La fermeture est notée au journal.
+                            <ul class="mt-2 max-h-64 list-disc overflow-y-auto pl-5">
+                                @foreach ($nonReinscrits as $ligne)
+                                    <li>{{ $ligne['nom'] }}@if ($ligne['identifiant']) · <span class="tabular-nums">{{ $ligne['identifiant'] }}</span>@endif — {{ $ligne['enfants'] }}</li>
+                                @endforeach
+                            </ul>
+                        </x-ui.confirmation>
+                    </div>
+                    <ul class="flex flex-col gap-1 text-[15px]">
+                        @foreach ($nonReinscrits as $ligne)
+                            <li><span class="font-semibold">{{ $ligne['nom'] }}</span>@if ($ligne['identifiant']) · <span class="tabular-nums">{{ $ligne['identifiant'] }}</span>@endif <span class="text-texte-2">— {{ $ligne['enfants'] }}</span></li>
+                        @endforeach
+                    </ul>
+                @endif
+            </div>
+        </x-ui.panneau>
     @else
         <x-ui.panneau>
             <div class="flex flex-col gap-5 p-5">

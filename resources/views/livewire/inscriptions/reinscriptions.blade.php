@@ -39,7 +39,7 @@
             @else
                 <div class="overflow-x-auto">
                     <table class="tableau">
-                        <thead><tr><th class="w-12"><span class="sr-only">Réinscrire</span></th><th>Élève</th><th>Décision</th><th>Classe en {{ $cible->libelle }}</th><th>État</th></tr></thead>
+                        <thead><tr><th class="w-12"><span class="sr-only">Réinscrire</span></th><th>Élève</th><th>Décision</th><th>Classe en {{ $cible->libelle }}</th><th>Numéros des responsables</th><th>État</th></tr></thead>
                         <tbody>
                             @foreach ($lignes as $ligne)
                                 @php
@@ -83,6 +83,25 @@
                                         @endif
                                     </td>
                                     <td class="text-sm">
+                                        @unless ($ligne['deja'] || ! $niveauVise)
+                                            @foreach ($ligne['source']->eleve->tuteurs as $tuteur)
+                                                @php $etat = $numeros[$id][$tuteur->id]['etat'] ?? 'a_verifier'; @endphp
+                                                <fieldset wire:key="numero-{{ $id }}-{{ $tuteur->id }}" class="mb-2 min-w-[220px]">
+                                                    <legend class="font-semibold">{{ $tuteur->nomComplet() }} · <span class="tabular-nums">{{ \App\Domaine\Comptes\Support\Telephone::formater($tuteur->telephone) }}</span></legend>
+                                                    <div class="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+                                                        @foreach (['confirme' => 'Confirmé', 'modifie' => 'Modifié', 'a_verifier' => 'À vérifier plus tard'] as $valeur => $libelle)
+                                                            <label class="inline-flex items-center gap-1.5"><input type="radio" value="{{ $valeur }}" wire:model.live="numeros.{{ $id }}.{{ $tuteur->id }}.etat" class="accent-encre-600"> {{ $libelle }}</label>
+                                                        @endforeach
+                                                    </div>
+                                                    @if ($etat === 'modifie')
+                                                        <label for="numero-{{ $id }}-{{ $tuteur->id }}" class="sr-only">Nouveau numéro de {{ $tuteur->nomComplet() }}</label>
+                                                        <input id="numero-{{ $id }}-{{ $tuteur->id }}" type="tel" inputmode="tel" wire:model.blur="numeros.{{ $id }}.{{ $tuteur->id }}.telephone" placeholder="Nouveau numéro" class="mt-1 h-9 w-full rounded-champ border border-trait-fort bg-white px-2 text-sm tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+                                                    @endif
+                                                </fieldset>
+                                            @endforeach
+                                        @endunless
+                                    </td>
+                                    <td class="text-sm">
                                         @if ($ligne['deja'])
                                             <x-ui.etiquette ton="succes">Réinscrit en {{ $ligne['deja']->classe?->nom ?? 'autre établissement' }}</x-ui.etiquette>
                                         @elseif (! $niveauVise)
@@ -97,7 +116,7 @@
                     </table>
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-3 border-t border-trait px-5 py-4">
-                    <span class="text-sm text-texte-2">Même statut et même régime que l'an dernier ; les pièces déjà fournies restent acquises.</span>
+                    <span class="text-sm text-texte-2">Même statut et même régime que l'an dernier ; les pièces déjà fournies restent acquises. Un numéro « à vérifier » ne reçoit plus de SMS automatique et s'affiche sur l'accueil jusqu'à sa confirmation.</span>
                     <x-ui.bouton wire:click="reinscrire" chargement="reinscrire" :disabled="$aReinscrire === 0">
                         {{ $aReinscrire > 1 ? 'Réinscrire les '.$aReinscrire.' élèves cochés' : 'Réinscrire l’élève coché' }}
                     </x-ui.bouton>

@@ -9,6 +9,7 @@ use App\Domaine\Communication\Services\ModelesMessages;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Eleves\Modeles\Responsabilite;
+use App\Domaine\Eleves\Services\Responsables;
 use App\Domaine\Pedagogie\Modeles\Affectation;
 use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Socle\Documents\Pdf;
@@ -103,7 +104,7 @@ final class MotsParents
         return $this->entiteCourante->sansCloisonnement(function () use ($motId, $parent) {
             $mot = MotParent::query()->with('inscription')->findOrFail($motId);
             $autorise = Responsabilite::query()->where('eleve_id', $mot->inscription->eleve_id)
-                ->where('tuteur_id', $parent->tuteur_id)->where('acces_portail', true)->exists();
+                ->whereIn('tuteur_id', app(Responsables::class)->tuteursDuCompte($parent))->where('acces_portail', true)->exists();
             abort_unless($autorise, 404);
 
             if ($parent->exists && $mot->lu_le === null) {

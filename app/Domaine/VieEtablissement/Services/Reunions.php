@@ -121,6 +121,13 @@ final class Reunions
                     $vus[$prioritaire->tuteur_id] = true;
                     $tuteur = $prioritaire->tuteur;
                     $adresse = $this->familles->adresse($tuteur, $this->familles->canal($entiteId));
+                    // S2-11 : deux fiches au même numéro ou à la même adresse : une seule convocation.
+                    if ($adresse !== null && isset($vus['adresse:'.$adresse])) {
+                        continue;
+                    }
+                    if ($adresse !== null) {
+                        $vus['adresse:'.$adresse] = true;
+                    }
                     $message = null;
                     if ($adresse !== null) {
                         $message = $this->familles->envoyer($adresse, self::MODELE, $variables, $reunion, $entiteId);

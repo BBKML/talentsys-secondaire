@@ -112,6 +112,7 @@ class User extends Authenticatable
             'deux_facteurs_codes' => 'encrypted:array',
             'deux_facteurs_active_le' => 'immutable_datetime',
             'preferences' => 'array',
+            'nom_famille_personnalise' => 'boolean',
         ];
     }
 
@@ -154,6 +155,12 @@ class User extends Authenticatable
     public function nomComplet(): string
     {
         return trim($this->prenoms.' '.$this->nom);
+    }
+
+    /** S2-11 : nom d'un compte partagé par deux responsables (« KOUASSI Jean et KOUASSI Ama »), sinon le nom complet. */
+    public function nomAffiche(): string
+    {
+        return ($this->nom_famille ?? null) ?: $this->nomComplet();
     }
 
     public function initiales(): string

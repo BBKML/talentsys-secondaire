@@ -5,6 +5,7 @@ namespace App\Domaine\Comptes\Services;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Eleves\Modeles\Responsabilite;
 use App\Domaine\Eleves\Modeles\Tuteur;
+use App\Domaine\Eleves\Services\Responsables;
 use App\Domaine\Pedagogie\Modeles\Personnel;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Services\JournalAudit;
@@ -99,7 +100,7 @@ final class Profils
         }
 
         return $demandeur->tuteur_id !== null && $compte->eleve_id !== null
-            && Responsabilite::query()->where('tuteur_id', $demandeur->tuteur_id)->where('eleve_id', $compte->eleve_id)->exists();
+            && Responsabilite::query()->whereIn('tuteur_id', app(Responsables::class)->tuteursDuCompte($demandeur))->where('eleve_id', $compte->eleve_id)->exists();
     }
 
     /** Chemin de la photo sur le disque privé, si elle existe encore. */
@@ -123,17 +124,22 @@ final class Profils
         if ($compte->tuteur_id !== null && $telephone === null) {
             throw new RegleMetierException('Gardez un numéro de téléphone : l’établissement vous joint par ce numéro.');
         }
-        if ($compte->tuteur_id !== null && Tuteur::query()->where('telephone', $telephone)->whereKeyNot($compte->tuteur_id)->exists()) {
+        // S2-11 : depuis le portail, jamais le numéro d'un autre responsable (il verrait ses enfants) ;
+        // les fiches qui partagent déjà ce compte ne comptent pas.
+        $fiches = app(Responsables::class)->tuteursDuCompte($compte);
+        if ($compte->tuteur_id !== null && Tuteur::query()->where('telephone', $telephone)->whereNotIn('id', $fiches)->exists()) {
             throw new RegleMetierException('Ce numéro est déjà celui d’un autre responsable d’élève : adressez-vous au secrétariat.');
         }
         if ($telephone === $compte->telephone && $email === $compte->email) {
             return false;
         }
 
-        DB::transaction(function () use ($compte, $telephone, $email) {
+        DB::transaction(function () use ($compte, $telephone, $email, $fiches) {
             $compte->forceFill(['telephone' => $telephone, 'email' => $email])->save();
             if ($compte->tuteur_id !== null) {
-                Tuteur::query()->whereKey($compte->tuteur_id)->first()?->update(['telephone' => $telephone, 'email' => $email]);
+                // Le numéro suit sur toutes les fiches du compte partagé ; l'adresse, sur la sienne seulement.
+                Tuteur::query()->whereIn('id', $fiches)->get()->each(fn (Tuteur $t) => $t->update(['telephone' => $telephone]));
+                Tuteur::query()->whereKey($compte->tuteur_id)->first()?->update(['email' => $email]);
             }
             if ($compte->personnel_id !== null) {
                 Personnel::query()->whereKey($compte->personnel_id)->first()?->update(['telephone' => $telephone, 'email' => $email]);

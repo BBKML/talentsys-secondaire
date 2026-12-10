@@ -10,6 +10,7 @@ use App\Domaine\Portail\Services\AccesPortail;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Services\EntiteCourante;
+use App\Domaine\Socle\Services\Parametres;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -35,9 +36,40 @@ class ComptesPortail extends Component
     /** @var array{nom: string, matricule: string, code: string}|null code d'un élève, affiché une fois */
     public ?array $codeEleve = null;
 
+    /** S2-11 : date limite de réinscription (« jj/mm »), réglable ici. */
+    public string $dateLimite = '';
+
     public function mount(): void
     {
         $this->authorize('portail.ouvrir');
+        $this->dateLimite = (string) app(Parametres::class)->valeur('portail.date_fermeture_non_reinscrits', app(EntiteCourante::class)->principale());
+    }
+
+    public function reglerDateLimite(AccesPortail $acces, EntiteCourante $entite): void
+    {
+        $this->authorize('portail.ouvrir');
+        try {
+            $acces->reglerDateLimite($this->dateLimite, $entite->pourSaisie(), $this->auteur());
+        } catch (RegleMetierException $erreur) {
+            $this->dispatch('notifier', ton: 'erreur', message: $erreur->getMessage());
+
+            return;
+        }
+        $this->dispatch('notifier', message: 'Date limite de réinscription enregistrée.');
+    }
+
+    /** S2-11 : « Fermer les accès des familles non réinscrites », après confirmation sur la liste. */
+    public function fermerNonReinscrits(AccesPortail $acces): void
+    {
+        $this->authorize('portail.ouvrir');
+        try {
+            $nombre = $acces->fermerNonReinscrits($this->auteur());
+        } catch (RegleMetierException $erreur) {
+            $this->dispatch('notifier', ton: 'erreur', message: $erreur->getMessage());
+
+            return;
+        }
+        $this->dispatch('notifier', message: $nombre.' accès au portail fermé(s). Ils se rouvrent depuis la fiche de l’élève.');
     }
 
     public function updatedClasse(): void
@@ -156,6 +188,8 @@ class ComptesPortail extends Component
             'classes' => $annee ? Classe::query()->where('annee_scolaire_id', $annee->id)->where('archivee', false)->orderBy('nom')->get() : collect(),
             'apercu' => $annee && $this->onglet === 'parents' ? $acces->apercuEnMasse($entiteId, $this->classe ?: null) : null,
             'eleves' => $this->onglet === 'eleves' && $classe ? $eleves->classe($classe) : collect(),
+            'nonReinscrits' => $annee && $this->onglet === 'parents' ? $acces->comptesNonReinscrits($annee) : [],
+            'limite' => $annee ? $acces->dateLimite($annee, $entiteId) : null,
         ]);
     }
 }

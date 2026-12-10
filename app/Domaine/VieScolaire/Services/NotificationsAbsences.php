@@ -37,6 +37,8 @@ final class NotificationsAbsences
         $etablissement = (string) Entite::query()->whereKey($entiteId)->value('nom');
         $resultat = ['envoyes' => 0, 'deja' => 0, 'sans_contact' => []];
 
+        // S2-11 : un seul message par destinataire (deux parents au même numéro, fratrie), qui cite tous les enfants.
+        $parDestinataire = [];
         foreach ($absences->groupBy('inscription_id') as $inscriptionId => $siennes) {
             // RG-VIE-03 : un e-mail par enfant et par jour, même pour une absence de l'après-midi.
             $dejaPrevenu = Absence::query()->where('inscription_id', $inscriptionId)->whereDate('date_absence', $date->toDateString())
@@ -53,14 +55,21 @@ final class NotificationsAbsences
 
                 continue;
             }
-            $this->familles->envoyer($destinataire, 'absence_jour', [
-                'nom' => $eleve->prenoms.' '.$eleve->nom,
+            $parDestinataire[$destinataire][(int) $inscriptionId] = $siennes;
+        }
+        foreach ($parDestinataire as $destinataire => $enfants) {
+            $noms = array_map(fn (Collection $siennes) => $siennes->first()->inscription->eleve->prenoms.' '.$siennes->first()->inscription->eleve->nom, $enfants);
+            $detail = count($enfants) === 1
+                ? $this->detail(reset($enfants))
+                : implode(' ; ', array_map(fn (Collection $siennes) => $siennes->first()->inscription->eleve->prenoms.' : '.$this->detail($siennes), $enfants));
+            $this->familles->envoyer((string) $destinataire, 'absence_jour', [
+                'nom' => implode(' et ', $noms),
                 'date' => $date->format('d/m/Y'),
-                'detail' => $this->detail($siennes),
+                'detail' => $detail,
                 'etablissement' => $etablissement,
-            ], $siennes->first(), $entiteId);
-            Absence::query()->where('inscription_id', $inscriptionId)->whereDate('date_absence', $date->toDateString())->update(['parent_notifie_le' => now()]);
-            $resultat['envoyes']++;
+            ], reset($enfants)->first(), $entiteId);
+            Absence::query()->whereIn('inscription_id', array_keys($enfants))->whereDate('date_absence', $date->toDateString())->update(['parent_notifie_le' => now()]);
+            $resultat['envoyes'] += count($enfants);
         }
 
         return $resultat;

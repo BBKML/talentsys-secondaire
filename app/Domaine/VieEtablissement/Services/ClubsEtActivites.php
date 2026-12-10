@@ -6,6 +6,7 @@ use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Eleves\Enums\EtatInscription;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Eleves\Modeles\Responsabilite;
+use App\Domaine\Eleves\Services\Responsables;
 use App\Domaine\Finances\Enums\EtatObligation;
 use App\Domaine\Finances\Enums\NatureFrais;
 use App\Domaine\Finances\Modeles\Obligation;
@@ -280,7 +281,7 @@ final class ClubsEtActivites
         return $this->entiteCourante->sansCloisonnement(function () use ($participantId, $parent) {
             $participant = ParticipantActivite::query()->with(['activite', 'inscription'])->findOrFail($participantId);
             $responsable = Responsabilite::query()->where('eleve_id', $participant->inscription->eleve_id)
-                ->where('tuteur_id', $parent->tuteur_id)->where('acces_portail', true)->exists();
+                ->whereIn('tuteur_id', app(Responsables::class)->tuteursDuCompte($parent))->where('acces_portail', true)->exists();
             abort_unless($responsable, 404);
             // Sprint 2.1 : module « Clubs et activités » désactivé dans son établissement : introuvable.
             abort_unless(app(Modules::class)->actif('clubs', $participant->inscription->entite_id), 404);

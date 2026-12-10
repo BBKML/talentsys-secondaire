@@ -7,6 +7,9 @@
 */
 
 return [
+    // S2-11, numéros recyclés : date limite de réinscription (« jj/mm ») après laquelle l'accès au
+    // portail se ferme pour les familles sans enfant inscrit dans l'année active. Proposée ⚠ à valider.
+    'portail.date_fermeture_non_reinscrits' => '31/10',
     // RG-FIN-04 : une remise au-delà de l'un de ces seuils attend la validation de la direction.
     // 0 = toute remise est validée par un autre compte (réglage le plus prudent).
     'finances.seuil_remise_pourcentage' => 0,
