@@ -4,13 +4,17 @@ namespace Tests\Feature\Socle;
 
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Comptes\Support\Menu;
+use App\Domaine\Gestion\Services\Paie;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Services\Entites;
 use App\Domaine\Socle\Services\Modules;
 use App\Domaine\Socle\Services\Parametres;
+use App\Domaine\VieScolaire\Modeles\Absence;
 use App\Domaine\VieScolaire\Modeles\PassageInfirmerie;
+use App\Domaine\VieScolaire\Services\Appels;
 use App\Domaine\VieScolaire\Services\Infirmerie;
 use App\Livewire\Parametres\Modules as EcranModules;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Spatie\Permission\PermissionRegistrar;
@@ -89,6 +93,65 @@ class ModulesTest extends ElevesTestCase
         $refus(fn () => $this->modules->basculer('frais', true, $secretaire, $this->entite->id), 'directeur');
     }
 
+    /**
+     * Sprint 2.1 : dépendances retirées faute de code qui les impose (clubs et stock → frais,
+     * cahier de textes → emplois du temps, paie → heures des enseignants). Restent : caisse → frais,
+     * paie → caisse, heures des enseignants → emplois du temps.
+     */
+    public function test_seules_restent_les_dependances_imposees_par_le_code(): void
+    {
+        $this->assertSame(
+            ['caisse' => ['frais'], 'enseignants' => ['emplois-du-temps'], 'paie' => ['caisse']],
+            array_filter(array_map(fn (array $d) => $d['dependances'], $this->modules->definitions())),
+        );
+
+        // Frais désactivé dès que la paie et la caisse le sont : clubs et stock restent actifs.
+        foreach (['paie', 'caisse', 'frais'] as $module) {
+            $this->modules->basculer($module, false, $this->super, $this->entite->id);
+        }
+        $this->assertTrue($this->modules->actif('clubs', $this->entite->id));
+        $this->assertTrue($this->modules->actif('stock', $this->entite->id));
+
+        // Emplois du temps désactivé après les heures des enseignants : le cahier de textes reste actif.
+        $this->modules->basculer('enseignants', false, $this->super, $this->entite->id);
+        $this->modules->basculer('emplois-du-temps', false, $this->super, $this->entite->id);
+        $this->assertTrue($this->modules->actif('cahier-textes', $this->entite->id));
+        $this->assertFalse($this->modules->permissionBloquee('cahier-textes.remplir', $this->entite->id));
+    }
+
+    /** Sprint 2.1 : l'appel par demi-journée n'a pas besoin de l'emploi du temps. */
+    public function test_absences_sans_emploi_du_temps_avec_l_appel_par_demi_journee(): void
+    {
+        $this->modules->basculer('enseignants', false, $this->super, $this->entite->id);
+        $this->modules->basculer('emplois-du-temps', false, $this->super, $this->entite->id);
+        $this->assertSame('demi_journee', app(Appels::class)->mode($this->entite->id));
+
+        $aya = $this->inscrire();
+        $surveillant = $this->creerUtilisateur($this->entite, 'surveillant', ['doit_changer_mdp' => false]);
+        app(PermissionRegistrar::class)->setPermissionsTeamId($this->entite->id);
+        $jour = CarbonImmutable::today()->isWeekend() ? CarbonImmutable::today()->previous(CarbonImmutable::FRIDAY) : CarbonImmutable::today();
+        $appels = app(Appels::class);
+        $appel = $appels->ouvrir($aya->classe, $jour, 'matin', $surveillant);
+        $appels->valider($appel, [$aya->id => ['statut' => 'absent']], $surveillant);
+
+        $this->assertSame(1, Absence::query()->where('inscription_id', $aya->id)->count());
+    }
+
+    /** Sprint 2.1 : sans emploi du temps, la paie des vacataires le dit au lieu de préparer des fiches vides. */
+    public function test_vacations_refusees_sans_emploi_du_temps(): void
+    {
+        $this->modules->basculer('enseignants', false, $this->super, $this->entite->id);
+        $this->modules->basculer('emplois-du-temps', false, $this->super, $this->entite->id);
+        $this->connecter($this->super, $this->entite);
+
+        try {
+            app(Paie::class)->preparerVacations(CarbonImmutable::today()->format('Y-m'), $this->super);
+            $this->fail('Refus attendu.');
+        } catch (RegleMetierException $erreur) {
+            $this->assertStringContainsString('« Emplois du temps »', $erreur->getMessage());
+        }
+    }
+
     public function test_donnees_conservees_puis_retrouvees(): void
     {
         $aya = $this->inscrire();
@@ -153,6 +216,8 @@ class ModulesTest extends ElevesTestCase
         foreach (['eleves', 'frais', 'caisse', 'notes', 'absences'] as $module) {
             $this->assertTrue($this->modules->actif($module, $pilote->id));
         }
+        // Sprint 2.1 : sans emploi du temps, l'appel se fait par demi-journée.
+        $this->assertSame('demi_journee', app(Parametres::class)->valeur('vie_scolaire.mode_appel', $pilote->id));
         $this->assertSame(['coges'], $this->modules->desactives($this->entite->id), 'L’établissement existant ne change pas.');
     }
 }

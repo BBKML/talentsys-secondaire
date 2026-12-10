@@ -16,6 +16,7 @@ use App\Domaine\Socle\Documents\Pdf;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Services\EntiteCourante;
+use App\Domaine\Socle\Services\Modules;
 use App\Domaine\Socle\Support\Montant;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
@@ -263,6 +264,11 @@ final class Paie
             throw new RegleMetierException($vacations ? 'Ce mois n’a pas commencé : aucune heure n’est encore effectuée.' : 'Ce mois n’a pas commencé.');
         }
         $entiteId = $this->entite->pourSaisie();
+        // Sprint 2.1 : les heures des vacataires se comptent sur l'emploi du temps publié
+        // (HeuresEnseignants::seances) ; sans ce module, les fiches resteraient vides sans explication.
+        if ($vacations && ! app(Modules::class)->actif('emplois-du-temps', $entiteId)) {
+            throw new RegleMetierException('Les heures des vacataires se comptent sur l’emploi du temps : activez d’abord le module « Emplois du temps » (Paramètres › Modules).');
+        }
         $heures = $vacations ? collect($this->heures->etatMensuel($entiteId, $mois))->mapWithKeys(fn (array $l) => [$l['personnel']->id => $l]) : collect();
 
         return DB::transaction(function () use ($mois, $debut, $fin, $vacations, $entiteId, $heures, $auteur) {

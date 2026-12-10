@@ -33,6 +33,11 @@ Résultats, Vie scolaire, Rapports. Vos autres écrans sont dans « Aussi ».
   établissement » et ses tâches automatiques s'arrêtent ; **ses données sont conservées** et
   réapparaissent à la réactivation. Un module dont un autre dépend (exemple : « Frais scolaires »,
   dont dépend la caisse) ne se désactive qu'après celui-ci.
+  Dépendances : la caisse a besoin des frais scolaires ; la paie a besoin de la caisse ; les
+  heures des enseignants ont besoin des emplois du temps. Les clubs, le stock et le cahier de
+  textes fonctionnent seuls (sans frais scolaires, aucune cotisation n'est demandée). La paie des
+  vacataires compte les heures sur l'emploi du temps : sans ce module, elle le signale. Au
+  démarrage pilote, l'appel se fait par demi-journée, sans emploi du temps.
   Le portail des familles suit les mêmes interrupteurs : sans « Notes et bulletins », les parents
   ne voient ni notes ni bulletins ; sans « Frais scolaires », ni solde ni échéances ; sans
   « Caisse », pas de reçus ; sans « Absences », ni assiduité ni justification en ligne ; de même

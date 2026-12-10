@@ -10,7 +10,8 @@
 | - permissions : clés du registre (permissions.php) ; « prefixe.* » couvre toutes les clés
 |   qui commencent par « prefixe. ».
 | - routes : noms de routes (et leurs sous-routes « nom.… ») sans droit propre à vérifier.
-| - dependances : modules qui doivent rester actifs tant que celui-ci l'est.
+| - dependances : modules qui doivent rester actifs tant que celui-ci l'est. Sprint 2.1 : seules
+|   restent celles qu'un code impose (justification au-dessus de chacune).
 | - obligatoire : ne se désactive pas (le reste de l'application en dépend).
 | - pilote : activé par le préréglage « Démarrage pilote » à la création d'un établissement.
 |
@@ -84,13 +85,18 @@ return [
     'cahier-textes' => [
         'libelle' => 'Cahier de textes',
         'description' => 'Contenu des séances, devoirs et progressions, visa du censeur.',
-        'dependances' => ['emplois-du-temps'],
+        // Sprint 2.1 : sans dépendance. Une page se remplit aussi « hors emploi du temps »
+        // (CahierTextes::enregistrer : date et heure saisies) ; sans emploi du temps, seuls le suivi
+        // des séances sans cahier et « Copier vers mes autres classes » n'ont rien à proposer.
+        'dependances' => [],
         'permissions' => ['cahier-textes.*', 'progressions.*'],
         'routes' => [],
     ],
     'enseignants' => [
         'libelle' => 'Heures et absences des enseignants',
         'description' => 'Heures faites par chaque enseignant, absences et rattrapages.',
+        // Imposée : les heures faites se comptent sur les cours de l'emploi du temps publié
+        // (HeuresEnseignants::seances lit EmploiDuTemps et CoursPlanifie) ; sans lui, aucune heure.
         'dependances' => ['emplois-du-temps'],
         'permissions' => ['heures.*', 'absences-personnel.*'],
         'routes' => [],
@@ -118,22 +124,29 @@ return [
     ],
     'clubs' => [
         'libelle' => 'Clubs et activités',
-        'description' => 'Clubs, adhésions et activités hors de l’établissement (frais d’adhésion inclus).',
-        'dependances' => ['frais'],
+        'description' => 'Clubs, adhésions et activités hors de l’établissement (cotisations si « Frais scolaires » est actif).',
+        // Sprint 2.1 : sans dépendance. La cotisation est facultative (type de frais du club ou de
+        // l'activité vide) ; si « Frais scolaires » est désactivé, aucune cotisation n'est demandée.
+        'dependances' => [],
         'permissions' => ['clubs.*', 'activites.*'],
         'routes' => [],
     ],
     'stock' => [
         'libelle' => 'Stock et prêts de matériel',
-        'description' => 'Articles, mouvements, inventaires (ventes aux familles incluses) et prêts de matériel.',
-        'dependances' => ['frais'],
+        'description' => 'Articles, mouvements, inventaires et prêts de matériel ; remise des tenues payées si « Frais scolaires » est actif.',
+        // Sprint 2.1 : sans dépendance. Seule la remise des tenues payées lit les frais
+        // (Stock::tenuesARemettre) ; mouvements, inventaires et prêts n'en ont pas besoin.
+        'dependances' => [],
         'permissions' => ['stock.*', 'inventaires.*', 'prets.*'],
         'routes' => [],
     ],
     'paie' => [
         'libelle' => 'Contrats et paie du personnel',
         'description' => 'Contrats, vacations et bulletins de paie ; la paie validée devient une dépense.',
-        'dependances' => ['caisse', 'enseignants'],
+        // Imposée : payer une fiche enregistre une dépense (Paie::payer → Depenses::enregistrer,
+        // qui exige « depenses.creer », droit du module Caisse). « Heures des enseignants » n'est plus
+        // exigé : les salaires n'en ont pas besoin ; les vacations demandent l'emploi du temps (Paie::preparer).
+        'dependances' => ['caisse'],
         'permissions' => ['contrats.*', 'paie.*'],
         'routes' => [],
     ],

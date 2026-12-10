@@ -143,11 +143,15 @@ final class Modules
         $this->journal->noter($entite, $actif ? 'module_active' : 'module_desactive', null, ['module' => $module, 'par' => $auteur->id]);
     }
 
-    /** Préréglage « Démarrage pilote » : seuls les modules marqués « pilote » restent actifs. */
+    /**
+     * Préréglage « Démarrage pilote » : seuls les modules marqués « pilote » restent actifs, et
+     * l'appel se fait par demi-journée (Sprint 2.1 : il n'a pas besoin de l'emploi du temps, désactivé).
+     */
     public function appliquerPilote(int $entiteId): void
     {
         $desactives = array_keys(array_filter($this->definitions(), fn (array $d) => ! ($d['pilote'] ?? false) && ! ($d['obligatoire'] ?? false)));
         $this->parametres->definir(self::PARAMETRE, $desactives, $entiteId);
+        $this->parametres->definir('vie_scolaire.mode_appel', 'demi_journee', $entiteId);
         $this->oublier();
     }
 
