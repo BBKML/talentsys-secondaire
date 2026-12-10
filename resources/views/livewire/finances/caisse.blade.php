@@ -46,6 +46,9 @@
         @elseif ($resultats->isEmpty())
             <x-ui.etat-vide titre="Aucun élève trouvé" texte="Vérifiez l'orthographe, le matricule ou le téléphone du responsable." />
         @else
+            @if ($resultats->every(fn ($resultat) => $resultat['suggestion']))
+                <p class="px-5 pb-2 text-sm text-texte-2">Aucun élève ne s'écrit exactement « {{ trim($recherche) }} ».</p>
+            @endif
             <div class="overflow-x-auto">
                 <table class="tableau tableau-adaptatif">
                     <thead><tr><th>Élève</th><th>Classe</th><th class="text-right">Échu</th><th class="w-px"></th></tr></thead>
@@ -54,6 +57,9 @@
                             @php
                                 $candidat = $resultat['inscription'];
                             @endphp
+                            @if ($resultat['suggestion'] && ($loop->first || ! $resultats[$loop->index - 1]['suggestion']))
+                                <tr wire:key="caisse-suggestions"><td colspan="4" class="font-semibold text-texte-2">Vous cherchiez peut-être :</td></tr>
+                            @endif
                             <tr wire:key="caisse-eleve-{{ $candidat->id }}">
                                 <td class="principale font-medium">{{ $candidat->eleve->nomComplet() }}<span class="block text-sm font-normal text-texte-2">{{ $candidat->eleve->matricule }}</span></td>
                                 <td data-libelle="Classe">{{ $candidat->classe->nom }}</td>

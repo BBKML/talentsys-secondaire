@@ -5,6 +5,7 @@ namespace App\Domaine\Eleves\Services;
 use App\Domaine\Comptes\Support\Telephone;
 use App\Domaine\Eleves\Enums\EtatInscription;
 use App\Domaine\Eleves\Enums\TypeDepart;
+use App\Domaine\Eleves\Modeles\Eleve;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Eleves\Modeles\Tuteur;
 use App\Domaine\Pedagogie\Modeles\Classe;
@@ -102,6 +103,28 @@ final class AnnuaireEleves
         return $requete->join('eleves', 'eleves.id', '=', 'inscriptions.eleve_id')
             ->orderBy('eleves.nom')->orderBy('eleves.prenoms')->orderBy('inscriptions.id')
             ->select('inscriptions.*');
+    }
+
+    /**
+     * S3-06 : quand la recherche trouve moins de 3 élèves, inscriptions des élèves au nom proche
+     * (recherche phonétique), avec les mêmes filtres d'année, de classe et de situation.
+     *
+     * @param  array<string, mixed>  $filtres
+     * @return Collection<int, Inscription>
+     */
+    public function suggestions(?AnneeScolaire $annee, array $filtres, int $trouves): Collection
+    {
+        $filtres = self::filtres($filtres);
+        if ($filtres['recherche'] === '' || $trouves >= RechercheEleves::SEUIL_SUGGESTIONS) {
+            return new Collection;
+        }
+
+        $sansRecherche = ['recherche' => ''] + $filtres;
+        $perimetre = Eleve::query()->whereIn('eleves.id', $this->requete($annee, $sansRecherche)->reorder()->select('inscriptions.eleve_id'));
+        $exclus = $this->requete($annee, $filtres)->reorder()->pluck('inscriptions.eleve_id')->map(fn ($id) => (int) $id)->all();
+        $ids = $this->recherche->suggestions($perimetre, $filtres['recherche'], $exclus)->modelKeys();
+
+        return $ids === [] ? new Collection : $this->requete($annee, $sansRecherche)->whereIn('inscriptions.eleve_id', $ids)->get();
     }
 
     /** « Inscrit », « Transféré le 12/01/2027 »… */

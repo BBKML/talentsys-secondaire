@@ -136,5 +136,21 @@
                 <div class="border-t border-trait px-4 py-3">{{ $inscriptions->links() }}</div>
             @endif
         @endif
+
+        @if ($annee && $suggestions->isNotEmpty())
+            <div class="border-t border-trait px-4 py-3">
+                <h3 class="text-[15px] font-semibold text-texte">Vous cherchiez peut-être :</h3>
+                <ul class="mt-2 flex flex-col gap-1">
+                    @foreach ($suggestions as $suggestion)
+                        <li wire:key="suggestion-{{ $suggestion->id }}">
+                            <a href="{{ route('eleves.fiche', $suggestion->eleve_id) }}" wire:navigate class="inline-flex min-h-11 items-center gap-2 font-semibold">
+                                {{ $suggestion->eleve->nom }} {{ $suggestion->eleve->prenoms }}
+                                <span class="text-sm font-normal text-texte-2">{{ $suggestion->classe->nom }} · {{ $suggestion->eleve->matricule }}</span>
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
     </x-ui.panneau>
 </div>

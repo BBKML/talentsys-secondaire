@@ -27,8 +27,13 @@ class Recherche extends Component
 
     public function render(RechercheEleves $recherche)
     {
+        $resultats = $this->resultats($recherche);
+
         return view('livewire.recherche', [
-            'resultats' => $this->resultats($recherche),
+            'resultats' => $resultats,
+            'suggestions' => $resultats->count() < RechercheEleves::SEUIL_SUGGESTIONS && mb_strlen(trim($this->terme)) >= 2 && auth()->user()?->can('eleves.voir')
+                ? $recherche->suggestions(Eleve::query()->visibles(), $this->terme, $resultats->modelKeys())->load('inscriptions.classe')
+                : new Collection,
             'anneeActive' => AnneeScolaire::active()?->id,
         ]);
     }
