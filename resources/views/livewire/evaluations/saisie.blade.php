@@ -10,7 +10,7 @@
 {{-- Saisie des notes (P-ENS-1, maquette « Enseignant · Saisie des notes ») : la grille à gauche,
      l'évaluation (avancement, statistiques, actions) à droite et toujours visible. --}}
 <div class="flex flex-col gap-6" x-data="grilleNotes({{ $evaluation->id }}, @js($modifiees))">
-    <x-ui.en-tete :surtitre="'Notes · '.$evaluation->classe->nom.' · '.$evaluation->matiere->libelle"
+    <x-ui.en-tete aide="notes" :surtitre="'Notes · '.$evaluation->classe->nom.' · '.$evaluation->matiere->libelle"
         :titre="$evaluation->type->libelle.($evaluation->titre ? ' · '.$evaluation->titre : '')"
         :sous-titre="$evaluation->periode->libelle.' · '.$evaluation->date_evaluation->translatedFormat('D j M Y').' · barème '.Nombre::decimal($evaluation->bareme)">
         <x-slot:actions>

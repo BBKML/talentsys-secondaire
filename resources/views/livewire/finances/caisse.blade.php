@@ -3,7 +3,7 @@
     $modeSelectionne = $modes->firstWhere('id', (int) $modePaiementId);
 @endphp
 <div class="flex flex-col gap-6">
-    <x-ui.en-tete titre="Caisse" sous-titre="Encaissements du jour et suivi de votre session." />
+    <x-ui.en-tete titre="Caisse" aide="caisse" sous-titre="Encaissements du jour et suivi de votre session." />
     @can('depenses.voir')
         <div class="-mt-4 flex justify-end"><a class="text-sm font-semibold text-encre-700" href="{{ route('depenses') }}" wire:navigate>Consulter les dépenses</a></div>
     @endcan

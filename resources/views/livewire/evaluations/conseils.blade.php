@@ -1,5 +1,5 @@
 <div class="flex flex-col gap-6">
-    <x-ui.en-tete titre="Conseils de classe" sous-titre="Programmer, composer et convoquer chaque conseil, puis le tenir : les bulletins sont figés à sa clôture.">
+    <x-ui.en-tete titre="Conseils de classe" aide="bulletins" sous-titre="Programmer, composer et convoquer chaque conseil, puis le tenir : les bulletins sont figés à sa clôture.">
         @if ($peutTenir)
             <x-slot:actions>
                 <x-ui.bouton variante="secondaire" :href="route('conseils.examens')" wire:navigate>Résultats d’examen</x-ui.bouton>

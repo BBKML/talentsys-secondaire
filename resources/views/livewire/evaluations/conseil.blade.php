@@ -1,5 +1,5 @@
 <div class="flex flex-col gap-6" @if ($generation && $generation['etat']?->enCours()) wire:poll.3s @endif>
-    <x-ui.en-tete :titre="'Conseil de classe · '.$conseil->classe->nom" :sous-titre="$conseil->periode->libelle.' · '.$conseil->statut->libelle()" surtitre="Conseils de classe">
+    <x-ui.en-tete aide="conseil" :titre="'Conseil de classe · '.$conseil->classe->nom" :sous-titre="$conseil->periode->libelle.' · '.$conseil->statut->libelle()" surtitre="Conseils de classe">
         <x-slot:actions>
             <x-ui.bouton variante="secondaire" :href="route('conseils', ['periode' => $conseil->periode_id])" wire:navigate>Toutes les classes</x-ui.bouton>
         </x-slot:actions>

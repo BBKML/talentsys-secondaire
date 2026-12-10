@@ -4,7 +4,7 @@
     $derniereClasse = fn ($eleve) => $eleve->inscriptions->sortByDesc('annee_scolaire_id')->first()?->classe?->nom;
 @endphp
 <div class="flex flex-col gap-6">
-    <x-ui.en-tete titre="Inscrire un élève" :sous-titre="$annee ? 'Année '.$annee->libelle : null">
+    <x-ui.en-tete titre="Inscrire un élève" aide="inscription" :sous-titre="$annee ? 'Année '.$annee->libelle : null">
         <x-slot:actions>
             @if ($annees->count() > 1 && ! $inscription)
                 <label for="annee-inscription" class="sr-only">Année scolaire</label>
