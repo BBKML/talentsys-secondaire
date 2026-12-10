@@ -40,6 +40,7 @@ class GenerationBulletinsTest extends EvaluationsTestCase
 
     private function conseilPret(): ConseilClasse
     {
+        $this->noterEspagnolCommeLesMaths();
         $this->connecter($this->censeur, $this->entite);
         $conseil = app(ConseilsClasse::class)->ouvrir($this->trimestre, $this->sixieme1);
         foreach ($this->eleves as $eleve) {

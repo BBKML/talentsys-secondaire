@@ -4,10 +4,12 @@ namespace Tests\Feature\Evaluations;
 
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Eleves\Modeles\Inscription;
+use App\Domaine\Evaluations\Enums\EtatNote;
 use App\Domaine\Evaluations\Modeles\ConseilClasse;
 use App\Domaine\Evaluations\Modeles\Evaluation;
 use App\Domaine\Evaluations\Modeles\TypeEvaluation;
 use App\Domaine\Evaluations\Services\Evaluations;
+use App\Domaine\Evaluations\Services\Notes;
 use App\Domaine\Evaluations\Services\ProcesVerbaux;
 use App\Domaine\Evaluations\Services\SeancesConseil;
 use App\Domaine\Pedagogie\Modeles\Matiere;
@@ -80,6 +82,38 @@ abstract class EvaluationsTestCase extends ElevesTestCase
         ];
         // Droits par établissement (comme le middleware « entite ») pour les appels directs aux services.
         app(PermissionRegistrar::class)->setPermissionsTeamId($this->entite->id);
+    }
+
+    /**
+     * S3-03 : une matière à coefficient sans aucune note bloque la validation du conseil. Les
+     * tests qui ne portent pas sur l'espagnol (LV2 de BROU Ines) lui donnent, en espagnol, les
+     * mêmes notes qu'en mathématiques aux mêmes dates : sa moyenne générale et tous les
+     * résultats attendus restent inchangés.
+     */
+    protected function noterEspagnolCommeLesMaths(): void
+    {
+        $brou = $this->eleves[1];
+        $notes = app(Notes::class);
+        $maths = Evaluation::query()->with('notes')->where('classe_id', $this->sixieme1->id)->where('matiere_id', $this->maths->id)->orderBy('date_evaluation')->get();
+        foreach ($maths as $evaluation) {
+            $note = $evaluation->notes->firstWhere('inscription_id', $brou->id);
+            $deja = Evaluation::query()->where('classe_id', $this->sixieme1->id)->where('matiere_id', $this->espagnol->id)
+                ->whereDate('date_evaluation', $evaluation->date_evaluation)->where('type_evaluation_id', $evaluation->type_evaluation_id)->exists();
+            if ($note === null || $deja) {
+                continue;
+            }
+            $espagnol = app(Evaluations::class)->creer([
+                'classe_id' => $this->sixieme1->id, 'matiere_id' => $this->espagnol->id, 'type_evaluation_id' => $evaluation->type_evaluation_id,
+                'date_evaluation' => $evaluation->date_evaluation->toDateString(), 'bareme' => (string) $evaluation->bareme,
+            ], $this->professeur);
+            $saisie = match ($note->etat) {
+                EtatNote::Notee => (string) $note->valeur,
+                EtatNote::Absent => 'a',
+                EtatNote::AbsentJustifie => 'aj',
+                EtatNote::Dispense => 'd',
+            };
+            $notes->saisir($espagnol, $brou, $saisie, $this->professeur);
+        }
     }
 
     /**

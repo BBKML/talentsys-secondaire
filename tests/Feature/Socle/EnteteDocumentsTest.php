@@ -111,6 +111,7 @@ class EnteteDocumentsTest extends EvaluationsTestCase
         foreach ($this->eleves as $eleve) {
             app(Notes::class)->saisir($evaluation, $eleve, '12', $this->professeur);
         }
+        $this->noterEspagnolCommeLesMaths();
         $this->connecter($this->censeur, $this->entite);
         $conseil = app(ConseilsClasse::class)->ouvrir($evaluation->periode, $this->sixieme1);
         foreach ($this->eleves as $eleve) {

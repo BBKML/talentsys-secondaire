@@ -131,6 +131,8 @@ final class ConseilsClasse
             if ($resultats['eleves'] === []) {
                 throw new RegleMetierException("Aucun élève dans la {$conseil->classe->nom} pour ce conseil.");
             }
+            // S3-03 : une matière à coefficient sans aucune note bloque la validation.
+            app(ControlesConseil::class)->exigerDesNotes($resultats);
             // Fin d'année : toute décision différente de la proposition exige un motif (§6).
             $annuels = $conseil->avec_decisions_annuelles ? $this->annuels->classe($conseil->classe, $conseil) : null;
             if ($annuels !== null && ($manquants = $this->annuels->motifsManquants($annuels)) !== []) {

@@ -105,6 +105,11 @@ class MoyenneAnnuelleTest extends EvaluationsTestCase
     public function test_appliquer_1_2_2_refuse_apres_le_conseil_de_fin_d_annee(): void
     {
         $this->poidsEgaux();
+        $this->noterEspagnolCommeLesMaths();
+        // S3-03 : BROU, seule hispaniste, n'a aucune note au 2e trimestre ; une note d'espagnol
+        // permet de valider ce conseil (ce test ne porte pas sur ses moyennes).
+        $espagnolT2 = $this->evaluation(['matiere_id' => $this->espagnol->id, 'date_evaluation' => '2027-01-20']);
+        app(Notes::class)->saisir($espagnolT2, $this->eleves[1], '10', $this->professeur);
         $conseils = app(ConseilsClasse::class);
         foreach ($this->trimestres as $trimestre) {
             $conseils->valider($conseils->ouvrir($trimestre, $this->sixieme1), $this->censeur);

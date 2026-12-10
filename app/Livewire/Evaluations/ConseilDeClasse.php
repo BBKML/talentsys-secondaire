@@ -12,6 +12,7 @@ use App\Domaine\Evaluations\Modeles\ConseilClasse;
 use App\Domaine\Evaluations\Services\Appreciations;
 use App\Domaine\Evaluations\Services\Bulletins;
 use App\Domaine\Evaluations\Services\ConseilsClasse;
+use App\Domaine\Evaluations\Services\ControlesConseil;
 use App\Domaine\Evaluations\Services\GenerationBulletins;
 use App\Domaine\Evaluations\Services\Resultats;
 use App\Domaine\Evaluations\Services\ResultatsAnnuels;
@@ -205,6 +206,8 @@ class ConseilDeClasse extends Component
             'bulletinsPrets' => $prets,
             'resultats' => $donnees,
             'completude' => $donnees ? $conseils->completude($donnees) : null,
+            // S3-03 : contrôles de cohérence avant la validation, avec un lien pour corriger.
+            'controles' => $donnees ? app(ControlesConseil::class)->controles($conseil, $donnees) : [],
             'bulletins' => $enVigueur,
             'annuels' => $enPreparation && $conseil->avec_decisions_annuelles ? $annuels->classe($conseil->classe, $conseil) : null,
             'retenus' => $enPreparation ? [] : $bulletins->retenus($enVigueur->pluck('inscription')),

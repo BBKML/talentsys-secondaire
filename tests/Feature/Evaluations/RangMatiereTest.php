@@ -86,6 +86,7 @@ class RangMatiereTest extends EvaluationsTestCase
     /** @return list<bool> */
     private function colonneRangDesBulletins(): array
     {
+        $this->noterEspagnolCommeLesMaths();
         $this->connecter($this->censeur, $this->entite);
         $conseil = app(ConseilsClasse::class)->ouvrir($this->trimestre, $this->sixieme1);
         foreach ($this->eleves as $eleve) {

@@ -62,6 +62,7 @@ class FinDAnneeTest extends EvaluationsTestCase
                 $notes->saisir($evaluation, $this->eleves[$indice], $note, $this->professeur);
             }
         }
+        $this->noterEspagnolCommeLesMaths();
         $this->connecter($this->censeur, $this->entite);
     }
 
