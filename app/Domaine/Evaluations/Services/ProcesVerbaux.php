@@ -339,6 +339,7 @@ final class ProcesVerbaux
             'mesuresVisibles' => $mesures->where('visible_parents', true)->countBy(fn (MesureEleveConseil $m) => $m->mesure->libelle)->all(),
             'mesuresInternes' => $mesures->where('visible_parents', false)->count(),
             'annuels' => $annuels->sortBy(fn (Bulletin $b) => [$b->non_classe ? 1 : 0, $b->rang ?? PHP_INT_MAX])->values(),
+            'formuleAnnuelle' => $annuels->isEmpty() ? null : app(ResultatsAnnuels::class)->formule($conseil->periode->annee_scolaire_id, $conseil->entite_id),
             'decisionsAnnuelles' => $annuels->map(fn (Bulletin $b) => $b->donnees['contenu']['decision_courte'] ?? null)->filter()->countBy()->sortKeys()->all(),
             'projet' => ! $this->estValide($conseil),
         ];

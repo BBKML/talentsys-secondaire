@@ -148,7 +148,8 @@ class FinDAnneeTest extends EvaluationsTestCase
         // D9 : la moyenne de l'établissement d'origine entre dans la moyenne annuelle.
         $conseils->reporterMoyenne($conseil, $candidat, $this->trimestres[0], '9', 'Lycée de Bouaké', $this->censeur);
         $ligne = $annuels->classe($this->terminaleD, $conseil)['eleves'][0];
-        $this->assertSame(['11.00', 'Lycée de Bouaké'], [$ligne['moyenne'], $ligne['periodes'][$this->trimestres[0]->id]['reportee']]);
+        // Poids 1-2-2 (S1-01) : (9 × 1 + 12 × 2 + 12 × 2) / 5 = 11,40.
+        $this->assertSame(['11.40', 'Lycée de Bouaké'], [$ligne['moyenne'], $ligne['periodes'][$this->trimestres[0]->id]['reportee']]);
 
         $examens = app(Examens::class);
         $examens->saisir($candidat, 'ajourne', null, $this->censeur);

@@ -195,6 +195,7 @@
 
     @if ($annuels->isNotEmpty())
         <h2>Décisions de fin d’année</h2>
+        <p class="discret" style="margin: 0 0 4pt;">{{ $formuleAnnuelle }}</p>
         <p style="margin: 0 0 4pt;">
             @foreach ($decisionsAnnuelles as $decision => $nombre){{ $loop->first ? '' : ' · ' }}{{ ucfirst($decision) }} : <strong>{{ $nombre }}</strong>@endforeach
         </p>

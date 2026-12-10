@@ -63,6 +63,19 @@
                         @if ($selection->estCloturee())
                             <p class="text-sm text-texte-2">Année clôturée : les périodes sont en lecture seule.</p>
                         @endif
+                        @if ($poidsEgaux)
+                            <x-ui.alerte ton="attention">
+                                <div class="flex flex-col gap-2">
+                                    <p>Les trimestres de cette année ont le même poids : la moyenne annuelle est la moyenne simple des trois trimestres. La pratique courante en Côte d’Ivoire compte le 2e et le 3e trimestre deux fois.</p>
+                                    @can('annees.modifier')
+                                        <x-ui.confirmation titre="Appliquer les poids 1-2-2 ?" confirmer="Appliquer 1-2-2" action="appliquerPoidsUsuels">
+                                            <x-slot:declencheur><x-ui.bouton variante="secondaire" class="self-start">Appliquer 1-2-2</x-ui.bouton></x-slot:declencheur>
+                                            Les poids deviendront : 1er trimestre × 1, 2e trimestre × 2, 3e trimestre × 2. Les moyennes annuelles non encore validées seront recalculées. Le changement est conservé dans le journal d’audit.
+                                        </x-ui.confirmation>
+                                    @endcan
+                                </div>
+                            </x-ui.alerte>
+                        @endif
                         @forelse ($periodes as $id => $periode)
                             <div wire:key="periode-{{ $id }}" class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_80px] items-end gap-3 border-t border-trait-doux pt-4 first:border-t-0 first:pt-0 max-sm:grid-cols-1">
                                 <div class="col-span-3 text-[15px] font-semibold max-sm:col-span-1">{{ ucfirst($libellesPeriodes[$id] ?? '') }}</div>
@@ -85,7 +98,7 @@
                         @if (! $selection->estCloturee() && count($periodes) > 0)
                             @can('annees.modifier')
                                 <div class="flex items-center justify-between gap-3 pt-2">
-                                    <span class="text-sm text-texte-2">Le poids sert au calcul de la moyenne annuelle.</span>
+                                    <span class="text-sm text-texte-2">Le poids sert au calcul de la moyenne annuelle. Pratique courante en Côte d’Ivoire : 1er trimestre × 1, 2e et 3e trimestres × 2. À faire valider par le censeur.</span>
                                     <x-ui.bouton type="submit" chargement="enregistrerPeriodes">Enregistrer les périodes</x-ui.bouton>
                                 </div>
                             @endcan

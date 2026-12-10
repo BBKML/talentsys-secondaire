@@ -57,7 +57,7 @@
                     @foreach ($menu['enfants'] as $enfantMenu)
                         <li>
                             <a href="{{ $enfantMenu['href'] }}" @class(['flex min-h-11 items-center gap-2.5 rounded-champ px-2.5 py-1.5', 'bg-encre-50' => $enfantMenu['actif'], 'hover:bg-discret' => ! $enfantMenu['actif']])>
-                                @if ($enfantMenu['photo'] ?? null)<img src="{{ $enfantMenu['photo'] }}" alt="" class="size-8 shrink-0 rounded-full bg-discret object-cover">@else<span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-encre-600 text-xs font-bold text-white" aria-hidden="true">{{ $enfantMenu['initiales'] }}</span>@endif
+                                @if ($enfantMenu['photo'] ?? null)<img src="{{ $enfantMenu['photo'] }}" alt="" class="size-8 shrink-0 rounded-full bg-discret object-cover">@else<span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-encre-600 text-sm font-bold text-white" aria-hidden="true">{{ $enfantMenu['initiales'] }}</span>@endif
                                 <span class="flex min-w-0 flex-col leading-5">
                                     <span @class(['truncate text-[15px]', 'font-semibold text-encre-700' => $enfantMenu['actif'], 'font-medium text-texte' => ! $enfantMenu['actif']])>{{ $enfantMenu['nom'] }}</span>
                                     <span class="truncate text-sm text-texte-2">{{ $enfantMenu['classe'] }}</span>
@@ -173,7 +173,7 @@
                         @foreach ($menu['enfants'] as $enfantMenu)
                             <li>
                                 <a href="{{ $enfantMenu['href'] }}" @class(['flex min-h-12 items-center gap-3 rounded-[8px] px-3', 'bg-encre-50 font-semibold text-encre-700' => $enfantMenu['actif'], 'font-medium text-texte hover:bg-discret' => ! $enfantMenu['actif']])>
-                                    @if ($enfantMenu['photo'] ?? null)<img src="{{ $enfantMenu['photo'] }}" alt="" class="size-8 shrink-0 rounded-full bg-discret object-cover">@else<span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-encre-600 text-xs font-bold text-white" aria-hidden="true">{{ $enfantMenu['initiales'] }}</span>@endif
+                                    @if ($enfantMenu['photo'] ?? null)<img src="{{ $enfantMenu['photo'] }}" alt="" class="size-8 shrink-0 rounded-full bg-discret object-cover">@else<span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-encre-600 text-sm font-bold text-white" aria-hidden="true">{{ $enfantMenu['initiales'] }}</span>@endif
                                     <span class="min-w-0 truncate text-[15px]">{{ $enfantMenu['nom'] }} <span class="font-normal text-texte-2">· {{ $enfantMenu['classe'] }}</span></span>
                                 </a>
                             </li>

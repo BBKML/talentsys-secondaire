@@ -4,6 +4,7 @@ namespace App\Livewire;
 
 use App\Domaine\Bibliotheque\Modeles\Emprunt;
 use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Comptes\Services\Comptes;
 use App\Domaine\Eleves\Modeles\DepotPiece;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Eleves\Services\PiecesEnLigne;
@@ -46,13 +47,16 @@ class Accueil extends Component
     public function render(EtatSysteme $etatSysteme, DemandesValidation $demandes)
     {
         $utilisateur = Auth::user();
+        $etat = $utilisateur->can('parametres.voir') ? $etatSysteme->releve() : null;
 
         return view('livewire.accueil', [
             'utilisateur' => $utilisateur,
+            // S1-03 à S1-05 : alertes d'exploitation en bandeau, pour le super administrateur.
+            'bandeaux' => $etat !== null && app(Comptes::class)->estSuperAdministrateur($utilisateur) ? $etat['alertes'] : [],
             // Direction : demandes des autres comptes à valider (remises…).
             'aValider' => $utilisateur->can('validations.voir') ? $demandes->enAttentePour($utilisateur)->where('demandee_par', '!=', $utilisateur->id)->count() : 0,
             // L'administrateur et le directeur voient l'état du système (SOC-13).
-            'etat' => $utilisateur->can('parametres.voir') ? $etatSysteme->releve() : null,
+            'etat' => $etat,
             // Direction (FIN-13), comptabilité et caisse (rapports financiers) : situation financière du jour.
             'finances' => ($utilisateur->can('validations.voir') && $utilisateur->can('finances.voir')) || $utilisateur->can('rapports.finances')
                 ? app(RapportsFinanciers::class)->tableauDirection(AnneeScolaire::active()) : null,

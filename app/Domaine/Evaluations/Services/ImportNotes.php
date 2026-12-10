@@ -4,6 +4,7 @@ namespace App\Domaine\Evaluations\Services;
 
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Eleves\Modeles\Inscription;
+use App\Domaine\Evaluations\Enums\SourceNote;
 use App\Domaine\Evaluations\Modeles\Evaluation;
 use App\Domaine\Evaluations\Modeles\Note;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
@@ -154,7 +155,7 @@ final class ImportNotes
         return DB::transaction(function () use ($evaluation, $aEnregistrer, $auteur, $motif) {
             $inscriptions = Inscription::query()->whereIn('id', array_column($aEnregistrer, 'inscription_id'))->get()->keyBy('id');
             foreach ($aEnregistrer as $ligne) {
-                $this->notes->saisir($evaluation, $inscriptions[$ligne['inscription_id']], $ligne['saisie'], $auteur, $motif);
+                $this->notes->saisir($evaluation, $inscriptions[$ligne['inscription_id']], $ligne['saisie'], $auteur, $motif, SourceNote::Import);
             }
 
             return count($aEnregistrer);

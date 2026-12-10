@@ -7,6 +7,7 @@ use App\Domaine\Socle\Modeles\Sauvegarde;
 use App\Domaine\Socle\Sauvegardes\FrequenceSauvegarde;
 use App\Domaine\Socle\Sauvegardes\LancerSauvegarde;
 use App\Domaine\Socle\Sauvegardes\OutilsMysql;
+use App\Domaine\Socle\Services\EtatSysteme;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -55,7 +56,7 @@ class ListeSauvegardes extends Component
             ? 'Sauvegarde automatique toutes les 6 heures : 4 h, 10 h, 16 h et 22 h.' : 'Sauvegarde automatique chaque soir à 22 h.');
     }
 
-    public function render(OutilsMysql $outils)
+    public function render(OutilsMysql $outils, EtatSysteme $etat)
     {
         $sauvegardes = Sauvegarde::query()->with('auteur')->latest('demarree_le')->limit(40)->get();
         $enCours = $sauvegardes->contains('statut', Sauvegarde::EN_COURS);
@@ -72,6 +73,7 @@ class ListeSauvegardes extends Component
             'copieExterne' => config('talensys.general.sauvegarde.copie_externe'),
             'chiffrement' => (bool) config('talensys.general.sauvegarde.mot_de_passe'),
             'retention' => config('talensys.general.sauvegarde.retention'),
+            'alertes' => $etat->alertesSauvegarde(),
         ]);
     }
 }

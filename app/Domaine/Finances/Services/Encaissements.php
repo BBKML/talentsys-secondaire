@@ -371,7 +371,7 @@ final class Encaissements implements TraitementDemande
         }
         $motif = trim($motif);
         if ($motif === '') {
-            throw new RegleMetierException('Indiquez le motif de l’annulation; il apparaîtra sur le journal et le reçu.');
+            throw new RegleMetierException('Indiquez le motif de l’annulation : il apparaîtra sur le journal et le reçu.');
         }
 
         return DB::transaction(function () use ($encaissement, $motif, $auteur) {

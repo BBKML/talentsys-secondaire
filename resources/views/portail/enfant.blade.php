@@ -445,7 +445,7 @@
                     <li class="flex items-center gap-3 py-2.5 text-[15px]">
                         <span class="flex w-12 shrink-0 flex-col items-center rounded-[8px] bg-survol py-1 leading-tight" aria-hidden="true">
                             <span class="text-[17px] font-semibold tabular-nums">{{ $evenement['debut']->format('j') }}</span>
-                            <span class="text-xs text-texte-2 uppercase">{{ $evenement['debut']->translatedFormat('M') }}</span>
+                            <span class="text-sm text-texte-2 uppercase">{{ $evenement['debut']->translatedFormat('M') }}</span>
                         </span>
                         <span class="flex min-w-0 flex-col">
                             <span class="font-medium">{{ $evenement['libelle'] }}</span>

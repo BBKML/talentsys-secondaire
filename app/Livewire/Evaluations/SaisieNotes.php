@@ -6,9 +6,11 @@ use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Evaluations\Enums\EtatEvaluation;
 use App\Domaine\Evaluations\Enums\EtatNote;
+use App\Domaine\Evaluations\Enums\SourceNote;
 use App\Domaine\Evaluations\Modeles\Evaluation;
 use App\Domaine\Evaluations\Modeles\Note;
 use App\Domaine\Evaluations\Services\Evaluations;
+use App\Domaine\Evaluations\Services\HistoriqueNotes;
 use App\Domaine\Evaluations\Services\ImportNotes;
 use App\Domaine\Evaluations\Services\Notes;
 use App\Domaine\Evaluations\Services\Verrouillages;
@@ -41,6 +43,10 @@ class SaisieNotes extends Component
     public string $motif = '';
 
     public string $nouveauBareme = '';
+
+    /** Élève dont l'historique de la note est ouvert (S1-02). */
+    #[Locked]
+    public ?int $historiqueDe = null;
 
     /** Fichier Excel rempli hors connexion. */
     public mixed $fichier = null;
@@ -107,24 +113,45 @@ class SaisieNotes extends Component
     }
 
     /**
-     * Enregistre une case ; la réponse dit à la grille ce qu'il faut afficher.
+     * Enregistre une case ; la réponse dit à la grille ce qu'il faut afficher. La source
+     * annoncée par la grille (écran, collage, hors connexion) va à l'historique des notes ;
+     * une correction du censeur est reconnue par le service, jamais déclarée par la grille.
      *
-     * @return array{ok: bool, affichage?: string, message?: string}
+     * @return array{ok: bool, affichage?: string, message?: string, modifiee?: bool}
      */
-    public function enregistrerNote(int $inscriptionId, string $saisie, Notes $notes): array
+    public function enregistrerNote(int $inscriptionId, string $saisie, string $source = 'ecran'): array
     {
+        $notes = app(Notes::class);
         $inscription = Inscription::query()->find($inscriptionId);
         if ($inscription === null) {
             return ['ok' => false, 'message' => 'Élève introuvable.'];
         }
 
         try {
-            $note = $notes->saisir($this->evaluation(), $inscription, $saisie, $this->auteur(), $this->correction() ? $this->motif : null);
+            $note = $notes->saisir($this->evaluation(), $inscription, $saisie, $this->auteur(), $this->correction() ? $this->motif : null, SourceNote::depuisGrille($source));
         } catch (RegleMetierException $erreur) {
             return ['ok' => false, 'message' => $erreur->getMessage()];
         }
 
-        return ['ok' => true, 'affichage' => $note?->affichage() ?? ''];
+        return ['ok' => true, 'affichage' => $note?->affichage() ?? '',
+            'modifiee' => app(HistoriqueNotes::class)->aUnHistoriqueVisible($this->evaluation(), $inscription->id, $this->auteur())];
+    }
+
+    /**
+     * S1-02 : historique d'une note. Censeur, directeur et super administrateur (`notes.historique`)
+     * voient tout ; l'enseignant ne voit que ses propres modifications.
+     */
+    public function voirHistorique(int $inscriptionId, HistoriqueNotes $historique): void
+    {
+        if (! $historique->aUnHistoriqueVisible($this->evaluation(), $inscriptionId, $this->auteur())) {
+            abort(403);
+        }
+        $this->historiqueDe = $inscriptionId;
+    }
+
+    public function fermerPanneau(): void
+    {
+        $this->historiqueDe = null;
     }
 
     /** EVA-03 : « aj » pour les absents justifiés à l'appel du jour de l'évaluation. */
@@ -226,9 +253,10 @@ class SaisieNotes extends Component
         return $utilisateur;
     }
 
-    public function render(Evaluations $evaluations, Verrouillages $verrouillages)
+    public function render(Evaluations $evaluations, Verrouillages $verrouillages, HistoriqueNotes $historique)
     {
         $evaluation = $this->evaluation();
+        $auteur = $this->auteur();
         $eleves = $evaluations->eleves($evaluation);
         $notes = Note::query()->where('evaluation_id', $evaluation->id)->get()->keyBy('inscription_id');
         $notees = $notes->filter(fn (Note $n) => $n->etat === EtatNote::Notee)->pluck('valeur')->map(fn ($v) => (string) $v);
@@ -240,6 +268,11 @@ class SaisieNotes extends Component
             'verrouillee' => $verrouillages->estVerrouillee($evaluation->periode, $evaluation->classe),
             'correction' => $this->correction(),
             'absentsJustifies' => count(app(Notes::class)->absentsJustifies($evaluation)),
+            'modifiees' => $historique->inscriptionsModifiees($evaluation, $auteur),
+            'historique' => $this->historiqueDe === null ? null : [
+                'eleve' => Inscription::query()->with('eleve')->find($this->historiqueDe)?->eleve->nomComplet(),
+                'phrases' => $historique->phrases($evaluation, $this->historiqueDe, $auteur),
+            ],
             'stats' => [
                 'moyenne' => $notees->isEmpty() ? null : bcdiv($notees->reduce(fn ($t, $v) => bcadd($t, $v, 2), '0'), (string) $notees->count(), 2),
                 'min' => $notees->isEmpty() ? null : $notees->reduce(fn ($m, $v) => $m === null || bccomp($v, $m, 2) < 0 ? $v : $m),

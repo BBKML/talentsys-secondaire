@@ -20,7 +20,7 @@ class ReferentielsTest extends FeatureTestCase
     {
         $ajouts = app(ChargeurReferentiels::class)->charger();
 
-        $this->assertSame(['cycles' => 2, 'niveaux' => 7, 'series' => 8, 'options' => 2, 'matieres' => 14, 'pieces' => 5, 'types_frais' => 9, 'modes_paiement' => 7, 'types_evaluation' => 5, 'banque_appreciations' => 14, 'motifs_absence' => 7, 'types_sanction' => 5, 'motifs_disciplinaires' => 8, 'mesures_conseil' => 10], $ajouts);
+        $this->assertSame(['cycles' => 2, 'niveaux' => 7, 'series' => 8, 'options' => 2, 'matieres' => 14, 'pieces' => 5, 'types_frais' => 10, 'modes_paiement' => 7, 'types_evaluation' => 5, 'banque_appreciations' => 14, 'motifs_absence' => 7, 'types_sanction' => 5, 'motifs_disciplinaires' => 8, 'mesures_conseil' => 10], $ajouts);
         $this->assertSame(['6e', '5e', '4e', '3e', '2nde', '1ère', 'Tle'], Niveau::query()->orderBy('ordre')->pluck('code')->all());
         $this->assertSame('2nde', Niveau::query()->where('code', '3e')->first()?->niveauSuivant?->code);
         $this->assertSame(['3e', 'Tle'], Niveau::query()->where('est_niveau_examen', true)->orderBy('ordre')->pluck('code')->all());

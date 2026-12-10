@@ -1,12 +1,23 @@
 <?php
 
+use App\Domaine\Socle\Jobs\BattementDeCoeur;
 use App\Domaine\Socle\Sauvegardes\FrequenceSauvegarde;
+use App\Domaine\Socle\Services\SurveillanceTaches;
 use Illuminate\Support\Facades\Schedule;
 
 /*
 | Planificateur : `php artisan schedule:run` chaque minute
 | (Planificateur de tâches sous Windows, cron sous Linux — guide d'installation).
 */
+
+// S1-05 : battements de cœur. Le planificateur note son passage ; la petite tâche mise en
+// file prouve que la file d'attente est traitée. Placés avant l'ouvrier ci-dessous, qui la
+// traite dans la même minute. L'état du système alerte s'ils s'arrêtent.
+Schedule::call(fn () => app(SurveillanceTaches::class)->battementPlanificateur())
+    ->everyMinute()
+    ->name('battement-planificateur');
+Schedule::job(new BattementDeCoeur)
+    ->everyMinute();
 
 // Ouvrier de la file d'attente sans superviseur : il traite les tâches puis s'arrête.
 Schedule::command('queue:work --stop-when-empty --max-time=55 --tries=3')
