@@ -1,3 +1,4 @@
+@php($maxAppreciation = \App\Domaine\Evaluations\Services\Appreciations::LONGUEUR_MAX_GENERALE)
 <div class="flex flex-col gap-6" @if ($generation && $generation['etat']?->enCours()) wire:poll.3s @endif>
     <x-ui.en-tete aide="conseil" :titre="'Conseil de classe · '.$conseil->classe->nom" :sous-titre="$conseil->periode->libelle.' · '.$conseil->statut->libelle()" surtitre="Conseils de classe">
         <x-slot:actions>
@@ -100,7 +101,10 @@
                                         </select>
                                     </td>
                                     <td>
-                                        <input type="text" list="phrases-conseil" maxlength="255" aria-label="Appréciation du conseil pour {{ $ligne['inscription']->eleve->prenoms }}" value="{{ $ligne['appreciation'] }}" wire:change="enregistrer({{ $id }}, 'appreciation', $event.target.value)" class="h-9 w-full min-w-72 rounded-md border border-trait-fort px-2 text-[15px]">
+                                        <div x-data="{ n: {{ mb_strlen((string) $ligne['appreciation']) }} }" class="flex flex-col gap-0.5">
+                                            <input x-on:input="n = $event.target.value.length" aria-describedby="compteur-{{ $id }}" type="text" list="phrases-conseil" maxlength="{{ $maxAppreciation }}" aria-label="Appréciation du conseil pour {{ $ligne['inscription']->eleve->prenoms }}" value="{{ $ligne['appreciation'] }}" wire:change="enregistrer({{ $id }}, 'appreciation', $event.target.value)" class="h-9 w-full min-w-72 rounded-md border border-trait-fort px-2 text-[15px]">
+                                            <span id="compteur-{{ $id }}" data-compteur-max="{{ $maxAppreciation }}" class="text-right text-sm tabular-nums text-texte-2" x-bind:class="n >= {{ $maxAppreciation }} && 'text-erreur'"><span x-text="n">{{ mb_strlen((string) $ligne['appreciation']) }}</span> / {{ $maxAppreciation }}</span>
+                                        </div>
                                     </td>
                                 </tr>
                             @endforeach

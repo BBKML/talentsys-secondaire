@@ -19,7 +19,11 @@ use Illuminate\Database\Eloquent\Collection;
  */
 final class Appreciations
 {
+    /** Appréciation par matière, et phrase de la banque. */
     public const LONGUEUR_MAX = 255;
+
+    /** Appréciation générale du conseil de classe (tient sur le bulletin d'une page). */
+    public const LONGUEUR_MAX_GENERALE = 300;
 
     /** @var array<string, Collection<int, BanqueAppreciation>> phrases lues une fois par requête */
     private array $banques = [];
@@ -79,8 +83,9 @@ final class Appreciations
             throw new RegleMetierException("Cet élève n’est pas dans la {$classe->nom}.");
         }
         $texte = trim(preg_replace('/\s+/u', ' ', $texte) ?? '');
-        if (mb_strlen($texte) > self::LONGUEUR_MAX) {
-            throw new RegleMetierException('L’appréciation dépasse '.self::LONGUEUR_MAX.' caractères : raccourcissez-la.');
+        $maximum = $matiere === null ? self::LONGUEUR_MAX_GENERALE : self::LONGUEUR_MAX;
+        if (mb_strlen($texte) > $maximum) {
+            throw new RegleMetierException(($matiere === null ? 'L’appréciation générale' : 'L’appréciation').' dépasse '.$maximum.' caractères : raccourcissez-la.');
         }
 
         $existante = Appreciation::query()->where('periode_id', $periode->id)->where('inscription_id', $inscription->id)

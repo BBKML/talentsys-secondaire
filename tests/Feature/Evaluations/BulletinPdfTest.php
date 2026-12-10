@@ -4,6 +4,7 @@ namespace Tests\Feature\Evaluations;
 
 use App\Domaine\Evaluations\Modeles\Bulletin;
 use App\Domaine\Evaluations\Modeles\TypeEvaluation;
+use App\Domaine\Evaluations\Services\Appreciations;
 use App\Domaine\Evaluations\Services\ConseilsClasse;
 use App\Domaine\Evaluations\Services\Notes;
 use App\Domaine\Socle\Documents\Pdf;
@@ -78,5 +79,19 @@ class BulletinPdfTest extends EvaluationsTestCase
         $this->assertSame(2, preg_match_all('/\/Type\s*\/Page(?![a-z])/', app(Pdf::class)->depuisVue('pdf.evaluations.bulletins', $parametres, 'portrait', 'a4', false)));
         $html = view('pdf.evaluations.bulletins', $parametres + ['police' => fn (string $f) => $f])->render();
         $this->assertStringContainsString('Page 2 sur 2 · édité le '.now()->format('d/m/Y'), $html);
+    }
+
+    public function test_appreciation_generale_de_300_caracteres_et_15_matieres_sur_une_page(): void
+    {
+        $donnees = self::quinzeMatieres($this->donneesBulletin());
+        $donnees['contenu']['appreciation'] = AppreciationGeneraleLongueurTest::texte(Appreciations::LONGUEUR_MAX_GENERALE);
+        $this->assertSame(300, mb_strlen($donnees['contenu']['appreciation']));
+        $parametres = [
+            'bulletins' => [['donnees' => $donnees, 'adresse' => 'https://exemple.test/verification/bulletin/abcdef', 'qr' => 'data:image/svg+xml;base64,'.base64_encode((string) QrCode::format('svg')->size(200)->margin(0)->errorCorrection('M')->generate('https://exemple.test/verification/bulletin/abcdef'))]],
+            'logo' => null, 'cachet' => null, 'titre' => 'Bulletins',
+        ];
+
+        $pdf = app(Pdf::class)->depuisVue('pdf.evaluations.bulletins', $parametres, 'portrait', 'a4', false);
+        $this->assertSame(1, preg_match_all('/\/Type\s*\/Page(?![a-z])/', $pdf), 'Appréciation de 300 caractères et 15 matières : une seule page A4.');
     }
 }
