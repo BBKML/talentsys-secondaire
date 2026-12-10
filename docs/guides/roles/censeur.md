@@ -38,4 +38,7 @@ Emplois du temps, Cahiers de textes, Résultats.
    Le rang dans chaque matière n'est pas imprimé par défaut : cochez « Afficher le rang par
    matière sur le bulletin » dans Paramètres › Évaluations avant de valider le conseil (même règle
    que le rang général, ex-aequo compris ; un élève dispensé n'a pas de rang dans la matière).
+   **Dispenses** (EPS sur certificat médical, par exemple) : fiche de l'élève › « Dispenses ».
+   Choisissez la matière, l'année ou une période, le motif et, si vous l'avez, la pièce. L'élève
+   n'est plus attendu dans les évaluations de cette matière ; le bulletin affiche « Dispensé ».
 4. **Résultats** : comparaison des classes et des niveaux.

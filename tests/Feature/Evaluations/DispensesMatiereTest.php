@@ -188,6 +188,13 @@ class DispensesMatiereTest extends EvaluationsTestCase
             $this->assertStringContainsString('droit', $erreur->getMessage());
         }
 
+        // Sprint 2.1 : le censeur et le directeur ont le droit (décision du client).
+        foreach (['censeur', 'directeur'] as $role) {
+            $compte = $this->creerUtilisateur($this->entite, $role, ['doit_changer_mdp' => false]);
+            app(PermissionRegistrar::class)->setPermissionsTeamId($this->entite->id);
+            $this->assertTrue($compte->can('eleves.dispenser'), "Le rôle $role peut dispenser.");
+        }
+
         // Écran : depuis la fiche de l'élève.
         $this->connecter($this->super, $this->entite);
         Livewire::test(DispensesEleve::class, ['inscription' => $this->eleves[0]->id])

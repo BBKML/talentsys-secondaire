@@ -33,7 +33,7 @@ return [
     'directeur' => [
         'libelle' => 'Directeur',
         'permissions' => [
-            'parametres.voir', 'etablissement.entete', 'modules.gerer', 'rapports.ministere', 'utilisateurs.voir', 'sauvegardes.voir', 'communication.voir', 'classes.voir', 'personnel.voir', 'personnel.exporter',
+            'parametres.voir', 'etablissement.entete', 'modules.gerer', 'eleves.dispenser', 'rapports.ministere', 'utilisateurs.voir', 'sauvegardes.voir', 'communication.voir', 'classes.voir', 'personnel.voir', 'personnel.exporter',
             'eleves.voir', 'eleves.voir_sante', 'eleves.exporter', 'eleves.donnees_personnelles', 'parents.voir', 'parents.exporter', 'documents.annuler', 'audit.voir',
             // Finances : lecture et validation (remises, plus tard annulations et dépenses).
             'finances.voir', 'remises.valider', 'validations.voir',
@@ -57,7 +57,7 @@ return [
     'censeur' => ['libelle' => 'Censeur', 'permissions' => [
         'classes.voir', 'classes.creer', 'classes.modifier', 'programme.modifier', 'affectations.modifier',
         'personnel.voir', 'personnel.creer', 'personnel.modifier', 'personnel.exporter', 'eleves.voir', 'eleves.exporter', 'parents.voir', 'parents.exporter',
-        'notes.suivre', 'notes.corriger', 'notes.consulter', 'notes.historique', 'periodes.verrouiller', 'conseils.gerer', 'bulletins.imprimer', 'resultats.voir', 'rapports.ministere', 'absences.voir', 'sanctions.voir', 'annonces.publier',
+        'notes.suivre', 'notes.corriger', 'notes.consulter', 'eleves.dispenser', 'notes.historique', 'periodes.verrouiller', 'conseils.gerer', 'bulletins.imprimer', 'resultats.voir', 'rapports.ministere', 'absences.voir', 'sanctions.voir', 'annonces.publier',
         'emplois-du-temps.voir', 'emplois-du-temps.gerer', 'cahier-textes.voir', 'cahier-textes.viser', 'progressions.modifier',
         'heures.voir', 'heures.confirmer', 'heures.exporter', 'absences-personnel.gerer', 'conseils.voir', 'conseils.tenir', 'conseils.programmer',
         'calendrier.voir', 'calendrier.gerer', 'inscriptions.changer_serie', 'roles-classe.gerer', 'reunions.voir', 'reunions.gerer', 'clubs.voir', 'clubs.gerer',
