@@ -69,6 +69,19 @@ class NiveauxSeries extends Component
         $this->coches = $serie->niveaux->pluck('id')->mapWithKeys(fn ($id) => [$id => true])->all();
     }
 
+    /** S3-04 : proposer (ou ne plus proposer) une série livrée désactivée, en un clic. */
+    public function basculerSerie(int $id, Referentiels $referentiels): void
+    {
+        $this->authorize('referentiels.modifier');
+        $serie = Serie::query()->with('niveaux')->findOrFail($id);
+        try {
+            $referentiels->modifierSerie($serie, ['libelle' => $serie->libelle, 'type' => $serie->type->value, 'actif' => ! $serie->actif], $serie->niveaux->modelKeys());
+            $this->dispatch('notifier', message: $serie->actif ? "Série {$serie->code} retirée des séries proposées." : "Série {$serie->code} proposée : saisissez ses coefficients dans Classes › Programme.");
+        } catch (RegleMetierException $erreur) {
+            $this->addError('referentiel', $erreur->getMessage());
+        }
+    }
+
     public function creerOption(): void
     {
         $this->authorize('referentiels.modifier');

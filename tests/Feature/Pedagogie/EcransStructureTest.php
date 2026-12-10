@@ -131,11 +131,11 @@ class EcransStructureTest extends FeatureTestCase
 
         Livewire::test(NiveauxSeries::class)
             ->call('creerSerie')
-            ->set('code', 'G1')->set('libelle', 'Techniques administratives')->set('type', 'technique')
+            ->set('code', 'G3')->set('libelle', 'Techniques commerciales')->set('type', 'technique')
             ->set("coches.{$premiere->id}", true)
-            ->call('enregistrer')->assertHasNoErrors()->assertSee('Techniques administratives');
+            ->call('enregistrer')->assertHasNoErrors()->assertSee('Techniques commerciales');
 
-        $this->assertSame(['1ère'], Serie::query()->where('code', 'G1')->firstOrFail()->niveaux->pluck('code')->all());
+        $this->assertSame(['1ère'], Serie::query()->where('code', 'G3')->firstOrFail()->niveaux->pluck('code')->all());
 
         Livewire::test(NiveauxSeries::class)
             ->call('creerOption')->set('code', 'LV2-ARA')->set('libelle', 'LV2 Arabe')->set('groupeExclusif', 'lv2')

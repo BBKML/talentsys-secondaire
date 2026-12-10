@@ -36,6 +36,15 @@ return [
         ['code' => 'E', 'libelle' => 'Mathématiques et techniques', 'type' => 'technique', 'actif' => false, 'niveaux' => ['2nde', '1ère', 'Tle']],
         ['code' => 'F', 'libelle' => 'Techniques industrielles', 'type' => 'technique', 'actif' => false, 'niveaux' => ['2nde', '1ère', 'Tle']],
         ['code' => 'G', 'libelle' => 'Techniques économiques', 'type' => 'technique', 'actif' => false, 'niveaux' => ['2nde', '1ère', 'Tle']],
+        // S3-04 : séries techniques et série B, désactivées. Aucun coefficient n'est livré : chaque
+        // établissement les saisit (Classes › Programme). Libellés et niveaux à faire confirmer.
+        ['code' => 'F1', 'libelle' => 'Construction mécanique', 'type' => 'technique', 'actif' => false, 'niveaux' => ['2nde', '1ère', 'Tle']],
+        ['code' => 'F2', 'libelle' => 'Électronique', 'type' => 'technique', 'actif' => false, 'niveaux' => ['2nde', '1ère', 'Tle']],
+        ['code' => 'F3', 'libelle' => 'Électrotechnique', 'type' => 'technique', 'actif' => false, 'niveaux' => ['2nde', '1ère', 'Tle']],
+        ['code' => 'F4', 'libelle' => 'Génie civil', 'type' => 'technique', 'actif' => false, 'niveaux' => ['2nde', '1ère', 'Tle']],
+        ['code' => 'G1', 'libelle' => 'Techniques administratives', 'type' => 'technique', 'actif' => false, 'niveaux' => ['2nde', '1ère', 'Tle']],
+        ['code' => 'G2', 'libelle' => 'Techniques quantitatives de gestion', 'type' => 'technique', 'actif' => false, 'niveaux' => ['2nde', '1ère', 'Tle']],
+        ['code' => 'B', 'libelle' => 'Économie', 'type' => 'generale', 'actif' => false, 'niveaux' => ['1ère', 'Tle']],
     ],
 
     'options' => [

@@ -53,7 +53,10 @@
                                 <td>@if ($serie->actif)<x-ui.etiquette ton="succes">Proposée</x-ui.etiquette>@else<x-ui.etiquette>Archivée</x-ui.etiquette>@endif</td>
                                 <td class="text-right">
                                     @can('referentiels.modifier')
-                                        <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="editerSerie({{ $serie->id }})">Modifier</x-ui.bouton>
+                                        <span class="inline-flex flex-wrap justify-end gap-1">
+                                            <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="basculerSerie({{ $serie->id }})">{{ $serie->actif ? 'Ne plus proposer' : 'Proposer' }}</x-ui.bouton>
+                                            <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="editerSerie({{ $serie->id }})">Modifier</x-ui.bouton>
+                                        </span>
                                     @endcan
                                 </td>
                             </tr>
