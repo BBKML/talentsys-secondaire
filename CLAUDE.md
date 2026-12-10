@@ -55,6 +55,7 @@ Logiciel de gestion des collèges et lycées, vendu avec son code source et inst
 - Fichiers dans un test : `$this->stockageIsole()` (FeatureTestCase), jamais `Storage::fake('local')` : sous Windows, le dossier factice commun se verrouille entre deux tests et l'écriture échoue sans erreur.
 - Ne jamais appeler `set_time_limit()` sans condition : en ligne de commande la limite vaut 0 (illimitée) et l'abaisser tue la suite de tests. On n'allonge qu'une limite existante (`ConseilsClasse::valider`).
 - Chaque critère d'acceptation du cahier des charges devient un test.
+- Captures d'écran (390 et 1366 px) : `node scripts/captures-ecrans.mjs` contre un serveur `php -S` lancé depuis `public/` sur une base de démonstration `*_test` (procédure en tête du script) ; exemples de PDF : `php artisan test --group=captures`. Résultats dans `docs/captures/` (non versionné, index `docs/captures/INDEX.md`).
 
 ## À ne pas faire
 - Modifier `../Talensys_Superieur` (référence en lecture seule).
