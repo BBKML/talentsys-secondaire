@@ -44,9 +44,10 @@ final class SuiviFamille
      *
      * @param  Collection<int, mixed>  $devoirs  travail à faire (CahierTextes::devoirs)
      * @param  array<string, mixed>|null  $finances  situation du compte (ComptesEleves::situation)
+     * @param  array<string, bool>  $modules  modules actifs (Portail::modules) ; absent = tous actifs
      * @return array<string, mixed>
      */
-    public function aujourdhui(Inscription $inscription, Collection $devoirs, ?array $finances): array
+    public function aujourdhui(Inscription $inscription, Collection $devoirs, ?array $finances, array $modules = []): array
     {
         $jour = CarbonImmutable::today();
         $fermeture = $this->calendrier->raisonFermeture($inscription->entite_id, $jour);
@@ -79,6 +80,9 @@ final class SuiviFamille
             'devoirs' => $prochain === null ? collect() : $devoirs->filter(fn ($d) => $d->travail_pour !== null && $d->travail_pour->isSameDay($prochain))->values(),
             'echeance' => $finances['prochaine'] ?? null,
             'echu' => (int) ($finances['echu'] ?? 0),
+            // Sprint 2.1 : la présence et les devoirs ne s'affichent que si leur module est actif.
+            'avecPresence' => $modules['absences'] ?? true,
+            'avecDevoirs' => $modules['cahier-textes'] ?? true,
         ];
     }
 
@@ -139,10 +143,13 @@ final class SuiviFamille
      * Calendrier de l'établissement des trois prochains mois : congés et jours fériés, compositions
      * de la classe, conseil de classe programmé, réunions de parents.
      *
+     * @param  array<string, bool>  $modules  modules actifs (Portail::modules) ; absent = tous actifs
      * @return list<array{debut: CarbonImmutable, fin: ?CarbonImmutable, libelle: string, nature: string}>
      */
-    public function calendrier(Inscription $inscription): array
+    public function calendrier(Inscription $inscription, array $modules = []): array
     {
+        $avecNotes = $modules['notes'] ?? true;
+        $avecReunions = $modules['reunions'] ?? true;
         $debut = CarbonImmutable::today();
         $fin = $debut->addMonths(3);
         $lignes = [];
@@ -155,18 +162,18 @@ final class SuiviFamille
                 }
             }
         }
-        $compositions = Evaluation::query()->with('matiere')->where('classe_id', $inscription->classe_id)->whereNotNull('composition_ref')
+        $compositions = ! $avecNotes ? collect() : Evaluation::query()->with('matiere')->where('classe_id', $inscription->classe_id)->whereNotNull('composition_ref')
             ->whereBetween('date_evaluation', [$debut->toDateString(), $fin->toDateString()])->orderBy('date_evaluation')->get()
             ->groupBy(fn (Evaluation $e) => $e->date_evaluation->toDateString());
         foreach ($compositions as $date => $liste) {
             $lignes[] = ['debut' => CarbonImmutable::parse($date), 'fin' => null, 'libelle' => $liste->map(fn (Evaluation $e) => $e->matiere->libelle)->unique()->implode(', '), 'nature' => 'Composition'];
         }
-        foreach (ConseilClasse::query()->where('classe_id', $inscription->classe_id)->whereNotNull('date_prevue')
+        foreach (! $avecNotes ? [] : ConseilClasse::query()->where('classe_id', $inscription->classe_id)->whereNotNull('date_prevue')
             ->whereIn('statut', [StatutConseil::Programme, StatutConseil::Preparation])
             ->whereBetween('date_prevue', [$debut->toDateString(), $fin->endOfDay()->toDateTimeString()])->get() as $conseil) {
             $lignes[] = ['debut' => CarbonImmutable::parse($conseil->date_prevue), 'fin' => null, 'libelle' => 'Conseil de classe de la '.$inscription->classe->nom, 'nature' => 'Conseil de classe'];
         }
-        foreach (Reunion::query()->where('type', TypeReunion::Parents)->where('statut', StatutReunion::Prevue)
+        foreach (! $avecReunions ? [] : Reunion::query()->where('type', TypeReunion::Parents)->where('statut', StatutReunion::Prevue)
             ->whereBetween('debut_le', [$debut->toDateTimeString(), $fin->endOfDay()->toDateTimeString()])->get() as $reunion) {
             $classes = $reunion->cible['classes'] ?? [];
             if ($classes === [] || in_array($inscription->classe_id, array_map('intval', $classes), true)) {

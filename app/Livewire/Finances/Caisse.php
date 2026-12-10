@@ -18,6 +18,7 @@ use App\Domaine\Finances\Services\SessionsCaisse;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Support\Montant;
+use App\Livewire\Concerns\EnvoieParWhatsApp;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -29,6 +30,8 @@ use Livewire\Component;
 #[Title('Caisse')]
 class Caisse extends Component
 {
+    use EnvoieParWhatsApp;
+
     public string $recherche = '';
 
     #[Locked]

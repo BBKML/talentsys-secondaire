@@ -11,6 +11,7 @@ use App\Domaine\EmploisDuTemps\Services\EmploisDuTemps;
 use App\Domaine\Socle\Documents\Pdf;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\Entite;
+use App\Domaine\Socle\Services\EnteteDocuments;
 use App\Domaine\Socle\Services\JournalAudit;
 use App\Domaine\Socle\Services\Sequences;
 use Carbon\CarbonImmutable;
@@ -153,7 +154,7 @@ final class DocumentsEleves
             'annee' => $inscription->anneeScolaire,
             'inscription' => $inscription,
             'eleve' => $inscription->eleve,
-            'entete' => (array) config('talensys.general.entete_documents'),
+            'entete' => app(EnteteDocuments::class)->pour($entite),
             'logo' => $image($entite->logo_chemin, 'image/png'),
             'cachet' => $image($entite->cachet_chemin, 'image/png'),
             'photo' => $image($inscription->eleve->photo_chemin, 'image/jpeg'),

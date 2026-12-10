@@ -201,4 +201,36 @@ Code provisoire : {code}, à changer à la première connexion.
         'variables' => ['date', 'erreur'],
         'contenu' => "La sauvegarde du {date} a échoué.\n\nErreur : {erreur}\n\nOuvrez TalentSys › Sauvegardes pour relancer une sauvegarde, puis vérifiez l’état du système.",
     ],
+    // S2-08 : messages WhatsApp préparés (lien wa.me ouvert par l'utilisateur, aucun envoi
+    // automatique). Pas de données sensibles (santé, détail des sanctions) dans ces modèles.
+    'whatsapp_contact' => [
+        'libelle' => 'WhatsApp : message au contact de l’élève',
+        'canal' => 'whatsapp',
+        'variables' => ['eleve', 'classe', 'etablissement'],
+        'contenu' => "Bonjour, ici {etablissement}.\nNous souhaitons échanger avec vous au sujet de {eleve} ({classe}). Merci de nous rappeler ou de répondre à ce message.",
+    ],
+    'whatsapp_relance' => [
+        'libelle' => 'WhatsApp : relance d’impayé',
+        'canal' => 'whatsapp',
+        'variables' => ['eleve', 'classe', 'montant', 'date', 'etablissement'],
+        'contenu' => "Bonjour, ici {etablissement}.\nLe solde échu de la scolarité de {eleve} ({classe}) est de {montant} au {date}. Merci de passer à la caisse ou de contacter la comptabilité.\nSi vous avez déjà réglé, ne tenez pas compte de ce message.",
+    ],
+    'whatsapp_absence' => [
+        'libelle' => 'WhatsApp : avis d’absence',
+        'canal' => 'whatsapp',
+        'variables' => ['eleve', 'classe', 'date', 'etablissement'],
+        'contenu' => "Bonjour, ici {etablissement}.\n{eleve} ({classe}) est absent(e) le {date}. Merci de justifier cette absence auprès de la vie scolaire.",
+    ],
+    'whatsapp_paiement' => [
+        'libelle' => 'WhatsApp : confirmation de paiement',
+        'canal' => 'whatsapp',
+        'variables' => ['eleve', 'classe', 'montant', 'recu', 'date', 'etablissement'],
+        'contenu' => "Bonjour, ici {etablissement}.\nNous confirmons la réception de votre paiement de {montant} pour {eleve} ({classe}) le {date}, reçu n° {recu}. Merci.",
+    ],
+    'whatsapp_convocation' => [
+        'libelle' => 'WhatsApp : convocation des parents',
+        'canal' => 'whatsapp',
+        'variables' => ['eleve', 'classe', 'date', 'heure', 'etablissement'],
+        'contenu' => "Bonjour, ici {etablissement}.\nVous êtes convoqué(e) à l’établissement au sujet de {eleve} ({classe}), le {date} à {heure}. Une lettre de convocation vous est remise. Merci de confirmer votre présence.",
+    ],
 ];

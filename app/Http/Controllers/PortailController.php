@@ -67,7 +67,8 @@ class PortailController extends Controller
 
         $pourEleve = $portail->estEleve($parent);
         // Refonte UX : une rubrique par page, comme les écrans des autres espaces.
-        $rubrique = MenuPortail::rubrique($requete->query('rubrique'), $enfant['financier']);
+        // Sprint 2.1 : une rubrique d'un module désactivé dans son établissement n'est pas proposée.
+        $rubrique = MenuPortail::rubrique($requete->query('rubrique'), $enfant['financier'], $portail->modules($enfant['inscription']));
 
         return view('portail.enfant', $enfant + $portail->detail($enfant) + [
             'parent' => $parent,
@@ -98,6 +99,7 @@ class PortailController extends Controller
     {
         $parent = $this->parent($requete);
         $enfant = $portail->enfant($parent, $eleve);
+        $portail->exigerModule($enfant['inscription'], 'absences');
         $requete->validate(
             ['justificatif' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120']],
             ['justificatif.mimes' => 'Joignez une photo JPG ou PNG, ou un PDF.', 'justificatif.max' => 'Le justificatif ne doit pas dépasser 5 Mo.'],
@@ -136,6 +138,7 @@ class PortailController extends Controller
     {
         $utilisateur = $this->parent($requete);
         $enfant = $portail->enfant($utilisateur, $eleve);
+        $portail->exigerModule($enfant['inscription'], 'clubs');
         $retour = redirect()->route('portail.enfant', ['eleve' => $eleve, 'rubrique' => 'clubs']);
         try {
             $demande = $adhesions->demander($utilisateur, $enfant['inscription'], $club, $requete->input('message'));
@@ -152,6 +155,7 @@ class PortailController extends Controller
         $ligne = DemandeClub::query()->with('inscription')->find($demande) ?? abort(404);
         // Seulement une demande de l'un de ses enfants (404 sinon).
         $portail->enfant($utilisateur, $ligne->inscription->eleve_id);
+        $portail->exigerModule($ligne->inscription, 'clubs');
         $retour = redirect()->route('portail.enfant', ['eleve' => $ligne->inscription->eleve_id, 'rubrique' => 'clubs']);
         try {
             $adhesions->retirer($utilisateur, $ligne);
@@ -181,6 +185,7 @@ class PortailController extends Controller
         abort_if($recu === null, 404);
         $enfant = $portail->enfant($parent, $recu->inscription->eleve_id);
         abort_unless($enfant['financier'], 404);
+        $portail->exigerModule($recu->inscription, 'caisse');
         $situation = $comptes->situation($recu->inscription);
 
         return view('finances.recu', [

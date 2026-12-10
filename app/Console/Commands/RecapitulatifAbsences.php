@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Services\EntiteCourante;
+use App\Domaine\Socle\Services\Modules;
 use App\Domaine\Socle\Services\Parametres;
 use App\Domaine\VieScolaire\Services\NotificationsAbsences;
 use Carbon\CarbonImmutable;
@@ -25,6 +26,10 @@ class RecapitulatifAbsences extends Command
         $maintenant = CarbonImmutable::now();
         $entites = $entiteCourante->sansCloisonnement(fn () => Entite::query()->where('actif', true)->get());
         foreach ($entites as $entite) {
+            // S2-10 : module « Absences et appel » désactivé pour cet établissement : rien à envoyer.
+            if (! app(Modules::class)->actif('absences', $entite->id)) {
+                continue;
+            }
             if ($parametres->valeur('vie_scolaire.avis_absence', $entite->id) !== 'recapitulatif'
                 || $maintenant->format('H:i') < (string) $parametres->valeur('vie_scolaire.heure_recapitulatif', $entite->id)) {
                 continue;

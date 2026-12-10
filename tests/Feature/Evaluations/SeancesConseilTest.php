@@ -191,7 +191,7 @@ class SeancesConseilTest extends EvaluationsTestCase
         $compte = $this->seances->cloturer($this->conseil(), $this->directeur);
 
         $conseil = $this->conseil();
-        $this->assertSame([StatutConseil::Termine, 3], [$conseil->statut, $compte['nouveaux']]);
+        $this->assertSame([StatutConseil::Termine, 3, 3], [$conseil->statut, $compte['a_generer'], $conseil->generation_compte['nouveaux'] ?? null]);
         $this->assertNotNull($conseil->seance_close_le);
         $this->assertTrue(app(Verrouillages::class)->estVerrouillee($this->trimestre, $this->sixieme1));
         // Aucune mention d'office : Adou avait le tableau d'honneur proposé, le conseil n'a rien retenu.

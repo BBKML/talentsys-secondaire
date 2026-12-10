@@ -17,6 +17,7 @@ use App\Domaine\VieScolaire\Modeles\TypeSanction;
 use App\Domaine\VieScolaire\Services\ConseilsDiscipline;
 use App\Domaine\VieScolaire\Services\ElevesARisque;
 use App\Domaine\VieScolaire\Services\Sanctions;
+use App\Livewire\Concerns\EnvoieParWhatsApp;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
@@ -32,6 +33,8 @@ use Throwable;
 #[Title('Discipline')]
 class Discipline extends Component
 {
+    use EnvoieParWhatsApp;
+
     /** sanctions | propositions | risque | conseils */
     #[Url(except: 'sanctions')]
     public string $onglet = 'sanctions';

@@ -11,6 +11,7 @@ use App\Domaine\Socle\Sauvegardes\OutilsMysql;
 use App\Domaine\Socle\Services\AnneesScolaires;
 use App\Domaine\Socle\Services\EntiteCourante;
 use App\Domaine\Socle\Services\Entites;
+use App\Domaine\Socle\Support\GardeBase;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -83,7 +84,7 @@ class Installer extends Command
         }
         [$motDePasseSauvegarde, $nouveauMotDePasse] = $sauvegarde;
 
-        $this->components->task('Création des tables', fn () => $this->callSilently('migrate', ['--force' => true]) === 0);
+        $this->components->task('Création des tables', fn () => GardeBase::autoriser(fn () => $this->callSilently('migrate', ['--force' => true])) === 0);
         $this->components->task('Rôles et permissions', fn () => (bool) $roles->synchroniser());
         $this->components->task('Référentiels (niveaux, séries, matières)', fn () => $this->callSilently('talensys:referentiels') === 0);
 

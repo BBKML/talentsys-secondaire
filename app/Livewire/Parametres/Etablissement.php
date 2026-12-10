@@ -37,6 +37,9 @@ class Etablissement extends Component
 
     public string $motifDesactivation = '';
 
+    /** S2-10 : préréglage « Démarrage pilote » à la création (4 modules, les autres s'activent ensuite). */
+    public bool $demarragePilote = true;
+
     /** Temps de trajet entre campus, en minutes, par paire « a-b » (super administrateur, D-EDT-16). @var array<string, string> */
     public array $trajets = [];
 
@@ -54,6 +57,7 @@ class Etablissement extends Component
         $this->resetErrorBag();
         $this->entiteEditee = null;
         $this->responsable = '';
+        $this->demarragePilote = true;
         $this->form = array_fill_keys($this->champs(), '') + ['type' => TypeEntite::College->value];
         $this->panneau = true;
     }
@@ -104,8 +108,9 @@ class Etablissement extends Component
                 $entites->nommerResponsable($entite, $this->responsable === '' ? null : (int) $this->responsable, $this->auteur());
                 $message = 'Entité modifiée.';
             } else {
-                $entites->creer($donnees);
-                $message = 'Entité créée. Ses périodes ont été préparées pour les années ouvertes.';
+                $entites->creer($donnees, $this->demarragePilote);
+                $message = 'Entité créée. Ses périodes ont été préparées pour les années ouvertes.'
+                    .($this->demarragePilote ? ' Démarrage pilote : activez les autres modules dans Paramètres › Modules.' : '');
             }
         } catch (RegleMetierException $erreur) {
             $this->addError('form.code', $erreur->getMessage());

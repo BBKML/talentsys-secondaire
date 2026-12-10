@@ -56,7 +56,7 @@ class NouvelleInscription extends Component
     /** Homonyme écarté : l'utilisateur confirme qu'il s'agit d'une autre personne (RG-ELV-02). */
     public bool $autrePersonne = false;
 
-    /** @var list<array{telephone: string, nom: string, prenoms: string, email: string, lien: string, responsable_financier: bool}> */
+    /** @var list<array{telephone: string, nom: string, prenoms: string, email: string, lien: string, responsable_financier: bool, choix_numero: string, tuteur_existant: string, choix_manuel: bool}> */
     public array $responsables = [];
 
     public string $type = 'nouvelle';
@@ -229,10 +229,37 @@ class NouvelleInscription extends Component
         $this->resetErrorBag();
     }
 
-    /** @return array{telephone: string, nom: string, prenoms: string, email: string, lien: string, responsable_financier: bool} */
+    /** @return array{telephone: string, nom: string, prenoms: string, email: string, lien: string, responsable_financier: bool, choix_numero: string, tuteur_existant: string, choix_manuel: bool} */
     private function responsableVide(): array
     {
-        return ['telephone' => '', 'nom' => '', 'prenoms' => '', 'email' => '', 'lien' => '', 'responsable_financier' => false];
+        return ['telephone' => '', 'nom' => '', 'prenoms' => '', 'email' => '', 'lien' => '', 'responsable_financier' => false,
+            'choix_numero' => '', 'tuteur_existant' => '', 'choix_manuel' => false];
+    }
+
+    /**
+     * S2-11 : numéro déjà connu. « Même personne » est proposé si le nom saisi est proche d'une seule
+     * fiche ; un nom nettement différent ne présélectionne rien. Un choix fait à la main n'est plus recalculé.
+     */
+    public function updatedResponsables(mixed $valeur, string $cle): void
+    {
+        [$rang, $champ] = array_pad(explode('.', $cle, 2), 2, '');
+        $i = (int) $rang;
+        if (! isset($this->responsables[$i])) {
+            return;
+        }
+        if (in_array($champ, ['choix_numero', 'tuteur_existant'], true)) {
+            $this->responsables[$i]['choix_manuel'] = true;
+
+            return;
+        }
+        if (! in_array($champ, ['telephone', 'nom', 'prenoms'], true) || $this->responsables[$i]['choix_manuel']) {
+            return;
+        }
+        $responsables = app(Responsables::class);
+        $r = $this->responsables[$i];
+        $defaut = $responsables->choixParDefaut($responsables->connus($r['telephone']), $r['nom'], $r['prenoms']);
+        $this->responsables[$i]['choix_numero'] = (string) $defaut['choix'];
+        $this->responsables[$i]['tuteur_existant'] = (string) $defaut['tuteur_id'];
     }
 
     /** Élève de l'entité, ou homonyme du groupe proposé à l'écran (passage collège → lycée). */
@@ -297,7 +324,10 @@ class NouvelleInscription extends Component
                 : collect(),
             'homonymes' => ! $this->eleveId ? $eleves->doublons($this->nom, $this->prenoms, $this->dateNaissance) : collect(),
             'tuteursConnus' => collect($this->responsables)->map(fn (array $r) => $responsables->parTelephone($r['telephone'])),
-            'enfantsDe' => fn ($tuteur) => $responsables->enfants($tuteur),
+            // S2-11 : fiches qui portent déjà ce numéro, avec leurs enfants.
+            'numerosConnus' => collect($this->responsables)->map(fn (array $r) => $responsables->resume($responsables->connus($r['telephone']))),
+            'nomsDifferents' => collect($this->responsables)->map(fn (array $r) => trim($r['nom'].$r['prenoms']) !== ''
+                && $responsables->connus($r['telephone'])->every(fn ($t) => ! $responsables->estProche($t, $r['nom'], $r['prenoms']))),
             'liens' => LienParente::cases(),
             'types' => $this->eleveId ? TypeInscription::cases() : [TypeInscription::Nouvelle, TypeInscription::TransfertEntrant],
             'regimes' => Regime::cases(),

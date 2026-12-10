@@ -16,11 +16,24 @@ sur votre accueil et sur la fiche de l'élève (encadré « Pièces du dossier �
 demande un motif que la famille lit sur son portail avant de la renvoyer. Rien ne change au
 dossier avant votre réponse.
 
+**WhatsApp** : sur la fiche de l'élève, onglet « Responsables », « Envoyer par WhatsApp » (sous le
+contact prioritaire) ouvre WhatsApp avec un message déjà écrit. Vous l'envoyez vous-même ; les textes
+se modifient dans Paramètres › Communication (modèles « WhatsApp : … »).
+
 ## Documents
 
 - **Documents** : certificat de scolarité, attestation, relevé de notes… Chaque document porte un
   code de vérification ; une erreur se corrige en annulant le document puis en le refaisant.
 - Bulletins : imprimez-les une fois le conseil de classe validé.
+
+## Candidats aux examens
+
+- **Élèves › Exporter › Candidats aux examens** : liste des candidats au BEPC (3e) ou au BAC
+  (terminales, par série). Corrigez d'abord les points signalés (matricule national, lieu de
+  naissance, orthographe, photo, série, doublon) : chaque phrase mène à la fiche de l'élève.
+- Exports **Excel** et **PDF signé** (en-tête officiel). Aucun modèle officiel n'est fourni :
+  « Colonnes de l'export » permet de choisir les colonnes et leur ordre selon le fichier demandé.
+- Les candidats libres ne sont pas gérés pour l'instant.
 
 ## Familles
 

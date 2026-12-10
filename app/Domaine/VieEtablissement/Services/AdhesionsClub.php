@@ -8,6 +8,7 @@ use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Finances\Modeles\TypeFrais;
 use App\Domaine\Finances\Services\Tarifs;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
+use App\Domaine\Socle\Services\Modules;
 use App\Domaine\VieEtablissement\Enums\StatutReunion;
 use App\Domaine\VieEtablissement\Modeles\Activite;
 use App\Domaine\VieEtablissement\Modeles\Club;
@@ -140,6 +141,10 @@ final class AdhesionsClub
     /** Montant de la cotisation pour cet élève, d'après la grille tarifaire (null si aucun tarif). */
     private function cotisation(Inscription $inscription, TypeFrais $type): ?int
     {
+        // Sprint 2.1 : « Frais scolaires » désactivé : aucune cotisation n'est demandée.
+        if (! app(Modules::class)->actif('frais', $inscription->entite_id)) {
+            return null;
+        }
         $ligne = $this->tarifs->ligneApplicable($this->tarifs->lignes($inscription->anneeScolaire, $type), $inscription->classe->niveau_id,
             $inscription->classe->serie_id, $inscription->statut_affectation, $inscription->regime);
 

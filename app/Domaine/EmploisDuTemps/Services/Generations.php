@@ -17,6 +17,7 @@ use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Services\EntiteCourante;
 use App\Domaine\Socle\Services\JournalAudit;
+use App\Domaine\Socle\Services\Modules;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -237,6 +238,10 @@ final class Generations
         $limite = now()->subMinutes((int) config('talensys.edt.reprise_minutes', 5));
         $relancees = 0;
         foreach (Generation::query()->withoutGlobalScopes()->where('statut', Generation::EN_COURS)->where('derniere_avancee_le', '<', $limite)->get() as $g) {
+            // S2-10 : module « Emplois du temps » désactivé : le calcul attend sa réactivation.
+            if (! app(Modules::class)->actif('emplois-du-temps', $g->entite_id)) {
+                continue;
+            }
             $g->update(['jeton' => null, 'jeton_le' => null, 'derniere_avancee_le' => now()]);
             TrancheGeneration::dispatch($g->id, $g->tranche + 1);
             $relancees++;

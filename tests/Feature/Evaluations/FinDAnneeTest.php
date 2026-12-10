@@ -101,8 +101,8 @@ class FinDAnneeTest extends EvaluationsTestCase
             $this->assertStringContainsString('COULIBALY Sali', $erreur->getMessage());
         }
         $conseils->enregistrer($conseil, $this->eleves[2], 'motif_ecart', 'Grave maladie au 2e trimestre', $this->censeur);
-        $compte = $conseils->valider($conseil->refresh(), $this->censeur);
-        $this->assertSame(6, $compte['nouveaux'], '3 bulletins du 3e trimestre et 3 bulletins annuels.');
+        $this->assertSame(['a_generer' => 6], $conseils->valider($conseil->refresh(), $this->censeur));
+        $this->assertSame(6, $conseil->refresh()->generation_compte['nouveaux'], '3 bulletins du 3e trimestre et 3 bulletins annuels.');
 
         $annuelsFiges = Bulletin::query()->whereNull('periode_id')->where('statut', StatutBulletin::Valide)->get()->keyBy('inscription_id');
         $this->assertSame('Admis(e) en Cinquième', $annuelsFiges[$this->eleves[0]->id]->donnees['contenu']['decision']);

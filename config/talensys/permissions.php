@@ -19,6 +19,8 @@ return [
     'entites.modifier' => ['module' => 'parametres', 'libelle' => "Modifier les informations d'une entité"],
     'entites.administrer' => ['module' => 'parametres', 'libelle' => 'Désactiver ou réactiver un campus, désigner le siège (super administrateur)'],
     'apparence.modifier' => ['module' => 'parametres', 'libelle' => 'Personnaliser le logo et la couleur du campus'],
+    'etablissement.entete' => ['module' => 'parametres', 'libelle' => 'Régler l’en-tête officiel des documents (DRENA, code MENA, lignes d’en-tête)'],
+    'modules.gerer' => ['module' => 'parametres', 'libelle' => 'Activer ou désactiver les modules de l’établissement'],
     'groupe.voir' => ['module' => 'groupe', 'libelle' => 'Voir le tableau de bord consolidé du groupe (campus où ce droit est donné)'],
     'groupe.exporter' => ['module' => 'groupe', 'libelle' => 'Exporter le tableau de bord du groupe'],
     'annees.creer' => ['module' => 'parametres', 'libelle' => 'Créer une année scolaire'],
@@ -65,6 +67,7 @@ return [
 
     'eleves.voir' => ['module' => 'eleves', 'libelle' => 'Voir la liste et les fiches des élèves'],
     'eleves.modifier' => ['module' => 'eleves', 'libelle' => "Modifier l'identité, la photo et les responsables d'un élève"],
+    'eleves.dispenser' => ['module' => 'eleves', 'libelle' => 'Dispenser un élève d’une matière, ou lever sa dispense'],
     'eleves.voir_sante' => ['module' => 'eleves', 'libelle' => 'Voir et modifier les informations de santé (direction, vie scolaire)'],
     'eleves.corriger_matricule' => ['module' => 'eleves', 'libelle' => "Corriger le matricule d'un élève"],
     'eleves.exporter' => ['module' => 'eleves', 'libelle' => 'Exporter la liste des élèves et les listes de classe (Excel, PDF)'],
@@ -104,12 +107,14 @@ return [
     'depenses.creer' => ['module' => 'depenses', 'libelle' => 'Enregistrer une dépense'],
     'depenses.valider' => ['module' => 'accueil', 'libelle' => 'Valider ou refuser une dépense'],
     'echeanciers.valider' => ['module' => 'accueil', 'libelle' => 'Valider ou refuser un échéancier personnalisé'],
+    'rapports.ministere' => ['module' => 'rapports', 'libelle' => 'Produire les rapports au ministère (élèves affectés, statistiques d’effectifs)'],
     'rapports.finances' => ['module' => 'rapports', 'libelle' => 'Consulter les rapports financiers (journal de caisse, recouvrement…)'],
     'exports.finances' => ['module' => 'rapports', 'libelle' => 'Exporter les rapports financiers (Excel)'],
 
     // L4 — Évaluations (matrice §3 : enseignant É sur ses matières, censeur L + verrouillage).
     'notes.saisir' => ['module' => 'notes', 'libelle' => 'Créer ses évaluations et saisir les notes de ses classes'],
     'notes.suivre' => ['module' => 'suivi-notes', 'libelle' => 'Suivre l’avancement de la saisie des notes et relancer les enseignants'],
+    'notes.consulter' => ['module' => 'suivi-notes', 'libelle' => 'Consulter les notes en lecture seule (sans pouvoir les modifier)'],
     'notes.historique' => ['module' => 'suivi-notes', 'libelle' => 'Voir l’historique complet des modifications de notes (tous les auteurs)'],
     'notes.corriger' => ['module' => 'suivi-notes', 'libelle' => 'Corriger une note avec un motif, créer une composition commune à un niveau'],
     'periodes.verrouiller' => ['module' => 'suivi-notes', 'libelle' => 'Verrouiller et déverrouiller une période pour une classe'],

@@ -19,6 +19,7 @@ use App\Domaine\Socle\Documents\Pdf;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Modeles\Periode;
+use App\Domaine\Socle\Services\EnteteDocuments;
 use App\Domaine\Socle\Services\Parametres;
 use App\Domaine\Socle\Support\Montant;
 use App\Domaine\Socle\Support\Nombre;
@@ -50,16 +51,24 @@ final class Bulletins
     /**
      * Fige les bulletins de période de la classe à partir des résultats du conseil.
      *
+     * Chaque bulletin est figé dans sa propre transaction ; `$apresChaque` suit la progression
+     * (S2-09, génération dans la file d'attente).
+     *
      * @param  array<string, mixed>  $resultats  sortie de Resultats::classe()
+     * @param  (callable(): void)|null  $apresChaque
      * @return array{nouveaux: int, rectificatifs: int, inchanges: int}
      */
-    public function figer(ConseilClasse $conseil, array $resultats, User $auteur): array
+    public function figer(ConseilClasse $conseil, array $resultats, User $auteur, ?callable $apresChaque = null): array
     {
         $conseil->loadMissing(['classe.professeurPrincipal', 'classe.anneeScolaire', 'periode']);
         $entite = Entite::query()->findOrFail($conseil->classe->entite_id);
         $compte = ['nouveaux' => 0, 'rectificatifs' => 0, 'inchanges' => 0];
         foreach ($resultats['eleves'] as $ligne) {
-            $compte[$this->versionner($conseil, $ligne['inscription'], $conseil->periode_id, $this->contenu($resultats, $ligne, $conseil->classe, $conseil->periode, $entite), $ligne, $auteur)]++;
+            $contenu = $this->contenu($resultats, $ligne, $conseil->classe, $conseil->periode, $entite);
+            $compte[DB::transaction(fn () => $this->versionner($conseil, $ligne['inscription'], $conseil->periode_id, $contenu, $ligne, $auteur))]++;
+            if ($apresChaque !== null) {
+                $apresChaque();
+            }
         }
 
         [$chemin, $empreinte] = $this->conserver($this->rendre($this->enVigueur($conseil), $entite), $conseil->classe);
@@ -73,16 +82,20 @@ final class Bulletins
      *
      * @param  array<string, mixed>  $annuels  sortie de ResultatsAnnuels::classe()
      * @param  array<int, ?string>  $appreciations  appréciation du conseil par inscription
+     * @param  (callable(): void)|null  $apresChaque
      * @return array{nouveaux: int, rectificatifs: int, inchanges: int}
      */
-    public function figerAnnuels(ConseilClasse $conseil, array $annuels, array $appreciations, User $auteur): array
+    public function figerAnnuels(ConseilClasse $conseil, array $annuels, array $appreciations, User $auteur, ?callable $apresChaque = null): array
     {
         $conseil->loadMissing(['classe.professeurPrincipal', 'classe.anneeScolaire']);
         $entite = Entite::query()->findOrFail($conseil->classe->entite_id);
         $compte = ['nouveaux' => 0, 'rectificatifs' => 0, 'inchanges' => 0];
         foreach ($annuels['eleves'] as $ligne) {
             $contenu = $this->contenuAnnuel($annuels, $ligne, $conseil->classe, $entite, $appreciations[$ligne['inscription']->id] ?? null);
-            $compte[$this->versionner($conseil, $ligne['inscription'], null, $contenu, $ligne, $auteur)]++;
+            $compte[DB::transaction(fn () => $this->versionner($conseil, $ligne['inscription'], null, $contenu, $ligne, $auteur))]++;
+            if ($apresChaque !== null) {
+                $apresChaque();
+            }
         }
 
         [$chemin, $empreinte] = $this->conserver($this->rendre($this->enVigueur($conseil, true), $entite), $conseil->classe);
@@ -285,9 +298,10 @@ final class Bulletins
                 'nom' => $entite->nom, 'adresse' => $entite->adresse,
                 'telephone' => $entite->telephone ? Telephone::formater($entite->telephone) : null,
                 'autorisation' => $entite->numero_autorisation,
+                'code_mena' => $entite->code_mena, 'iepp' => $entite->iepp,
                 'signataire_titre' => $entite->signataire_titre ?? 'Le chef d’établissement', 'signataire_nom' => $entite->signataire_nom,
             ],
-            'entete' => array_values((array) config('talensys.general.entete_documents')),
+            'entete' => app(EnteteDocuments::class)->lignes($entite),
             'annee' => $classe->anneeScolaire->libelle,
             'classe' => $classe->nom,
             'effectif' => $effectif,
@@ -358,10 +372,20 @@ final class Bulletins
         $groupes = [];
         foreach ($resultats['matieres'] as $colonne) {
             $saMatiere = $ligne['matieres'][$colonne['matiere']->id] ?? null;
+            $cle = $colonne['groupe']->value;
+            if ($saMatiere === null && in_array($colonne['matiere']->id, $ligne['dispenses'] ?? [], true)) {
+                // S2-05 : dispensé, ni note ni coefficient ni rang.
+                $groupes[$cle] ??= ['libelle' => $colonne['groupe']->libelle(), 'lignes' => [], 'points' => '0', 'coefficients' => '0'];
+                $groupes[$cle]['lignes'][] = [
+                    'matiere' => $colonne['matiere']->libelle, 'coefficient' => '—', 'moyenne' => 'Dispensé', 'points' => null, 'rang' => null,
+                    'enseignant' => $colonne['enseignant'], 'appreciation' => null, 'moyenne_classe' => $virgule($colonne['statistiques']['moyenne']),
+                ];
+
+                continue;
+            }
             if ($saMatiere === null) {
                 continue;
             }
-            $cle = $colonne['groupe']->value;
             $groupes[$cle] ??= ['libelle' => $colonne['groupe']->libelle(), 'lignes' => [], 'points' => '0', 'coefficients' => '0'];
             $groupes[$cle]['lignes'][] = [
                 'matiere' => $colonne['matiere']->libelle.($colonne['facultative'] ? ' (facultative)' : ''),

@@ -13,7 +13,10 @@ Le professeur principal a en plus « Ma classe ».
 ## Notes
 
 1. **Notes** : choisissez la classe et la matière, créez l'évaluation (type, date, barème).
-2. Saisissez les notes ; « absent » ou « dispensé » si l'élève n'a pas composé.
+2. Saisissez les notes ; « absent » ou « dispensé » si l'élève n'a pas composé. Sur téléphone,
+   les boutons « Abs. » et « Disp. » font la même chose (un second appui annule). Un élève dispensé
+   de la matière par l'administration (certificat médical, par exemple) affiche « Dispensé de la
+   matière » : il n'a pas de note et la matière ne compte pas dans sa moyenne.
 3. Après le verrouillage de la période par le censeur, une note ne se corrige plus que par lui.
 
 Sans connexion : dans l'évaluation, **Modèle Excel** télécharge la liste de vos élèves ; remplissez la

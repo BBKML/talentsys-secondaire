@@ -28,8 +28,12 @@ final class Entites
         private readonly JournalAudit $journal,
     ) {}
 
-    /** @param  array<string, mixed>  $donnees */
-    public function creer(array $donnees): Entite
+    /**
+     * @param  array<string, mixed>  $donnees
+     * @param  bool  $demarragePilote  S2-10 : seuls les modules du démarrage pilote sont actifs
+     *                                 (élèves, frais et caisse, notes et bulletins, absences)
+     */
+    public function creer(array $donnees, bool $demarragePilote = false): Entite
     {
         $donnees['code'] = mb_strtoupper(trim((string) $donnees['code']));
 
@@ -37,7 +41,7 @@ final class Entites
             throw new RegleMetierException("Le code {$donnees['code']} est déjà utilisé par une autre entité.");
         }
 
-        return DB::transaction(function () use ($donnees) {
+        return DB::transaction(function () use ($donnees, $demarragePilote) {
             // Le premier campus du groupe en devient le siège.
             $siege = Entite::query()->whereNotNull('siege_unique')->exists() ? null : 1;
             $entite = Entite::query()->create($donnees + ['actif' => true, 'siege_unique' => $siege]);
@@ -47,6 +51,9 @@ final class Entites
                 ->each(fn (AnneeScolaire $annee) => $this->annees->creerPeriodes($annee, $entite->id, TypePeriode::Trimestre));
 
             $this->comptes->ouvrirAuxSuperAdministrateurs($entite);
+            if ($demarragePilote) {
+                app(Modules::class)->appliquerPilote($entite->id);
+            }
 
             return $entite;
         });

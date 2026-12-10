@@ -7,6 +7,9 @@
 */
 
 return [
+    // S2-11, numéros recyclés : date limite de réinscription (« jj/mm ») après laquelle l'accès au
+    // portail se ferme pour les familles sans enfant inscrit dans l'année active. Proposée ⚠ à valider.
+    'portail.date_fermeture_non_reinscrits' => '31/10',
     // RG-FIN-04 : une remise au-delà de l'un de ces seuils attend la validation de la direction.
     // 0 = toute remise est validée par un autre compte (réglage le plus prudent).
     'finances.seuil_remise_pourcentage' => 0,
@@ -48,7 +51,8 @@ return [
     // la consultation des notes) ; désactivé par défaut.
     'bulletins.retenue_impayes' => false,
     // Bulletin (EVA-10) : colonnes facultatives et texte libre en pied de page.
-    'bulletins.rang_matiere' => true,
+    // S2-12 : désactivé par défaut (docs/validation-censeur.md absent, à valider avec le censeur).
+    'bulletins.rang_matiere' => false,
     'bulletins.professeurs' => true,
     'bulletins.pied' => '',
     // Vie scolaire (L5) : appel par demi-journée (éducateur) ou par séance (l'enseignant choisit
@@ -138,4 +142,9 @@ return [
     'bibliotheque.duree_pret_jours' => 14,
     'bibliotheque.emprunts_max_eleve' => 3,
     'bibliotheque.emprunts_max_personnel' => 5,
+    // S2-06 : colonnes de l'export des candidats au BEPC et au BAC, dans l'ordre (vide = toutes,
+    // dans l'ordre proposé). Aucun modèle officiel fourni : à régler selon le fichier demandé.
+    'examens.candidats.colonnes' => [],
+    // S2-10 : modules désactivés de l'établissement (Paramètres › Modules) ; vide = tout est actif.
+    'modules.desactives' => [],
 ];

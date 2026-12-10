@@ -24,6 +24,23 @@
             'detail' => implode(' · ', $p['pieces']).($i === 4 && count($piecesEnLigne) > 5 ? ' — et '.(count($piecesEnLigne) - 5).' autre'.(count($piecesEnLigne) > 6 ? 's' : '').' élève'.(count($piecesEnLigne) > 6 ? 's' : '') : ''),
             'lien' => route('eleves.fiche', $p['eleve']), 'action' => 'Vérifier',
         ]))
+        ->merge(collect([
+            $alerteFermeture ? [
+                'texte' => count($alerteFermeture['familles']).' famille'.(count($alerteFermeture['familles']) > 1 ? 's non réinscrites perdront' : ' non réinscrite perdra').' l’accès au portail le '.$alerteFermeture['date']->addDay()->format('d/m/Y'),
+                'detail' => 'Pour garder l’accès, réinscrivez l’élève avant le '.$alerteFermeture['date']->format('d/m/Y').'. '.implode(' · ', array_slice($alerteFermeture['familles'], 0, 5)).(count($alerteFermeture['familles']) > 5 ? ' — et '.(count($alerteFermeture['familles']) - 5).' autre(s)' : ''),
+                'lien' => route('comptes-portail'), 'action' => 'Voir la liste',
+            ] : null,
+            $resumeFermeture ? [
+                'texte' => 'Accès au portail fermé le '.$resumeFermeture['date']->format('d/m/Y').' pour '.count($resumeFermeture['familles']).' famille'.(count($resumeFermeture['familles']) > 1 ? 's non réinscrites' : ' non réinscrite').' ('.$resumeFermeture['origine'].')',
+                'detail' => implode(' · ', array_slice($resumeFermeture['familles'], 0, 5)).(count($resumeFermeture['familles']) > 5 ? ' — et '.(count($resumeFermeture['familles']) - 5).' autre(s)' : '').'. Un accès se rouvre depuis la fiche de l’élève.',
+                'lien' => route('comptes-portail'), 'action' => 'Voir',
+            ] : null,
+        ])->filter())
+        ->merge(collect($numerosAVerifier)->take(5)->map(fn (array $n, int $i) => [
+            'texte' => 'Numéro à vérifier : '.$n['nom'],
+            'detail' => $n['enfants'].($i === 4 && count($numerosAVerifier) > 5 ? ' — et '.(count($numerosAVerifier) - 5).' autre'.(count($numerosAVerifier) > 6 ? 's' : '').' responsable'.(count($numerosAVerifier) > 6 ? 's' : '') : ''),
+            'lien' => route('eleves.fiche', $n['eleve']), 'action' => 'Vérifier',
+        ]))
         ->merge(collect($demandesClub)->map(fn (array $d) => [
             'texte' => $d['nombre'].' demande'.($d['nombre'] > 1 ? 's' : '').' pour entrer au club '.$d['club']->nom,
             'lien' => route('clubs.fiche', $d['club']->id), 'action' => 'Répondre',
@@ -34,6 +51,7 @@
         $effectif !== null ? ['libelle' => 'Élèves inscrits', 'valeur' => number_format($effectif, 0, ',', ' '), 'detail' => $inscriptions ? $inscriptions['semaine'].' cette semaine' : null, 'lien' => route('eleves')] : null,
         $assiduite ? ['libelle' => 'Élèves absents aujourd’hui', 'valeur' => $assiduite['absents'], 'detail' => $assiduite['appels_valides'].' appel'.($assiduite['appels_valides'] > 1 ? 's' : '').' validé'.($assiduite['appels_valides'] > 1 ? 's' : ''), 'lien' => route('vie-scolaire'), 'ton' => $assiduite['absents'] > 0 ? 'attention' : null] : null,
         $saisie && $saisie['taux'] !== null ? ['libelle' => 'Notes saisies · '.$saisie['periode']->libelle, 'valeur' => $saisie['taux'].' %', 'barre' => $saisie['taux'], 'lien' => route('suivi-notes')] : null,
+        $numerosAVerifier !== [] ? ['libelle' => 'Numéros à vérifier', 'valeur' => count($numerosAVerifier), 'detail' => 'pas de SMS automatique avant confirmation', 'lien' => null, 'ton' => 'attention'] : null,
         $bibliotheque ? ['libelle' => 'Livres prêtés', 'valeur' => $bibliotheque['enCours'], 'detail' => $bibliotheque['enRetard'] ? $bibliotheque['enRetard'].' en retard' : 'aucun retard', 'lien' => route('bibliotheque', ['onglet' => 'prets']), 'ton' => $bibliotheque['enRetard'] > 0 ? 'attention' : null] : null,
         $finances && $finances['taux'] !== null ? ['libelle' => 'Recouvrement de l’année', 'valeur' => $finances['taux'].' %', 'barre' => (float) $finances['taux'], 'lien' => auth()->user()->can('rapports.finances') ? route('rapports') : null] : null,
     ])->filter()->values();
@@ -343,6 +361,9 @@
                     <dt class="text-sm text-texte-2">Version · heure du serveur</dt>
                     <dd>
                         <span class="tabular-nums">TalentSys Secondaire {{ $etat['version'] }} · {{ $etat['heure_serveur']->format('H:i') }} ({{ config('app.timezone') }})</span>
+                        @if ($etat['demarrage'])
+                            <span class="block text-sm text-texte-2">Serveur démarré le {{ $etat['demarrage']->format('d/m/Y à H:i') }}</span>
+                        @endif
                         @if ($etat['migrations_en_attente'] > 0 || $etat['droits_manquants'] > 0)
                             <x-ui.etiquette ton="attention" class="ml-2">Mise à jour à terminer</x-ui.etiquette>
                             <p class="mt-1 text-sm text-attention">

@@ -5,9 +5,12 @@ namespace App\Livewire;
 use App\Domaine\Bibliotheque\Modeles\Emprunt;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Comptes\Services\Comptes;
+use App\Domaine\Comptes\Support\Telephone;
 use App\Domaine\Eleves\Modeles\DepotPiece;
 use App\Domaine\Eleves\Modeles\Inscription;
+use App\Domaine\Eleves\Modeles\Tuteur;
 use App\Domaine\Eleves\Services\PiecesEnLigne;
+use App\Domaine\Eleves\Services\Responsables;
 use App\Domaine\EmploisDuTemps\Modeles\CoursPlanifie;
 use App\Domaine\EmploisDuTemps\Services\EmploisDuTemps;
 use App\Domaine\Evaluations\Enums\EtatEvaluation;
@@ -16,9 +19,11 @@ use App\Domaine\Finances\Services\RapportsFinanciers;
 use App\Domaine\Gestion\Modeles\BulletinPaie;
 use App\Domaine\Gestion\Services\Contrats;
 use App\Domaine\Pedagogie\Modeles\Classe;
+use App\Domaine\Portail\Services\AccesPortail;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Modeles\Periode;
 use App\Domaine\Socle\Services\DemandesValidation;
+use App\Domaine\Socle\Services\DemarrageServeur;
 use App\Domaine\Socle\Services\EntiteCourante;
 use App\Domaine\Socle\Services\EtatSysteme;
 use App\Domaine\VieEtablissement\Modeles\Club;
@@ -48,11 +53,16 @@ class Accueil extends Component
     {
         $utilisateur = Auth::user();
         $etat = $utilisateur->can('parametres.voir') ? $etatSysteme->releve() : null;
+        $superAdministrateur = app(Comptes::class)->estSuperAdministrateur($utilisateur);
+        if ($etat !== null && $superAdministrateur) {
+            // S2-02 : le redémarrage est signalé une fois, puis devient « vu ».
+            app(DemarrageServeur::class)->marquerVu();
+        }
 
         return view('livewire.accueil', [
             'utilisateur' => $utilisateur,
             // S1-03 à S1-05 : alertes d'exploitation en bandeau, pour le super administrateur.
-            'bandeaux' => $etat !== null && app(Comptes::class)->estSuperAdministrateur($utilisateur) ? $etat['alertes'] : [],
+            'bandeaux' => $etat !== null && $superAdministrateur ? $etat['alertes'] : [],
             // Direction : demandes des autres comptes à valider (remises…).
             'aValider' => $utilisateur->can('validations.voir') ? $demandes->enAttentePour($utilisateur)->where('demandee_par', '!=', $utilisateur->id)->count() : 0,
             // L'administrateur et le directeur voient l'état du système (SOC-13).
@@ -77,6 +87,11 @@ class Accueil extends Component
             ] : null,
             // Pièces du dossier envoyées depuis le portail, à vérifier (demande du client du 07/12/2026).
             'piecesEnLigne' => $utilisateur->can('inscriptions.modifier') && $utilisateur->can('eleves.voir') ? $this->piecesEnLigne() : [],
+            // S2-11 : numéros des responsables « à vérifier » (réinscription), pour le secrétariat.
+            'numerosAVerifier' => $utilisateur->can('eleves.modifier') ? $this->numerosAVerifier() : [],
+            // S2-11 : fermeture des accès des familles non réinscrites (7 jours avant, puis résumé).
+            'alerteFermeture' => $utilisateur->can('portail.ouvrir') && ($entite = app(EntiteCourante::class)->principale()) ? app(AccesPortail::class)->alerteFermeture($entite) : null,
+            'resumeFermeture' => $utilisateur->can('portail.ouvrir') && ($entite = app(EntiteCourante::class)->principale()) ? app(AccesPortail::class)->resumeFermeture($entite) : null,
             // Demandes d'entrée dans un club, pour son encadreur et la vie scolaire.
             'demandesClub' => $utilisateur->can('clubs.voir') && ($utilisateur->can('clubs.gerer') || $utilisateur->can('clubs.encadrer')) ? $this->demandesClub($utilisateur) : [],
             // Espace Enseignant : la journée (séances, appels faits) et les évaluations encore en saisie.
@@ -97,6 +112,17 @@ class Accueil extends Component
                 'nom' => $depots->first()->inscription->eleve->nomComplet(),
                 'classe' => $depots->first()->inscription->classe->nom,
                 'pieces' => $depots->map(fn (DepotPiece $d) => $d->pieceRequise->libelle)->values()->all(),
+            ])->values()->all();
+    }
+
+    /** @return list<array{nom: string, eleve: int, enfants: string}> */
+    private function numerosAVerifier(): array
+    {
+        return app(Responsables::class)->numerosAVerifier()
+            ->map(fn (Tuteur $tuteur) => [
+                'nom' => $tuteur->nomComplet().' ('.Telephone::formater($tuteur->telephone).')',
+                'eleve' => $tuteur->eleves->first()->id,
+                'enfants' => $tuteur->eleves->map->nomComplet()->implode(', '),
             ])->values()->all();
     }
 

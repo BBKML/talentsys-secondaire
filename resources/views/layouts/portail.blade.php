@@ -86,7 +86,7 @@
             <a href="{{ route('portail.profil') }}" class="flex min-w-0 flex-1 items-center gap-2.5 rounded-champ px-1 py-1 hover:bg-discret" title="Mon profil">
                 <x-ui.avatar :utilisateur="$compte" />
                 <span class="flex min-w-0 flex-1 flex-col leading-5">
-                    <span class="truncate text-[15px] font-semibold">{{ $compte?->nomComplet() }}</span>
+                    <span class="truncate text-[15px] font-semibold">{{ $compte?->nomAffiche() }}</span>
                     <span class="truncate text-sm text-texte-2">{{ $eleveConnecte ? 'Élève' : 'Parent' }} · Mon profil</span>
                 </span>
             </a>
@@ -111,7 +111,7 @@
                     @endif
                     <span class="flex min-w-0 flex-col">
                         <span class="truncate text-[15px] font-semibold text-texte">TalentSys · {{ $eleveConnecte ? 'Élèves' : 'Parents' }}</span>
-                        <span class="truncate text-sm text-texte-2">{{ $compte?->nomComplet() }}</span>
+                        <span class="truncate text-sm text-texte-2">{{ $compte?->nomAffiche() }}</span>
                     </span>
                 </a>
                 <span class="hidden h-8 shrink-0 items-center gap-2 rounded-full border border-trait bg-survol px-3 text-sm font-semibold md:inline-flex">
@@ -197,7 +197,7 @@
                 <a href="{{ route('portail.profil') }}" class="flex min-w-0 flex-1 items-center gap-3 rounded-champ py-1 hover:bg-discret">
                     <x-ui.avatar :utilisateur="$compte" taille="size-10" />
                     <span class="flex min-w-0 flex-1 flex-col leading-5">
-                        <span class="truncate text-[15px] font-semibold">{{ $compte?->nomComplet() }}</span>
+                        <span class="truncate text-[15px] font-semibold">{{ $compte?->nomAffiche() }}</span>
                         <span class="text-sm text-texte-2">{{ $eleveConnecte ? 'Élève' : 'Parent' }} · Mon profil</span>
                     </span>
                 </a>

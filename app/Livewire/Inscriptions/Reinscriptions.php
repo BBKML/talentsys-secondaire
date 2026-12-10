@@ -30,6 +30,14 @@ class Reinscriptions extends Component
     /** @var array<int|string, array{coche?: bool, redouble?: bool, classe?: ?int}> inscription source => choix (venu du navigateur : clés non garanties) */
     public array $choix = [];
 
+    /**
+     * S2-11 : numéro de chaque responsable, par élève : confirme, modifie (avec le nouveau numéro) ou a_verifier.
+     * Rien n'est présélectionné : la secrétaire choisit pour chaque numéro.
+     *
+     * @var array<int|string, array<int|string, array{etat?: ?string, telephone?: ?string}>>
+     */
+    public array $numeros = [];
+
     /** @var list<string> */
     public array $erreurs = [];
 
@@ -45,18 +53,38 @@ class Reinscriptions extends Component
 
     public function updatedClasseSource(): void
     {
-        $this->reset(['choix', 'erreurs']);
+        $this->reset(['choix', 'numeros', 'erreurs']);
     }
 
     public function updatedAnneeId(): void
     {
-        $this->reset(['choix', 'erreurs', 'classeSource']);
+        $this->reset(['choix', 'numeros', 'erreurs', 'classeSource']);
     }
 
     public function basculerDecision(int $inscriptionId): void
     {
         $this->choix[$inscriptionId]['redouble'] = ! ($this->choix[$inscriptionId]['redouble'] ?? false);
         $this->choix[$inscriptionId]['classe'] = null;
+    }
+
+    /** Le parent est présent : tous les numéros de sa famille sont confirmés (dans chaque ligne où ils figurent). */
+    public function confirmerFamille(int $inscriptionId): void
+    {
+        $source = Inscription::query()->with('eleve.tuteurs')->find($inscriptionId);
+        if ($source === null) {
+            return;
+        }
+        $tuteurs = $source->eleve->tuteurs->pluck('id')->all();
+        foreach ($this->numeros as $ligne => $parTuteur) {
+            foreach (array_keys($parTuteur) as $tuteurId) {
+                if (in_array((int) $tuteurId, $tuteurs, true)) {
+                    $this->numeros[$ligne][$tuteurId] = ['etat' => 'confirme', 'telephone' => null];
+                }
+            }
+        }
+        foreach ($tuteurs as $tuteurId) {
+            $this->numeros[$inscriptionId][$tuteurId] = ['etat' => 'confirme', 'telephone' => null];
+        }
     }
 
     public function reinscrire(ServiceReinscriptions $reinscriptions): void
@@ -80,11 +108,15 @@ class Reinscriptions extends Component
             }
 
             try {
+                $sansChoix = $reinscriptions->numerosSansChoix($source, $this->numeros[$inscriptionId] ?? []);
+                if ($sansChoix !== []) {
+                    throw new RegleMetierException('indiquez pour le numéro de '.implode(' et de ', $sansChoix).' : « Confirmé », « Modifié » ou « À vérifier plus tard ».');
+                }
                 $classe = Classe::query()->find($choix['classe'] ?? 0)
                     ?? throw new RegleMetierException('choisissez sa classe.');
-                $reinscriptions->reinscrire($source, $classe, (bool) ($choix['redouble'] ?? false), $auteur);
+                $reinscriptions->reinscrire($source, $classe, (bool) ($choix['redouble'] ?? false), $auteur, $this->numeros[$inscriptionId] ?? []);
                 $reussies++;
-                unset($this->choix[$inscriptionId]);
+                unset($this->choix[$inscriptionId], $this->numeros[$inscriptionId]);
             } catch (RegleMetierException $erreur) {
                 $this->erreurs[] = $source->eleve->nom.' '.$source->eleve->prenoms.' : '.$erreur->getMessage();
             }
@@ -110,6 +142,9 @@ class Reinscriptions extends Component
         // chargée ; à cocher si rien ne manque. Un élève exclu ou réorienté n'est pas coché.
         foreach ($lignes as $ligne) {
             $id = $ligne['source']->id;
+            foreach ($ligne['source']->eleve->tuteurs as $tuteur) {
+                $this->numeros[$id][$tuteur->id] ??= ['etat' => null, 'telephone' => null];
+            }
             $this->choix[$id] ??= ['coche' => false, 'redouble' => $ligne['decision']?->redouble() ?? false, 'classe' => null];
             $proposee = ($this->choix[$id]['redouble'] ?? false) ? $ligne['classeRedoublement'] : $ligne['classeAdmis'];
             if (($this->choix[$id]['classe'] ?? null) === null && $proposee !== null) {

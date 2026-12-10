@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Domaine\Socle\Demonstration\JeuDemonstration;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
+use App\Domaine\Socle\Support\GardeBase;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -24,7 +25,7 @@ class GenererDemonstration extends Command
         // Base toute neuve (aucune table) : on crée d'abord les tables. Jamais en production.
         if (! app()->isProduction() && ! Schema::hasTable('migrations')) {
             $this->components->info('Base vide : création des tables…');
-            $this->call('migrate', ['--force' => true]);
+            GardeBase::autoriser(fn () => $this->call('migrate', ['--force' => true]));
         }
         try {
             $comptes = $demo->generer((int) $this->option('eleves'), fn (string $etape) => $this->components->info($etape));

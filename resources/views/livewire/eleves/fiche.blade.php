@@ -137,6 +137,10 @@
                 @endif
             </x-ui.panneau>
 
+            @if ($inscription)
+                <livewire:eleves.dispenses-eleve :inscription="$inscription->id" :key="'dispenses-'.$inscription->id" />
+            @endif
+
             <x-ui.panneau titre="Pièces du dossier" class="min-w-0 flex-[1_1_320px]">
                 @if ($pieces->isEmpty())
                     <p class="px-5 pt-1 pb-5 text-sm text-texte-2">Aucune pièce n'est exigée pour cette inscription.</p>
@@ -226,7 +230,19 @@
                                 @if ($fiche->telephone_2) · <a href="tel:{{ $fiche->telephone_2 }}" class="text-encre-700 no-underline">{{ Telephone::formater($fiche->telephone_2) }}</a>@endif
                                 @if ($fiche->email) · {{ $fiche->email }}@endif
                             </span>
+                            @if ($fiche->telephone_etat === 'a_verifier')
+                                <span class="flex flex-wrap items-center gap-2 text-sm">
+                                    <x-ui.etiquette ton="attention">Numéro à vérifier</x-ui.etiquette>
+                                    <span class="text-texte-2">aucun SMS automatique tant qu’il n’est pas confirmé</span>
+                                    @can('eleves.modifier')
+                                        <button type="button" wire:click="confirmerNumero({{ $responsabilite->id }})" class="font-semibold text-encre-700 underline-offset-2 hover:underline">Numéro confirmé</button>
+                                    @endcan
+                                </span>
+                            @endif
                             @if ($fiche->profession)<span class="text-sm text-texte-2">{{ $fiche->profession }}</span>@endif
+                            @if ($responsabilite->contact_prioritaire)
+                                <x-ui.bouton-whatsapp cas="contact" :id="$eleve->id" compact />
+                            @endif
                             <div class="flex flex-wrap gap-1.5 pt-1">
                                 @if ($responsabilite->contact_prioritaire)<x-ui.etiquette ton="info">Contact prioritaire</x-ui.etiquette>@endif
                                 @if ($responsabilite->responsable_financier)<x-ui.etiquette>Responsable financier</x-ui.etiquette>@endif
@@ -249,6 +265,9 @@
                                 @if ($responsabilite->acces_portail)
                                     @if ($superAdministrateur)
                                         <x-ui.bouton variante="discret" class="h-8 px-2.5" :href="route('portail.apercu', $responsabilite->tuteur_id)">Voir son portail</x-ui.bouton>
+                                    @endif
+                                    @if (($compteDuNumero = $comptePortail($responsabilite)) && $compteDuNumero->nom_famille)
+                                        <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="ouvrirRenommer({{ $responsabilite->id }})">Nom du compte</x-ui.bouton>
                                     @endif
                                     <x-ui.confirmation :titre="$fiche->email ? 'Envoyer un nouveau lien ?' : 'Donner un nouveau code ?'" :confirmer="$fiche->email ? 'Envoyer le lien' : 'Afficher le code'" action="renvoyerCodePortail({{ $responsabilite->id }})">
                                         <x-slot:declencheur><x-ui.bouton variante="discret" class="h-8 px-2.5">{{ $fiche->email ? 'Renvoyer le lien' : 'Nouveau code' }}</x-ui.bouton></x-slot:declencheur>
@@ -569,29 +588,40 @@
                 <x-ui.bouton type="submit" form="form-identite" chargement="enregistrerIdentite">Enregistrer</x-ui.bouton>
             </x-slot:pied>
         </x-ui.panneau-lateral>
+    @elseif ($panneau === 'renommer')
+        <x-ui.panneau-lateral titre="Nom du compte du portail">
+            <form id="form-renommer" wire:submit="renommerCompte" class="flex flex-col gap-5">
+                @error('fiche')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
+                <p class="text-[15px] text-texte-2">Ce compte est partagé par les responsables qui ont le même numéro. Par défaut, il porte leurs noms (« KOUASSI Jean et KOUASSI Ama »).</p>
+                <x-ui.champ libelle="Nom affiché" nom="nomCompte" wire:model="nomCompte" facultatif aide="Laissez vide pour revenir aux noms des responsables." />
+            </form>
+            <x-slot:pied>
+                <x-ui.bouton variante="secondaire" wire:click="fermerPanneau">Annuler</x-ui.bouton>
+                <x-ui.bouton type="submit" form="form-renommer" chargement="renommerCompte">Enregistrer</x-ui.bouton>
+            </x-slot:pied>
+        </x-ui.panneau-lateral>
     @elseif ($panneau === 'nouveau_responsable' || $panneau === 'responsable')
         <x-ui.panneau-lateral :titre="$panneau === 'responsable' ? 'Modifier le responsable' : 'Ajouter un responsable'">
             <form id="form-responsable" wire:submit="{{ $panneau === 'responsable' ? 'enregistrerResponsable' : 'enregistrerNouveauResponsable' }}" class="flex flex-col gap-5">
                 @error('fiche')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
                 <x-ui.champ libelle="Téléphone" nom="tuteur.telephone" wire:model.live.debounce.400ms="tuteur.telephone" inputmode="tel" placeholder="07 07 12 34 56" />
-                @if ($tuteurConnu)
-                    <div class="rounded-[8px] bg-encre-50 px-4 py-3 text-[15px]"><span class="font-semibold">{{ $tuteurConnu->nomComplet() }}</span> est déjà connu : il sera rattaché tel quel.</div>
-                @else
-                    <div class="grid grid-cols-[110px_minmax(0,1fr)] gap-4">
-                        <x-ui.selecteur libelle="Civilité" nom="tuteur.civilite" wire:model="tuteur.civilite">
-                            <option value="">—</option><option value="M.">M.</option><option value="Mme">Mme</option><option value="Mlle">Mlle</option>
-                        </x-ui.selecteur>
-                        <x-ui.champ libelle="Nom" nom="tuteur.nom" wire:model="tuteur.nom" />
+                @if ($numeroConnus !== [])
+                    <x-eleves.numero-partage :connus="$numeroConnus" :modele="$panneau === 'nouveau_responsable' ? 'tuteur' : null" :choix="$tuteur['choix_numero'] ?? ''" :nom-different="$nomDifferent" />
+                @endif
+                <div class="grid grid-cols-[110px_minmax(0,1fr)] gap-4">
+                    <x-ui.selecteur libelle="Civilité" nom="tuteur.civilite" wire:model="tuteur.civilite">
+                        <option value="">—</option><option value="M.">M.</option><option value="Mme">Mme</option><option value="Mlle">Mlle</option>
+                    </x-ui.selecteur>
+                    <x-ui.champ libelle="Nom" nom="tuteur.nom" wire:model.live.debounce.400ms="tuteur.nom" />
+                </div>
+                <x-ui.champ libelle="Prénoms" nom="tuteur.prenoms" wire:model.live.debounce.400ms="tuteur.prenoms" />
+                @if ($panneau === 'responsable')
+                    <div class="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
+                        <x-ui.champ libelle="Second téléphone" nom="tuteur.telephone_2" wire:model="tuteur.telephone_2" inputmode="tel" facultatif />
+                        <x-ui.champ libelle="E-mail" nom="tuteur.email" type="email" wire:model="tuteur.email" facultatif />
+                        <x-ui.champ libelle="Profession" nom="tuteur.profession" wire:model="tuteur.profession" facultatif />
+                        <x-ui.champ libelle="Adresse" nom="tuteur.adresse" wire:model="tuteur.adresse" facultatif />
                     </div>
-                    <x-ui.champ libelle="Prénoms" nom="tuteur.prenoms" wire:model="tuteur.prenoms" />
-                    @if ($panneau === 'responsable')
-                        <div class="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
-                            <x-ui.champ libelle="Second téléphone" nom="tuteur.telephone_2" wire:model="tuteur.telephone_2" inputmode="tel" facultatif />
-                            <x-ui.champ libelle="E-mail" nom="tuteur.email" type="email" wire:model="tuteur.email" facultatif />
-                            <x-ui.champ libelle="Profession" nom="tuteur.profession" wire:model="tuteur.profession" facultatif />
-                            <x-ui.champ libelle="Adresse" nom="tuteur.adresse" wire:model="tuteur.adresse" facultatif />
-                        </div>
-                    @endif
                 @endif
                 <x-ui.selecteur libelle="Lien avec l'élève" nom="lien.lien" wire:model="lien.lien">
                     <option value="">Choisir</option>

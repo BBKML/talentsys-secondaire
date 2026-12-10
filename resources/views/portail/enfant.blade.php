@@ -177,6 +177,8 @@
         </section>
     @endif
 
+    {{-- Sprint 2.1 : masquée si le module « Absences et appel » est désactivé. --}}
+    @if ($modules['absences'])
     <section id="assiduite" class="flex scroll-mt-32 flex-col gap-3 rounded-panneau border border-trait bg-white p-5 shadow-pose">
         <h2 class="text-[18px] leading-7 font-semibold">Assiduité</h2>
         @if ($absences->isEmpty())
@@ -245,6 +247,7 @@
             <p class="text-sm text-texte-2">Les absences sont justifiées par vos parents, en ligne ou auprès de la vie scolaire.</p>
         @endif
     </section>
+    @endif
 
     @if ($sanctions->isNotEmpty())
         <section id="discipline" class="flex scroll-mt-32 flex-col gap-3 rounded-panneau border border-trait bg-white p-5 shadow-pose">

@@ -17,6 +17,7 @@ use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Services\EntiteCourante;
 use App\Livewire\Eleves\ListeParents;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
 use Livewire\Mechanisms\HandleRequests\HandleRequests;
@@ -163,9 +164,14 @@ class ListeParentsTest extends ElevesTestCase
         $this->assertSame('Comptable', $this->kouassi->fresh()->profession);
         $this->assertSame('+2250102030405', $this->kouassi->fresh()->telephone_2);
 
-        // Le numéro d'un autre parent est refusé, avec le message du service.
-        $ecran->call('modifier')->set('telephone', '05 05 00 00 01')->call('enregistrer')->assertHasErrors('tuteur');
-        $this->assertSame('+2250707123456', $this->kouassi->fresh()->telephone);
+        // S2-11 : le numéro d'un autre parent est accepté (deux parents, un numéro), avec un avertissement
+        // à l'écran et une ligne au journal.
+        $ecran->call('modifier')->set('telephone', '05 05 00 00 01')
+            ->assertSee('Ce numéro est déjà celui de :')->assertSee('TRAORÉ Fatou')
+            ->call('enregistrer')->assertHasNoErrors();
+        $this->assertSame('+2250505000001', $this->kouassi->fresh()->telephone);
+        $this->assertSame(1, DB::table('journal_audit')->where('action', 'numero_partage')->count());
+        $ecran->call('modifier')->set('telephone', '07 07 12 34 56')->call('enregistrer')->assertHasNoErrors();
 
         // L'adresse ouvre directement la fiche (lien depuis la fiche de l'élève).
         Livewire::withQueryParams(['fiche' => $this->kouassi->id])->test(ListeParents::class)->assertSet('panneau', true)->assertSee('Comptable');

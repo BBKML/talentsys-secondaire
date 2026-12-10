@@ -122,6 +122,9 @@
                             <span class="flex flex-wrap items-center gap-2">
                                 <x-ui.etiquette :ton="$c->statut->value === 'convoque' ? 'attention' : 'neutre'">{{ $c->statut->libelle() }}</x-ui.etiquette>
                                 <x-ui.bouton variante="discret" class="h-8 px-2.5" :href="route('discipline.convocation', $c->id)" target="_blank">Convocation</x-ui.bouton>
+                                @if ($prononce && $c->statut->value === 'convoque')
+                                    <x-ui.bouton-whatsapp cas="convocation" :id="$c->id" compact />
+                                @endif
                                 @if ($c->statut->value === 'tenu')
                                     <x-ui.bouton variante="discret" class="h-8 px-2.5" :href="route('discipline.proces-verbal', $c->id)" target="_blank">Procès-verbal</x-ui.bouton>
                                 @endif

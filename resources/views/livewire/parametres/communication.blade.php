@@ -6,6 +6,7 @@
         MessageSortant::ECHEC => ['attention', 'Nouvel essai prévu'],
         MessageSortant::ABANDONNE => ['erreur', 'Abandonné'],
         MessageSortant::PLAFOND => ['erreur', 'Bloqué : plafond atteint'],
+        MessageSortant::PREPARE => ['neutre', 'Préparé (envoi non vérifiable)'],
     ];
 @endphp
 <div class="flex flex-col gap-6">
@@ -120,8 +121,8 @@
                         @foreach ($messages as $message)
                             <tr wire:key="message-{{ $message->id }}">
                                 <td class="text-sm whitespace-nowrap tabular-nums">{{ $message->created_at->format('d/m/Y H:i') }}</td>
-                                <td class="text-sm">{{ $message->canal === 'sms' ? 'SMS'.($message->nb_sms > 1 ? ' ×'.$message->nb_sms : '') : 'E-mail' }}</td>
-                                <td class="text-sm tabular-nums">{{ $message->canal === 'sms' ? \App\Domaine\Comptes\Support\Telephone::formater($message->destinataire) : $message->destinataire }}</td>
+                                <td class="text-sm">{{ match ($message->canal) { 'sms' => 'SMS'.($message->nb_sms > 1 ? ' ×'.$message->nb_sms : ''), 'whatsapp' => 'WhatsApp', default => 'E-mail' } }}</td>
+                                <td class="text-sm tabular-nums">{{ in_array($message->canal, ['sms', 'whatsapp'], true) ? \App\Domaine\Comptes\Support\Telephone::formater($message->destinataire) : $message->destinataire }}</td>
                                 <td class="max-w-[420px] text-sm text-texte-2">
                                     <span class="line-clamp-2">{{ $message->sujet ? $message->sujet.' · ' : '' }}{{ $message->contenuAffichable() }}</span>
                                     @if ($message->derniere_erreur)<span class="block text-erreur">{{ \Illuminate\Support\Str::limit($message->derniere_erreur, 140) }}</span>@endif

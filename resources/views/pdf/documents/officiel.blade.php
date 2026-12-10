@@ -33,22 +33,7 @@
         </td>
     </tr></table>
 
-    <table class="entete" style="width: 100%;"><tr>
-        <td style="width: 38%;">
-            @foreach ($entete as $ligne)
-                <div class="{{ $loop->index === 1 ? 'devise' : 'officiel' }}">{{ $ligne }}</div>
-            @endforeach
-        </td>
-        <td style="width: 24%; text-align: center;">
-            @if ($logo)<img src="{{ $logo }}" alt="" style="max-height: 62pt; max-width: 110pt;">@endif
-        </td>
-        <td style="width: 38%;" class="etablissement">
-            <strong>{{ $entite->nom }}</strong>
-            @if ($entite->adresse)<div class="discret">{{ $entite->adresse }}</div>@endif
-            @if ($entite->telephone)<div class="discret">Tél. {{ \App\Domaine\Comptes\Support\Telephone::formater($entite->telephone) }}</div>@endif
-            @if ($entite->numero_autorisation)<div class="discret">Autorisation n° {{ $entite->numero_autorisation }}</div>@endif
-        </td>
-    </tr></table>
+    <x-pdf.entete :entete="$entete" :logo="$logo" hauteur-logo="62pt" />
 
     <h1>{{ $type->libelle() }}</h1>
     <div class="numero">N° {{ $numero }}</div>

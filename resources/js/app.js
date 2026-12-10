@@ -54,9 +54,15 @@ window.Alpine = Alpine
         etats: {},
         messages: {},
         attente: {},
+        // S2-03 : contenu de chaque case (« a », « d », « 12 »…) et valeur d'avant un appui sur « Abs. » ou « Disp. ».
+        codes: {},
+        avant: {},
         file: Promise.resolve(),
         minuteur: null,
         init() {
+            this.$root.querySelectorAll('[data-inscription]').forEach((champ) => {
+                this.codes[champ.dataset.inscription] = champ.value
+            })
             try {
                 this.attente = JSON.parse(localStorage.getItem(this.cle) || '{}')
             } catch (e) {
@@ -64,6 +70,7 @@ window.Alpine = Alpine
             }
             Object.entries(this.attente).forEach(([id, valeur]) => {
                 this.etats[id] = 'attente'
+                this.codes[id] = valeur
                 const champ = this.champ(id)
                 if (champ) champ.value = valeur
             })
@@ -87,6 +94,7 @@ window.Alpine = Alpine
         },
         enregistrer(id, valeur, source = 'ecran') {
             this.etats[id] = 'envoi'
+            this.codes[id] = valeur
             delete this.messages[id]
             this.file = this.file.then(() => this.$wire.enregistrerNote(Number(id), valeur, source).then((reponse) => {
                 delete this.attente[id]
@@ -99,6 +107,7 @@ window.Alpine = Alpine
                         champ.value = reponse.affichage
                         champ.dataset.initiale = reponse.affichage
                     }
+                    if (!champ || document.activeElement !== champ) this.codes[id] = reponse.affichage
                 } else {
                     this.etats[id] = 'erreur'
                     this.messages[id] = reponse ? reponse.message : 'Note refusée.'
@@ -117,6 +126,30 @@ window.Alpine = Alpine
                 if (this.etats[id] !== 'envoi') this.enregistrer(id, valeur, 'hors_connexion')
             })
         },
+        // « a » ou « d » d'un appui ; un second appui rend ce que la case contenait avant.
+        basculer(id, code) {
+            const champ = this.champ(id)
+            if (!champ || champ.disabled) return
+            let valeur
+            if (this.estEtat(id, code)) {
+                valeur = this.avant[id] ?? ''
+                delete this.avant[id]
+            } else {
+                this.avant[id] = champ.value
+                valeur = code
+            }
+            champ.value = valeur
+            champ.dataset.initiale = valeur
+            this.enregistrer(String(id), valeur)
+        },
+        estEtat(id, code) {
+            const valeur = String(this.codes[id] ?? '').trim().toLowerCase()
+            return code === 'a' ? ['a', 'abs', 'aj'].includes(valeur) : ['d', 'disp'].includes(valeur)
+        },
+        libelleEtat(id) {
+            const valeur = String(this.codes[id] ?? '').trim().toLowerCase()
+            return { a: 'Absent', abs: 'Absent', aj: 'Absent justifié', d: 'Dispensé', disp: 'Dispensé' }[valeur] ?? ''
+        },
         quitter(evenement) {
             const champ = evenement.target
             if (champ.dataset.initiale !== champ.value) {
@@ -127,7 +160,8 @@ window.Alpine = Alpine
         suivante(evenement) {
             this.quitter(evenement)
             const champ = evenement.target
-            const suivant = this.$root.querySelector(`[data-ligne="${Number(champ.dataset.ligne) + 1}"]:not(:disabled)`)
+            // Ligne suivante qui a une case (un élève dispensé de la matière n'en a pas).
+            const suivant = [...this.$root.querySelectorAll('[data-ligne]:not(:disabled)')].find((c) => Number(c.dataset.ligne) > Number(champ.dataset.ligne))
             if (suivant) {
                 suivant.focus()
                 suivant.select()

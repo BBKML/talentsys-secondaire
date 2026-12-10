@@ -74,6 +74,9 @@
                                                 @unless ($eleve['prevenu'] || ! $eleve['telephone'])
                                                     <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="prevenir({{ $eleve['inscription']->id }})">Prévenir</x-ui.bouton>
                                                 @endunless
+                                                @if ($eleve['absences']->contains(fn ($a) => $a->type->value !== 'retard'))
+                                                    <x-ui.bouton-whatsapp cas="absence" :id="$eleve['inscription']->id" :date="$date" compact />
+                                                @endif
                                                 @if ($eleve['absences']->contains(fn ($a) => $a->statut->value === 'non_justifiee'))
                                                     <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="ouvrirJustification({{ json_encode($eleve['absences']->pluck('id')->all()) }})">Justifier</x-ui.bouton>
                                                 @endif

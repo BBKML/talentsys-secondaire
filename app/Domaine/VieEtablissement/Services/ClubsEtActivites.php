@@ -6,6 +6,7 @@ use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Eleves\Enums\EtatInscription;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Eleves\Modeles\Responsabilite;
+use App\Domaine\Eleves\Services\Responsables;
 use App\Domaine\Finances\Enums\EtatObligation;
 use App\Domaine\Finances\Enums\NatureFrais;
 use App\Domaine\Finances\Modeles\Obligation;
@@ -13,6 +14,7 @@ use App\Domaine\Finances\Modeles\TypeFrais;
 use App\Domaine\Finances\Services\Obligations;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Services\EntiteCourante;
+use App\Domaine\Socle\Services\Modules;
 use App\Domaine\Socle\Support\Montant;
 use App\Domaine\VieEtablissement\Enums\StatutReunion;
 use App\Domaine\VieEtablissement\Enums\TypeActivite;
@@ -127,7 +129,8 @@ final class ClubsEtActivites
             // Ajouté à la main alors qu'il l'avait demandé au portail : sa demande reçoit sa réponse.
             DemandeClub::query()->where('club_id', $club->id)->where('inscription_id', $inscription->id)->where('statut', DemandeClub::EN_ATTENTE)->get()
                 ->each(fn (DemandeClub $demande) => $demande->update(['statut' => DemandeClub::ACCEPTEE, 'traitee_par' => $auteur->id, 'traitee_le' => now()]));
-            $obligation = $club->type_frais_id !== null && $cotisation
+            // Sprint 2.1 : sans le module « Frais scolaires », aucune cotisation n'est demandée.
+            $obligation = $club->type_frais_id !== null && $cotisation && app(Modules::class)->actif('frais', $inscription->entite_id)
                 ? $this->obligations->ajouterFrais($inscription, TypeFrais::query()->findOrFail($club->type_frais_id), $auteur)
                 : null;
             $existant = MembreClub::query()->where('club_id', $club->id)->where('inscription_id', $inscription->id)->first();
@@ -231,7 +234,8 @@ final class ClubsEtActivites
         $deja = ParticipantActivite::query()->where('activite_id', $activite->id)->pluck('inscription_id')->all();
         $inscriptions = Inscription::query()->with(['eleve', 'anneeScolaire'])->whereIn('id', array_diff($inscriptionIds, $deja))
             ->where('etat', EtatInscription::Active)->get();
-        $type = $activite->type_frais_id ? TypeFrais::query()->findOrFail($activite->type_frais_id) : null;
+        // Sprint 2.1 : sans le module « Frais scolaires », aucune participation n'est demandée.
+        $type = $activite->type_frais_id && app(Modules::class)->actif('frais', $activite->entite_id) ? TypeFrais::query()->findOrFail($activite->type_frais_id) : null;
 
         return DB::transaction(function () use ($activite, $inscriptions, $type, $auteur) {
             foreach ($inscriptions as $inscription) {
@@ -277,8 +281,10 @@ final class ClubsEtActivites
         return $this->entiteCourante->sansCloisonnement(function () use ($participantId, $parent) {
             $participant = ParticipantActivite::query()->with(['activite', 'inscription'])->findOrFail($participantId);
             $responsable = Responsabilite::query()->where('eleve_id', $participant->inscription->eleve_id)
-                ->where('tuteur_id', $parent->tuteur_id)->where('acces_portail', true)->exists();
+                ->whereIn('tuteur_id', app(Responsables::class)->tuteursDuCompte($parent))->where('acces_portail', true)->exists();
             abort_unless($responsable, 404);
+            // Sprint 2.1 : module « Clubs et activités » désactivé dans son établissement : introuvable.
+            abort_unless(app(Modules::class)->actif('clubs', $participant->inscription->entite_id), 404);
             if ($parent->exists && $participant->autorisee_le === null) {
                 $this->exigerAutorisable($participant);
                 $participant->update(['autorisee_le' => now(), 'autorisee_par' => $parent->tuteur_id]);

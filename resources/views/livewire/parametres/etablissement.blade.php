@@ -137,6 +137,13 @@
                     <x-ui.champ libelle="Signataire" nom="form.signataire_nom" wire:model="form.signataire_nom" facultatif />
                     <x-ui.champ libelle="Titre du signataire" nom="form.signataire_titre" wire:model="form.signataire_titre" facultatif placeholder="Le Proviseur" />
                 </div>
+                @unless ($editee)
+                    <label class="flex min-h-11 items-start gap-2.5 text-[15px]">
+                        <input type="checkbox" wire:model="demarragePilote" class="mt-0.5 size-[18px] accent-encre-600">
+                        <span>Démarrage pilote : seulement Élèves et inscriptions, Frais et caisse, Notes et bulletins, Absences et appel.
+                            <span class="block text-sm text-texte-2">Les autres modules s’activent ensuite dans Paramètres › Modules.</span></span>
+                    </label>
+                @endunless
                 @if ($editee)
                     <x-ui.selecteur libelle="Responsable du campus" nom="responsable" wire:model="responsable" aide="Un compte du personnel ayant un rôle dans ce campus. Le titre ne donne aucun droit : ce sont ses rôles qui comptent.">
                         <option value="">Aucun pour le moment</option>

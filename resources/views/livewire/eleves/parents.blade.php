@@ -102,8 +102,11 @@
                         <x-ui.champ libelle="Prénoms" nom="prenoms" wire:model="prenoms" />
                     </div>
                     <div class="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
-                        <x-ui.champ libelle="Téléphone" nom="telephone" wire:model="telephone" inputmode="tel" />
+                        <x-ui.champ libelle="Téléphone" nom="telephone" wire:model.live.debounce.400ms="telephone" inputmode="tel" />
                         <x-ui.champ libelle="Second téléphone" nom="telephone_2" wire:model="telephone_2" inputmode="tel" facultatif />
+                        @if ($numeroConnus !== [])
+                            <div class="col-span-full"><x-eleves.numero-partage :connus="$numeroConnus" /></div>
+                        @endif
                     </div>
                     <x-ui.champ libelle="E-mail" nom="email" type="email" wire:model="email" facultatif />
                     <x-ui.champ libelle="Profession" nom="profession" wire:model="profession" facultatif />

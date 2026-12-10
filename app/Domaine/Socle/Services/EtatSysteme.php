@@ -19,6 +19,7 @@ final class EtatSysteme
     public function __construct(
         private readonly OutilsMysql $outils,
         private readonly SurveillanceTaches $surveillance,
+        private readonly DemarrageServeur $demarrage,
     ) {}
 
     /** @return array<string, mixed> */
@@ -45,6 +46,7 @@ final class EtatSysteme
             'migrations_en_attente' => $this->migrationsEnAttente(),
             'droits_manquants' => $this->droitsManquants(),
             'taches' => $this->surveillance->releve(),
+            'demarrage' => $this->demarrage->dernier(),
             'alertes' => $this->alertes($derniere),
         ];
     }
@@ -54,7 +56,23 @@ final class EtatSysteme
     {
         $derniere ??= Sauvegarde::query()->where('statut', Sauvegarde::REUSSIE)->latest('demarree_le')->first();
 
-        return [...$this->alertesDiagnostic(), ...$this->alertesTaches(), ...$this->alertesSauvegarde($derniere)];
+        return [...$this->alertesDiagnostic(), ...$this->alertesTaches(), ...$this->alertesSauvegarde($derniere), ...$this->alertesDemarrage()];
+    }
+
+    /**
+     * S2-02 : le serveur a redémarré depuis la dernière visite du super administrateur
+     * (coupure de courant, mise à jour de Windows). Simple information pour le technicien.
+     *
+     * @return list<Alerte>
+     */
+    public function alertesDemarrage(): array
+    {
+        if (! $this->demarrage->aRedemarre()) {
+            return [];
+        }
+        $date = $this->demarrage->dernier()?->format('d/m/Y à H:i');
+
+        return [['cle' => 'redemarrage', 'niveau' => 'info', 'message' => "Le serveur a redémarré le $date, depuis votre dernière visite (coupure de courant ou mise à jour de Windows). Vérifiez qu’aucune alerte rouge n’apparaît : les tâches automatiques doivent avoir repris seules."]];
     }
 
     /**

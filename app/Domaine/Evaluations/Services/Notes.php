@@ -55,6 +55,13 @@ final class Notes
         if (! $this->evaluations->eleves($evaluation)->contains('id', $inscription->id)) {
             throw new RegleMetierException('Cet élève n’est pas concerné par cette évaluation.');
         }
+        // S2-05 : pendant une dispense de la matière, l'élève ne se note pas.
+        $dispense = app(DispensesMatiere::class)->dispenseLe($inscription->id, $evaluation->matiere_id, $evaluation->date_evaluation);
+        if ($dispense !== null) {
+            $matiere = $dispense->matiere->libelle;
+            $de = preg_match('/^[AEIOUYÂÉÈÊÎÔ]/iu', $matiere) === 1 ? 'd’'.$matiere : 'de '.$matiere;
+            throw new RegleMetierException("Cet élève est dispensé $de ({$dispense->etendue()}) : aucune note ne se saisit pendant la dispense.");
+        }
 
         [$etat, $valeur] = $this->lire($saisie, (string) $evaluation->bareme, $evaluation->entite_id);
 

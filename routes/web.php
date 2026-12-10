@@ -75,6 +75,7 @@ use App\Livewire\Enseignants\Heures as HeuresEnseignants;
 use App\Livewire\Evaluations\AppreciationsMatiere;
 use App\Livewire\Evaluations\ConseilDeClasse;
 use App\Livewire\Evaluations\Conseils;
+use App\Livewire\Evaluations\ConsultationNotes;
 use App\Livewire\Evaluations\Examens;
 use App\Livewire\Evaluations\MaClasse;
 use App\Livewire\Evaluations\MesConseils;
@@ -84,6 +85,7 @@ use App\Livewire\Evaluations\ResultatsOfficiels;
 use App\Livewire\Evaluations\SaisieNotes;
 use App\Livewire\Evaluations\SeanceConseil;
 use App\Livewire\Evaluations\SuiviNotes;
+use App\Livewire\Examens\Candidats as CandidatsExamens;
 use App\Livewire\Finances\Caisse;
 use App\Livewire\Finances\Depenses;
 use App\Livewire\Finances\EcartsGrille;
@@ -108,14 +110,17 @@ use App\Livewire\Parametres\Apparence as ParametresApparence;
 use App\Livewire\Parametres\Cloture;
 use App\Livewire\Parametres\Communication;
 use App\Livewire\Parametres\DoubleAuthentification as PolitiqueDoubleAuthentification;
+use App\Livewire\Parametres\EnteteDocuments as ParametresEntete;
 use App\Livewire\Parametres\Etablissement;
 use App\Livewire\Parametres\Evaluations as ParametresEvaluations;
 use App\Livewire\Parametres\Finances as ParametresFinances;
 use App\Livewire\Parametres\Matieres;
+use App\Livewire\Parametres\Modules as ParametresModules;
 use App\Livewire\Parametres\NiveauxSeries;
 use App\Livewire\Parametres\PiecesDossier;
 use App\Livewire\Parametres\Salles;
 use App\Livewire\Parametres\VieScolaire as ParametresVieScolaire;
+use App\Livewire\Rapports\Ministere as RapportsMinistere;
 use App\Livewire\Sauvegardes\ListeSauvegardes;
 use App\Livewire\Socle\Calendrier as CalendrierAnnee;
 use App\Livewire\Utilisateurs\DroitsRoleLivre;
@@ -209,7 +214,7 @@ Route::middleware('auth')->group(function () {
         // Photo de profil : servie à son seul titulaire (et au super administrateur), dans tous les espaces.
         Route::get('/profil/photo/{utilisateur}', [ProfilController::class, 'photo'])->name('profil.photo')->whereNumber('utilisateur');
 
-        Route::middleware(['deuxfacteurs', 'entite', 'inactivite'])->group(function () {
+        Route::middleware(['deuxfacteurs', 'entite', 'inactivite', 'module'])->group(function () {
             Route::post('/entite', ChoisirEntiteController::class)->name('entite.choisir');
 
             Route::livewire('/', Accueil::class)->name('accueil');
@@ -234,6 +239,8 @@ Route::middleware('auth')->group(function () {
             Route::livewire('/parametres/pieces', PiecesDossier::class)->name('parametres.pieces')->middleware('can:parametres.voir');
             Route::livewire('/parametres/communication', Communication::class)->name('parametres.communication')->middleware('can:communication.voir');
             Route::livewire('/parametres/apparence', ParametresApparence::class)->name('parametres.apparence')->middleware('can:apparence.modifier');
+            Route::livewire('/parametres/entete', ParametresEntete::class)->name('parametres.entete')->middleware('can:etablissement.entete');
+            Route::livewire('/parametres/modules', ParametresModules::class)->name('parametres.modules')->middleware('can:modules.gerer');
             Route::livewire('/parametres/finances', ParametresFinances::class)->name('parametres.finances')->middleware('can:finances.parametrer');
             Route::livewire('/parametres/evaluations', ParametresEvaluations::class)->name('parametres.evaluations')->middleware('can:evaluations.parametrer');
             Route::livewire('/parametres/vie-scolaire', ParametresVieScolaire::class)->name('parametres.vie-scolaire')->middleware('can:vie-scolaire.parametrer');
@@ -311,6 +318,8 @@ Route::middleware('auth')->group(function () {
             Route::livewire('/notes', MesNotes::class)->name('notes')->middleware('can:notes.saisir');
             Route::livewire('/notes/evaluations/{evaluation}', SaisieNotes::class)->name('notes.saisie')->whereNumber('evaluation')->middleware('can:notes.saisir');
             Route::livewire('/suivi-notes', SuiviNotes::class)->name('suivi-notes')->middleware('can:notes.suivre');
+            // S2-01 : consultation en lecture seule (direction, censeur), pour trancher les litiges.
+            Route::livewire('/consulter-notes', ConsultationNotes::class)->name('notes.consulter')->middleware('can:notes.consulter');
             Route::livewire('/suivi-notes/evaluations/{evaluation}', SaisieNotes::class)->name('suivi-notes.correction')->whereNumber('evaluation')->middleware('can:notes.corriger');
             // Listes de la classe (alphabétique, appel, notes vierge) : l'enseignant affecté, depuis « Notes ».
             Route::get('/notes/listes/{classe}/{modele}', [ListeClasseController::class, 'pdf'])->name('notes.liste')
@@ -369,6 +378,7 @@ Route::middleware('auth')->group(function () {
                 ->whereNumber('conseil')->middleware('can:sanctions.voir');
             // Fin d'année et résultats officiels (L4-c).
             Route::livewire('/conseils/examens', Examens::class)->name('conseils.examens')->middleware('can:conseils.gerer');
+            Route::livewire('/examens/candidats', CandidatsExamens::class)->name('examens.candidats')->middleware('can:eleves.exporter');
             Route::livewire('/ma-classe', MaClasse::class)->name('ma-classe')->middleware('can:conseils.apprecier');
             Route::livewire('/resultats', ResultatsOfficiels::class)->name('resultats')->middleware('can:resultats.voir');
             // {periode} : identifiant de la période, ou « annee » pour les résultats annuels ; niveau en paramètre facultatif.
@@ -382,6 +392,7 @@ Route::middleware('auth')->group(function () {
             Route::livewire('/impayes', Impayes::class)->name('impayes')->middleware('can:impayes.voir');
             Route::livewire('/depenses', Depenses::class)->name('depenses')->middleware('can:depenses.voir');
             Route::livewire('/rapports', Rapports::class)->name('rapports')->middleware('can:rapports.finances');
+            Route::livewire('/rapports/ministere', RapportsMinistere::class)->name('rapports.ministere')->middleware('can:rapports.ministere');
             Route::get('/rapports/imprimer', [RapportFinancierController::class, 'imprimer'])->name('rapports.imprimer')->middleware('can:rapports.finances');
             Route::get('/rapports/export', [RapportFinancierController::class, 'exporter'])->name('rapports.export')->middleware('can:exports.finances');
             Route::get('/inscriptions/{inscription}/releve', ReleveCompteController::class)->name('finances.releve')->whereNumber('inscription')->middleware('can:finances.voir');

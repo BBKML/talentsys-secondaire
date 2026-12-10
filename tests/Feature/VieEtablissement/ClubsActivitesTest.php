@@ -11,6 +11,7 @@ use App\Domaine\Finances\Services\Tarifs;
 use App\Domaine\Pedagogie\Services\Personnels;
 use App\Domaine\Portail\Services\AccesPortail;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
+use App\Domaine\Socle\Services\Modules;
 use App\Domaine\VieEtablissement\Modeles\Activite;
 use App\Domaine\VieEtablissement\Modeles\Club;
 use App\Domaine\VieEtablissement\Modeles\ParticipantActivite;
@@ -104,6 +105,27 @@ class ClubsActivitesTest extends ElevesTestCase
         $this->assertSame(EtatObligation::Annulee, $membre->obligation->fresh()->etat);
         $this->assertCount(0, $service->clubsDe($this->awa));
         $this->assertCount(1, $service->membres($club));
+    }
+
+    /** Sprint 2.1 : « Clubs » ne dépend plus de « Frais scolaires » ; sans lui, aucune cotisation n'est demandée. */
+    public function test_sans_frais_scolaires_les_clubs_marchent_sans_cotisation(): void
+    {
+        $super = $this->creerUtilisateur($this->entite, 'super_administrateur', ['doit_changer_mdp' => false]);
+        app(PermissionRegistrar::class)->setPermissionsTeamId($this->entite->id);
+        $club = $this->club();
+        $modules = app(Modules::class);
+        foreach (['paie', 'caisse', 'frais'] as $module) {
+            $modules->basculer($module, false, $super, $this->entite->id);
+        }
+        $this->assertTrue($modules->actif('clubs', $this->entite->id), 'Les clubs restent actifs.');
+
+        $service = app(ClubsEtActivites::class);
+        $membre = $service->ajouterMembre($club, $this->awa, $this->encadreur);
+        $this->assertNull($membre->obligation_id, 'Aucune cotisation sans le module « Frais scolaires ».');
+
+        $activite = $service->enregistrerActivite(null, ['titre' => 'Fête de fin de trimestre', 'type' => 'fete', 'date_debut' => '2026-12-18T14:00', 'classes' => [$this->sixieme1->id], 'type_frais_id' => $this->fraisSortie->id], $this->surveillant);
+        $service->ajouterParticipants($activite, [$this->awa->id], $this->surveillant);
+        $this->assertNull(ParticipantActivite::query()->where('activite_id', $activite->id)->sole()->obligation_id);
     }
 
     public function test_rg_etb_04_un_eleve_ne_part_qu_avec_l_autorisation_de_son_responsable(): void

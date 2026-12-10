@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Domaine\Socle\Modeles\Sauvegarde;
 use App\Domaine\Socle\Sauvegardes\Sauvegardes;
+use App\Domaine\Socle\Support\GardeBase;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
@@ -48,7 +49,7 @@ class MettreAJour extends Command
         }
 
         try {
-            if ($this->call('migrate', ['--force' => true]) !== self::SUCCESS) {
+            if (GardeBase::autoriser(fn () => $this->call('migrate', ['--force' => true])) !== self::SUCCESS) {
                 throw new RuntimeException('la commande migrate a signalé une erreur (voir ci-dessus).');
             }
         } catch (Throwable $erreur) {

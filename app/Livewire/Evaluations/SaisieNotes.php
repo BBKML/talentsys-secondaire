@@ -9,6 +9,7 @@ use App\Domaine\Evaluations\Enums\EtatNote;
 use App\Domaine\Evaluations\Enums\SourceNote;
 use App\Domaine\Evaluations\Modeles\Evaluation;
 use App\Domaine\Evaluations\Modeles\Note;
+use App\Domaine\Evaluations\Services\DispensesMatiere;
 use App\Domaine\Evaluations\Services\Evaluations;
 use App\Domaine\Evaluations\Services\HistoriqueNotes;
 use App\Domaine\Evaluations\Services\ImportNotes;
@@ -25,7 +26,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Grille de saisie d'une évaluation (P-ENS-1) : une note par élève, enregistrée dès
- * qu'on quitte la case (Entrée = élève suivant), a = absent, d = dispensé ; une colonne
+ * qu'on quitte la case (Entrée = élève suivant), a = absent, d = dispensé, ou les boutons
+ * « Abs. » et « Disp. » sur téléphone (S2-03, un second appui annule) ; une colonne
  * copiée depuis Excel se colle en une fois. Les notes non envoyées (coupure réseau)
  * sont gardées par le navigateur et renvoyées seules (CA-EVA-01).
  * Le censeur y corrige avec un motif (route « suivi-notes.correction », RG-EVA-02).
@@ -259,6 +261,8 @@ class SaisieNotes extends Component
         $auteur = $this->auteur();
         $eleves = $evaluations->eleves($evaluation);
         $notes = Note::query()->where('evaluation_id', $evaluation->id)->get()->keyBy('inscription_id');
+        // S2-05 : élèves dispensés de la matière ce jour-là, sans case à remplir.
+        $dispenses = app(DispensesMatiere::class)->dispensesLe($eleves->modelKeys(), $evaluation->matiere_id, $evaluation->date_evaluation);
         $notees = $notes->filter(fn (Note $n) => $n->etat === EtatNote::Notee)->pluck('valeur')->map(fn ($v) => (string) $v);
 
         return view('livewire.evaluations.saisie', [
@@ -269,6 +273,7 @@ class SaisieNotes extends Component
             'correction' => $this->correction(),
             'absentsJustifies' => count(app(Notes::class)->absentsJustifies($evaluation)),
             'modifiees' => $historique->inscriptionsModifiees($evaluation, $auteur),
+            'dispensesMatiere' => $dispenses,
             'historique' => $this->historiqueDe === null ? null : [
                 'eleve' => Inscription::query()->with('eleve')->find($this->historiqueDe)?->eleve->nomComplet(),
                 'phrases' => $historique->phrases($evaluation, $this->historiqueDe, $auteur),
@@ -277,7 +282,9 @@ class SaisieNotes extends Component
                 'moyenne' => $notees->isEmpty() ? null : bcdiv($notees->reduce(fn ($t, $v) => bcadd($t, $v, 2), '0'), (string) $notees->count(), 2),
                 'min' => $notees->isEmpty() ? null : $notees->reduce(fn ($m, $v) => $m === null || bccomp($v, $m, 2) < 0 ? $v : $m),
                 'max' => $notees->isEmpty() ? null : $notees->reduce(fn ($m, $v) => $m === null || bccomp($v, $m, 2) > 0 ? $v : $m),
-                'manquantes' => $eleves->reject(fn (Inscription $i) => $notes->has($i->id))->count(),
+                'manquantes' => $eleves->reject(fn (Inscription $i) => $notes->has($i->id) || in_array($i->id, $dispenses, true))->count(),
+                'absents' => $notes->filter(fn (Note $n) => in_array($n->etat, [EtatNote::Absent, EtatNote::AbsentJustifie], true))->count(),
+                'dispenses' => $notes->filter(fn (Note $n) => $n->etat === EtatNote::Dispense && ! in_array($n->inscription_id, $dispenses, true))->count() + count($dispenses),
             ],
         ])->title('Notes · '.$evaluation->classe->nom.' · '.$evaluation->matiere->libelle);
     }

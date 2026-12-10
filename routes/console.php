@@ -43,6 +43,11 @@ Schedule::command('talensys:absences-recapitulatif')
     ->everyFifteenMinutes()
     ->withoutOverlapping();
 
+// S2-11 : accès au portail des familles non réinscrites, fermé après la date limite de réinscription.
+Schedule::command('talensys:portail-non-reinscrits')
+    ->dailyAt('06:00')
+    ->withoutOverlapping();
+
 Schedule::command('talensys:mots-parents-non-lus')
     ->dailyAt('08:00')
     ->withoutOverlapping();

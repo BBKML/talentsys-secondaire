@@ -44,6 +44,7 @@ use App\Domaine\Evaluations\Modeles\BanqueAppreciation;
 use App\Domaine\Evaluations\Modeles\ConseilClasse;
 use App\Domaine\Evaluations\Modeles\ContributionConseil;
 use App\Domaine\Evaluations\Modeles\DecisionConseil;
+use App\Domaine\Evaluations\Modeles\DispenseMatiere;
 use App\Domaine\Evaluations\Modeles\Evaluation;
 use App\Domaine\Evaluations\Modeles\MembreConseil;
 use App\Domaine\Evaluations\Modeles\MesureConseil;
@@ -91,6 +92,8 @@ use App\Domaine\Socle\Modeles\RapportCloture;
 use App\Domaine\Socle\Modeles\Sauvegarde;
 use App\Domaine\Socle\Services\Apparence;
 use App\Domaine\Socle\Services\EntiteCourante;
+use App\Domaine\Socle\Services\Modules;
+use App\Domaine\Socle\Support\GardeBase;
 use App\Domaine\VieEtablissement\Modeles\Activite;
 use App\Domaine\VieEtablissement\Modeles\BudgetCoges;
 use App\Domaine\VieEtablissement\Modeles\Club;
@@ -118,9 +121,12 @@ use App\View\Composers\Coquille;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Database\Events\MigrationsStarted;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -137,6 +143,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(Apparence::class);
         // Catalogue des rôles (livrés et personnalisés), lu une fois par requête.
         $this->app->scoped(RolesEtPermissions::class);
+        $this->app->scoped(Modules::class);
 
         // Fournisseur de SMS choisi dans le .env (D12) ; « journal » pour les essais.
         $this->app->bind(PasserelleSms::class, fn () => match (config('talensys.general.sms.pilote')) {
@@ -153,6 +160,12 @@ class AppServiceProvider extends ServiceProvider
         // cloisonnées invisibles. Ils sont rejoués dans l'ordre de la route ; la double
         // authentification l'est aussi, sinon une action contournerait le second facteur.
         Livewire::addPersistentMiddleware([ExigerCompteValide::class, ExigerDeuxFacteurs::class, DefinirEntiteCourante::class, ExpirerInactivite::class]);
+
+        // Sprint 2.1 : aucune migration, aucun seeder ni effacement sur une base qui n'est pas *_test,
+        // sauf par talensys:installer, talensys:mettre-a-jour (après sauvegarde) ou talensys:demo.
+        Event::listen(CommandStarting::class, [GardeBase::class, 'surCommande']);
+        Event::listen(MigrationsStarted::class, [GardeBase::class, 'surMigrations']);
+        GardeBase::interdireCommandesDestructrices();
 
         // Garde-fou repris du Supérieur : jamais de pile d'erreurs exposée en production.
         if ($this->app->environment('production') && config('app.debug')) {
@@ -224,6 +237,7 @@ class AppServiceProvider extends ServiceProvider
             'type_evaluation' => TypeEvaluation::class,
             'evaluation' => Evaluation::class,
             'note' => Note::class,
+            'dispense_matiere' => DispenseMatiere::class,
             'conseil_classe' => ConseilClasse::class,
             'appreciation' => Appreciation::class,
             'banque_appreciation' => BanqueAppreciation::class,

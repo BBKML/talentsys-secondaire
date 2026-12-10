@@ -146,8 +146,7 @@
                         @else
                             @foreach ($responsables as $i => $responsable)
                                 @php
-                                    $connu = $tuteursConnus[$i] ?? null;
-                                    $enfants = $connu ? $enfantsDe($connu) : null;
+                                    $connu = ($responsable['choix_numero'] ?? '') === 'autre' ? null : ($tuteursConnus[$i] ?? null);
                                 @endphp
                                 <div wire:key="responsable-{{ $i }}" class="flex flex-col gap-4 @if ($i > 0) border-t border-trait pt-4 @endif">
                                     @if ($i > 0)
@@ -165,21 +164,13 @@
                                             @endforeach
                                         </x-ui.selecteur>
                                     </div>
-                                    @if ($connu)
-                                        <div class="flex flex-col gap-1 rounded-[8px] bg-encre-50 px-4 py-3">
-                                            <span class="text-[15px] font-semibold">{{ $connu->nomComplet() }} est déjà connu</span>
-                                            @if ($enfants['visibles']->isNotEmpty())
-                                                <span class="text-sm">Déjà {{ $enfants['visibles']->count() }} enfant{{ $enfants['visibles']->count() > 1 ? 's' : '' }} : {{ $enfants['visibles']->map(fn ($e) => $e->prenoms.' ('.($derniereClasse($e->load('inscriptions.classe')) ?? '—').')')->implode(', ') }}</span>
-                                            @endif
-                                            @if ($enfants['ailleurs'] > 0)
-                                                <span class="text-sm text-texte-2">et {{ $enfants['ailleurs'] }} dans un autre établissement du groupe</span>
-                                            @endif
-                                        </div>
-                                    @else
-                                        <div class="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
-                                            <x-ui.champ libelle="Nom" nom="responsables.{{ $i }}.nom" wire:model="responsables.{{ $i }}.nom" />
-                                            <x-ui.champ libelle="Prénoms" nom="responsables.{{ $i }}.prenoms" wire:model="responsables.{{ $i }}.prenoms" />
-                                        </div>
+                                    {{-- S2-11 : le nom se saisit toujours ; un numéro déjà connu demande « même personne » ou « autre parent ». --}}
+                                    <div class="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
+                                        <x-ui.champ libelle="Nom" nom="responsables.{{ $i }}.nom" wire:model.live.debounce.400ms="responsables.{{ $i }}.nom" />
+                                        <x-ui.champ libelle="Prénoms" nom="responsables.{{ $i }}.prenoms" wire:model.live.debounce.400ms="responsables.{{ $i }}.prenoms" />
+                                    </div>
+                                    @if ($numerosConnus[$i] !== [])
+                                        <x-eleves.numero-partage :connus="$numerosConnus[$i]" modele="responsables.{{ $i }}" :choix="$responsable['choix_numero'] ?? ''" :nom-different="$nomsDifferents[$i]" />
                                     @endif
                                     @if (! $connu || $connu->email === null)
                                         <x-ui.champ libelle="Adresse e-mail" nom="responsables.{{ $i }}.email" type="email" wire:model.live.debounce.400ms="responsables.{{ $i }}.email" placeholder="nom@exemple.com" facultatif

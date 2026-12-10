@@ -45,7 +45,8 @@ L'archive de livraison contient déjà `vendor/` et `public/build/` : ni Compose
 | Resynchroniser rôles et permissions | `php artisan talensys:roles` |
 | Donner à un compte toutes les permissions dans toutes les entités (super administrateur) | `php artisan talensys:super-administrateur "01 00 00 00 01"` (`--retirer` pour l'enlever) |
 | Ajouter les référentiels manquants (niveaux, séries, matières…) sans rien écraser | `php artisan talensys:referentiels` |
-| Appliquer une nouvelle version | `php artisan talensys:mettre-a-jour` |
+| Appliquer une nouvelle version (sauvegarde, puis migrations, puis rôles et droits) | `php artisan talensys:mettre-a-jour` |
+| Vérifier la base sans la modifier (migrations en attente ou inconnues) | `php artisan talensys:verifier-base` |
 
 ### Mise à jour vers une nouvelle version
 

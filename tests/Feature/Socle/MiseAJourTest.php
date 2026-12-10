@@ -105,6 +105,29 @@ class MiseAJourTest extends FeatureTestCase
         $this->assertTrue(Role::findByName('administrateur')->hasPermissionTo(Permission::findByName('communication.tester')));
     }
 
+    /** Sprint 2.1 : une base d'avant le Sprint 2 reçoit ses nouveaux droits par cette seule commande. */
+    public function test_la_mise_a_jour_installe_les_droits_du_sprint_2(): void
+    {
+        $this->installer();
+        $nouveaux = ['etablissement.entete', 'eleves.dispenser', 'rapports.ministere', 'notes.consulter', 'modules.gerer'];
+        Permission::query()->whereIn('name', $nouveaux)->delete();
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        [$code, $sortie] = $this->lancer(['--sans-sauvegarde' => true]);
+        $this->assertSame(0, $code, $sortie);
+
+        $this->assertSame(count($nouveaux), Permission::query()->whereIn('name', $nouveaux)->count());
+        $attendus = [
+            'directeur' => ['etablissement.entete', 'eleves.dispenser', 'rapports.ministere', 'notes.consulter', 'modules.gerer'],
+            'censeur' => ['eleves.dispenser', 'rapports.ministere', 'notes.consulter'],
+        ];
+        foreach ($attendus as $role => $droits) {
+            foreach ($droits as $droit) {
+                $this->assertTrue(Role::findByName($role)->hasPermissionTo($droit), "$role doit avoir $droit après la mise à jour.");
+            }
+        }
+    }
+
     public function test_sauvegarde_echouee_annule_la_mise_a_jour_et_alerte_les_administrateurs(): void
     {
         if (app(OutilsMysql::class)->chemin('mysqldump') === null) {

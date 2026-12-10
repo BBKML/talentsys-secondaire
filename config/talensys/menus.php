@@ -27,6 +27,7 @@ return [
     ['cle' => 'discipline-propositions', 'libelle' => 'Discipline', 'route' => 'discipline', 'icone' => 'alerte', 'section' => 'vie-scolaire', 'permission' => 'sanctions.proposer'],
     ['cle' => 'notes', 'libelle' => 'Notes', 'route' => 'notes', 'icone' => 'crayon', 'section' => 'enseignement', 'permission' => 'notes.saisir'],
     ['cle' => 'suivi-notes', 'libelle' => 'Suivi des notes', 'route' => 'suivi-notes', 'icone' => 'rapports', 'section' => 'enseignement', 'permission' => 'notes.suivre'],
+    ['cle' => 'consulter-notes', 'libelle' => 'Consulter les notes', 'route' => 'notes.consulter', 'icone' => 'liste', 'section' => 'enseignement', 'permission' => 'notes.consulter'],
     ['cle' => 'mes-conseils', 'libelle' => 'Mes conseils', 'route' => 'mes-conseils', 'icone' => 'conseil', 'section' => 'enseignement', 'permission' => 'conseils.contribuer'],
     // ELV-15 : chef de classe et sous-chef (censeur, professeur principal, éducateur).
     ['cle' => 'roles-classe', 'libelle' => 'Responsables de classe', 'route' => 'roles-classe', 'icone' => 'badge', 'section' => 'enseignement', 'permission' => 'roles-classe.gerer'],
@@ -70,6 +71,8 @@ return [
     // Entrée de ceux qui saisissent les dépenses ; la direction les valide depuis « À valider ».
     ['cle' => 'depenses', 'libelle' => 'Dépenses', 'route' => 'depenses', 'icone' => 'depenses', 'section' => 'finances', 'permission' => 'depenses.creer'],
     ['cle' => 'rapports', 'libelle' => 'Rapports', 'route' => 'rapports', 'icone' => 'rapports', 'section' => 'finances', 'permission' => 'rapports.finances'],
+    // S2-07 : état des élèves affectés et statistiques d'effectifs pour la DRENA.
+    ['cle' => 'rapports-ministere', 'libelle' => 'Rapports au ministère', 'route' => 'rapports.ministere', 'icone' => 'rapports', 'section' => 'eleves', 'permission' => 'rapports.ministere'],
     ['cle' => 'utilisateurs', 'libelle' => 'Utilisateurs', 'route' => 'utilisateurs', 'icone' => 'utilisateurs', 'section' => 'administration', 'permission' => 'utilisateurs.voir'],
     ['cle' => 'roles', 'libelle' => 'Rôles', 'route' => 'utilisateurs.roles', 'icone' => 'utilisateurs', 'section' => 'administration', 'permission' => 'roles.gerer'],
     ['cle' => 'sauvegardes', 'libelle' => 'Sauvegardes', 'route' => 'sauvegardes', 'icone' => 'sauvegarde', 'section' => 'administration', 'permission' => 'sauvegardes.voir'],

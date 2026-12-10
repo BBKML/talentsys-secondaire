@@ -160,8 +160,10 @@ class ConseilEtBulletinsTest extends EvaluationsTestCase
             1 => ['note_conduite' => '14'], 2 => ['note_conduite' => '12', 'sanction_travail' => 'avertissement'],
         ]);
 
-        $this->assertSame(['nouveaux' => 3, 'rectificatifs' => 0, 'inchanges' => 0], $conseils->valider($conseil, $this->censeur));
+        $this->assertSame(['a_generer' => 3], $conseils->valider($conseil, $this->censeur));
         $conseil->refresh();
+        // S2-09 : générés par la file d'attente (synchrone en test) une fois la validation enregistrée.
+        $this->assertEquals(['nouveaux' => 3, 'rectificatifs' => 0, 'inchanges' => 0], $conseil->generation_compte);
         $this->assertSame(StatutConseil::Termine, $conseil->statut, 'Séance close ; le procès-verbal attend le président (CC-4).');
         $this->assertSame(3, Bulletin::query()->where('statut', StatutBulletin::Valide)->count());
         $this->assertSame('Avertissement de travail', Bulletin::query()->where('inscription_id', $this->eleves[2]->id)->sole()->donnees['contenu']['sanction_travail']);
@@ -197,7 +199,8 @@ class ConseilEtBulletinsTest extends EvaluationsTestCase
         $conseils->rouvrir($conseil, 'Note de devoir mal reportée', $this->censeur);
         $devoir = Evaluation::query()->where('matiere_id', $this->maths->id)->where('date_evaluation', '2026-10-12')->sole();
         app(Notes::class)->saisir($devoir, $this->eleves[2], '9', $this->professeur);
-        $this->assertSame(['nouveaux' => 0, 'rectificatifs' => 1, 'inchanges' => 2], $conseils->valider($conseil->refresh(), $this->censeur));
+        $conseils->valider($conseil->refresh(), $this->censeur);
+        $this->assertEquals(['nouveaux' => 0, 'rectificatifs' => 1, 'inchanges' => 2], $conseil->refresh()->generation_compte);
 
         $versions = Bulletin::query()->where('inscription_id', $this->eleves[2]->id)->orderBy('version')->get();
         $this->assertSame([StatutBulletin::Remplace, StatutBulletin::Valide], $versions->pluck('statut')->all());

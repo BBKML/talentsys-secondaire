@@ -57,8 +57,8 @@ class EcransElevesTest extends ElevesTestCase
 
         Livewire::test(NouvelleInscription::class)
             ->set('responsables.0.telephone', '0707123456')
-            ->assertSee('KOUASSI Jean est déjà connu')
-            ->assertSee('Déjà 1 enfant : Aya (6e 1)')
+            ->assertSee('Ce numéro est déjà celui de :')
+            ->assertSee('KOUASSI Jean')->assertSee('enfants : Aya KOUASSI')
             ->set('nom', 'Kouas')
             ->assertSee('Déjà connus : est-ce l\'un d\'eux ?', false)
             ->set('nom', 'Kouassi')->set('prenoms', 'Aya')->set('dateNaissance', '2014-05-12')

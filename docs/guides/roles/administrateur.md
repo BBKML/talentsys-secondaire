@@ -7,6 +7,12 @@ ni inscriptions ni paiements.
 
 1. **Paramètres** : nom, logo, cachet et signature de l'établissement (ils apparaissent sur les
    documents), formats des numéros, envoi des e-mails (bouton « Tester »).
+   Dans **Paramètres › En-tête des documents** (administrateur et directeur) : DRENA, IEPP, code
+   MENA, n° d'autorisation et les 3 à 5 lignes de l'en-tête officiel. L'aperçu suit la saisie ;
+   « Bulletin d'essai (PDF) » montre le rendu exact. Les bulletins déjà validés gardent leur en-tête.
+   À la création d'un nouveau campus, la case **Démarrage pilote** (cochée par défaut) n'active que
+   Élèves et inscriptions, Frais et caisse, Notes et bulletins, Absences et appel ; le directeur
+   active les autres dans **Paramètres › Modules**. Les campus existants ne changent pas.
 2. **Année scolaire** : vérifiez les dates et les périodes (trimestres ou semestres) créées à
    l'installation.
 3. **Classes** : créez les classes de l'année (niveau, série, capacité, salle), puis le programme
