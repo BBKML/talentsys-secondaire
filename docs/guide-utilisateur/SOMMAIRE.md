@@ -144,16 +144,16 @@ Colonnes :
 
 | N° | Fiche | Qui | Écran | Format | État |
 |---|---|---|---|---|---|
-| 8-01 | COGES : recettes, dépenses et visa | Trésorier du COGES, directeur | **COGES** | 🖥️ | ⏳ |
-| 8-02 | Réunions (parents, personnel, assemblée générale) | Directeur, éducateur | **Réunions** | 🖥️ | ⏳ |
-| 8-03 | Clubs et activités | Éducateur, enseignant | **Clubs et activités** | 🖥️ | ⏳ |
-| 8-04 | Stock et inventaires | Magasinier | **Stock** | 🖥️ | ⏳ |
-| 8-05 | Prêts de matériel | Magasinier, enseignant | **Prêts**, **Mes prêts de matériel** | 🖥️ | ⏳ |
-| 8-06 | Contrats du personnel | Comptable, directeur | **Personnel et paie** | 🖥️ | ⏳ |
-| 8-07 | Préparer la paie (encadré : taux à faire valider par un expert-comptable avant usage) | Comptable, directeur | **Personnel et paie** | 🖥️ | ⏳ |
-| 8-08 | Bibliothèque numérique | Bibliothécaire, enseignant, tous | **Bibliothèque** | 🖥️ 📱 | ⏳ |
-| 8-09 | Vue d'ensemble du groupe (plusieurs établissements) | Super administrateur | **Groupe** | 🖥️ | ⏳ |
-| 8-10 | Journal d'audit : qui a fait quoi | Administrateur | **Journal d'audit** | 🖥️ | ⏳ |
+| 8-01 | [COGES : recettes, dépenses et visa](partie-8/8-01-coges.md) | Trésorier du COGES, directeur | **COGES** | 🖥️ | ✅ |
+| 8-02 | [Réunions (parents, personnel, assemblée générale)](partie-8/8-02-reunions.md) | Censeur, éducateur, directeur | **Réunions** | 🖥️ | ✅ |
+| 8-03 | [Clubs et activités](partie-8/8-03-clubs.md) | Éducateur, censeur, enseignant | **Clubs et activités** | 🖥️ | ✅ |
+| 8-04 | [Stock et inventaires](partie-8/8-04-stock.md) | Magasinier | **Stock** | 🖥️ | ✅ |
+| 8-05 | [Prêts de matériel](partie-8/8-05-prets.md) | Magasinier, enseignant | **Prêts**, **Mes prêts de matériel** | 🖥️ | ✅ |
+| 8-06 | [Contrats du personnel](partie-8/8-06-contrats.md) | Comptable, directeur | **Personnel et paie** | 🖥️ | ✅ |
+| 8-07 | [Préparer la paie (encadré : taux à faire valider par un expert-comptable avant usage)](partie-8/8-07-preparer-la-paie.md) | Comptable, directeur | **Personnel et paie** | 🖥️ | ✅ |
+| 8-08 | [Bibliothèque](partie-8/8-08-bibliotheque.md) | Bibliothécaire, enseignant, tous | **Bibliothèque** | 🖥️ | ✅ |
+| 8-09 | [Vue d'ensemble du groupe (plusieurs établissements)](partie-8/8-09-groupe.md) | Directeur, super administrateur | **Groupe** | 🖥️ | ✅ |
+| 8-10 | [Journal d'audit : qui a fait quoi](partie-8/8-10-journal-d-audit.md) | Administrateur, directeur | **Journal d'audit** | 🖥️ | ✅ |
 
 ## Annexes
 

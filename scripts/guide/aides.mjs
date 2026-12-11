@@ -28,13 +28,20 @@ export async function sansMessages(page) {
 /** Ouvre une entrée du menu, qu'elle soit visible ou rangée sous « Aussi ». */
 export async function allerA(page, nom) {
     let entree = menu(page, nom);
+    let sousAussi = false;
     if (!(await entree.isVisible().catch(() => false))) {
         await page.locator('aside nav').getByText(/^Aussi/).first().click().catch(() => {});
         await attendre(page, 300);
         entree = menu(page, nom);
+        sousAussi = true;
     }
     await entree.click();
     await attendre(page, 800);
+    if (sousAussi) {
+        // La page rechargée rouvre « Aussi » en glissant : on attend la fin pour bien placer la marque.
+        await entree.scrollIntoViewIfNeeded().catch(() => {});
+        await attendre(page, 1200);
+    }
     return entree;
 }
 
