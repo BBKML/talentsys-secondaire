@@ -6,7 +6,7 @@
 @if ($entites->count() > 1)
     <form method="POST" action="{{ route('entite.choisir') }}" {{ $attributes->merge(['class' => 'relative']) }}>
         @csrf
-        <div class="flex min-h-10 items-center gap-2 rounded-[6px] border border-trait-fort bg-white py-1.5 pr-2 pl-2.5 has-[select:focus-visible]:outline-2 has-[select:focus-visible]:outline-offset-2 has-[select:focus-visible]:outline-encre-600 has-[select:hover]:border-texte-3"
+        <div class="champ-menu flex min-h-10 items-center gap-2 rounded-[6px] border border-trait-fort bg-white py-1.5 pr-2 pl-2.5 has-[select:focus-visible]:outline-2 has-[select:focus-visible]:outline-offset-2 has-[select:focus-visible]:outline-encre-600 has-[select:hover]:border-texte-3"
             aria-hidden="true" title="{{ $active?->nom }}">
             <span class="line-clamp-2 min-w-0 flex-1 text-[15px] leading-5 break-words text-texte">{{ $active?->nom }}</span>
             <x-ui.icone nom="chevron-bas" taille="size-4" class="text-texte-2" />

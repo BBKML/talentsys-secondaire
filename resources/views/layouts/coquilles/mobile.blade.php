@@ -1,6 +1,6 @@
 {{-- Smartphone, commun aux espaces Administration et Enseignant : barre d'onglets du bas et panneau « Plus ». --}}
     {{-- Smartphone : barre d'onglets du bas (maquettes « smartphone »), 4 écrans et « Plus ». --}}
-    <nav aria-label="Menu principal" class="fixed inset-x-0 bottom-0 z-40 border-t border-trait bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+    <nav aria-label="Menu principal" class="fixed inset-x-0 bottom-0 z-40 border-t border-trait bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden {{ ($apparenceCss ?? null) ? 'menu-colore' : '' }}">
         <ul class="flex h-16">
             @foreach ($barreMobileCoquille as $entree)
                 <li class="min-w-0 flex-1"><x-coquille.lien :entree="$entree" :active="$routeActiveCoquille" variante="barre" /></li>

@@ -1,7 +1,7 @@
 {{-- Menu latéral et en-tête (ordinateur, tablette) des espaces Administration et Enseignant. --}}
     {{-- Menu latéral (ordinateur, tablette) : 7 entrées au plus pour un rôle (UX-04), par rubriques repliables au-delà.
          Le menu occupe toute la hauteur ; le compte tient sur une ligne et ouvre ses actions au clic. --}}
-    <aside class="sticky top-0 hidden h-screen flex-col border-r border-trait bg-white md:flex">
+    <aside class="sticky top-0 hidden h-screen flex-col border-r border-trait bg-white md:flex {{ ($apparenceCss ?? null) ? 'menu-colore' : '' }}">
         <div class="flex flex-col gap-4 px-4 pt-5 pb-4">
             <a href="{{ route('accueil') }}" class="flex items-center gap-2.5 px-1" wire:navigate>
                 @if ($apparenceLogo ?? null)
@@ -71,7 +71,7 @@
 
         {{-- Compte : une ligne ; ses actions s'ouvrent au-dessus (clic, Échap ou clic à côté pour fermer). --}}
         <div class="relative border-t border-trait px-3 py-3" x-data="{ compte: false }" x-on:keydown.escape.window="compte = false" x-on:click.outside="compte = false">
-            <div x-show="compte" x-cloak x-transition.opacity.duration.150ms class="absolute inset-x-3 bottom-full mb-2 rounded-panneau border border-trait bg-white p-2 shadow-flottant">
+            <div x-show="compte" x-cloak x-transition.opacity.duration.150ms class="menu-surface absolute inset-x-3 bottom-full mb-2 rounded-panneau border border-trait bg-white p-2 shadow-flottant">
                 <x-coquille.compte :utilisateur="$utilisateurCoquille" :role="$roleCoquille" :aide="true" :identite="false" />
             </div>
             <button type="button" x-on:click="compte = ! compte" x-bind:aria-expanded="compte.toString()" aria-haspopup="true"

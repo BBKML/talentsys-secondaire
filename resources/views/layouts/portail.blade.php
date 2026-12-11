@@ -35,7 +35,7 @@
     </div>
 @endif
 <div class="min-h-screen md:grid md:grid-cols-[264px_minmax(0,1fr)]">
-    <aside class="sticky top-0 hidden h-screen flex-col border-r border-trait bg-white md:flex">
+    <aside class="sticky top-0 hidden h-screen flex-col border-r border-trait bg-white md:flex {{ ($apparenceCss ?? null) ? 'menu-colore' : '' }}">
         <div class="flex flex-col gap-4 px-4 pt-5 pb-4">
             <a href="{{ route('portail') }}" class="flex items-center gap-2.5 px-1">
                 @if ($apparenceLogo ?? null)
@@ -142,7 +142,7 @@
 </div>
 
 {{-- Smartphone : barre d'onglets du bas, comme les autres espaces. --}}
-<nav aria-label="Menu principal" class="fixed inset-x-0 bottom-0 z-40 border-t border-trait bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+<nav aria-label="Menu principal" class="fixed inset-x-0 bottom-0 z-40 border-t border-trait bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden {{ ($apparenceCss ?? null) ? 'menu-colore' : '' }}">
     <ul class="flex h-16">
         @foreach ($menu['barre'] as $entree)
             <li class="min-w-0 flex-1">

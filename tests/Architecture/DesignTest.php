@@ -86,7 +86,9 @@ class DesignTest extends TestCase
     public function test_les_couleurs_de_texte_respectent_le_contraste_aa(): void
     {
         $css = (string) file_get_contents(self::racine().'/resources/css/app.css');
-        preg_match_all('/--color-([\w-]+):\s*(#[0-9a-f]{6});/i', $css, $jetons);
+        // Les jetons du thème seulement : le menu coloré redéfinit des teintes pour sa propre zone.
+        preg_match('/@theme\s*\{(.*?)\n\}/s', $css, $theme);
+        preg_match_all('/--color-([\w-]+):\s*(#[0-9a-f]{6});/i', $theme[1] ?? '', $jetons);
         $couleurs = array_combine($jetons[1], $jetons[2]) + ['blanc' => '#ffffff'];
 
         $paires = [

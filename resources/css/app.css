@@ -285,3 +285,61 @@
         position: static;
     }
 }
+
+/*
+ * Menu à la couleur de l'espace (demande du client du 11/12/2026). Seulement quand une couleur est
+ * choisie dans Apparence (classe « menu-colore » posée par le gabarit) : sinon le menu reste blanc.
+ * Les teintes du menu sont redéfinies pour sa zone : textes blancs, survol et sélection en blanc
+ * translucide. Les surfaces blanches qu'il contient (menu du compte, listes) gardent les teintes
+ * d'origine, mises de côté à la racine.
+ */
+:root {
+    --origine-texte: var(--color-texte);
+    --origine-texte-2: var(--color-texte-2);
+    --origine-texte-3: var(--color-texte-3);
+    --origine-trait: var(--color-trait);
+    --origine-trait-doux: var(--color-trait-doux);
+    --origine-discret: var(--color-discret);
+    --origine-encre-50: var(--color-encre-50);
+    --origine-encre-600: var(--color-encre-600);
+    --origine-encre-700: var(--color-encre-700);
+}
+
+.menu-colore {
+    border-color: transparent;
+    background-color: var(--origine-encre-700);
+    /* Texte hérité (nom du compte…) : la couleur du corps de page est déjà calculée, on la repose. */
+    color: #ffffff;
+    --color-texte: #ffffff;
+    --color-texte-2: rgb(255 255 255 / 0.9);
+    --color-texte-3: rgb(255 255 255 / 0.8);
+    --color-trait: rgb(255 255 255 / 0.18);
+    --color-trait-doux: rgb(255 255 255 / 0.14);
+    --color-discret: rgb(255 255 255 / 0.12);
+    --color-encre-50: rgb(255 255 255 / 0.18);
+    --color-encre-600: rgb(255 255 255 / 0.28);
+    --color-encre-700: #ffffff;
+}
+
+/* Champ affiché dans le menu (choix du campus) : translucide, texte blanc, comme le menu. */
+.menu-colore .champ-menu {
+    border-color: rgb(255 255 255 / 0.4);
+    background-color: rgb(255 255 255 / 0.12);
+}
+
+.menu-colore form:hover > .champ-menu {
+    border-color: rgb(255 255 255 / 0.7);
+}
+
+.menu-colore :is(.menu-surface, select, input) {
+    color: var(--origine-texte);
+    --color-texte: var(--origine-texte);
+    --color-texte-2: var(--origine-texte-2);
+    --color-texte-3: var(--origine-texte-3);
+    --color-trait: var(--origine-trait);
+    --color-trait-doux: var(--origine-trait-doux);
+    --color-discret: var(--origine-discret);
+    --color-encre-50: var(--origine-encre-50);
+    --color-encre-600: var(--origine-encre-600);
+    --color-encre-700: var(--origine-encre-700);
+}
