@@ -125,7 +125,7 @@ function css() {
     .avertissement-paie { border: 2pt solid #111; padding: 3mm 4mm; font-weight: 700; }
     /* Couverture */
     .couverture { height: 250mm; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 6mm; padding: 0 6mm; }
-    .couverture .logo { width: 28mm; height: 28mm; }
+    .couverture .logo { width: 45mm; height: 45mm; max-width: none; border-radius: 6mm; }
     .couverture .produit { font-size: 30pt; font-weight: 700; color: #0f2b5c; line-height: 1.1; }
     .couverture .produit span { font-weight: 400; color: #333; }
     .couverture .titre { font-size: 22pt; font-weight: 600; border-top: 3pt solid #0f2b5c; padding-top: 5mm; margin-top: 4mm; }
@@ -148,8 +148,10 @@ function css() {
     `;
 }
 
+/** Logo de TalentSys (docs/guide-utilisateur/logo-talensys.jpg), intégré à la couverture. */
 function logo() {
-    return `<svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#2552a8"/><g fill="none" stroke="#fff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" transform="translate(-2 -2) scale(1.5)"><path d="M12 7c-2-1.5-4.5-2-7-2v12c2.5 0 5 .5 7 2 2-1.5 4.5-2 7-2V5c-2.5 0-5 .5-7 2z"/><path d="M12 7v12"/></g></svg>`;
+    const image = readFileSync(join(GUIDE, 'logo-talensys.jpg')).toString('base64');
+    return `<img class="logo" src="data:image/jpeg;base64,${image}" alt="TalentSys">`;
 }
 
 /** Document HTML complet ; `pages` : numéro de page de chaque fiche (null à la première passe). */
