@@ -55,6 +55,19 @@ class TachesDeFondTest extends FeatureTestCase
         $this->assertArrayNotHasKey('planificateur', $this->alertes());
     }
 
+    public function test_poste_de_developpement_sans_alerte_des_taches(): void
+    {
+        config(['queue.default' => 'database']);
+        Cache::forget(SurveillanceTaches::CLE_PLANIFICATEUR);
+        Cache::forget(SurveillanceTaches::CLE_FILE);
+        $this->assertArrayHasKey('planificateur', $this->alertes());
+        $this->assertArrayHasKey('file_attente', $this->alertes());
+
+        $this->app['env'] = 'local';
+        $this->assertArrayNotHasKey('planificateur', $this->alertes());
+        $this->assertArrayNotHasKey('file_attente', $this->alertes());
+    }
+
     public function test_le_planificateur_bat_et_met_le_battement_de_la_file_en_attente_chaque_minute(): void
     {
         $evenements = collect(app(Schedule::class)->events())->filter(fn ($e) => $e->expression === '* * * * *');

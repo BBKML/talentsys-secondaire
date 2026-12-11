@@ -78,11 +78,17 @@ final class EtatSysteme
     /**
      * S1-05 : planificateur sans battement depuis 5 minutes, file d'attente non traitée
      * depuis 10 minutes (rouge) ; en mode « sync », une note d'information.
+     * Poste de développement (APP_ENV=local) : rien ne lance le planificateur, ces alertes
+     * sont masquées (demande du client). Elles restent sur le serveur en ligne.
      *
      * @return list<Alerte>
      */
     public function alertesTaches(): array
     {
+        if (app()->environment('local')) {
+            return [];
+        }
+
         $taches = $this->surveillance->releve();
         $alertes = [];
 
