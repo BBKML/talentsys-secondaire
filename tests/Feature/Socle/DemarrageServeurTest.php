@@ -44,7 +44,7 @@ class DemarrageServeurTest extends FeatureTestCase
 
         $entite = $this->creerEntite();
         $this->connecter($this->creerUtilisateur($entite, Comptes::SUPER_ADMINISTRATEUR), $entite);
-        $this->get(route('accueil'))->assertOk()->assertSee('Le serveur a redémarré le 10/12/2026')->assertSee('Serveur démarré le 10/12/2026 à 06:42');
+        $this->get(route('accueil'))->assertOk()->assertSee('Le serveur a redémarré le 10/12/2026');
         $this->get(route('accueil'))->assertOk()->assertDontSee('Le serveur a redémarré le 10/12/2026');
     }
 

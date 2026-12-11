@@ -53,9 +53,11 @@ class Accueil extends Component
     public function render(EtatSysteme $etatSysteme, DemandesValidation $demandes)
     {
         $utilisateur = Auth::user();
-        $etat = $utilisateur->can('parametres.voir') ? $etatSysteme->releve() : null;
         $superAdministrateur = app(Comptes::class)->estSuperAdministrateur($utilisateur);
-        if ($etat !== null && $superAdministrateur) {
+        // Le bloc « État du système » est retiré de l'accueil (demande du client) ; restent les
+        // bandeaux d'alerte du super administrateur, calculés avant que le redémarrage soit « vu ».
+        $bandeaux = $superAdministrateur ? $etatSysteme->alertes() : [];
+        if ($superAdministrateur) {
             // S2-02 : le redémarrage est signalé une fois, puis devient « vu ».
             app(DemarrageServeur::class)->marquerVu();
         }
@@ -65,11 +67,9 @@ class Accueil extends Component
             // S3-05 : « Que voulez-vous faire ? », les tâches fréquentes du rôle.
             'taches' => Taches::pour($utilisateur),
             // S1-03 à S1-05 : alertes d'exploitation en bandeau, pour le super administrateur.
-            'bandeaux' => $etat !== null && $superAdministrateur ? $etat['alertes'] : [],
+            'bandeaux' => $bandeaux,
             // Direction : demandes des autres comptes à valider (remises…).
             'aValider' => $utilisateur->can('validations.voir') ? $demandes->enAttentePour($utilisateur)->where('demandee_par', '!=', $utilisateur->id)->count() : 0,
-            // L'administrateur et le directeur voient l'état du système (SOC-13).
-            'etat' => $etat,
             // Direction (FIN-13), comptabilité et caisse (rapports financiers) : situation financière du jour.
             'finances' => ($utilisateur->can('validations.voir') && $utilisateur->can('finances.voir')) || $utilisateur->can('rapports.finances')
                 ? app(RapportsFinanciers::class)->tableauDirection(AnneeScolaire::active()) : null,

@@ -76,11 +76,12 @@ class TachesDeFondTest extends FeatureTestCase
         $this->assertTrue($evenements->contains(fn ($e) => $e->description === BattementDeCoeur::class));
     }
 
-    public function test_nombre_de_taches_en_attente_et_en_echec_affiche(): void
+    public function test_l_accueil_n_affiche_plus_l_etat_du_systeme(): void
     {
         $entite = $this->creerEntite();
         $this->connecter($this->creerUtilisateur($entite, 'administrateur'), $entite);
 
-        $this->get(route('accueil'))->assertOk()->assertSee('0 en attente');
+        // Bloc retiré de l'accueil à la demande du client ; les bandeaux du super administrateur restent.
+        $this->get(route('accueil'))->assertOk()->assertDontSee('État du système')->assertDontSee('0 en attente');
     }
 }

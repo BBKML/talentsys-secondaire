@@ -1,5 +1,4 @@
 @php
-    $octets = fn (?int $n) => $n === null ? 'inconnu' : number_format($n / 1024 ** 3, 1, ',', ' ').' Go';
     // Accès rapides : les écrans du menu de ce compte, les plus fréquents d'abord (8 au plus).
     $frequents = ['eleves', 'inscriptions', 'caisse', 'notes', 'appel', 'classes', 'conseils', 'conseils-classe', 'suivi-notes', 'vie-scolaire', 'emplois-du-temps', 'mon-emploi-du-temps', 'impayes', 'documents', 'rapports', 'utilisateurs', 'parametres'];
     $acces = collect(\App\Domaine\Comptes\Support\Menu::pour($utilisateur))
@@ -55,7 +54,6 @@
         $bibliotheque ? ['libelle' => 'Livres prêtés', 'valeur' => $bibliotheque['enCours'], 'detail' => $bibliotheque['enRetard'] ? $bibliotheque['enRetard'].' en retard' : 'aucun retard', 'lien' => route('bibliotheque', ['onglet' => 'prets']), 'ton' => $bibliotheque['enRetard'] > 0 ? 'attention' : null] : null,
         $finances && $finances['taux'] !== null ? ['libelle' => 'Recouvrement de l’année', 'valeur' => $finances['taux'].' %', 'barre' => (float) $finances['taux'], 'lien' => auth()->user()->can('rapports.finances') ? route('rapports') : null] : null,
     ])->filter()->values();
-    $systemeAlerte = $etat && (! $etat['annee_active'] || $etat['sauvegarde_en_retard'] || ! $etat['mysqldump_trouve'] || $etat['taches_en_echec'] > 0 || $etat['migrations_en_attente'] > 0 || $etat['droits_manquants'] > 0 || collect($etat['alertes'])->contains(fn (array $a) => $a['niveau'] !== 'info'));
 @endphp
 <div class="flex flex-col gap-8">
     <x-ui.en-tete :surtitre="ucfirst(now()->translatedFormat('l j F Y'))" :titre="'Bonjour, '.$utilisateur->prenoms"
@@ -311,88 +309,4 @@
         </section>
     @endif
 
-    @if ($etat)
-        <section aria-labelledby="titre-systeme" class="flex flex-col gap-3">
-            <h2 id="titre-systeme" class="flex items-center gap-2.5 text-[17px] font-semibold">
-                État du système
-                @if ($systemeAlerte)
-                    <x-ui.etiquette ton="attention">À vérifier</x-ui.etiquette>
-                @else
-                    <x-ui.etiquette ton="succes">Tout fonctionne</x-ui.etiquette>
-                @endif
-            </h2>
-            <dl class="grid overflow-hidden rounded-panneau border border-trait bg-white text-[15px] shadow-pose sm:grid-cols-2 xl:grid-cols-3">
-                <div class="flex flex-col gap-1 border-b border-trait-doux px-5 py-4 sm:border-r">
-                    <dt class="text-sm text-texte-2">Année scolaire</dt>
-                    <dd>
-                        @if ($etat['annee_active'])
-                            <span class="font-semibold tabular-nums">{{ $etat['annee_active']->libelle }}</span>
-                        @else
-                            <span class="text-attention">Aucune année active.</span>
-                            @can('annees.creer')<a href="{{ route('parametres.annees') }}" class="ml-2 font-semibold text-encre-700 no-underline" wire:navigate>Préparer l'année</a>@endcan
-                        @endif
-                    </dd>
-                </div>
-                <div class="flex flex-col gap-1 border-b border-trait-doux px-5 py-4 xl:border-r">
-                    <dt class="text-sm text-texte-2">Dernière sauvegarde</dt>
-                    <dd>
-                        @if ($etat['derniere_sauvegarde'])
-                            <span class="font-semibold tabular-nums">{{ $etat['derniere_sauvegarde']->demarree_le->translatedFormat('j F Y à H:i') }}</span>
-                        @else
-                            Aucune sauvegarde réussie.
-                        @endif
-                        @if ($etat['sauvegarde_en_retard'])
-                            <x-ui.etiquette ton="attention" class="ml-2">À faire</x-ui.etiquette>
-                        @endif
-                        @unless ($etat['mysqldump_trouve'])
-                            <p class="mt-1 text-sm text-erreur">L'outil mysqldump est introuvable : renseignez TALENSYS_MYSQLDUMP dans le fichier .env.</p>
-                        @endunless
-                    </dd>
-                </div>
-                <div class="flex flex-col gap-1 border-b border-trait-doux px-5 py-4 sm:border-r xl:border-r-0">
-                    <dt class="text-sm text-texte-2">Campus</dt>
-                    <dd class="tabular-nums">{{ $etat['campus_actifs'] }} actif(s)@if ($etat['campus_total'] > $etat['campus_actifs']) · {{ $etat['campus_total'] - $etat['campus_actifs'] }} désactivé(s)@endif</dd>
-                </div>
-                <div class="flex flex-col gap-1 border-b border-trait-doux px-5 py-4 xl:border-r xl:border-b-0">
-                    <dt class="text-sm text-texte-2">Tâches de fond</dt>
-                    <dd class="tabular-nums">
-                        {{ $etat['taches_en_attente'] }} en attente
-                        @if ($etat['taches_en_echec'] > 0)
-                            · <span class="text-erreur">{{ $etat['taches_en_echec'] }} en échec</span>
-                        @endif
-                        <span class="block text-sm text-texte-2">
-                            @if ($etat['taches']['synchrone'])
-                                Exécutées pendant chaque action (mode « sync »).
-                            @elseif ($etat['taches']['file'])
-                                Dernier passage de la file : {{ $etat['taches']['file']->format('d/m/Y H:i') }}
-                            @else
-                                La file d’attente n’a encore jamais tourné.
-                            @endif
-                        </span>
-                    </dd>
-                </div>
-                <div class="flex flex-col gap-1 border-b border-trait-doux px-5 py-4 sm:border-r sm:border-b-0">
-                    <dt class="text-sm text-texte-2">Espace disque libre</dt>
-                    <dd class="tabular-nums">{{ $octets($etat['disque_libre_octets']) }} sur {{ $octets($etat['disque_total_octets']) }}</dd>
-                </div>
-                <div class="flex flex-col gap-1 px-5 py-4">
-                    <dt class="text-sm text-texte-2">Version · heure du serveur</dt>
-                    <dd>
-                        <span class="tabular-nums">TalentSys Secondaire {{ $etat['version'] }} · {{ $etat['heure_serveur']->format('H:i') }} ({{ config('app.timezone') }})</span>
-                        @if ($etat['demarrage'])
-                            <span class="block text-sm text-texte-2">Serveur démarré le {{ $etat['demarrage']->format('d/m/Y à H:i') }}</span>
-                        @endif
-                        @if ($etat['migrations_en_attente'] > 0 || $etat['droits_manquants'] > 0)
-                            <x-ui.etiquette ton="attention" class="ml-2">Mise à jour à terminer</x-ui.etiquette>
-                            <p class="mt-1 text-sm text-attention">
-                                @if ($etat['migrations_en_attente'] > 0){{ $etat['migrations_en_attente'] }} évolution{{ $etat['migrations_en_attente'] > 1 ? 's' : '' }} de la base en attente. @endif
-                                @if ($etat['droits_manquants'] > 0)Droits des rôles à synchroniser : des menus peuvent manquer. @endif
-                                Sur le serveur, lancez : <span class="font-mono">php artisan talensys:mettre-a-jour</span>
-                            </p>
-                        @endif
-                    </dd>
-                </div>
-            </dl>
-        </section>
-    @endif
 </div>

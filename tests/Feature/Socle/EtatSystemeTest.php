@@ -22,7 +22,6 @@ class EtatSystemeTest extends FeatureTestCase
         $etat = app(EtatSysteme::class)->releve();
 
         $this->assertSame([0, 0], [$etat['migrations_en_attente'], $etat['droits_manquants']]);
-        $this->get(route('accueil'))->assertOk()->assertDontSee('Mise à jour à terminer');
     }
 
     public function test_des_droits_non_synchronises_sont_signales(): void
@@ -33,10 +32,6 @@ class EtatSystemeTest extends FeatureTestCase
         DB::table('permissions')->where('name', 'classes.voir')->delete();
 
         $this->assertGreaterThan(0, app(EtatSysteme::class)->releve()['droits_manquants']);
-        $this->get(route('accueil'))->assertOk()
-            ->assertSee('Mise à jour à terminer')
-            ->assertSee('Droits des rôles à synchroniser')
-            ->assertSee('php artisan talensys:mettre-a-jour');
 
         app(RolesEtPermissions::class)->synchroniser();
         $this->assertSame(0, app(EtatSysteme::class)->releve()['droits_manquants']);
