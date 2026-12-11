@@ -27,7 +27,9 @@ final class Apparence
     public const ESPACES = [
         'administration' => 'Administration',
         'enseignant' => 'Espace enseignant',
-        'portail' => 'Portail des familles',
+        'portail' => 'Portail des parents',
+        // Demande du client du 11/12/2026 : élèves et parents peuvent avoir des couleurs différentes.
+        'eleve' => 'Portail des élèves',
     ];
 
     /** Teintes proposées à l'écran, toutes lisibles avec du texte blanc. */

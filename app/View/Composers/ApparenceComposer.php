@@ -42,7 +42,8 @@ final class ApparenceComposer
     private function espace(View $vue, ?int $entiteId): string
     {
         if ($vue->name() === 'layouts.portail') {
-            return 'portail';
+            // Le compte d'un élève a son propre portail (et sa couleur) ; un parent, celui des parents.
+            return Auth::user()?->eleve_id !== null ? 'eleve' : 'portail';
         }
         $utilisateur = Auth::user();
         if ($entiteId === null || ! $utilisateur instanceof User || ! in_array($vue->name(), ['layouts.app', 'layouts::app'], true)) {
