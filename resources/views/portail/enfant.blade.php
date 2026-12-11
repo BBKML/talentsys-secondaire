@@ -107,7 +107,9 @@
         <section id="emploi-du-temps" class="flex scroll-mt-32 flex-col gap-3 rounded-panneau border border-trait bg-white p-5 shadow-pose">
             <div class="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 class="text-[18px] leading-7 font-semibold">Emploi du temps</h2>
-                @if ($emploiDuTemps['semaine'])<span class="text-sm text-texte-2">Cette semaine : semaine {{ $emploiDuTemps['semaine'] }}</span>@endif
+                @if ($emploiDuTemps['aPartirDu'])
+                    <span class="text-sm text-texte-2">À partir du {{ $emploiDuTemps['aPartirDu']->translatedFormat('l j F') }}{{ $emploiDuTemps['semaine'] ? ' · semaine '.$emploiDuTemps['semaine'] : '' }}</span>
+                @elseif ($emploiDuTemps['semaine'])<span class="text-sm text-texte-2">Cette semaine : semaine {{ $emploiDuTemps['semaine'] }}</span>@endif
             </div>
             {{-- Tableau comme celui du censeur ; sur un petit écran, il défile de côté, la colonne des heures restant visible. --}}
             <div class="-mx-5 overflow-x-auto px-5">

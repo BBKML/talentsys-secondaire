@@ -14,6 +14,7 @@ use App\Domaine\Eleves\Services\PiecesEnLigne;
 use App\Domaine\Eleves\Services\Responsables;
 use App\Domaine\EmploisDuTemps\Modeles\CoursPlanifie;
 use App\Domaine\EmploisDuTemps\Modeles\Creneau;
+use App\Domaine\EmploisDuTemps\Modeles\EmploiDuTemps;
 use App\Domaine\EmploisDuTemps\Services\EmploisDuTemps;
 use App\Domaine\Evaluations\Enums\EtatEvaluation;
 use App\Domaine\Evaluations\Enums\StatutBulletin;
@@ -238,16 +239,35 @@ final class Portail
      * POR-01 : l'emploi du temps publié de sa classe, en tableau comme celui du censeur (jours en
      * colonnes, heures en lignes ; un cours de deux heures d'un seul bloc). Semaine en cours si
      * l'emploi du temps alterne A/B. Les heures où la classe n'a jamais cours sont omises.
+     * Sans cours pour la classe dans la version en vigueur (ou sans version), la prochaine version
+     * publiée s'affiche déjà, avec sa date de début.
      *
-     * @return array{jours: array<int, string>, creneaux: list<Creneau>, cases: array<int, array<int, list<CoursPlanifie>>>, fusions: array<string, mixed>, semaine: ?string, aujourdhui: int}|null
+     * @return array{jours: array<int, string>, creneaux: list<Creneau>, cases: array<int, array<int, list<CoursPlanifie>>>, fusions: array<string, mixed>, semaine: ?string, aujourdhui: int, aPartirDu: ?CarbonImmutable}|null
      */
     private function emploiDuTemps(Inscription $inscription): ?array
     {
         $aujourdhui = CarbonImmutable::today();
         $emploi = $this->emplois->publieLe($inscription->entite_id, $aujourdhui);
-        if ($emploi === null) {
+        $tableau = $emploi === null ? null : $this->tableauEmploi($inscription, $emploi, $aujourdhui);
+        if ($tableau !== null) {
+            return $tableau;
+        }
+        $prochain = EmploiDuTemps::query()->publies()->where('entite_id', $inscription->entite_id)
+            ->where('valide_du', '>', $aujourdhui->toDateString())->orderBy('valide_du')->first();
+        if ($prochain === null) {
             return null;
         }
+        $debut = CarbonImmutable::parse($prochain->valide_du);
+        $tableau = $this->tableauEmploi($inscription, $prochain, $debut);
+
+        return $tableau === null ? null : ['aPartirDu' => $debut, 'aujourdhui' => 0] + $tableau;
+    }
+
+    /**
+     * @return array{jours: array<int, string>, creneaux: list<Creneau>, cases: array<int, array<int, list<CoursPlanifie>>>, fusions: array<string, mixed>, semaine: ?string, aujourdhui: int, aPartirDu: ?CarbonImmutable}|null
+     */
+    private function tableauEmploi(Inscription $inscription, EmploiDuTemps $emploi, CarbonImmutable $aujourdhui): ?array
+    {
         $semaine = $emploi->semaineDe($aujourdhui);
         // C3 : d'une option en parallèle (LV2), l'élève et ses parents ne voient que la sienne.
         $suivies = $inscription->options()->pluck('options.id')->all();
@@ -274,6 +294,7 @@ final class Portail
             'fusions' => $this->emplois->fusions($cases, $creneaux),
             'semaine' => $emploi->alternance ? $semaine : null,
             'aujourdhui' => $aujourdhui->dayOfWeekIso,
+            'aPartirDu' => null,
         ];
     }
 

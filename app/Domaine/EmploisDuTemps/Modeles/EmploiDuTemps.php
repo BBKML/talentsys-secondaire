@@ -98,6 +98,30 @@ class EmploiDuTemps extends Model
         return $this->publie_le !== null;
     }
 
+    /** Publié et dont la dernière journée est passée : remplacé, il ne s'affiche plus qu'au super administrateur. */
+    public function estTermine(?CarbonImmutable $jour = null): bool
+    {
+        return $this->estPublie() && $this->valide_au !== null && $this->valide_au->lt($jour ?? CarbonImmutable::today());
+    }
+
+    /**
+     * Étiquette d'état : brouillon, en vigueur, à venir (à partir du …) ou terminé.
+     *
+     * @return array{libelle: string, ton: string}
+     */
+    public function etat(?CarbonImmutable $jour = null): array
+    {
+        $jour ??= CarbonImmutable::today();
+
+        return match (true) {
+            ! $this->estPublie() => ['libelle' => 'Brouillon', 'ton' => 'attention'],
+            $this->estTermine($jour) => ['libelle' => 'Terminé', 'ton' => 'neutre'],
+            $this->valide_du->gt($jour) => ['libelle' => 'À venir, à partir du '.$this->valide_du->format('d/m'), 'ton' => 'info'],
+            $this->valide_au !== null && $this->valide_au->equalTo($jour) => ['libelle' => 'En vigueur, dernier jour', 'ton' => 'succes'],
+            default => ['libelle' => 'En vigueur', 'ton' => 'succes'],
+        };
+    }
+
     /** Valable ce jour-là (sans regarder s'il est publié). */
     public function couvre(CarbonImmutable $jour): bool
     {

@@ -22,12 +22,12 @@
                 <label for="choix-version" class="sr-only">Version</label>
                 <select id="choix-version" wire:model.live="emploiId" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                     @foreach ($versions as $version)
-                        <option value="{{ $version->id }}">{{ $version->libelle }} ({{ $version->periode() }}){{ $version->estPublie() ? '' : ' · brouillon créé le '.$version->created_at?->format('d/m à H \h i') }}</option>
+                        <option value="{{ $version->id }}">{{ $version->libelle }} ({{ $version->periode() }}){{ $version->estPublie() ? ' · '.mb_strtolower($version->etat()['libelle']) : ' · brouillon créé le '.$version->created_at?->format('d/m à H \h i') }}</option>
                     @endforeach
                 </select>
             @endif
             @if ($emploiCourant)
-                @if ($emploiCourant->estPublie())<x-ui.etiquette ton="succes">Publié</x-ui.etiquette>@else<x-ui.etiquette ton="attention">Brouillon</x-ui.etiquette>@endif
+                <x-ui.etiquette :ton="$emploiCourant->etat()['ton']">{{ $emploiCourant->etat()['libelle'] }}</x-ui.etiquette>
                 @if ($gestion)
                     <x-ui.bouton variante="discret" class="h-9 px-2.5" wire:click="modifierEmploi">Dates et nom</x-ui.bouton>
                     <x-ui.bouton variante="discret" class="h-9 px-2.5" wire:click="nouvelEmploi(true)">Nouvelle version</x-ui.bouton>

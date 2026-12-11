@@ -291,4 +291,38 @@ class EmploisDuTempsTest extends EvaluationsTestCase
         $this->connecter($parent->fresh(), $this->entite);
         $this->get(route('portail.enfant', ['eleve' => $this->eleves[0]->eleve_id, 'rubrique' => 'cours']))->assertOk()->assertSee('Emploi du temps')->assertSee('Maths')->assertSee($this->kouassi->nomComplet());
     }
+
+    /**
+     * Une version remplacée se retire d'elle-même : « En vigueur, dernier jour » la veille, puis
+     * « Terminé » visible du seul super administrateur. Le portail montre déjà la prochaine version
+     * quand celle en vigueur n'a aucun cours pour la classe.
+     */
+    public function test_la_version_remplacee_se_retire_et_le_portail_montre_la_suivante(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-11 10:00'));
+        $this->placer($this->sixieme2->id, $this->maths->id, 1, 0);
+        $this->service->publier($this->emploi, $this->censeur);
+        $suivante = $this->service->creer(['libelle' => 'Génération du 09/12/2026', 'valide_du' => '2026-12-12'], $this->entite->id, $this->censeur);
+        $this->service->placer($suivante, ['classe_id' => $this->sixieme1->id, 'matiere_id' => $this->maths->id, 'jour' => 1, 'creneau_id' => $this->creneaux[0]->id], $this->censeur);
+        $this->service->publier($suivante, $this->censeur);
+        $this->assertSame('2026-12-11', $this->emploi->fresh()->valide_au?->toDateString());
+
+        $responsabilite = $this->eleves[0]->eleve->responsabilites()->firstOrFail();
+        $parent = app(AccesPortail::class)->ouvrir($responsabilite, $this->secretaire)['compte'];
+        $parent->forceFill(['doit_changer_mdp' => false])->save();
+        $this->connecter($parent->fresh(), $this->entite);
+        $this->get(route('portail.enfant', ['eleve' => $this->eleves[0]->eleve_id, 'rubrique' => 'cours']))->assertOk()
+            ->assertSee('Emploi du temps')->assertSee('À partir du samedi 12 décembre')->assertSee('Maths');
+
+        $this->connecter($this->censeur, $this->entite);
+        $this->get(route('emplois-du-temps'))->assertOk()->assertSee('En vigueur, dernier jour')->assertSee('à venir, à partir du 12/12');
+
+        $this->travelTo(CarbonImmutable::parse('2026-12-14 08:00'));
+        $this->get(route('emplois-du-temps'))->assertOk()->assertSee('En vigueur')->assertDontSee('Emploi du temps 2026-2027')->assertDontSee('Terminé');
+        Livewire::test(Grille::class)->set('emploiId', $this->emploi->id)->assertViewHas('emploiCourant', fn ($e) => $e->id === $suivante->id);
+
+        $super = $this->creerUtilisateur($this->entite, 'super_administrateur', ['doit_changer_mdp' => false]);
+        $this->connecter($super, $this->entite);
+        $this->get(route('emplois-du-temps'))->assertOk()->assertSee('Emploi du temps 2026-2027')->assertSee('terminé');
+    }
 }

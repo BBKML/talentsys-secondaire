@@ -3,6 +3,7 @@
 namespace App\Livewire\EmploisDuTemps;
 
 use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Comptes\Services\Comptes;
 use App\Domaine\EmploisDuTemps\Modeles\CoursPlanifie;
 use App\Domaine\EmploisDuTemps\Modeles\Creneau;
 use App\Domaine\EmploisDuTemps\Modeles\EmploiDuTemps;
@@ -303,13 +304,19 @@ class Grille extends Component
         return true;
     }
 
-    /** Les versions visibles : toutes pour qui les gère, les publiées pour les autres. */
+    /**
+     * Les versions visibles : toutes pour qui les gère, les publiées pour les autres. Une version
+     * terminée (remplacée par la suivante) se retire d'elle-même : seul le super administrateur la voit encore.
+     */
     private function versions()
     {
         $annee = AnneeScolaire::active();
+        $aujourdhui = CarbonImmutable::today()->toDateString();
 
         return EmploiDuTemps::query()->where('annee_scolaire_id', $annee->id ?? 0)
             ->when(! $this->auteur()->can('emplois-du-temps.gerer'), fn ($q) => $q->whereNotNull('publie_le'))
+            ->when(! app(Comptes::class)->estSuperAdministrateur($this->auteur()), fn ($q) => $q
+                ->where(fn ($q) => $q->whereNull('publie_le')->orWhereNull('valide_au')->orWhere('valide_au', '>=', $aujourdhui)))
             ->orderByDesc('valide_du')->get();
     }
 
@@ -321,8 +328,10 @@ class Grille extends Component
         }
         $aujourdhui = CarbonImmutable::today();
 
-        // Par défaut : la version publiée valable aujourd'hui, sinon la plus récente.
-        return $versions->first(fn (EmploiDuTemps $e) => $e->estPublie() && $e->couvre($aujourdhui)) ?? $versions->first();
+        // Par défaut : la version publiée valable aujourd'hui, sinon la prochaine publiée, sinon la plus récente.
+        return $versions->first(fn (EmploiDuTemps $e) => $e->estPublie() && $e->couvre($aujourdhui))
+            ?? $versions->filter(fn (EmploiDuTemps $e) => $e->estPublie() && $e->valide_du->gt($aujourdhui))->sortBy('valide_du')->first()
+            ?? $versions->first();
     }
 
     private function auteur(): User
