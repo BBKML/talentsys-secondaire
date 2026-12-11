@@ -74,23 +74,23 @@ Colonnes :
 
 | N° | Fiche | Qui | Écran | Format | État |
 |---|---|---|---|---|---|
-| 3-01 | Faire l'appel en classe | Enseignant, éducateur | **Appel** | 📱 🖥️ | ⏳ |
-| 3-02 | Recopier un appel fait sur papier | Administrateur, censeur | **Appels passés** | 🖥️ | ⏳ |
-| 3-03 | Suivre les absences et les retards ; justifier | Éducateur (surveillant général) | **Vie scolaire** | 🖥️ | ⏳ |
-| 3-04 | Écrire aux parents (carnet de correspondance) | Éducateur, enseignant | Fiche élève > Carnet | 🖥️ | ⏳ |
-| 3-05 | Proposer une sanction | Enseignant | **Discipline** | 📱 | ⏳ |
-| 3-06 | Prononcer une sanction | Éducateur, censeur | **Discipline** | 🖥️ | ⏳ |
-| 3-07 | Remplir le cahier de textes | Enseignant | **Cahier de textes** | 📱 🖥️ | ⏳ |
-| 3-08 | Contrôler les cahiers de textes | Censeur | **Cahiers de textes** | 🖥️ | ⏳ |
-| 3-09 | Consulter la fiche d'un élève | Secrétaire, éducateur, direction | **Élèves** > fiche | 🖥️ 📱 | ⏳ |
-| 3-10 | Délivrer un certificat de scolarité ou une attestation | Secrétaire | **Documents** | 🖥️ | ⏳ |
-| 3-11 | Suivre les impayés et relancer les familles | Comptable, directeur | **Impayés** | 🖥️ | ⏳ |
-| 3-12 | Saisir une dépense | Comptable | **Dépenses** | 🖥️ | ⏳ |
-| 3-13 | Valider les dépenses et les remises | Directeur | **À valider** | 🖥️ | ⏳ |
-| 3-14 | Absences et heures des enseignants | Éducateur, directeur | **Absences des enseignants**, **Heures des enseignants** | 🖥️ | ⏳ |
-| 3-15 | Publier une annonce | Directeur, secrétaire | **Annonces** | 🖥️ | ⏳ |
-| 3-16 | Imprimer les courriers des familles sans e-mail | Secrétaire | **Courriers aux familles** | 🖥️ | ⏳ |
-| 3-17 | L'infirmerie : passage d'un élève | Infirmier ou infirmière | **Infirmerie** | 🖥️ | ⏳ |
+| 3-01 | [Faire l'appel en classe](partie-3/3-01-faire-l-appel.md) | Enseignant, éducateur | **Appel** | 📱 | ✅ |
+| 3-02 | [Recopier un appel fait sur papier](partie-3/3-02-appel-papier.md) | Administrateur, censeur | **Appels passés** | 🖥️ | ✅ |
+| 3-03 | [Suivre les absences et les retards ; justifier](partie-3/3-03-absences-et-retards.md) | Éducateur (surveillant général), censeur | **Vie scolaire** | 🖥️ | ✅ |
+| 3-04 | [Écrire aux parents (carnet de correspondance)](partie-3/3-04-carnet-de-correspondance.md) | Éducateur, censeur, enseignant | Fiche élève > **Documents** > Carnet | 🖥️ | ✅ |
+| 3-05 | [Proposer une sanction](partie-3/3-05-proposer-une-sanction.md) | Enseignant | **Discipline** | 🖥️ (📱 : défaut D-23) | ✅ |
+| 3-06 | [Prononcer une sanction](partie-3/3-06-prononcer-une-sanction.md) | Éducateur, censeur | **Discipline** | 🖥️ | ✅ |
+| 3-07 | [Remplir le cahier de textes](partie-3/3-07-remplir-le-cahier-de-textes.md) | Enseignant | **Cahier de textes** | 🖥️ | ✅ |
+| 3-08 | [Contrôler les cahiers de textes](partie-3/3-08-controler-les-cahiers.md) | Censeur | **Cahiers de textes** | 🖥️ | ✅ |
+| 3-09 | [Consulter la fiche d'un élève](partie-3/3-09-fiche-eleve.md) | Secrétaire, éducateur, direction, comptable | **Élèves** > fiche | 🖥️ 📱 | ✅ |
+| 3-10 | [Délivrer un certificat de scolarité ou une attestation](partie-3/3-10-certificat-et-attestation.md) | Secrétaire | Fiche élève > **Documents** ; registre **Documents** | 🖥️ | ✅ |
+| 3-11 | [Suivre les impayés et relancer les familles](partie-3/3-11-impayes-et-relances.md) | Comptable, directeur | **Impayés** | 🖥️ | ✅ |
+| 3-12 | [Saisir une dépense](partie-3/3-12-saisir-une-depense.md) | Comptable, caissier | **Dépenses** | 🖥️ | ✅ |
+| 3-13 | [Valider les dépenses et les remises](partie-3/3-13-valider-les-depenses.md) | Directeur | **À valider** | 🖥️ | ✅ |
+| 3-14 | [Absences et heures des enseignants](partie-3/3-14-absences-et-heures-des-enseignants.md) | Éducateur, censeur, directeur, comptable | **Absences des enseignants**, **Heures des enseignants** | 🖥️ | ✅ |
+| 3-15 | [Publier une annonce](partie-3/3-15-publier-une-annonce.md) | Directeur, censeur, secrétaire | **Annonces** | 🖥️ | ✅ |
+| 3-16 | [Imprimer les courriers des familles sans e-mail](partie-3/3-16-courriers-aux-familles.md) | Secrétaire | **Aussi** > **Courriers aux familles** | 🖥️ | ✅ |
+| 3-17 | [L'infirmerie : passage d'un élève](partie-3/3-17-infirmerie.md) | Infirmier ou infirmière | **Infirmerie** | 🖥️ | ✅ |
 
 ## Partie 4 — Les évaluations
 
