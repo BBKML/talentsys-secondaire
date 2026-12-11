@@ -135,12 +135,13 @@ class Calcul extends Component
         }, 'Génération abandonnée : le brouillon est supprimé, la génération reste au journal.');
     }
 
-    public function publier(Publication $service): void
+    /** @param  bool  $demain  la date d'effet annoncée (demain) a été confirmée dans la fenêtre */
+    public function publier(Publication $service, bool $demain = false): void
     {
         $this->authorize('emplois-du-temps.gerer');
         $brouillon = $this->brouillon() ?? abort(404);
-        $this->executer(function () use ($service, $brouillon) {
-            $service->publier($brouillon, $this->auteur(), $this->motifPublication);
+        $this->executer(function () use ($service, $brouillon, $demain) {
+            $service->publier($brouillon, $this->auteur(), $this->motifPublication, $demain);
             $this->motifPublication = '';
             $this->etape = 'historique';
         }, 'Emploi du temps publié : les enseignants concernés sont prévenus.');
@@ -184,6 +185,7 @@ class Calcul extends Component
             'brouillon' => $brouillon,
             'brouillons' => $brouillons,
             'apercu' => $this->etape === 'publication' && $brouillon !== null ? $publication->apercu($brouillon, $this->auteur()) : null,
+            'dateEffet' => $this->etape === 'publication' && $brouillon !== null ? $publication->dateEffective($brouillon) : null,
             'historique' => $this->etape === 'historique' ? $this->generations()->with(['auteur', 'emploiProduit'])->limit(30)->get() : collect(),
             'publications' => $this->etape === 'historique' ? DB::table('journal_audit')->where('sujet_type', 'emploi_du_temps')
                 ->whereIn('action', ['edt_publication', 'edt_cloture', 'edt_confirmation'])->where('entite_id', $this->entite())

@@ -90,10 +90,10 @@ final class EmploisDuTemps
      * Publie : visible des enseignants, des parents et de l'appel par séance. Une seule opération
      * sous verrous, règles revérifiées, version en vigueur arrêtée la veille (service Publication).
      */
-    public function publier(EmploiDuTemps $emploi, User $auteur, ?string $motif = null): void
+    public function publier(EmploiDuTemps $emploi, User $auteur, ?string $motif = null, bool $reporterADemain = false): void
     {
         $this->exigerGestion($auteur);
-        app(Publication::class)->publier($emploi, $auteur, $motif);
+        app(Publication::class)->publier($emploi, $auteur, $motif, $reporterADemain);
         $emploi->refresh();
     }
 

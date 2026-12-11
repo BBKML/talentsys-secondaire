@@ -7,6 +7,7 @@ use App\Domaine\EmploisDuTemps\Modeles\CoursPlanifie;
 use App\Domaine\EmploisDuTemps\Modeles\Creneau;
 use App\Domaine\EmploisDuTemps\Modeles\EmploiDuTemps;
 use App\Domaine\EmploisDuTemps\Services\EmploisDuTemps;
+use App\Domaine\EmploisDuTemps\Services\Publication;
 use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Pedagogie\Modeles\Personnel;
 use App\Domaine\Pedagogie\Modeles\Salle;
@@ -138,10 +139,11 @@ class Grille extends Component
         $this->dispatch('notifier', message: $message);
     }
 
-    public function publier(EmploisDuTemps $service): void
+    /** @param  bool  $demain  la date d'effet annoncée (demain) a été confirmée dans la fenêtre */
+    public function publier(EmploisDuTemps $service, bool $demain = false): void
     {
         $this->authorize('emplois-du-temps.gerer');
-        $this->executer(fn () => $service->publier($this->emploiChoisi() ?? abort(404), $this->auteur()), 'Emploi du temps publié : les enseignants, les parents et l’appel l’utilisent désormais.');
+        $this->executer(fn () => $service->publier($this->emploiChoisi() ?? abort(404), $this->auteur(), null, $demain), 'Emploi du temps publié : les enseignants, les parents et l’appel l’utilisent désormais.');
     }
 
     public function supprimerEmploi(EmploisDuTemps $service): void
@@ -397,6 +399,8 @@ class Grille extends Component
             'lectureGlobale' => $utilisateur->can('emplois-du-temps.voir'),
             'versions' => $versions,
             'emploiCourant' => $emploi,
+            // Date réelle d'effet si le brouillon était publié maintenant (date passée : demain).
+            'dateEffet' => $gestion && $emploi !== null && ! $emploi->estPublie() ? app(Publication::class)->dateEffective($emploi) : null,
             'sansSalles' => $this->vue === 'salle' && $emploi && $seancesParSalle === [],
             'versionAvecSalles' => $versionAvecSalles,
             'choix' => $choix,

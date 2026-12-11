@@ -50,9 +50,29 @@ final class Publication
     }
 
     /**
-     * @param  string|null  $motif  obligatoire s'il reste des heures manquantes ou des indisponibilités ignorées (P1)
+     * Date à laquelle le brouillon prendra effet s'il est publié maintenant. Une version publiée
+     * couvre déjà aujourd'hui et la date prévue est passée (ou est aujourd'hui) : demain, car les
+     * jours écoulés gardent leurs appels et leur cahier de textes (demande du client du 11/12/2026 :
+     * proposer cette date plutôt que refuser).
      */
-    public function publier(EmploiDuTemps $brouillon, User $auteur, ?string $motif = null): void
+    public function dateEffective(EmploiDuTemps $brouillon): CarbonImmutable
+    {
+        $aujourdhui = CarbonImmutable::today();
+        if ($brouillon->estPublie() || $brouillon->valide_du->gt($aujourdhui)) {
+            return $brouillon->valide_du;
+        }
+        $couvre = EmploiDuTemps::query()->where('entite_id', $brouillon->entite_id)->where('annee_scolaire_id', $brouillon->annee_scolaire_id)
+            ->whereKeyNot($brouillon->id)->whereNotNull('publie_le')->get()
+            ->contains(fn (EmploiDuTemps $e) => $e->valide_du->lte($aujourdhui) && ($e->valide_au === null || $e->valide_au->gte($brouillon->valide_du)));
+
+        return $couvre ? $aujourdhui->addDay() : $brouillon->valide_du;
+    }
+
+    /**
+     * @param  string|null  $motif  obligatoire s'il reste des heures manquantes ou des indisponibilités ignorées (P1)
+     * @param  bool  $reporterADemain  confirmé à l'écran : une date passée devient demain (dateEffective)
+     */
+    public function publier(EmploiDuTemps $brouillon, User $auteur, ?string $motif = null, bool $reporterADemain = false): void
     {
         if (! $auteur->can('emplois-du-temps.gerer')) {
             throw new RegleMetierException('Votre rôle ne permet pas de modifier les emplois du temps.');
@@ -63,7 +83,7 @@ final class Publication
             throw new RegleMetierException('Une autre publication d’emploi du temps est en cours dans le groupe : réessayez dans un instant.');
         }
         try {
-            $notifier = DB::transaction(fn () => $this->publierSousVerrou($brouillon, $auteur, $motif));
+            $notifier = DB::transaction(fn () => $this->publierSousVerrou($brouillon, $auteur, $motif, $reporterADemain));
         } finally {
             DB::selectOne('SELECT RELEASE_LOCK(?) AS libere', [$nom]);
         }
@@ -73,7 +93,7 @@ final class Publication
     /**
      * @return array{brouillon: EmploiDuTemps, enseignants: list<int>}
      */
-    private function publierSousVerrou(EmploiDuTemps $brouillon, User $auteur, ?string $motif): array
+    private function publierSousVerrou(EmploiDuTemps $brouillon, User $auteur, ?string $motif, bool $reporterADemain = false): array
     {
         // Les versions du campus sont verrouillées avant tout contrôle de dates.
         $versions = EmploiDuTemps::query()->where('entite_id', $brouillon->entite_id)->lockForUpdate()->get()->keyBy('id');
@@ -112,8 +132,19 @@ final class Publication
             throw new RegleMetierException(count($verification['confirmer']).' point(s) à confirmer avant de publier ('.$verification['confirmer'][0].') : indiquez le motif de la publication (Génération automatique › Publication).');
         }
 
-        // Au plus tôt demain dès qu'une version publiée couvre déjà les jours concernés (§ 5.10).
+        // Au plus tôt demain dès qu'une version publiée couvre déjà les jours concernés (§ 5.10) :
+        // une date passée est reportée à demain si l'écran l'a annoncé et que la personne l'a
+        // confirmé (dateEffective), l'alternance A/B restant calée sur la date prévue. Sans cette
+        // confirmation, refus : deux publications simultanées ne se remplacent pas en silence.
         $aujourdhui = CarbonImmutable::today();
+        $effet = $this->dateEffective($brouillon);
+        if ($reporterADemain && ! $effet->equalTo($brouillon->valide_du)) {
+            if ($brouillon->valide_au !== null && $brouillon->valide_au->lt($effet)) {
+                throw new RegleMetierException('Cet emploi du temps se termine avant demain ('.$brouillon->valide_au->format('d/m/Y').') : changez ses dates.');
+            }
+            $brouillon->update(['valide_du' => $effet->toDateString()] + ($brouillon->alternance
+                ? ['lundi_semaine_a' => ($brouillon->lundi_semaine_a ?? $brouillon->valide_du)->startOfWeek()->toDateString()] : []));
+        }
         $publiees = $versions->filter(fn (EmploiDuTemps $e) => $e->estPublie() && $e->annee_scolaire_id === $brouillon->annee_scolaire_id);
         if ($brouillon->valide_du->lte($aujourdhui) && $publiees->contains(fn (EmploiDuTemps $e) => $e->valide_du->lte($aujourdhui) && ($e->valide_au === null || $e->valide_au->gte($brouillon->valide_du)))) {
             throw new RegleMetierException('Un emploi du temps publié couvre déjà ces jours : la nouvelle version prend effet au plus tôt demain ('.$aujourdhui->addDay()->format('d/m/Y').').');

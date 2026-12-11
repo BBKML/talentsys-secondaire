@@ -477,6 +477,20 @@ class GenerationAutomatiqueTest extends EvaluationsTestCase
         $this->refus(fn () => $this->publication->publier($second, $this->censeur), 'au plus tôt demain');
         $this->assertFalse($second->fresh()->estPublie());
         DB::disconnect('seconde');
+
+        // Demande du client du 11/12/2026 : l'écran annonce « à partir de demain » et la personne
+        // confirme ; le second s'applique dès demain, le premier s'arrête ce soir.
+        $demain = CarbonImmutable::today()->addDay();
+        $this->assertSame($demain->toDateString(), $this->publication->dateEffective($second)->toDateString());
+        $prevu = $second->valide_du;
+        $this->publication->publier($second, $this->censeur, null, true);
+        $second->refresh();
+        $this->assertTrue($second->estPublie());
+        $this->assertSame($demain->toDateString(), $second->valide_du->toDateString());
+        $this->assertSame(CarbonImmutable::today()->toDateString(), $premier->fresh()->valide_au?->toDateString());
+        if ($second->alternance) {
+            $this->assertSame($prevu->startOfWeek()->toDateString(), $second->lundi_semaine_a?->toDateString(), 'Les semaines A et B ne glissent pas.');
+        }
     }
 
     public function test_ca_edt_16_conflit_avec_un_autre_campus_detecte_a_la_publication(): void

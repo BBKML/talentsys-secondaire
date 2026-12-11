@@ -36,9 +36,12 @@
                             <x-slot:declencheur><x-ui.bouton variante="discret" class="h-9 px-2.5">Supprimer</x-ui.bouton></x-slot:declencheur>
                             « {{ $emploiCourant->libelle }} » et ses cours placés seront supprimés.
                         </x-ui.confirmation>
-                        <x-ui.confirmation titre="Publier cet emploi du temps ?" confirmer="Publier" action="publier">
+                        <x-ui.confirmation titre="Publier cet emploi du temps ?" confirmer="Publier" :action="$dateEffet && ! $dateEffet->equalTo($emploiCourant->valide_du) ? 'publier(true)' : 'publier'">
                             <x-slot:declencheur><x-ui.bouton class="h-9">Publier</x-ui.bouton></x-slot:declencheur>
-                            Les enseignants le verront, les parents aussi sur le portail, et l’appel par séance proposera ses cours à partir du {{ $emploiCourant->valide_du->format('d/m/Y') }}.
+                            Les enseignants le verront, les parents aussi sur le portail, et l’appel par séance proposera ses cours à partir du {{ ($dateEffet ?? $emploiCourant->valide_du)->format('d/m/Y') }}.
+                            @if ($dateEffet && ! $dateEffet->equalTo($emploiCourant->valide_du))
+                                <span class="mt-2 block">La date prévue ({{ $emploiCourant->valide_du->format('d/m/Y') }}) est passée et un emploi du temps est déjà en vigueur : celui-ci s’appliquera à partir de demain, {{ $dateEffet->format('d/m/Y') }} ; l’actuel s’arrête ce soir. Les jours écoulés gardent leurs appels.</span>
+                            @endif
                         </x-ui.confirmation>
                     @endunless
                 @endif

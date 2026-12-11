@@ -202,10 +202,13 @@
                             </x-ui.alerte>
                             <x-ui.champ libelle="Motif de la publication malgré ces points" nom="motifPublication" wire:model="motifPublication" />
                         @endif
-                        <p class="text-[15px] text-texte-2">« {{ $brouillon->libelle }} » sera publié à partir du {{ $brouillon->valide_du->format('d/m/Y') }} ; la version en vigueur s’arrêtera la veille. Les enseignants concernés seront prévenus.</p>
+                        @if ($dateEffet && ! $dateEffet->equalTo($brouillon->valide_du))
+                            <x-ui.alerte ton="info">La date prévue ({{ $brouillon->valide_du->format('d/m/Y') }}) est passée et un emploi du temps est déjà en vigueur : celui-ci s’appliquera à partir de demain, {{ $dateEffet->format('d/m/Y') }}. Les jours écoulés gardent leurs appels et leur cahier de textes.</x-ui.alerte>
+                        @endif
+                        <p class="text-[15px] text-texte-2">« {{ $brouillon->libelle }} » sera publié à partir du {{ ($dateEffet ?? $brouillon->valide_du)->format('d/m/Y') }} ; la version en vigueur s’arrêtera la veille. Les enseignants concernés seront prévenus.</p>
                         <div>
-                            <x-ui.confirmation titre="Publier cet emploi du temps ?" confirmer="Publier" action="publier">
-                                <x-slot:declencheur><x-ui.bouton>Publier à partir du {{ $brouillon->valide_du->format('d/m/Y') }}</x-ui.bouton></x-slot:declencheur>
+                            <x-ui.confirmation titre="Publier cet emploi du temps ?" confirmer="Publier" :action="$dateEffet && ! $dateEffet->equalTo($brouillon->valide_du) ? 'publier(true)' : 'publier'">
+                                <x-slot:declencheur><x-ui.bouton>Publier à partir du {{ ($dateEffet ?? $brouillon->valide_du)->format('d/m/Y') }}</x-ui.bouton></x-slot:declencheur>
                                 Une version publiée ne se modifie plus : toute correction passera par une nouvelle version.
                             </x-ui.confirmation>
                         </div>
