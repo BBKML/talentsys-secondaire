@@ -170,6 +170,26 @@
         </div>
     @endif
 
+    {{-- Accès rapides avant les chiffres du jour (demande du client). --}}
+    @if ($acces->isNotEmpty())
+        <section aria-labelledby="titre-acces" class="flex flex-col gap-3">
+            <h2 id="titre-acces" class="text-[17px] font-semibold">Accès rapides</h2>
+            <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                @foreach ($acces as $entree)
+                    <li>
+                        <a href="{{ route($entree['route']) }}" wire:navigate
+                            class="group flex h-full items-center gap-3 rounded-panneau border border-trait bg-white px-4 py-3.5 shadow-pose transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-px hover:border-encre-200 hover:shadow-[0_4px_14px_rgb(23_28_38/0.07)]">
+                            <span class="flex size-10 shrink-0 items-center justify-center rounded-[9px] bg-encre-50 text-encre-700 transition-colors group-hover:bg-encre-600 group-hover:text-white">
+                                <x-ui.icone :nom="$entree['icone']" />
+                            </span>
+                            <span class="min-w-0 text-[15px] leading-5 font-semibold text-texte">{{ $entree['libelle'] }}</span>
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
     {{-- Indicateurs : les chiffres du jour, chacun mène à son écran. --}}
     @if ($indicateurs->isNotEmpty())
         <section aria-label="Indicateurs" class="grid grid-cols-2 gap-3 {{ $indicateurs->count() >= 4 ? 'lg:grid-cols-4' : ($indicateurs->count() === 3 ? 'lg:grid-cols-3' : '') }}">
@@ -288,25 +308,6 @@
                 </section>
             @endif
         </div>
-    @endif
-
-    @if ($acces->isNotEmpty())
-        <section aria-labelledby="titre-acces" class="flex flex-col gap-3">
-            <h2 id="titre-acces" class="text-[17px] font-semibold">Accès rapides</h2>
-            <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                @foreach ($acces as $entree)
-                    <li>
-                        <a href="{{ route($entree['route']) }}" wire:navigate
-                            class="group flex h-full items-center gap-3 rounded-panneau border border-trait bg-white px-4 py-3.5 shadow-pose transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-px hover:border-encre-200 hover:shadow-[0_4px_14px_rgb(23_28_38/0.07)]">
-                            <span class="flex size-10 shrink-0 items-center justify-center rounded-[9px] bg-encre-50 text-encre-700 transition-colors group-hover:bg-encre-600 group-hover:text-white">
-                                <x-ui.icone :nom="$entree['icone']" />
-                            </span>
-                            <span class="min-w-0 text-[15px] leading-5 font-semibold text-texte">{{ $entree['libelle'] }}</span>
-                        </a>
-                    </li>
-                @endforeach
-            </ul>
-        </section>
     @endif
 
 </div>
