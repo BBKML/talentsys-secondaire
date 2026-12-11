@@ -42,42 +42,47 @@
     @endif
 
     @if ($onglet === 'numerique')
-        <section class="flex flex-col rounded-panneau border border-trait bg-white shadow-pose">
-            @forelse ($ressources as $ressource)
-                <article class="flex flex-wrap items-start gap-x-4 gap-y-2 border-b border-trait-doux px-5 py-4 last:border-b-0">
-                    <span class="flex size-10 shrink-0 items-center justify-center rounded-[8px] bg-encre-50 text-sm font-bold text-encre-700" aria-hidden="true">{{ $ressource->format() ?? 'WEB' }}</span>
-                    <div class="flex min-w-0 flex-1 flex-col gap-1">
-                        <h2 class="text-[16px] font-semibold">{{ $ressource->titre }}</h2>
-                        <p class="text-sm text-texte-2">{{ $ressource->categorie->libelle() }}{{ $ressource->matiere ? ' · '.$ressource->matiere->libelle : '' }}{{ $ressource->niveau ? ' · '.$ressource->niveau->libelle : '' }}{{ $ressource->auteurs ? ' · '.$ressource->auteurs : '' }}</p>
-                        @if ($ressource->description)
-                            <p class="text-[15px] text-texte-2">{{ $ressource->description }}</p>
-                        @endif
-                    </div>
-                    <a href="{{ route('portail.bibliotheque.lire', $ressource->id) }}" class="inline-flex min-h-11 items-center gap-2 rounded-champ border border-trait-fort bg-white px-4 font-semibold text-texte no-underline shadow-pose hover:bg-survol">
-                        <x-ui.icone :nom="$ressource->iconeLecture()" taille="size-5" />{{ $ressource->actionLecture() }}
-                    </a>
-                </article>
-            @empty
-                <p class="px-5 py-8 text-center text-[15px] text-texte-2">Aucune ressource {{ $filtres['q'] !== '' || $filtres['categorie'] !== '' ? 'ne correspond à votre recherche' : 'n’est encore publiée' }}.</p>
-            @endforelse
-        </section>
+        @if ($ressources->isEmpty())
+            <p class="rounded-panneau border border-trait bg-white px-5 py-8 text-center text-[15px] text-texte-2 shadow-pose">Aucune ressource {{ $filtres['q'] !== '' || $filtres['categorie'] !== '' ? 'ne correspond à votre recherche' : 'n’est encore publiée' }}.</p>
+        @else
+            {{-- Rayon numérique : une carte par ressource, couverture dessinée selon la catégorie. --}}
+            <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Ressources numériques">
+                @foreach ($ressources as $ressource)
+                    <article class="flex flex-col overflow-hidden rounded-panneau border border-trait bg-white shadow-pose transition-shadow hover:shadow-[0_4px_14px_rgb(23_28_38/0.08)]">
+                        <x-bibliotheque.couverture :ressource="$ressource" class="h-32" />
+                        <div class="flex flex-1 flex-col gap-1.5 p-4">
+                            <h2 class="text-[16px] leading-snug font-semibold">{{ $ressource->titre }}</h2>
+                            <p class="text-sm text-texte-2">{{ collect([$ressource->matiere?->libelle, $ressource->niveau?->libelle, $ressource->auteurs])->filter()->implode(' · ') ?: $ressource->categorie->libelle() }}</p>
+                            @if ($ressource->description)
+                                <p class="line-clamp-3 text-[15px] text-texte-2">{{ $ressource->description }}</p>
+                            @endif
+                            <a href="{{ route('portail.bibliotheque.lire', $ressource->id) }}" class="mt-auto inline-flex min-h-11 items-center justify-center gap-2 self-stretch rounded-champ border border-trait-fort bg-white px-4 font-semibold text-texte no-underline shadow-pose hover:bg-survol">
+                                <x-ui.icone :nom="$ressource->iconeLecture()" taille="size-5" />{{ $ressource->actionLecture() }}
+                            </a>
+                        </div>
+                    </article>
+                @endforeach
+            </section>
+        @endif
     @elseif ($onglet === 'papier')
-        <section class="flex flex-col rounded-panneau border border-trait bg-white shadow-pose">
-            @forelse ($ressources as $ressource)
-                @php $libres = $disponibles[$ressource->id] ?? 0; @endphp
-                <article class="flex flex-wrap items-center justify-between gap-3 border-b border-trait-doux px-5 py-3.5 last:border-b-0">
-                    <div class="flex min-w-0 flex-col">
-                        <h2 class="text-[16px] font-semibold">{{ $ressource->titre }}</h2>
-                        <p class="text-sm text-texte-2">{{ collect([$ressource->auteurs, $ressource->categorie->libelle(), $ressource->cote ? 'cote '.$ressource->cote : null])->filter()->implode(' · ') }}</p>
-                    </div>
-                    <span @class(['inline-flex h-7 items-center rounded-full px-3 text-sm font-medium', 'bg-succes-fond text-succes' => $libres > 0, 'bg-attention-fond text-attention' => $libres === 0])>
-                        {{ $libres > 0 ? $libres.' disponible'.($libres > 1 ? 's' : '') : 'Tous prêtés' }}
-                    </span>
-                </article>
-            @empty
-                <p class="px-5 py-8 text-center text-[15px] text-texte-2">Aucun livre {{ $filtres['q'] !== '' || $filtres['categorie'] !== '' ? 'ne correspond à votre recherche' : 'au catalogue pour l’instant' }}.</p>
-            @endforelse
-        </section>
+        @if ($ressources->isEmpty())
+            <p class="rounded-panneau border border-trait bg-white px-5 py-8 text-center text-[15px] text-texte-2 shadow-pose">Aucun livre {{ $filtres['q'] !== '' || $filtres['categorie'] !== '' ? 'ne correspond à votre recherche' : 'au catalogue pour l’instant' }}.</p>
+        @else
+            {{-- Rayon du CDI : les livres de face, comme sur une étagère, avec leur disponibilité. --}}
+            <section class="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" aria-label="Livres du CDI">
+                @foreach ($ressources as $ressource)
+                    @php $libres = $disponibles[$ressource->id] ?? 0; @endphp
+                    <article class="flex flex-col gap-2">
+                        <x-bibliotheque.couverture :ressource="$ressource" :livre="true" class="aspect-[3/4] rounded-[6px] shadow-[0_6px_16px_rgb(23_28_38/0.18)]" />
+                        <h2 class="sr-only">{{ $ressource->titre }}</h2>
+                        <p class="text-sm text-texte-2">{{ collect([$ressource->categorie->libelle(), $ressource->cote ? 'cote '.$ressource->cote : null])->filter()->implode(' · ') }}</p>
+                        <span @class(['inline-flex h-7 items-center self-start rounded-full px-3 text-sm font-medium', 'bg-succes-fond text-succes' => $libres > 0, 'bg-attention-fond text-attention' => $libres === 0])>
+                            {{ $libres > 0 ? $libres.' disponible'.($libres > 1 ? 's' : '') : 'Tous prêtés' }}
+                        </span>
+                    </article>
+                @endforeach
+            </section>
+        @endif
     @else
         <section class="flex flex-col rounded-panneau border border-trait bg-white shadow-pose">
             @forelse ($emprunts as $emprunt)

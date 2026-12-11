@@ -47,6 +47,12 @@ class FichierAnnonce extends Model
             : max(1, (int) round($this->taille / 1024)).' Ko';
     }
 
+    /** Image (JPEG, PNG, GIF, WebP) : affichée dans l'annonce, la première en couverture. */
+    public function estImage(): bool
+    {
+        return in_array(mb_strtolower(pathinfo($this->nom, PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png', 'gif', 'webp'], true);
+    }
+
     public function extension(): string
     {
         return mb_strtoupper(pathinfo($this->nom, PATHINFO_EXTENSION));

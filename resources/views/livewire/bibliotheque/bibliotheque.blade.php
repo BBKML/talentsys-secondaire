@@ -46,84 +46,77 @@
     @endif
 
     @if ($onglet === 'numerique')
-        <x-ui.panneau class="overflow-hidden">
-            @if ($ressources->isEmpty())
+        @if ($ressources->isEmpty())
+            <x-ui.panneau>
                 <x-ui.etat-vide titre="Aucune ressource numérique" :texte="$peutPublier ? 'Publiez un manuel, un cours ou un sujet d’examen : il sera proposé aux classes choisies.' : 'Les ressources publiées par le bibliothécaire et les enseignants apparaîtront ici.'" />
-            @else
-                <ul class="divide-y divide-trait-doux">
-                    @foreach ($ressources as $ressource)
-                        <li wire:key="ressource-{{ $ressource->id }}" class="flex flex-wrap items-start gap-x-4 gap-y-2 px-5 py-4">
-                            <span class="flex size-10 shrink-0 items-center justify-center rounded-[8px] bg-encre-50 text-sm font-bold text-encre-700" aria-hidden="true">{{ $ressource->format() ?? 'WEB' }}</span>
-                            <div class="flex min-w-0 flex-1 flex-col gap-1">
-                                <span class="font-semibold">{{ $ressource->titre }}</span>
-                                <span class="text-sm text-texte-2">
-                                    {{ $ressource->categorie->libelle() }}{{ $ressource->matiere ? ' · '.$ressource->matiere->libelle : '' }}{{ $ressource->niveau ? ' · '.$ressource->niveau->libelle : '' }}{{ $ressource->auteurs ? ' · '.$ressource->auteurs : '' }}
-                                </span>
-                                <span class="flex flex-wrap items-center gap-2 text-sm text-texte-2">
-                                    @if ($ressource->visibilite === 'classes')
-                                        <x-ui.etiquette ton="info">{{ $ressource->classes->pluck('nom')->implode(', ') }}</x-ui.etiquette>
-                                    @elseif ($ressource->visibilite === 'personnel')
-                                        <x-ui.etiquette>Personnel</x-ui.etiquette>
-                                    @else
-                                        <x-ui.etiquette ton="succes">Tout l’établissement</x-ui.etiquette>
-                                    @endif
-                                    Publiée par {{ $ressource->auteur->nomComplet() }} le {{ $ressource->created_at->format('d/m/Y') }}{{ $ressource->tailleLisible() ? ' · '.$ressource->tailleLisible() : '' }}
-                                </span>
-                                @if ($ressource->description)
-                                    <p class="text-[15px] text-texte-2">{{ $ressource->description }}</p>
+            </x-ui.panneau>
+        @else
+            {{-- Rayon numérique : une carte par ressource, couverture dessinée selon la catégorie. --}}
+            <ul class="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
+                @foreach ($ressources as $ressource)
+                    <li wire:key="ressource-{{ $ressource->id }}" class="flex flex-col overflow-hidden rounded-panneau border border-trait bg-white shadow-pose transition-shadow hover:shadow-[0_4px_14px_rgb(23_28_38/0.08)]">
+                        <x-bibliotheque.couverture :ressource="$ressource" class="h-28" />
+                        <div class="flex flex-1 flex-col gap-1.5 p-4">
+                            <span class="text-[16px] leading-snug font-semibold">{{ $ressource->titre }}</span>
+                            <span class="text-sm text-texte-2">{{ collect([$ressource->matiere?->libelle, $ressource->niveau?->libelle, $ressource->auteurs])->filter()->implode(' · ') ?: $ressource->categorie->libelle() }}</span>
+                            <span class="flex flex-wrap items-center gap-2">
+                                @if ($ressource->visibilite === 'classes')
+                                    <x-ui.etiquette ton="info">{{ $ressource->classes->pluck('nom')->implode(', ') }}</x-ui.etiquette>
+                                @elseif ($ressource->visibilite === 'personnel')
+                                    <x-ui.etiquette>Personnel</x-ui.etiquette>
+                                @else
+                                    <x-ui.etiquette ton="succes">Tout l’établissement</x-ui.etiquette>
                                 @endif
-                            </div>
-                            <div class="flex flex-wrap items-center gap-2">
+                            </span>
+                            @if ($ressource->description)
+                                <p class="line-clamp-3 text-[15px] text-texte-2">{{ $ressource->description }}</p>
+                            @endif
+                            <span class="text-sm text-texte-2">Publiée par {{ $ressource->auteur->nomComplet() }} le {{ $ressource->created_at->format('d/m/Y') }}{{ $ressource->tailleLisible() ? ' · '.$ressource->tailleLisible() : '' }}</span>
+                            <div class="mt-auto flex flex-wrap items-center gap-2 pt-2">
                                 <x-ui.bouton variante="secondaire" class="h-9 px-3" :icone="$ressource->iconeLecture()" :href="route('bibliotheque.lire', $ressource->id)" wire:navigate>{{ $ressource->actionLecture() }}</x-ui.bouton>
                                 @if ($peutGerer || ($peutPublier && $ressource->publie_par === auth()->id()))
                                     <x-ui.bouton variante="discret" class="h-9 px-3" wire:click="ouvrirRessource({{ $ressource->id }})">Modifier</x-ui.bouton>
                                     <x-ui.bouton variante="discret" class="h-9 px-3" wire:click="ouvrirArchivage({{ $ressource->id }})">Archiver</x-ui.bouton>
                                 @endif
                             </div>
-                        </li>
-                    @endforeach
-                </ul>
-                <div class="border-t border-trait px-4 py-3">{{ $ressources->links() }}</div>
-            @endif
-        </x-ui.panneau>
+                        </div>
+                    </li>
+                @endforeach
+            </ul>
+            <div>{{ $ressources->links() }}</div>
+        @endif
     @elseif ($onglet === 'papier')
-        <x-ui.panneau class="overflow-hidden">
-            @if ($ressources->isEmpty())
+        @if ($ressources->isEmpty())
+            <x-ui.panneau>
                 <x-ui.etat-vide titre="Aucun livre au catalogue" :texte="$peutGerer ? 'Ajoutez les livres du CDI avec leur nombre d’exemplaires : chaque exemplaire reçoit un numéro à coller sur le livre.' : 'Le bibliothécaire n’a pas encore saisi le catalogue du CDI.'" />
-            @else
-                <div class="overflow-x-auto">
-                    <table class="tableau">
-                        <thead><tr><th>Titre</th><th>Catégorie</th><th>Cote</th><th class="text-right">Disponibles</th>@if ($peutGerer)<th class="text-right"><span class="sr-only">Actions</span></th>@endif</tr></thead>
-                        <tbody>
-                            @foreach ($ressources as $ressource)
-                                <tr wire:key="livre-{{ $ressource->id }}">
-                                    <td>
-                                        <span class="block font-semibold">{{ $ressource->titre }}</span>
-                                        <span class="block text-sm text-texte-2">{{ collect([$ressource->auteurs, $ressource->editeur, $ressource->annee_parution])->filter()->implode(' · ') }}</span>
-                                    </td>
-                                    <td class="text-sm">{{ $ressource->categorie->libelle() }}{{ $ressource->visibilite === 'personnel' ? ' · personnel' : '' }}</td>
-                                    <td class="text-sm tabular-nums">{{ $ressource->cote ?? '—' }}</td>
-                                    <td class="text-right tabular-nums">
-                                        @php $libres = $disponibles[$ressource->id] ?? 0; @endphp
-                                        <x-ui.etiquette :ton="$libres > 0 ? 'succes' : 'attention'">{{ $libres }} sur {{ $ressource->exemplaires_en_rayon }}</x-ui.etiquette>
-                                    </td>
-                                    @if ($peutGerer)
-                                        <td class="text-right whitespace-nowrap">
-                                            @if ($libres > 0)
-                                                <x-ui.bouton variante="secondaire" class="h-8 px-2.5" wire:click="ouvrirPret({{ $ressource->id }})">Prêter</x-ui.bouton>
-                                            @endif
-                                            <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="ouvrirExemplaires({{ $ressource->id }})">Exemplaires</x-ui.bouton>
-                                            <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="ouvrirRessource({{ $ressource->id }})">Modifier</x-ui.bouton>
-                                        </td>
-                                    @endif
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-                <div class="border-t border-trait px-4 py-3">{{ $ressources->links() }}</div>
-            @endif
-        </x-ui.panneau>
+            </x-ui.panneau>
+        @else
+            {{-- Rayon du CDI : les livres de face, comme sur une étagère, avec leurs exemplaires disponibles. --}}
+            <ul class="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
+                @foreach ($ressources as $ressource)
+                    @php $libres = $disponibles[$ressource->id] ?? 0; @endphp
+                    <li wire:key="livre-{{ $ressource->id }}" class="flex flex-col gap-2">
+                        <x-bibliotheque.couverture :ressource="$ressource" :livre="true" class="aspect-[3/4] rounded-[6px] shadow-[0_6px_16px_rgb(23_28_38/0.18)]" />
+                        <span class="sr-only">{{ $ressource->titre }}</span>
+                        <span class="text-sm text-texte-2">{{ collect([$ressource->categorie->libelle().($ressource->visibilite === 'personnel' ? ' · personnel' : ''), $ressource->cote ? 'cote '.$ressource->cote : null])->filter()->implode(' · ') }}</span>
+                        <x-ui.etiquette :ton="$libres > 0 ? 'succes' : 'attention'" class="self-start">{{ $libres }} sur {{ $ressource->exemplaires_en_rayon }} disponible{{ $libres > 1 ? 's' : '' }}</x-ui.etiquette>
+                        @if ($peutGerer)
+                            {{-- « Prêter » sur toute la largeur, les deux autres actions dessous : rien ne passe à la ligne. --}}
+                            <div class="flex flex-col gap-1">
+                                @if ($libres > 0)
+                                    <x-ui.bouton variante="secondaire" class="w-full" wire:click="ouvrirPret({{ $ressource->id }})">Prêter</x-ui.bouton>
+                                @endif
+                                <div class="grid grid-cols-2 gap-1">
+                                    <x-ui.bouton variante="discret" class="w-full px-1" wire:click="ouvrirExemplaires({{ $ressource->id }})">Exemplaires</x-ui.bouton>
+                                    <x-ui.bouton variante="discret" class="w-full px-1" wire:click="ouvrirRessource({{ $ressource->id }})">Modifier</x-ui.bouton>
+                                </div>
+                            </div>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+            <div>{{ $ressources->links() }}</div>
+        @endif
     @elseif ($onglet === 'prets')
         <x-ui.panneau class="overflow-hidden">
             @if ($emprunts->isEmpty())
