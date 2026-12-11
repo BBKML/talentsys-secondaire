@@ -11,7 +11,7 @@
     @include('finances.partiels.impression')
 </head>
 <body>
-    <div class="toolbar"><button type="button" onclick="window.print()">Imprimer</button></div>
+    <div class="toolbar"><button type="button" data-imprimer>Imprimer</button></div>
     <main class="page">
         <header>
             <div><h1>{{ $rapport['titre'] }}</h1><p class="muted">{{ $rapport['sous_titre'] }}</p></div>
@@ -37,5 +37,6 @@
         @endforelse
         <p class="muted" style="margin-top: 18px;">Montants en {{ config('talensys.general.devise.symbole') }}. Les reçus annulés sont exclus des totaux.</p>
     </main>
+    <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">document.querySelectorAll('[data-imprimer]').forEach((b) => b.addEventListener('click', () => window.print()));</script>
 </body>
 </html>

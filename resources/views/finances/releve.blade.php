@@ -11,7 +11,7 @@
     @include('finances.partiels.impression')
 </head>
 <body>
-    <div class="toolbar"><button type="button" onclick="window.print()">Imprimer le relevé</button></div>
+    <div class="toolbar"><button type="button" data-imprimer>Imprimer le relevé</button></div>
     <main class="page">
         <header>
             <div>
@@ -68,5 +68,6 @@
             </tbody>
         </table>
     </main>
+    <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">document.querySelectorAll('[data-imprimer]').forEach((b) => b.addEventListener('click', () => window.print()));</script>
 </body>
 </html>

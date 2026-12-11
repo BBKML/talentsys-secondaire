@@ -1,7 +1,8 @@
 @props(['entites', 'active', 'id'])
 {{-- Choix de l'établissement (campus) actif ; un seul campus : son nom.
      Une liste déroulante coupe un long nom : le nom entier s'affiche (deux lignes au plus,
-     infobulle au-delà) et la vraie liste, transparente, le recouvre (clavier, lecteur d'écran). --}}
+     infobulle au-delà) et la vraie liste, transparente, le recouvre (clavier, lecteur d'écran).
+     Envoi au changement par Alpine : la CSP (S3-13) bloque les attributs onchange en ligne. --}}
 @if ($entites->count() > 1)
     <form method="POST" action="{{ route('entite.choisir') }}" {{ $attributes->merge(['class' => 'relative']) }}>
         @csrf
@@ -11,7 +12,7 @@
             <x-ui.icone nom="chevron-bas" taille="size-4" class="text-texte-2" />
         </div>
         <label for="{{ $id }}" class="sr-only">Établissement</label>
-        <select id="{{ $id }}" name="entite_id" onchange="this.form.submit()" title="{{ $active?->nom }}"
+        <select id="{{ $id }}" name="entite_id" x-on:change="$el.form.submit()" title="{{ $active?->nom }}"
             class="absolute inset-0 size-full cursor-pointer appearance-none opacity-0 focus:outline-none">
             @foreach ($entites as $entite)
                 <option value="{{ $entite->id }}" @selected($entite->id === $active?->id)>{{ $entite->nom }}@if ($entite->estSiege()) (siège)@endif</option>

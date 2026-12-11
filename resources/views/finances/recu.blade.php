@@ -51,7 +51,7 @@
     </style>
 </head>
 <body class="format-{{ $format }}">
-    <div class="toolbar"><button type="button" onclick="window.print()">Imprimer le reçu</button></div>
+    <div class="toolbar"><button type="button" data-imprimer>Imprimer le reçu</button></div>
     <main class="receipt">
         <header>
             <div>
@@ -102,5 +102,6 @@
             <div class="qr">{!! $qrSvg !!}</div>
         </div>
     </main>
+    <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">document.querySelectorAll('[data-imprimer]').forEach((b) => b.addEventListener('click', () => window.print()));</script>
 </body>
 </html>
