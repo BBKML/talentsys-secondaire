@@ -66,6 +66,19 @@ class SauvegardesChiffreesTest extends FeatureTestCase
         $this->assertArrayNotHasKey('sauvegarde_copie', $this->alertes());
     }
 
+    public function test_poste_de_developpement_sans_alerte_de_mot_de_passe_ni_de_copie(): void
+    {
+        // Demande du client : sur le poste de développement (APP_ENV=local), ces deux alertes sont
+        // masquées ; elles restent sur le serveur d'un établissement (tests ci-dessus).
+        config(['talensys.general.sauvegarde.mot_de_passe' => null, 'talensys.general.sauvegarde.copie_externe' => null]);
+        $this->app['env'] = 'local';
+
+        $alertes = $this->alertes();
+        $this->assertArrayNotHasKey('sauvegarde_mot_de_passe', $alertes);
+        $this->assertArrayNotHasKey('sauvegarde_copie', $alertes);
+        $this->assertSame('rouge', $alertes['sauvegarde_ancienne'] ?? null, 'L’alerte « aucune sauvegarde » reste affichée.');
+    }
+
     public function test_alerte_derniere_sauvegarde_de_plus_de_36_heures(): void
     {
         $this->assertSame('rouge', $this->alertes()['sauvegarde_ancienne'] ?? null, 'Aucune sauvegarde réussie.');

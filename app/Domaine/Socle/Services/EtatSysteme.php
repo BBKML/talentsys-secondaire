@@ -118,7 +118,8 @@ final class EtatSysteme
     }
 
     /**
-     * S1-03 : mot de passe absent, copie externe absente ou inaccessible, dernière sauvegarde trop ancienne.
+     * S1-03 : mot de passe absent, copie externe absente ou inaccessible (sauf sur le poste de
+     * développement), dernière sauvegarde trop ancienne.
      *
      * @return list<Alerte>
      */
@@ -126,15 +127,18 @@ final class EtatSysteme
     {
         $derniere ??= Sauvegarde::query()->where('statut', Sauvegarde::REUSSIE)->latest('demarree_le')->first();
         $alertes = [];
+        // Poste de développement (APP_ENV=local) : ni mot de passe ni copie externe exigés, ces deux
+        // alertes sont masquées (demande du client). Elles restent sur le serveur d'un établissement.
+        $developpement = app()->environment('local');
         $motDePasse = config('talensys.general.sauvegarde.mot_de_passe');
-        if (! is_string($motDePasse) || $motDePasse === '') {
+        if (! $developpement && (! is_string($motDePasse) || $motDePasse === '')) {
             $alertes[] = ['cle' => 'sauvegarde_mot_de_passe', 'niveau' => 'rouge', 'message' => 'Vos sauvegardes ne sont pas protégées par un mot de passe. Si l’ordinateur ou le disque est volé, les données des élèves pourront être lues. Sur le serveur réel, aucune sauvegarde n’est faite tant que ce mot de passe manque : demandez à votre technicien de le renseigner (TALENSYS_SAUVEGARDE_MOT_DE_PASSE).'];
         }
 
         $copie = config('talensys.general.sauvegarde.copie_externe');
-        if (! is_string($copie) || trim($copie) === '') {
+        if (! $developpement && (! is_string($copie) || trim($copie) === '')) {
             $alertes[] = ['cle' => 'sauvegarde_copie', 'niveau' => 'orange', 'message' => 'Vos sauvegardes restent sur le même ordinateur. Si son disque tombe en panne, toutes les données seront perdues. Branchez un disque externe et renseignez-le dans les paramètres (TALENSYS_SAUVEGARDE_COPIE).'];
-        } elseif (! is_dir($copie) || ! is_writable($copie)) {
+        } elseif (! $developpement && (! is_dir($copie) || ! is_writable($copie))) {
             $alertes[] = ['cle' => 'sauvegarde_copie', 'niveau' => 'orange', 'message' => 'Le disque qui reçoit la copie des sauvegardes est introuvable ('.$copie.') : les sauvegardes restent sur le même ordinateur. Branchez le disque externe ou vérifiez le partage réseau.'];
         }
 
