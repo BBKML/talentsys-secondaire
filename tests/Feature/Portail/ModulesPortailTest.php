@@ -63,6 +63,16 @@ class ModulesPortailTest extends EvaluationsTestCase
 
     private const A_DESACTIVER = ['paie', 'caisse', 'clubs', 'stock', 'frais', 'notes', 'absences', 'discipline', 'cahier-textes', 'enseignants', 'emplois-du-temps', 'reunions', 'bibliotheque'];
 
+    public function test_le_portail_ouvre_le_guide_des_familles_en_pdf(): void
+    {
+        $parent = $this->parent($this->eleves[0]);
+        $this->connecter($parent, $this->entite);
+        $this->get(route('portail'))->assertOk()->assertSee(route('portail.guide'), false);
+        $reponse = $this->get(route('portail.guide'))->assertOk();
+        $this->assertSame('application/pdf', $reponse->headers->get('Content-Type'));
+        $this->assertStringContainsString('Guide-Parent.pdf', (string) $reponse->headers->get('Content-Disposition'));
+    }
+
     public function test_rubriques_masquees_puis_rendues_a_la_reactivation(): void
     {
         $inscription = $this->eleves[0];

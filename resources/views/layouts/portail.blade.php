@@ -79,6 +79,12 @@
                         </a>
                     </li>
                 @endforeach
+                <li>
+                    <a href="{{ route('portail.guide') }}" target="_blank" rel="noopener" class="flex h-10 items-center gap-3 rounded-champ px-3 text-[15px] font-medium text-texte-2 transition-colors duration-100 hover:bg-discret hover:text-texte">
+                        <x-ui.icone nom="aide" />
+                        <span class="min-w-0 truncate">Aide (guide PDF)</span>
+                    </a>
+                </li>
             </ul>
         </nav>
 
@@ -193,6 +199,9 @@
                     @endforeach
                 </ul>
             @endif
+            <a href="{{ route('portail.guide') }}" target="_blank" rel="noopener" class="flex min-h-12 items-center gap-3 rounded-[8px] px-3 text-[15px] font-medium text-texte hover:bg-discret">
+                <x-ui.icone nom="aide" /><span>Aide (guide PDF)</span>
+            </a>
             <div class="flex items-center gap-3 border-t border-trait px-1 pt-4">
                 <a href="{{ route('portail.profil') }}" class="flex min-w-0 flex-1 items-center gap-3 rounded-champ py-1 hover:bg-discret">
                     <x-ui.avatar :utilisateur="$compte" taille="size-10" />

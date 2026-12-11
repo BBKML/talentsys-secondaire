@@ -31,6 +31,13 @@ class Aide extends Component
         'comptable' => 'Comptable et caissier', 'surveillant' => 'Vie scolaire', 'enseignant' => 'Enseignant', 'autres-roles' => 'Infirmerie, magasin, bibliothèque, COGES, familles',
     ];
 
+    /** Rôle => guide illustré en PDF (GuideController::FICHIERS) ; sans correspondance, le guide complet. */
+    public const PDF = [
+        'super_administrateur' => 'administrateur', 'administrateur' => 'administrateur', 'directeur' => 'directeur',
+        'censeur' => 'censeur', 'secretaire' => 'secretaire', 'comptable' => 'comptable', 'caissier' => 'caissier',
+        'surveillant' => 'educateur', 'enseignant' => 'enseignant', 'professeur_principal' => 'enseignant',
+    ];
+
     #[Url(except: '')]
     public string $guide = '';
 
@@ -52,13 +59,33 @@ class Aide extends Component
             'contenu' => Str::markdown($texte, ['html_input' => 'strip', 'allow_unsafe_links' => false]),
             'communs' => Str::markdown($communs, ['html_input' => 'strip', 'allow_unsafe_links' => false]),
             'titres' => self::TITRES,
+            'guidePdf' => $this->guidePdf(app(EntiteCourante::class)),
         ]);
+    }
+
+    private function guidePdf(EntiteCourante $entite): string
+    {
+        $roles = $this->roles($entite);
+        foreach (self::PDF as $role => $guide) {
+            if (in_array($role, $roles, true)) {
+                return $guide;
+            }
+        }
+
+        return 'complet';
+    }
+
+    /** @return list<string> */
+    private function roles(EntiteCourante $entite): array
+    {
+        $utilisateur = Auth::user();
+
+        return $utilisateur instanceof User ? ($utilisateur->attributions()->get((int) $entite->principale()) ?? $utilisateur->attributions()->flatten()->all()) : [];
     }
 
     private function guideDuRole(EntiteCourante $entite): string
     {
-        $utilisateur = Auth::user();
-        $roles = $utilisateur instanceof User ? ($utilisateur->attributions()->get((int) $entite->principale()) ?? $utilisateur->attributions()->flatten()->all()) : [];
+        $roles = $this->roles($entite);
         foreach (self::GUIDES as $role => $guide) {
             if (in_array($role, $roles, true)) {
                 return $guide;

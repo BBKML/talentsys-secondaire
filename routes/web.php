@@ -14,6 +14,7 @@ use App\Http\Controllers\ElevesController;
 use App\Http\Controllers\EmploiDuTempsController;
 use App\Http\Controllers\FichierAnnonceController;
 use App\Http\Controllers\GroupeController;
+use App\Http\Controllers\GuideController;
 use App\Http\Controllers\HeuresEnseignantsController;
 use App\Http\Controllers\ImageEntiteController;
 use App\Http\Controllers\ListeClasseController;
@@ -199,6 +200,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/portail/mots/{mot}/lu', [PortailController::class, 'accuserLecture'])->name('portail.mots.lu')->whereNumber('mot');
             Route::post('/portail/activites/{participant}/autoriser', [PortailController::class, 'autoriserActivite'])->name('portail.activites.autoriser')->whereNumber('participant');
             // « Mon profil » des familles (décision du 06/12/2026) : formulaires sans JavaScript.
+            Route::get('/portail/guide', [GuideController::class, 'portail'])->name('portail.guide');
             Route::get('/portail/profil', [PortailProfilController::class, 'afficher'])->name('portail.profil');
             Route::post('/portail/profil/photo', [PortailProfilController::class, 'changerPhoto'])->name('portail.profil.photo')->middleware('throttle:20,1');
             Route::post('/portail/profil/photo/retirer', [PortailProfilController::class, 'retirerPhoto'])->name('portail.profil.photo.retirer');
@@ -220,6 +222,8 @@ Route::middleware('auth')->group(function () {
             Route::livewire('/', Accueil::class)->name('accueil');
             // §8 : aide dans l'application, guide court du rôle (tout compte connecté).
             Route::livewire('/aide', Aide::class)->name('aide');
+            // Guide d'utilisation illustré (PDF), ouvert depuis l'aide.
+            Route::get('/aide/guide/{guide}', [GuideController::class, 'personnel'])->name('aide.guide')->whereIn('guide', array_keys(GuideController::FICHIERS));
             // « Mon profil » du personnel (décision du 06/12/2026) : photo et coordonnées, sur soi seulement.
             Route::livewire('/profil', Profil::class)->name('profil');
             // Bibliothèque (décision du 06/12/2026) : ouverte à tout le personnel ; gestion et publication selon les droits.
