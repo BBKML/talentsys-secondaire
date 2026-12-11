@@ -121,12 +121,12 @@ Colonnes :
 
 | N° | Fiche | Qui | Écran | Format | État |
 |---|---|---|---|---|---|
-| 6-01 | Moyennes annuelles et décisions de passage | Censeur | **Conseils de classe** (dernière période) | 🖥️ | ⏳ |
-| 6-02 | Examens : candidats et résultats (BEPC, BAC) | Censeur | **Conseils de classe** > Examens | 🖥️ | ⏳ |
-| 6-03 | Rapports au ministère (élèves affectés, effectifs) | Directeur, secrétaire | **Rapports au ministère** | 🖥️ | ⏳ |
-| 6-04 | Rapports financiers de l'année | Comptable, directeur | **Rapports** | 🖥️ | ⏳ |
-| 6-05 | Clôturer l'année scolaire | Administrateur | **Paramètres** > Années > Clôture | 🖥️ | ⏳ |
-| 6-06 | Préparer l'année suivante | Administrateur | **Paramètres** > Années | 🖥️ | ⏳ |
+| 6-01 | [Moyennes annuelles et décisions de passage](partie-6/6-01-decisions-annuelles.md) | Censeur, directeur | **Conseils de classe** (dernière période) | 🖥️ | ✅ |
+| 6-02 | [Examens : candidats et résultats (BEPC, BAC)](partie-6/6-02-examens.md) | Censeur, secrétaire | **Conseils de classe** > Résultats d'examen ; **Élèves** > Exporter | 🖥️ | ✅ |
+| 6-03 | [Rapports au ministère (élèves affectés, effectifs)](partie-6/6-03-rapports-ministere.md) | Directeur, censeur, administrateur | **Rapports au ministère** | 🖥️ | ✅ |
+| 6-04 | [Rapports financiers de l'année](partie-6/6-04-rapports-financiers.md) | Comptable, caissier, directeur | **Rapports** | 🖥️ | ✅ |
+| 6-05 | [Clôturer l'année scolaire](partie-6/6-05-cloturer-l-annee.md) | Administrateur | **Paramètres** > Années > Clôture | 🖥️ | ✅ |
+| 6-06 | [Préparer l'année suivante](partie-6/6-06-preparer-l-annee-suivante.md) | Administrateur, censeur | **Paramètres** > Années ; **Classes** | 🖥️ | ✅ |
 
 ## Partie 7 — Le portail des familles (téléphone)
 
@@ -157,9 +157,19 @@ Colonnes :
 
 ## Annexes
 
+Un mémo d'une page par rôle (A-01 à A-09), puis les pages communes à tous.
+
 | N° | Annexe | État |
 |---|---|---|
-| A-1 | Mémo d'une page par rôle : secrétaire, caissier, enseignant, éducateur, censeur, directeur, administrateur, parent | ⏳ |
-| A-2 | Problèmes fréquents et solutions | ⏳ |
-| A-3 | Glossaire | ⏳ |
-| A-4 | Tableau des droits par rôle | ⏳ |
+| A-01 | [Mémo du secrétaire](annexes/A-01-memo-secretaire.md) | ✅ |
+| A-02 | [Mémo du caissier](annexes/A-02-memo-caissier.md) | ✅ |
+| A-03 | [Mémo du comptable](annexes/A-03-memo-comptable.md) | ✅ |
+| A-04 | [Mémo de l'enseignant](annexes/A-04-memo-enseignant.md) | ✅ |
+| A-05 | [Mémo de l'éducateur](annexes/A-05-memo-educateur.md) | ✅ |
+| A-06 | [Mémo du censeur](annexes/A-06-memo-censeur.md) | ✅ |
+| A-07 | [Mémo du directeur](annexes/A-07-memo-directeur.md) | ✅ |
+| A-08 | [Mémo de l'administrateur](annexes/A-08-memo-administrateur.md) | ✅ |
+| A-09 | [Mémo du parent](annexes/A-09-memo-parent.md) | ✅ |
+| A-10 | [Problèmes fréquents et solutions](annexes/A-10-problemes-frequents.md) | ✅ |
+| A-11 | [Glossaire](annexes/A-11-glossaire.md) | ✅ |
+| A-12 | [Tableau des droits par rôle](annexes/A-12-tableau-des-droits.md) | ✅ |
