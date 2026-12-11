@@ -113,6 +113,7 @@ function css() {
     strong { font-weight: 700; }
     a { color: #0f2b5c; }
     figure { margin: 2.5mm 0 3.5mm; break-inside: avoid; text-align: left; }
+    img { max-width: 100%; height: auto; }
     figure img { max-width: 100%; height: auto; border: 0.75pt solid #777; border-radius: 2mm; }
     .fiche { break-before: page; }
     .encadre { border: 1.2pt solid #222; border-left-width: 5pt; border-radius: 2mm; padding: 1mm 4mm 2mm; margin: 5mm 0; }

@@ -79,7 +79,7 @@ Colonnes :
 | 3-03 | [Suivre les absences et les retards ; justifier](partie-3/3-03-absences-et-retards.md) | Éducateur (surveillant général), censeur | **Vie scolaire** | 🖥️ | ✅ |
 | 3-04 | [Écrire aux parents (carnet de correspondance)](partie-3/3-04-carnet-de-correspondance.md) | Éducateur, censeur, enseignant | Fiche élève > **Documents** > Carnet | 🖥️ | ✅ |
 | 3-05 | [Proposer une sanction](partie-3/3-05-proposer-une-sanction.md) | Enseignant | **Discipline** | 🖥️ (📱 : défaut D-23) | ✅ |
-| 3-06 | [Prononcer une sanction](partie-3/3-06-prononcer-une-sanction.md) | Éducateur, censeur | **Discipline** | 🖥️ | ✅ |
+| 3-06 | [Prononcer une sanction](partie-3/3-06-prononcer-une-sanction.md) | Éducateur | **Discipline** | 🖥️ | ✅ |
 | 3-07 | [Remplir le cahier de textes](partie-3/3-07-remplir-le-cahier-de-textes.md) | Enseignant | **Cahier de textes** | 🖥️ | ✅ |
 | 3-08 | [Contrôler les cahiers de textes](partie-3/3-08-controler-les-cahiers.md) | Censeur | **Cahiers de textes** | 🖥️ | ✅ |
 | 3-09 | [Consulter la fiche d'un élève](partie-3/3-09-fiche-eleve.md) | Secrétaire, éducateur, direction, comptable | **Élèves** > fiche | 🖥️ 📱 | ✅ |
@@ -108,14 +108,14 @@ Colonnes :
 
 | N° | Fiche | Qui | Écran | Format | État |
 |---|---|---|---|---|---|
-| 5-01 | Préparer le conseil de classe (contrôles avant conseil) | Censeur | **Conseils de classe** > préparation | 🖥️ | ⏳ |
-| 5-02 | Écrire les appréciations par matière | Enseignant | **Mes conseils** | 🖥️ 📱 | ⏳ |
-| 5-03 | Écrire l'appréciation générale (300 caractères) | Professeur principal | **Ma classe** | 🖥️ | ⏳ |
-| 5-04 | Tenir la séance du conseil : distinctions et décisions | Censeur, directeur | **Conseils de classe** > séance | 🖥️ | ⏳ |
-| 5-05 | Valider le conseil | Censeur | **Conseils de classe** | 🖥️ | ⏳ |
-| 5-06 | Produire et imprimer les bulletins | Censeur, secrétaire | **Conseils de classe** > Bulletins | 🖥️ | ⏳ |
-| 5-07 | Publier les bulletins sur le portail des familles | Censeur | **Conseils de classe** > Bulletins | 🖥️ | ⏳ |
-| 5-08 | Résultats et statistiques de la période | Directeur, censeur | **Résultats** | 🖥️ | ⏳ |
+| 5-01 | [Programmer et préparer le conseil de classe (contrôles avant conseil)](partie-5/5-01-preparer-le-conseil.md) | Censeur | **Conseils de classe** > Programmer, Membres, Préparation | 🖥️ | ✅ |
+| 5-02 | [Écrire les appréciations par matière et préparer le conseil](partie-5/5-02-appreciations-par-matiere.md) | Enseignant | **Notes** > Appréciations, **Mes conseils** | 🖥️ 📱 | ✅ |
+| 5-03 | [Écrire l'appréciation générale (300 caractères)](partie-5/5-03-appreciation-generale.md) | Professeur principal | **Ma classe** | 🖥️ | ✅ |
+| 5-04 | [Tenir la séance du conseil : distinctions et décisions](partie-5/5-04-tenir-la-seance.md) | Censeur, directeur | **Conseils de classe** > Séance | 🖥️ | ✅ |
+| 5-05 | [Clore la séance et valider le procès-verbal](partie-5/5-05-valider-le-conseil.md) | Censeur, directeur | **Conseils de classe** > Séance (étape 5) | 🖥️ | ✅ |
+| 5-06 | [Produire et imprimer les bulletins](partie-5/5-06-produire-les-bulletins.md) | Censeur, secrétaire | **Conseils de classe** > Ouvrir ; fiche élève > Documents | 🖥️ | ✅ |
+| 5-07 | [Publier les bulletins sur le portail des familles](partie-5/5-07-publier-les-bulletins.md) | Censeur | **Conseils de classe** > Ouvrir | 🖥️ | ✅ |
+| 5-08 | [Résultats et statistiques de la période](partie-5/5-08-resultats-de-la-periode.md) | Directeur, censeur | **Résultats** | 🖥️ | ✅ |
 
 ## Partie 6 — La fin d'année
 

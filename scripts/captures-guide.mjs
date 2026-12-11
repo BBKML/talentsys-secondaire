@@ -25,7 +25,7 @@
 import { chromium } from 'playwright-core';
 import { REGLAGES, demarrerServeur, motDePasseDemo, verifierBase } from './guide/outils.mjs';
 
-const PARTIES = ['partie-0', 'partie-1', 'partie-2', 'partie-3', 'partie-4'];
+const PARTIES = ['partie-0', 'partie-1', 'partie-2', 'partie-3', 'partie-4', 'partie-5', 'partie-6', 'partie-7', 'partie-8'];
 
 verifierBase();
 if (!REGLAGES.navigateur) throw new Error('Navigateur introuvable : indiquez son chemin dans GUIDE_CHROME.');

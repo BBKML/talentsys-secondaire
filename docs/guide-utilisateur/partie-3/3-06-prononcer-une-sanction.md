@@ -1,11 +1,11 @@
 ---
 titre: Prononcer une sanction
-roles: educateur, censeur
+roles: educateur
 ---
 
 # 3-06 Prononcer une sanction
 
-**Qui peut le faire :** l'éducateur (surveillant général) et le censeur.
+**Qui peut le faire :** l'éducateur (surveillant général). Le censeur et le directeur consultent la discipline.
 
 ## Avant de commencer
 
