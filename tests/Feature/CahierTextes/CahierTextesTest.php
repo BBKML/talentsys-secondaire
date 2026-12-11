@@ -185,7 +185,8 @@ class CahierTextesTest extends EvaluationsTestCase
             ->set('page.travail_pour', '2026-09-08')
             ->call('enregistrerPage')->assertHasNoErrors()
             ->assertSee('Rempli')
-            ->call('ouvrirPage')->set('page.affectation', $this->sixieme1->id.'-'.$this->espagnol->id)
+            // D-24 : la clé existe dès l'ouverture, sinon le navigateur renverrait tout le tableau.
+            ->call('ouvrirPage')->assertSet('page.affectation', '')->set('page.affectation', $this->sixieme1->id.'-'.$this->espagnol->id)
             ->assertSet('page.classe_id', $this->sixieme1->id)
             ->set('page.heure_debut', '07:30')->set('page.titre', 'Hola')
             ->call('enregistrerPage')->assertHasNoErrors()

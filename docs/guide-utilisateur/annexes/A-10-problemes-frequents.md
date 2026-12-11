@@ -25,7 +25,6 @@ roles: tous
 
 ## Saisies
 
-- **Cahier de textes : « Choisissez la classe. » alors que la classe est choisie** : choisissez une autre classe, puis la bonne (défaut D-24, fiche 3-07).
 - **Pas de bouton « Nouvelle dépense » ni « Nouveau passage »** : défaut D-25. Suivez les fiches 3-12 et 3-17.
 - **Le panneau « Annuler le document » s'ouvre tout seul** dans **Documents** : ne remplissez pas le motif et quittez l'écran (défaut D-28).
 - **Une note ne se modifie plus** : la période est verrouillée. Adressez-vous au censeur (fiche 4-04).

@@ -36,7 +36,6 @@ Le message « Cahier de textes enregistré. » s'affiche. La séance porte la me
 ## ⚠️ Attention
 
 - Le **Travail à faire** est visible par les parents sur le portail. Écrivez-le clairement.
-- Dans la version 1.3, avec **Autre séance**, le premier choix de **Classe et matière** n'est pas toujours pris en compte : **Enregistrer** affiche « Choisissez la classe. » (défaut D-24). Choisissez une autre classe, puis de nouveau la bonne, et enregistrez.
 
 ## 💡 Astuce
 

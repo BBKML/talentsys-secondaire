@@ -80,7 +80,10 @@ class MonCahier extends Component
         $classe = Classe::query()->find($existante->classe_id ?? $classeId);
         $matiereId = $existante->matiere_id ?? $matiereId;
         $propose = $existante === null && $classe !== null && $matiereId ? app(CahierTextes::class)->chapitreSuivant($classe, $matiereId) : null;
+        // « affectation » existe dès l'ouverture (D-24) : une clé nouvelle ferait renvoyer tout le
+        // tableau par le navigateur, sans appeler updatedPageAffectation, et le premier choix serait perdu.
         $this->page = [
+            'affectation' => $classe !== null && $matiereId ? $classe->id.'-'.$matiereId : '',
             'classe_id' => $classe?->id, 'matiere_id' => $matiereId, 'date_seance' => $existante?->date_seance->toDateString() ?? $this->jour,
             'heure_debut' => $existante?->heure() ?? $heure ?? '', 'minutes' => $existante->minutes ?? $minutes,
             'chapitre_id' => $existante->chapitre_id ?? $propose?->id, 'titre' => $existante->titre ?? $propose->titre ?? '',
