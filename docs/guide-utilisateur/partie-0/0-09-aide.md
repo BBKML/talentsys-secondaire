@@ -1,6 +1,6 @@
 ---
 titre: Trouver de l'aide : « Comment faire ? » et la page Aide
-roles: secretaire, caissier, enseignant, educateur, censeur, directeur, administrateur
+roles: secretaire, caissier, comptable, enseignant, educateur, censeur, directeur, administrateur
 ---
 
 # 0-09 Trouver de l'aide : « Comment faire ? » et la page Aide

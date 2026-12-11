@@ -1,6 +1,6 @@
 ---
 titre: Activer la double authentification
-roles: secretaire, caissier, enseignant, educateur, censeur, directeur, administrateur
+roles: secretaire, caissier, comptable, enseignant, educateur, censeur, directeur, administrateur
 ---
 
 # 0-02 Activer la double authentification

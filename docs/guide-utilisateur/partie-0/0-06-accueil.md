@@ -1,6 +1,6 @@
 ---
 titre: L'accueil et « Que voulez-vous faire ? »
-roles: secretaire, caissier, enseignant, educateur, censeur, directeur, administrateur
+roles: secretaire, caissier, comptable, enseignant, educateur, censeur, directeur, administrateur
 ---
 
 # 0-06 L'accueil et « Que voulez-vous faire ? »

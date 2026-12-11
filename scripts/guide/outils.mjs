@@ -48,6 +48,8 @@ export function environnement() {
         MAIL_MAILER: 'log',
         QUEUE_CONNECTION: 'database',
         APP_URL: ADRESSE,
+        // mysqldump et mysql (sauvegardes) : ceux de Laragon s'ils ne sont pas déjà dans le PATH.
+        PATH: [process.env.PATH, process.env.TALENSYS_MYSQL_BIN ?? 'C:/laragon/bin/mysql/mysql-8.4.3-winx64/bin'].filter(Boolean).join(process.platform === 'win32' ? ';' : ':'),
     };
 }
 
@@ -91,6 +93,7 @@ export async function demarrerServeur() {
 
 /** Comptes du jeu de démonstration (collège « Les Palmiers »). */
 export const COMPTES = {
+    administrateur: '+2250707000000',
     directeur: '+2250707000001',
     censeur: '+2250707000002',
     secretaire: '+2250707000003',

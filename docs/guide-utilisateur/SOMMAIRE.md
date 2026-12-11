@@ -32,24 +32,24 @@ Colonnes :
 
 | N° | Fiche | Qui | Écran | Format | État |
 |---|---|---|---|---|---|
-| 1-01 | Renseigner l'établissement (nom, statut, code, logo) | Administrateur | **Paramètres** > Établissement | 🖥️ | ⏳ |
-| 1-02 | Préparer l'en-tête des documents et le cachet | Administrateur | **Paramètres** > En-tête | 🖥️ | ⏳ |
-| 1-03 | Créer l'année scolaire et ses périodes | Administrateur | **Paramètres** > Années | 🖥️ | ⏳ |
-| 1-04 | Niveaux, séries et matières (coefficients) | Administrateur, censeur | **Paramètres** > Niveaux, Matières | 🖥️ | ⏳ |
-| 1-05 | Salles | Administrateur | **Paramètres** > Salles | 🖥️ | ⏳ |
-| 1-06 | Pièces du dossier d'inscription | Administrateur | **Paramètres** > Pièces | 🖥️ | ⏳ |
-| 1-07 | Règles des évaluations (périodes, arrondis, seuils) | Administrateur, censeur | **Paramètres** > Évaluations | 🖥️ | ⏳ |
-| 1-08 | Règles de vie scolaire (retards, absences, discipline) | Administrateur | **Paramètres** > Vie scolaire | 🖥️ | ⏳ |
-| 1-09 | Réglages financiers (reçus, caisse, relances) | Administrateur, comptable | **Paramètres** > Finances | 🖥️ | ⏳ |
-| 1-10 | Frais scolaires : grilles, types et modes de paiement | Comptable | **Frais scolaires** | 🖥️ | ⏳ |
-| 1-11 | Plans de paiement (échéances) | Comptable | **Frais scolaires** > Plans | 🖥️ | ⏳ |
-| 1-12 | Communication avec les familles (SMS, e-mail, WhatsApp) | Administrateur | **Paramètres** > Communication | 🖥️ | ⏳ |
-| 1-13 | Apparence et photos de la page d'accueil | Administrateur | **Paramètres** > Apparence | 🖥️ | ⏳ |
-| 1-14 | Modules complémentaires : activer ou masquer | Administrateur | **Paramètres** > Modules | 🖥️ | ⏳ |
-| 1-15 | Créer les comptes du personnel | Administrateur | **Utilisateurs** | 🖥️ | ⏳ |
-| 1-16 | Rôles et droits ; donner un rôle à un compte | Administrateur | **Utilisateurs** > Rôles | 🖥️ | ⏳ |
-| 1-17 | Rendre la double authentification obligatoire | Administrateur | **Paramètres** > Sécurité | 🖥️ | ⏳ |
-| 1-18 | Sauvegardes : vérifier et restaurer | Administrateur | **Sauvegardes** | 🖥️ | ⏳ |
+| 1-01 | [Renseigner l'établissement (nom, code, signataire, logo, cachet)](partie-1/1-01-etablissement.md) | Administrateur | **Paramètres** > Établissement | 🖥️ | ✅ |
+| 1-02 | [Préparer l'en-tête des documents](partie-1/1-02-en-tete-des-documents.md) | Administrateur, directeur | **Paramètres** > En-tête des documents | 🖥️ | ✅ |
+| 1-03 | [Créer l'année scolaire et ses périodes](partie-1/1-03-annee-et-periodes.md) | Administrateur | **Paramètres** > Années scolaires | 🖥️ | ✅ |
+| 1-04 | [Niveaux, séries et matières](partie-1/1-04-niveaux-series-matieres.md) | Administrateur (coefficients : censeur, fiche 2-03) | **Paramètres** > Niveaux et séries, Matières | 🖥️ | ✅ |
+| 1-05 | [Enregistrer les salles](partie-1/1-05-salles.md) | Administrateur | **Paramètres** > Salles | 🖥️ | ✅ |
+| 1-06 | [Pièces du dossier d'inscription](partie-1/1-06-pieces-du-dossier.md) | Administrateur | **Paramètres** > Pièces du dossier | 🖥️ | ✅ |
+| 1-07 | [Règles des évaluations](partie-1/1-07-regles-des-evaluations.md) | Administrateur, censeur | **Paramètres** > Évaluations | 🖥️ | ✅ |
+| 1-08 | [Règles de vie scolaire](partie-1/1-08-regles-de-vie-scolaire.md) | Administrateur | **Paramètres** > Vie scolaire | 🖥️ | ✅ |
+| 1-09 | [Réglages financiers](partie-1/1-09-reglages-financiers.md) | Administrateur, comptable | **Paramètres** > Finances | 🖥️ | ✅ |
+| 1-10 | [Frais scolaires, types et modes de paiement](partie-1/1-10-frais-scolaires.md) | Comptable | **Frais scolaires** | 🖥️ | ✅ |
+| 1-11 | [Plans de paiement (échéances)](partie-1/1-11-plans-de-paiement.md) | Comptable | **Frais scolaires** > Plans de paiement | 🖥️ | ✅ |
+| 1-12 | [Communication avec les familles](partie-1/1-12-communication.md) | Administrateur | **Paramètres** > Communication | 🖥️ | ✅ |
+| 1-13 | [Apparence et page d'accueil](partie-1/1-13-apparence.md) | Administrateur | **Paramètres** > Apparence | 🖥️ | ✅ |
+| 1-14 | [Activer ou désactiver un module](partie-1/1-14-modules.md) | Directeur | **Paramètres** > Modules | 🖥️ | ✅ |
+| 1-15 | [Créer les comptes du personnel](partie-1/1-15-comptes-du-personnel.md) | Administrateur | **Utilisateurs** | 🖥️ | ✅ |
+| 1-16 | [Rôles et droits ; donner un rôle à un compte](partie-1/1-16-roles-et-droits.md) | Administrateur ; droits des rôles : super administrateur, Gestion des rôles (délégation) | **Utilisateurs**, **Rôles** | 🖥️ | ✅ |
+| 1-17 | [Rendre la double authentification obligatoire](partie-1/1-17-double-authentification-obligatoire.md) | Administrateur | **Paramètres** > Sécurité | 🖥️ | ✅ |
+| 1-18 | [Sauvegardes](partie-1/1-18-sauvegardes.md) | Administrateur, directeur (consultation) | **Sauvegardes** | 🖥️ | ✅ |
 
 ## Partie 2 — La rentrée
 

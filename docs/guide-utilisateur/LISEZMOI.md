@@ -39,12 +39,14 @@ Prérequis :
    | `npm run guide:captures` | Captures seules (toutes les parties). Pour une seule partie : `node scripts/captures-guide.mjs partie-0`. |
    | `npm run guide:pdf` | PDF seuls, à partir des fiches et des captures déjà faites. |
 
+   Pour refaire seulement quelques fiches : `GUIDE_FICHES=1-03,1-11 node scripts/captures-guide.mjs partie-1`.
+
 Le script de captures lance lui-même un serveur sur `http://127.0.0.1:8123` et l'arrête à la fin. Ce serveur utilise :
 - la base de démonstration ;
 - un stockage séparé (`storage/guide-demo/`) ;
 - un envoi d'e-mails remplacé par le journal : aucun message ne part.
 
-Les comptes modifiés pendant les captures (double authentification, mot de passe, adresse e-mail fictive) sont remis dans leur état d'origine à la fin.
+Les comptes modifiés pendant les captures (double authentification, mot de passe, adresse e-mail fictive) sont remis dans leur état d'origine à la fin. La partie 1 retire aussi ce qu'elle crée (année 2027-2028, salle, compte de la secrétaire, plan de paiement, sauvegarde demandée) et remet les modules et la politique de double authentification comme avant. Les réglages qu'elle enregistre (signataire, DRENA, code MENA) restent dans la base de démonstration.
 
 ## Règles des captures
 
@@ -52,7 +54,8 @@ Les comptes modifiés pendant les captures (double authentification, mot de pass
 - Masqués automatiquement :
   - numéros de téléphone (le milieu est remplacé par ••) ;
   - mots de passe ;
-  - clé et codes de la double authentification.
+  - clé et codes de la double authentification ;
+  - mode d'envoi et expéditeur des e-mails (fiche 1-12).
 - La photo d'élèves de la page d'accueil publique est floutée.
 - Cadres rouges, pastilles numérotées et bulles : ajoutés dans le navigateur au moment de la capture, puis retirés. L'application n'est pas modifiée.
 - Largeurs :
@@ -70,7 +73,7 @@ roles: tous
 ---
 ```
 
-`roles` liste les rôles concernés, séparés par des virgules : `secretaire, caissier, enseignant, educateur, censeur, directeur, administrateur, parent`. `tous` met la fiche dans tous les guides par rôle.
+`roles` liste les rôles concernés, séparés par des virgules : `secretaire, caissier, comptable, enseignant, educateur, censeur, directeur, administrateur, parent`. `tous` met la fiche dans tous les guides par rôle.
 
 Plan de chaque fiche :
 1. titre ;

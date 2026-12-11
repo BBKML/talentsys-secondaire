@@ -1,6 +1,6 @@
 ---
 titre: Mon profil : photo et coordonnées
-roles: secretaire, caissier, enseignant, educateur, censeur, directeur, administrateur
+roles: secretaire, caissier, comptable, enseignant, educateur, censeur, directeur, administrateur
 ---
 
 # 0-11 Mon profil : photo et coordonnées

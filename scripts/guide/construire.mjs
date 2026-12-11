@@ -39,6 +39,7 @@ export const PARTIES = [
 export const ROLES = {
     secretaire: { libelle: 'Secrétaire', fichier: 'Guide-Secretaire.pdf' },
     caissier: { libelle: 'Caissier', fichier: 'Guide-Caissier.pdf' },
+    comptable: { libelle: 'Comptable', fichier: 'Guide-Comptable.pdf' },
     enseignant: { libelle: 'Enseignant', fichier: 'Guide-Enseignant.pdf' },
     educateur: { libelle: 'Éducateur', fichier: 'Guide-Educateur.pdf' },
     censeur: { libelle: 'Censeur', fichier: 'Guide-Censeur.pdf' },

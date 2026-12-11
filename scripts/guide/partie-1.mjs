@@ -1,0 +1,525 @@
+// Partie 1 — Configurer l'établissement : captures des fiches 1-01 à 1-18.
+// Ce qui est créé pour l'exemple (année 2027-2028, salle, compte, plan de paiement) est supprimé
+// avant et après, et les réglages enregistrés le sont avec des valeurs stables : le script se
+// relance autant de fois qu'il faut. Fiches choisies : GUIDE_FICHES=1-05,1-11 (toutes par défaut).
+
+import { ADRESSE, COMPTES, artisan, attendre, capturer, nouvellePage, ouvrir, seConnecter, tinker } from './outils.mjs';
+
+const P = 'partie-1';
+const TEL_EXEMPLE = '+2250707009990';
+
+const section = (page, titre) => page.locator('section', { has: page.getByRole('heading', { name: titre, exact: true }) }).first();
+const panneau = (page) => page.getByRole('dialog').last();
+const onglet = (page, nom) => page.locator('main').getByRole('link', { name: nom, exact: true }).first();
+const bouton = (zone, nom) => zone.getByRole('button', { name: nom, exact: true }).first();
+
+/** Retire ce que les captures créent, pour repartir de l'état du jeu de démonstration. */
+function nettoyer() {
+    tinker("DB::table('jobs')->where('payload', 'like', '%LancerSauvegarde%')->delete();");
+    tinker(`
+        $a = App\\Domaine\\Socle\\Modeles\\AnneeScolaire::query()->where('libelle', '2027-2028')->first();
+        if ($a) { DB::table('periodes')->where('annee_scolaire_id', $a->id)->delete(); $a->delete(); }
+        DB::table('salles')->where('nom', 'Salle 12')->delete();
+        $u = App\\Domaine\\Comptes\\Modeles\\User::query()->where('telephone', '${TEL_EXEMPLE}')->first();
+        if ($u) {
+            foreach (['model_has_roles' => 'model_id', 'entite_user' => 'user_id', 'jetons_activation' => 'user_id', 'evenements_securite' => 'user_id'] as $table => $colonne) {
+                if (Schema::hasTable($table)) DB::table($table)->where($colonne, $u->id)->delete();
+            }
+            $u->delete();
+        }
+        $active = App\\Domaine\\Socle\\Modeles\\AnneeScolaire::query()->where('active_unique', 1)->value('id');
+        foreach (DB::table('plans_paiement')->where('annee_scolaire_id', $active)->whereNull('niveau_id')->pluck('id') as $id) {
+            DB::table('tranches_plan')->where('plan_paiement_id', $id)->delete();
+            DB::table('plans_paiement')->where('id', $id)->delete();
+        }`);
+}
+
+const FICHES = {
+    '1-01': etablissement, '1-02': entete, '1-03': annees, '1-04': matieres, '1-05': salles, '1-06': pieces,
+    '1-07': evaluations, '1-08': vieScolaire, '1-09': finances, '1-10': frais, '1-11': plans, '1-12': communication,
+    '1-13': apparence, '1-14': modules, '1-15': comptes, '1-16': roles, '1-17': securite, '1-18': sauvegardes,
+};
+
+export async function executer(navigateur, mdp) {
+    const choix = process.env.GUIDE_FICHES ? process.env.GUIDE_FICHES.split(',') : Object.keys(FICHES);
+    nettoyer();
+    try {
+        for (const numero of choix) await FICHES[numero](navigateur, mdp);
+    } finally {
+        nettoyer();
+    }
+}
+
+async function session(navigateur, role, mdp, chemin) {
+    const page = await nouvellePage(navigateur, 'bureau');
+    await seConnecter(page, role, mdp);
+    if (chemin) await ouvrir(page, chemin);
+    return page;
+}
+
+// 1-01 Établissement ----------------------------------------------------------------------------
+async function etablissement(navigateur, mdp) {
+    const page = await session(navigateur, 'administrateur', mdp);
+    const menu = page.locator('aside nav').getByRole('link', { name: 'Paramètres' });
+    await capturer(page, `${P}/1-01-1.png`, { zone: page.locator('aside'), marge: 0, marques: [{ cible: menu, n: 1 }] });
+    await menu.click();
+    await page.waitForURL(/parametres/);
+    await attendre(page, 500);
+    const carte = page.locator('main section, main li, main article').filter({ hasText: 'DEMO-C' }).filter({ has: page.getByRole('button', { name: 'Modifier' }) }).last();
+    await capturer(page, `${P}/1-01-2.png`, { zone: { x: 280, y: 64, width: 1086, height: 600 }, defiler: false, marques: [
+        { cible: onglet(page, 'Établissement'), n: 2, pastille: 'haut' },
+        { cible: bouton(carte, 'Modifier'), n: 3 },
+    ] });
+    await bouton(carte, 'Modifier').click();
+    await attendre(page, 500);
+    const p = panneau(page);
+    await p.locator('#champ-form-signataire_nom').fill('Bintou TOURÉ');
+    await p.locator('#champ-form-signataire_titre').fill('La Directrice');
+    await capturer(page, `${P}/1-01-3.png`, { zone: p, marge: 0, defiler: false, marques: [
+        { cible: p.locator('#champ-form-signataire_nom'), n: 4, pastille: 'haut' },
+        { cible: p.locator('#champ-form-signataire_titre'), n: 5, pastille: 'haut' },
+    ] });
+    await p.locator('#champ-form-signataire_nom').scrollIntoViewIfNeeded();
+    const enregistrer = bouton(p, 'Enregistrer');
+    await capturer(page, `${P}/1-01-4.png`, { zone: p, marge: 0, defiler: false, marques: [{ cible: enregistrer, n: 6, pastille: 'haut' }] });
+    await enregistrer.click();
+    await attendre(page, 900);
+    await capturer(page, `${P}/1-01-resultat.png`, { zone: carte, defiler: true });
+    await page.context().close();
+}
+
+// 1-02 En-tête des documents ---------------------------------------------------------------------
+async function entete(navigateur, mdp) {
+    const page = await session(navigateur, 'administrateur', mdp, '/parametres/entete');
+    await capturer(page, `${P}/1-02-1.png`, { zone: { x: 280, y: 64, width: 1086, height: 130 }, defiler: false, marques: [{ cible: onglet(page, 'En-tête des documents'), n: 1, pastille: 'haut' }] });
+    const drena = page.getByLabel('DRENA (facultatif)');
+    await drena.fill('Abidjan 4');
+    await page.getByLabel('Code MENA (facultatif)').fill('012345');
+    await attendre(page, 600);
+    const formulaire = page.locator('main form').first();
+    await capturer(page, `${P}/1-02-2.png`, { zone: formulaire, marques: [
+        { cible: drena, n: 2 },
+        { cible: page.getByLabel('Code MENA (facultatif)'), n: 3 },
+    ] });
+    const apercu = section(page, 'Aperçu');
+    const boite = page.getByText('Union – Discipline – Travail', { exact: true }).last().locator('xpath=ancestor::div[contains(@class,"border")][1]');
+    await boite.scrollIntoViewIfNeeded();
+    await page.mouse.wheel(0, -200);
+    await attendre(page, 300);
+    await capturer(page, `${P}/1-02-3.png`, { zone: boite, defiler: false, marques: [{ cible: boite, n: 4, pastille: 'haut' }] });
+    const enregistrer = bouton(page.locator('main'), 'Enregistrer');
+    await capturer(page, `${P}/1-02-4.png`, { zone: enregistrer.locator('xpath=..'), marge: 30, marques: [
+        { cible: enregistrer, n: 5 },
+        { cible: page.getByRole('link', { name: 'Bulletin d’essai (PDF)' }).or(page.getByRole('button', { name: 'Bulletin d’essai (PDF)' })).first(), n: 6, pastille: 'haut' },
+    ] });
+    await enregistrer.click();
+    await attendre(page, 900);
+    await capturer(page, `${P}/1-02-resultat.png`, { zone: page.locator('[aria-live=polite] > div').first(), marge: 16, defiler: false });
+    await page.context().close();
+}
+
+// 1-03 Année scolaire et périodes ----------------------------------------------------------------
+async function annees(navigateur, mdp) {
+    const page = await session(navigateur, 'administrateur', mdp, '/parametres/annees');
+    const nouvelle = bouton(page.locator('main'), 'Nouvelle année');
+    await capturer(page, `${P}/1-03-1.png`, { zone: { x: 280, y: 64, width: 1086, height: 330 }, defiler: false, marques: [
+        { cible: onglet(page, 'Années scolaires'), n: 1, pastille: 'haut' },
+        { cible: nouvelle, n: 2 },
+    ] });
+    await nouvelle.click();
+    await attendre(page, 500);
+    const p = panneau(page);
+    await p.getByLabel('Année').fill('2027-2028');
+    await p.getByLabel('Début').fill('2027-09-06');
+    await p.getByLabel('Fin').fill('2028-07-14');
+    await capturer(page, `${P}/1-03-2.png`, { zone: p, marge: 0, defiler: false, marques: [
+        { cible: p.getByLabel('Année'), n: 3, pastille: 'haut' },
+        { cible: p.getByLabel('Début'), n: 4, pastille: 'haut' },
+        { cible: p.getByLabel('Fin'), n: 5, pastille: 'haut' },
+        { cible: bouton(p, 'Créer l\'année'), n: 6, pastille: 'haut' },
+    ] });
+    await bouton(p, 'Créer l\'année').click();
+    await attendre(page, 1200);
+    const ligne = page.locator('tr').filter({ hasText: '2027-2028' });
+    await capturer(page, `${P}/1-03-resultat.png`, { zone: page.locator('table').first(), marques: [{ cible: ligne, n: null }] });
+    // Périodes de la nouvelle année : on vérifie puis on enregistre.
+    await page.getByRole('button', { name: '2027-2028', exact: true }).click();
+    const periodes = section(page, 'Périodes 2027-2028');
+    await attendre(page, 600);
+    if (await periodes.count()) {
+        await capturer(page, `${P}/1-03-3.png`, { zone: periodes, marques: [
+            { cible: periodes.getByLabel('Poids').first(), n: 7, pastille: 'droite' },
+            { cible: bouton(periodes, 'Enregistrer les périodes'), n: 8, pastille: 'haut' },
+        ] });
+        await bouton(periodes, 'Enregistrer les périodes').click();
+        await attendre(page, 800);
+    }
+    await page.context().close();
+}
+
+// 1-04 Niveaux, séries et matières ---------------------------------------------------------------
+async function matieres(navigateur, mdp) {
+    const page = await session(navigateur, 'administrateur', mdp, '/parametres/niveaux');
+    await capturer(page, `${P}/1-04-1.png`, { zone: { x: 280, y: 64, width: 1086, height: 600 }, defiler: false, marques: [
+        { cible: onglet(page, 'Niveaux et séries'), n: 1, pastille: 'haut' },
+        { cible: page.getByRole('heading', { name: 'Niveaux', exact: true }), n: 2 },
+    ] });
+    const series = section(page, 'Séries');
+    await series.scrollIntoViewIfNeeded();
+    await capturer(page, `${P}/1-04-2.png`, { zone: series.locator('tr').nth(5).locator('xpath=ancestor::section[1]'), marques: [
+        { cible: series.getByRole('button', { name: 'Ne plus proposer' }).first(), n: 3 },
+        { cible: series.getByRole('button', { name: 'Proposer', exact: true }).first(), n: 4 },
+    ] }).catch(async () => capturer(page, `${P}/1-04-2.png`, { zone: series }));
+    await ouvrir(page, '/parametres/matieres');
+    const liste = section(page, 'Matières');
+    await capturer(page, `${P}/1-04-3.png`, { zone: { x: 280, y: 64, width: 1086, height: 520 }, defiler: false, marques: [
+        { cible: onglet(page, 'Matières'), n: 5, pastille: 'haut' },
+        { cible: bouton(page.locator('main'), 'Ajouter une matière'), n: 6, pastille: 'haut' },
+        { cible: liste.getByRole('button', { name: 'Modifier' }).first(), n: 7, pastille: 'haut' },
+    ] });
+    await liste.getByRole('button', { name: 'Modifier' }).first().click();
+    await attendre(page, 500);
+    await capturer(page, `${P}/1-04-4.png`, { zone: panneau(page), marge: 0, defiler: false });
+    await page.context().close();
+}
+
+// 1-05 Salles ----------------------------------------------------------------------------------
+async function salles(navigateur, mdp) {
+    const page = await session(navigateur, 'administrateur', mdp, '/parametres/salles');
+    const ajouter = bouton(page.locator('main'), 'Ajouter une salle');
+    await capturer(page, `${P}/1-05-1.png`, { zone: { x: 280, y: 64, width: 1086, height: 420 }, defiler: false, marques: [
+        { cible: onglet(page, 'Salles'), n: 1, pastille: 'haut' },
+        { cible: ajouter, n: 2 },
+    ] });
+    await ajouter.click();
+    await attendre(page, 500);
+    const p = panneau(page);
+    await p.locator('#champ-nom').fill('Salle 12');
+    const type = p.locator('#champ-type');
+    await type.fill('Salle de classe');
+    await p.locator('#champ-capacite').fill('60');
+    await capturer(page, `${P}/1-05-2.png`, { zone: p, marge: 0, defiler: false, marques: [
+        { cible: p.locator('#champ-nom'), n: 3, pastille: 'haut' },
+        { cible: type, n: 4, pastille: 'haut' },
+        { cible: p.locator('#champ-capacite'), n: 5, pastille: 'haut' },
+        { cible: bouton(p, 'Enregistrer'), n: 6, pastille: 'haut' },
+    ] });
+    await bouton(p, 'Enregistrer').click();
+    await attendre(page, 900);
+    await capturer(page, `${P}/1-05-resultat.png`, { zone: { x: 280, y: 64, width: 1086, height: 360 }, defiler: false });
+    await page.context().close();
+}
+
+// 1-06 Pièces du dossier -------------------------------------------------------------------------
+async function pieces(navigateur, mdp) {
+    const page = await session(navigateur, 'administrateur', mdp, '/parametres/pieces');
+    const main = page.locator('main');
+    await capturer(page, `${P}/1-06-1.png`, { zone: { x: 280, y: 64, width: 1086, height: 520 }, defiler: false, marques: [
+        { cible: onglet(page, 'Pièces du dossier'), n: 1, pastille: 'haut' },
+        { cible: bouton(main, 'Ajouter une pièce'), n: 2 },
+        { cible: main.getByRole('button', { name: 'Modifier' }).first(), n: 3, pastille: 'haut' },
+    ] });
+    await main.getByRole('button', { name: 'Modifier' }).first().click();
+    await attendre(page, 500);
+    await capturer(page, `${P}/1-06-2.png`, { zone: panneau(page), marge: 0, defiler: false });
+    await page.context().close();
+}
+
+// 1-07 Évaluations -----------------------------------------------------------------------------
+async function evaluations(navigateur, mdp) {
+    const page = await session(navigateur, 'administrateur', mdp, '/parametres/evaluations');
+    const types = section(page, 'Types d’évaluation');
+    await capturer(page, `${P}/1-07-1.png`, { zone: types, marques: [{ cible: types.getByRole('button', { name: 'Modifier' }).first(), n: 1, pastille: 'haut' }] });
+    const calcul = section(page, 'Saisie et calcul des notes');
+    await capturer(page, `${P}/1-07-2.png`, { zone: calcul, marques: [{ cible: calcul.getByRole('heading'), n: 2 }] });
+    const conseil = section(page, 'Conseil de classe et bulletins');
+    await capturer(page, `${P}/1-07-3.png`, { zone: conseil, marques: [{ cible: conseil.getByRole('heading'), n: 3 }] });
+    const fin = section(page, 'Fin d’année');
+    const enregistrer = bouton(page.locator('main'), 'Enregistrer les réglages');
+    await capturer(page, `${P}/1-07-4.png`, { zone: fin, marques: [{ cible: fin.getByRole('heading'), n: 4 }, { cible: enregistrer, n: 5 }] });
+    await enregistrer.click();
+    await attendre(page, 900);
+    await page.context().close();
+}
+
+// 1-08 Vie scolaire ----------------------------------------------------------------------------
+async function vieScolaire(navigateur, mdp) {
+    const page = await session(navigateur, 'administrateur', mdp, '/parametres/vie-scolaire');
+    const appel = section(page, 'L’appel');
+    await capturer(page, `${P}/1-08-1.png`, { zone: appel, marques: [{ cible: appel.getByText('Mode d’appel').first(), n: 1 }] });
+    const retards = section(page, 'Retards');
+    const risque = section(page, 'Élèves à risque');
+    await capturer(page, `${P}/1-08-2.png`, { zone: retards, marques: [{ cible: retards.getByRole('heading'), n: 2 }] });
+    await capturer(page, `${P}/1-08-3.png`, { zone: risque, marques: [{ cible: risque.getByRole('heading'), n: 3 }] });
+    const messages = section(page, 'Messages d’absence aux parents');
+    const enregistrer = bouton(page.locator('main'), 'Enregistrer');
+    await capturer(page, `${P}/1-08-4.png`, { zone: messages, marques: [{ cible: messages.getByRole('heading'), n: 4 }, { cible: enregistrer, n: 5 }] });
+    await enregistrer.click();
+    await attendre(page, 900);
+    await page.context().close();
+}
+
+// 1-09 Finances --------------------------------------------------------------------------------
+async function finances(navigateur, mdp) {
+    const page = await session(navigateur, 'administrateur', mdp, '/parametres/finances');
+    const main = page.locator('main');
+    await capturer(page, `${P}/1-09-1.png`, { zone: section(page, 'Validation des remises'), marques: [{ cible: section(page, 'Validation des remises').getByRole('heading'), n: 1 }] });
+    await capturer(page, `${P}/1-09-2.png`, { zone: section(page, 'Dépenses et caisse'), marques: [{ cible: section(page, 'Dépenses et caisse').getByRole('heading'), n: 2 }] });
+    const enregistrer = bouton(main, 'Enregistrer');
+    await capturer(page, `${P}/1-09-3.png`, { zone: section(page, 'Mensualités'), marques: [{ cible: section(page, 'Mensualités').getByRole('heading'), n: 3 }, { cible: enregistrer, n: 4 }] });
+    await enregistrer.click();
+    await attendre(page, 900);
+    await page.context().close();
+}
+
+// 1-10 Frais scolaires ---------------------------------------------------------------------------
+async function frais(navigateur, mdp) {
+    const page = await session(navigateur, 'comptable', mdp);
+    const menu = page.locator('aside nav').getByRole('link', { name: 'Frais scolaires' });
+    await menu.click();
+    await page.waitForURL(/frais/);
+    await attendre(page, 700);
+    await capturer(page, `${P}/1-10-1.png`, { zone: { x: 0, y: 0, width: 1366, height: 768 }, defiler: false, marques: [
+        { cible: menu, n: 1 },
+        { cible: onglet(page, 'Grilles tarifaires'), n: 2, pastille: 'haut' },
+    ] });
+    const grille = page.locator('main table').first();
+    await capturer(page, `${P}/1-10-2.png`, { zone: grille, marques: [{ cible: grille.locator('input').first(), n: 3, bulle: 'Tarif de tous les niveaux', cote: 'droite' }] });
+    await onglet(page, 'Types de frais et modes de paiement').click();
+    await page.waitForURL(/types/);
+    await attendre(page, 600);
+    const types = section(page, 'Types de frais');
+    await capturer(page, `${P}/1-10-3.png`, { zone: types, marques: [{ cible: bouton(types, 'Nouveau type'), n: 4 }] });
+    const modes = section(page, 'Modes de paiement');
+    await capturer(page, `${P}/1-10-4.png`, { zone: modes, marques: [{ cible: bouton(modes, 'Nouveau mode'), n: 5 }] });
+    await page.context().close();
+}
+
+// 1-11 Plans de paiement -------------------------------------------------------------------------
+async function plans(navigateur, mdp) {
+    const page = await session(navigateur, 'comptable', mdp, '/frais/plans');
+    const ligne = page.locator('tr').filter({ hasText: 'Tous niveaux' }).first();
+    const creer = ligne.getByRole('button', { name: 'Créer' });
+    await capturer(page, `${P}/1-11-1.png`, { zone: { x: 280, y: 64, width: 1086, height: 600 }, defiler: false, marques: [
+        { cible: onglet(page, 'Plans de paiement'), n: 1, pastille: 'haut' },
+        { cible: creer, n: 2 },
+    ] });
+    await creer.click();
+    await attendre(page, 600);
+    const p = panneau(page);
+    await p.getByText('En montant').click();
+    await attendre(page, 400);
+    while ((await p.locator('fieldset').count()) < 3) {
+        await bouton(p, 'Ajouter une tranche').click();
+        await attendre(page, 400);
+    }
+    const tranches = [['1re tranche', '2026-10-15', '50000'], ['2e tranche', '2027-01-15', '40000'], ['3e tranche', '2027-03-15', '30000']];
+    for (const [i, [libelle, date, montant]] of tranches.entries()) {
+        const t = p.locator('fieldset').nth(i);
+        await t.getByLabel('Libellé').fill(libelle);
+        await t.getByLabel('Date limite').fill(date);
+        await t.getByLabel('Montant').fill(montant);
+    }
+    await p.evaluate((d) => d.querySelectorAll('*').forEach((e) => { if (e.scrollTop) e.scrollTop = 0; }));
+    await attendre(page, 300);
+    await capturer(page, `${P}/1-11-2.png`, { zone: p, marge: 0, defiler: false, marques: [
+        { cible: p.getByText('En montant'), n: 3, pastille: 'droite' },
+        { cible: p.locator('fieldset').first(), n: 4, pastille: 'gauche' },
+    ] });
+    const ajouter = bouton(p, 'Ajouter une tranche');
+    await ajouter.scrollIntoViewIfNeeded();
+    await capturer(page, `${P}/1-11-3.png`, { zone: p, marge: 0, defiler: false, marques: [
+        { cible: ajouter, n: 5, pastille: 'haut' },
+        { cible: bouton(p, 'Enregistrer le plan'), n: 6, pastille: 'haut' },
+    ] });
+    await bouton(p, 'Enregistrer le plan').click();
+    await attendre(page, 1000);
+    await capturer(page, `${P}/1-11-resultat.png`, { zone: page.locator('main table').first(), marques: [{ cible: page.locator('tr').filter({ hasText: 'Tous niveaux' }).first(), n: null }] });
+    await page.context().close();
+}
+
+// 1-12 Communication ---------------------------------------------------------------------------
+async function communication(navigateur, mdp) {
+    const page = await session(navigateur, 'administrateur', mdp, '/parametres/communication');
+    const modeles = section(page, 'Modèles de messages');
+    const modifier = modeles.getByRole('button', { name: 'Modifier' }).nth(1);
+    // Alerte propre au poste de démonstration (envoi dans le journal) : un établissement configuré ne la voit pas.
+    await page.getByText('MAIL_MAILER=log').first().locator('xpath=ancestor::*[contains(@class,"rounded")][1]').evaluate((e) => { e.style.display = 'none'; }).catch(() => {});
+    await capturer(page, `${P}/1-12-1.png`, { zone: { x: 280, y: 64, width: 1086, height: 704 }, defiler: false, masques: ['main dl dd'], marques: [
+        { cible: onglet(page, 'Communication'), n: 1, pastille: 'haut' },
+        { cible: modifier, n: 2, pastille: 'haut' },
+    ] });
+    await modifier.click();
+    await attendre(page, 500);
+    const p = panneau(page);
+    await capturer(page, `${P}/1-12-2.png`, { zone: p, marge: 0, defiler: false, marques: [
+        { cible: p.locator('textarea').first(), n: 3, pastille: 'haut' },
+        { cible: bouton(p, 'Enregistrer'), n: 4, pastille: 'haut' },
+    ] });
+    await bouton(p, 'Enregistrer').click();
+    await attendre(page, 900);
+    await capturer(page, `${P}/1-12-resultat.png`, { zone: page.locator('[aria-live=polite] > div').first(), marge: 16, defiler: false });
+    await page.context().close();
+}
+
+// 1-13 Apparence -------------------------------------------------------------------------------
+async function apparence(navigateur, mdp) {
+    const page = await session(navigateur, 'administrateur', mdp, '/parametres/apparence');
+    const logo = section(page, 'Logo');
+    await capturer(page, `${P}/1-13-1.png`, { zone: logo, marques: [{ cible: logo.getByText('Choisir un logo').first(), n: 1, pastille: 'haut' }] });
+    const couleur = section(page, 'Couleur principale');
+    await capturer(page, `${P}/1-13-2.png`, { zone: couleur, marques: [
+        { cible: couleur.getByText('Teintes proposées').first(), n: 2 },
+        { cible: bouton(couleur, 'Enregistrer la couleur'), n: 3 },
+    ] });
+    const accueil = section(page, 'Page d’accueil');
+    await capturer(page, `${P}/1-13-3.png`, { zone: accueil, marques: [
+        { cible: accueil.getByText('Changer la photo').first(), n: 4 },
+        { cible: bouton(accueil, 'Enregistrer les textes'), n: 5 },
+    ] });
+    await page.context().close();
+}
+
+// 1-14 Modules complémentaires (directeur) ------------------------------------------------------
+async function modules(navigateur, mdp) {
+    const page = await session(navigateur, 'directeur', mdp, '/parametres/modules');
+    await capturer(page, `${P}/1-14-1.png`, { zone: { x: 280, y: 64, width: 1086, height: 704 }, defiler: false, marques: [{ cible: onglet(page, 'Modules'), n: 1, pastille: 'haut' }] });
+    // On bascule la Bibliothèque puis on la remet dans son état de départ.
+    const ligne = page.locator('main li').filter({ hasText: 'Bibliothèque' }).first();
+    const interrupteur = ligne.locator('label').last();
+    await ligne.scrollIntoViewIfNeeded();
+    await capturer(page, `${P}/1-14-2.png`, { zone: ligne, marques: [{ cible: interrupteur, n: 2, pastille: 'haut' }] });
+    await interrupteur.click();
+    await attendre(page, 900);
+    await capturer(page, `${P}/1-14-resultat.png`, { zone: page.locator('[aria-live=polite] > div').first(), marge: 16, defiler: false });
+    await ligne.locator('label').last().click();
+    await attendre(page, 900);
+    await page.context().close();
+}
+
+// 1-15 Comptes du personnel ----------------------------------------------------------------------
+async function comptes(navigateur, mdp) {
+    const page = await session(navigateur, 'administrateur', mdp);
+    const menu = page.locator('aside nav').getByRole('link', { name: 'Utilisateurs' });
+    await menu.click();
+    await page.waitForURL(/utilisateurs/);
+    await attendre(page, 600);
+    const creer = bouton(page.locator('main'), 'Créer un compte');
+    await capturer(page, `${P}/1-15-1.png`, { zone: { x: 0, y: 0, width: 1366, height: 560 }, defiler: false, marques: [{ cible: menu, n: 1 }, { cible: creer, n: 2 }] });
+    await creer.click();
+    await attendre(page, 500);
+    const p = panneau(page);
+    await p.locator('#champ-nom').fill('KOFFI');
+    await p.locator('#champ-prenoms').fill('Adjoua Estelle');
+    await p.getByLabel('Téléphone').fill(TEL_EXEMPLE);
+    const secretaire = p.getByLabel('Secrétaire').first();
+    await secretaire.check();
+    await capturer(page, `${P}/1-15-2.png`, { zone: p, marge: 0, defiler: false, marques: [
+        { cible: p.locator('#champ-nom'), n: 3, pastille: 'haut' },
+        { cible: p.getByLabel('Téléphone'), n: 4, pastille: 'haut' },
+        { cible: secretaire.locator('xpath=..'), n: 5, pastille: 'droite' },
+        { cible: bouton(p, 'Créer le compte'), n: 6, pastille: 'haut' },
+    ] });
+    await bouton(p, 'Créer le compte').click();
+    await attendre(page, 1200);
+    const fenetre = page.locator('main [x-data=copiable]').first();
+    await capturer(page, `${P}/1-15-3.png`, { zone: fenetre, marge: 20, masques: ['main code'],
+        marques: [{ cible: page.getByRole('button', { name: 'J\'ai noté le mot de passe' }), n: 7, pastille: 'haut' }] });
+    await page.getByRole('button', { name: 'J\'ai noté le mot de passe' }).click();
+    await attendre(page, 600);
+    await page.getByPlaceholder('Nom, téléphone ou e-mail').fill('KOFFI');
+    await attendre(page, 1000);
+    const ligne = page.locator('tr').filter({ hasText: 'KOFFI' });
+    await capturer(page, `${P}/1-15-resultat.png`, { zone: page.locator('main table').first(), marques: [{ cible: ligne, n: null }] });
+    await page.context().close();
+}
+
+// 1-16 Rôles et droits (super administrateur) ----------------------------------------------------
+async function roles(navigateur, mdp) {
+    artisan(['talensys:super-administrateur', COMPTES.administrateur], { silencieux: true });
+    try {
+        const page = await session(navigateur, 'administrateur', mdp);
+        const entrer = page.getByText('Entrer', { exact: true }).first();
+        await capturer(page, `${P}/1-16-1.png`, { zone: 'ecran', marques: [{ cible: entrer, n: 1, pastille: 'haut' }] });
+        await entrer.click();
+        await attendre(page, 1000);
+        await ouvrir(page, '/utilisateurs/roles');
+        const main = page.locator('main');
+        const ligneSecretaire = main.locator('tr').filter({ hasText: 'Secrétaire' }).first();
+        const droits = ligneSecretaire.getByRole('button', { name: 'Droits' }).or(ligneSecretaire.getByRole('link', { name: 'Droits' })).first();
+        await capturer(page, `${P}/1-16-2.png`, { zone: 'ecran', marques: [
+            { cible: page.locator('aside nav').getByRole('link', { name: 'Rôles' }), n: 2 },
+            { cible: main.getByText('Composer un rôle').first(), n: 3 },
+            { cible: droits, n: 4, pastille: 'haut' },
+        ] });
+        await droits.click();
+        await attendre(page, 800);
+        const pd = panneau(page);
+        await capturer(page, `${P}/1-16-3.png`, { zone: pd, marge: 0, defiler: false, marques: [{ cible: pd.getByText('Modifier les droits').first(), n: 5, pastille: 'haut' }] });
+        await page.context().close();
+    } finally {
+        artisan(['talensys:super-administrateur', COMPTES.administrateur, '--retirer'], { silencieux: true });
+    }
+    // Donner un rôle à un compte existant : Utilisateurs › Modifier.
+    const page = await session(navigateur, 'administrateur', mdp, '/utilisateurs');
+    const ligne = page.locator('tr').filter({ hasText: 'GBAGBO' });
+    await capturer(page, `${P}/1-16-4.png`, { zone: ligne, marge: 12, marques: [{ cible: ligne.getByRole('button', { name: 'Modifier' }), n: 6, pastille: 'haut' }] });
+    await ligne.getByRole('button', { name: 'Modifier' }).click();
+    await attendre(page, 500);
+    const p = panneau(page);
+    await capturer(page, `${P}/1-16-5.png`, { zone: p, marge: 0, defiler: false, marques: [
+        { cible: p.getByText('Rôles', { exact: true }).first(), n: 7, pastille: 'droite' },
+        { cible: bouton(p, 'Enregistrer'), n: 8, pastille: 'haut' },
+    ] });
+    await page.context().close();
+}
+
+// 1-17 Double authentification obligatoire --------------------------------------------------------
+async function securite(navigateur, mdp) {
+    const page = await session(navigateur, 'administrateur', mdp, '/parametres/entete');
+    await capturer(page, `${P}/1-17-1.png`, { zone: { x: 280, y: 64, width: 1086, height: 260 }, defiler: false, marques: [
+        { cible: onglet(page, 'Sécurité'), n: 1, pastille: 'haut' },
+    ] });
+    await onglet(page, 'Sécurité').click();
+    await page.waitForURL(/parametres\/securite/);
+    await attendre(page, 600);
+    const main = page.locator('main');
+    const cases = ['Comptable', 'Caissier'].map((r) => main.getByRole('checkbox', { name: new RegExp('^' + r) }));
+    for (const c of cases) await c.check();
+    await capturer(page, `${P}/1-17-2.png`, { zone: { x: 280, y: 64, width: 1086, height: 600 }, defiler: false, marques: [
+        { cible: cases[0].locator('xpath=ancestor::label[1]'), n: 2, pastille: 'droite' },
+        { cible: cases[1].locator('xpath=ancestor::label[1]'), n: 3, pastille: 'droite' },
+    ] });
+    const enregistrer = bouton(main, 'Enregistrer la politique');
+    await enregistrer.scrollIntoViewIfNeeded();
+    await capturer(page, `${P}/1-17-3.png`, { zone: enregistrer, marge: 30, marques: [{ cible: enregistrer, n: 4 }] });
+    await enregistrer.click();
+    await attendre(page, 900);
+    await capturer(page, `${P}/1-17-resultat.png`, { zone: page.locator('[aria-live=polite] > div').first(), marge: 16, defiler: false });
+    // Retour à la politique du jeu de démonstration (aucun rôle), pour les captures suivantes.
+    for (const c of cases) await c.uncheck();
+    await enregistrer.click();
+    await attendre(page, 900);
+    await page.context().close();
+}
+
+// 1-18 Sauvegardes -----------------------------------------------------------------------------
+async function sauvegardes(navigateur, mdp) {
+    const page = await session(navigateur, 'administrateur', mdp);
+    const menu = page.locator('aside nav').getByRole('link', { name: 'Sauvegardes' });
+    await menu.click();
+    await page.waitForURL(/sauvegardes/);
+    await attendre(page, 600);
+    const lancer = bouton(page.locator('main'), 'Sauvegarder maintenant');
+    await capturer(page, `${P}/1-18-1.png`, { zone: { x: 0, y: 0, width: 1366, height: 600 }, defiler: false, marques: [{ cible: menu, n: 1 }, { cible: lancer, n: 2 }] });
+    await lancer.click();
+    await attendre(page, 800);
+    await capturer(page, `${P}/1-18-2.png`, { zone: page.locator('[aria-live=polite] > div').first(), marge: 16, defiler: false });
+    // La sauvegarde reste dans la file d'attente : elle n'est pas exécutée ici (elle écrirait une archive
+    // dans le dossier storage du poste) ; nettoyer() la retire. On montre le réglage automatique.
+    const auto = page.getByLabel('Sauvegarde automatique');
+    await auto.scrollIntoViewIfNeeded();
+    await capturer(page, `${P}/1-18-3.png`, { zone: auto.locator('xpath=..'), marge: 20, marques: [{ cible: auto, n: 3, pastille: 'droite' }] });
+    await page.context().close();
+    void ADRESSE;
+}

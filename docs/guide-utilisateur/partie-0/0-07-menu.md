@@ -1,6 +1,6 @@
 ---
 titre: Le menu, sur ordinateur et sur téléphone
-roles: secretaire, caissier, enseignant, educateur, censeur, directeur, administrateur
+roles: secretaire, caissier, comptable, enseignant, educateur, censeur, directeur, administrateur
 ---
 
 # 0-07 Le menu, sur ordinateur et sur téléphone

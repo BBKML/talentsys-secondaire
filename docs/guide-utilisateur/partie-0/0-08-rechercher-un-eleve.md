@@ -1,6 +1,6 @@
 ---
 titre: Rechercher un élève
-roles: secretaire, caissier, educateur, censeur, directeur, administrateur
+roles: secretaire, caissier, comptable, educateur, censeur, directeur, administrateur
 ---
 
 # 0-08 Rechercher un élève
