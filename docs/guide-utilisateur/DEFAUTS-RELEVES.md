@@ -34,6 +34,18 @@ Gravité :
 | D-14 | Mineure | Paramètres > Établissement | Après **Enregistrer**, le message est « Entité modifiée. » (et « Entité créée… » à la création). Partout ailleurs l'écran parle de « campus ». | `app/Livewire/Parametres/Etablissement.php` lignes 109 et 112 | 1-01 |
 | D-15 | Mineure | Sauvegardes | Le **Dossier des archives** mélange les barres obliques sous Windows (« …\storage\app/sauvegardes »). | `config/talensys/general.php` ligne 64 (`storage_path('app/sauvegardes')`) | 1-18 |
 
+## Partie 2 — La rentrée
+
+| N° | Gravité | Écran | Constat | Où | Fiche |
+|---|---|---|---|---|---|
+| D-16 | Moyenne | Inscriptions > Réinscriptions | Les élèves de 3e « Admis en 2nde » affichent « Aucune classe de 2nde en 2026-2027. » sur le campus collège : la 2nde est sur le campus lycée, et l'écran ne propose aucun moyen de les y réinscrire. Seuls les redoublants peuvent être traités. | `resources/views/livewire/inscriptions/reinscriptions.blade.php` ligne 81 | 2-05 |
+| D-17 | Mineure | Inscriptions > Réinscriptions | Texte de développement visible : « La décision du conseil de classe sera proposée ici avec le lot Évaluations ; en attendant, indiquez les redoublants. » Un utilisateur ne sait pas ce qu'est un « lot ». | même vue, ligne 29 | 2-05 |
+| D-18 | Moyenne | Classes | Aucun écran pour répartir plusieurs élèves d'un coup dans les classes d'un même niveau (par exemple de 6e 1 vers une nouvelle 6e 2). On choisit la classe à l'inscription, puis on change les élèves **un par un** depuis leur fiche (**Changer de classe**). Le sommaire prévoyait « Répartir les élèves dans les classes » : la fiche 2-08 décrit le changement un par un. | `app/Livewire/Classes`, `app/Livewire/Eleves/FicheEleve.php` (`ouvrirChangement`) | 2-08 |
+| D-19 | Mineure | Fiche de l'élève > Responsables | Quand le parent n'a pas d'adresse e-mail, **Ouvrir le portail** affiche « Aucun message n'a pu partir. » et le message « Accès ouvert. Aucun message n'a pu partir : remettez au parent le code affiché. » C'est le fonctionnement normal (le code est à remettre en main propre), mais le texte fait croire à une panne. | `resources/views/livewire/eleves/fiche.blade.php` ligne 214 | 2-11 |
+| D-20 | Mineure | Calendrier | Pour un congé de plusieurs jours, le message est « « Congés de Noël » est déclaré : aucun appel ni cours n'est attendu ce jour-là. » et le panneau dit « Ce jour-là, les séances sortent… ». Il faudrait « ces jours-là » pour un congé. | `app/Livewire/Socle/Calendrier.php` ligne 75 ; `resources/views/livewire/socle/calendrier.blade.php` ligne 77 | 2-14 |
+| D-21 | Mineure | Responsables de classe | Majuscule au milieu de la phrase : « BAMBA Ines est désormais Chef de classe. » | `app/Livewire/Classes/RolesDeClasse.php` ligne 74 | 2-13 |
+| D-22 | Mineure | Classes > Affectations | Choisir un enseignant dans la liste enregistre tout de suite, sans aucun message. On ne sait pas si le choix est pris en compte. | `resources/views/livewire/classes/affectations.blade.php` | 2-02 |
+
 ## Hors application
 
 | N° | Gravité | Constat |
@@ -43,3 +55,4 @@ Gravité :
 | H-03 | Information | Les comptes du jeu de démonstration n'ont pas d'adresse e-mail. Pour la fiche 0-03, le script donne une adresse fictive (`surveillance@exemple.ci`) au compte du surveillant général, dans la base de démonstration seulement, puis la retire. |
 | H-04 | Information | Fiche 1-18 : la sauvegarde demandée n'est pas exécutée par le script des captures. Le dossier des archives (`storage_path`) pointe vers le `storage` du poste de développement, pas vers le stockage isolé du guide : l'exécuter aurait écrit une archive à côté des sauvegardes du poste. La tâche est retirée de la file de la base de démonstration. La fiche décrit le résultat d'après l'écran (colonnes Date, Archive, Taille, Lancée par, État). |
 | H-05 | Information | Fiche 1-12 : sur le poste de démonstration, l'écran **Communication** affiche une alerte « Les e-mails ne partent pas : ils sont écrits dans le journal de l'application (MAIL_MAILER=log)… ». Elle est propre à ce poste et masquée sur la capture ; le mode d'envoi et l'expéditeur sont aussi masqués. |
+| H-06 | Information | Partie 2 : les fiches créent de vraies données (classes, inscriptions, paiements, caisse, emploi du temps). Le script copie la base de démonstration avant la première fiche (`storage/guide-demo/instantane-partie-2.sql`) et la restaure après chaque fiche. Le reçu de la fiche 2-09 et les codes du portail de la fiche 2-11 sont réels dans la base de démonstration ; les codes sont masqués sur les captures et la liste PDF des codes n'est pas enregistrée. |

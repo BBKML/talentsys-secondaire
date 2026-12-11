@@ -55,20 +55,20 @@ Colonnes :
 
 | N° | Fiche | Qui | Écran | Format | État |
 |---|---|---|---|---|---|
-| 2-01 | Créer les classes | Administrateur, censeur | **Classes** | 🖥️ | ⏳ |
-| 2-02 | Le personnel enseignant et les affectations (qui enseigne quoi) | Censeur | **Classes** > Personnel, Affectations | 🖥️ | ⏳ |
-| 2-03 | Le programme de chaque classe | Censeur | **Classes** > Programme | 🖥️ | ⏳ |
-| 2-04 | Inscrire un nouvel élève | Secrétaire | **Inscriptions** > **Inscrire un élève** | 🖥️ | ⏳ |
-| 2-05 | Réinscrire les élèves de l'an passé | Secrétaire | **Inscriptions** > **Réinscrire** | 🖥️ | ⏳ |
-| 2-06 | Importer une liste d'élèves (tableur) | Secrétaire | **Inscriptions** > Importer | 🖥️ | ⏳ |
-| 2-07 | Élèves affectés par l'État et boursiers | Secrétaire, comptable | **Élèves**, **Bourses** | 🖥️ | ⏳ |
-| 2-08 | Répartir les élèves dans les classes | Secrétaire, censeur | **Classes** | 🖥️ | ⏳ |
-| 2-09 | Encaisser un paiement et imprimer le reçu | Caissier, comptable | **Caisse** | 🖥️ | ⏳ |
-| 2-10 | Ouvrir et fermer la caisse du jour | Caissier, comptable | **Caisse** | 🖥️ | ⏳ |
-| 2-11 | Ouvrir les comptes du portail des familles | Secrétaire | **Comptes du portail** | 🖥️ | ⏳ |
-| 2-12 | Préparer l'emploi du temps | Censeur | **Emplois du temps** | 🖥️ | ⏳ |
-| 2-13 | Nommer le chef de classe et le sous-chef | Censeur, professeur principal, éducateur | **Responsables de classe** | 🖥️ | ⏳ |
-| 2-14 | Le calendrier de l'année (congés, examens) | Directeur, censeur | **Calendrier** | 🖥️ | ⏳ |
+| 2-01 | [Créer les classes](partie-2/2-01-creer-les-classes.md) | Administrateur, censeur | **Classes** | 🖥️ | ✅ |
+| 2-02 | [Le personnel enseignant et les affectations (qui enseigne quoi)](partie-2/2-02-personnel-et-affectations.md) | Censeur, administrateur | **Classes** > Personnel, Affectations | 🖥️ | ✅ |
+| 2-03 | [Le programme de chaque classe](partie-2/2-03-programme.md) | Censeur, administrateur | **Classes** > Programme | 🖥️ | ✅ |
+| 2-04 | [Inscrire un nouvel élève](partie-2/2-04-inscrire-un-eleve.md) | Secrétaire | **Inscriptions** > **Inscrire un élève** | 🖥️ | ✅ |
+| 2-05 | [Réinscrire les élèves de l'an passé](partie-2/2-05-reinscrire.md) | Secrétaire | **Inscriptions** > Réinscriptions | 🖥️ | ✅ |
+| 2-06 | [Importer une liste d'élèves (tableur)](partie-2/2-06-importer-une-liste.md) | Secrétaire | **Inscriptions** > Import Excel | 🖥️ | ✅ |
+| 2-07 | [Élèves affectés par l'État et boursiers](partie-2/2-07-affectes-et-boursiers.md) | Secrétaire, comptable | **Élèves** > fiche, **Aussi** > **Bourses** | 🖥️ | ✅ |
+| 2-08 | [Changer un élève de classe](partie-2/2-08-changer-de-classe.md) | Secrétaire | **Élèves** > fiche > **Changer de classe** | 🖥️ | ✅ |
+| 2-09 | [Encaisser un paiement et imprimer le reçu](partie-2/2-09-encaisser.md) | Caissier, comptable | **Caisse** | 🖥️ | ✅ |
+| 2-10 | [Ouvrir et fermer la caisse du jour](partie-2/2-10-ouvrir-et-fermer-la-caisse.md) | Caissier, comptable | **Caisse** | 🖥️ | ✅ |
+| 2-11 | [Ouvrir les comptes du portail des familles](partie-2/2-11-comptes-du-portail.md) | Secrétaire | **Aussi** > **Comptes du portail** | 🖥️ | ✅ |
+| 2-12 | [Préparer l'emploi du temps](partie-2/2-12-emploi-du-temps.md) | Censeur | **Emplois du temps** | 🖥️ | ✅ |
+| 2-13 | [Nommer le chef de classe et le sous-chef](partie-2/2-13-chef-de-classe.md) | Censeur, professeur principal, éducateur | **Responsables de classe** | 🖥️ | ✅ |
+| 2-14 | [Le calendrier de l'année (congés et jours fériés)](partie-2/2-14-calendrier.md) | Directeur, censeur | **Aussi** > **Calendrier** | 🖥️ | ✅ |
 
 ## Partie 3 — La vie quotidienne
 

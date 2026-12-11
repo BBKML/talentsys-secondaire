@@ -53,6 +53,34 @@ export function environnement() {
     };
 }
 
+/**
+ * Copie de la base de démonstration (mysqldump) dans le stockage du guide, puis restauration :
+ * une partie qui inscrit des élèves ou encaisse des paiements repart ainsi de l'état exact du jeu
+ * de démonstration. Refusé sur toute base dont le nom ne finit pas par _test.
+ */
+function connexionMysql() {
+    const c = JSON.parse(tinker("echo json_encode(config('database.connections.mysql'));").trim().split('\n').pop());
+    const options = [`--host=${c.host}`, `--port=${c.port}`, `--user=${c.username}`];
+    if (c.password) options.push(`--password=${c.password}`);
+    return options;
+}
+
+export function instantane(nom) {
+    verifierBase();
+    const fichier = join(REGLAGES.stockage, `instantane-${nom}.sql`);
+    const r = spawnSync('mysqldump', [...connexionMysql(), '--single-transaction', '--routines', `--result-file=${fichier}`, REGLAGES.base], { env: environnement(), encoding: 'utf8' });
+    if (r.status !== 0) throw new Error(`mysqldump a échoué : ${r.stderr}`);
+    return fichier;
+}
+
+export function restaurerInstantane(nom) {
+    verifierBase();
+    const fichier = join(REGLAGES.stockage, `instantane-${nom}.sql`);
+    if (!existsSync(fichier)) return;
+    const r = spawnSync('mysql', [...connexionMysql(), REGLAGES.base], { env: environnement(), input: readFileSync(fichier), maxBuffer: 1 << 30 });
+    if (r.status !== 0) throw new Error(`Restauration de la base de démonstration échouée : ${r.stderr}`);
+}
+
 /** Commande artisan sur la base de démonstration (jamais une autre). */
 export function artisan(arguments_, { silencieux = false } = {}) {
     const resultat = spawnSync('php', ['artisan', ...arguments_], { cwd: RACINE, env: environnement(), encoding: 'utf8' });

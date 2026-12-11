@@ -48,6 +48,10 @@ Le script de captures lance lui-même un serveur sur `http://127.0.0.1:8123` et 
 
 Les comptes modifiés pendant les captures (double authentification, mot de passe, adresse e-mail fictive) sont remis dans leur état d'origine à la fin. La partie 1 retire aussi ce qu'elle crée (année 2027-2028, salle, compte de la secrétaire, plan de paiement, sauvegarde demandée) et remet les modules et la politique de double authentification comme avant. Les réglages qu'elle enregistre (signataire, DRENA, code MENA) restent dans la base de démonstration.
 
+La partie 2 crée beaucoup de données (classes, inscriptions, paiements, caisse, emploi du temps). Avant la première fiche, le script copie toute la base de démonstration dans `storage/guide-demo/instantane-partie-2.sql`, puis la restaure après chaque fiche, même en cas d'erreur (environ 30 secondes par fiche). Les commandes `mysqldump` et `mysql` doivent être accessibles (c'est le cas dans le terminal de Laragon). Le fichier d'exemple de la fiche 2-06 (`storage/guide-demo/import-exemple.xlsx`) est fabriqué à partir du vrai modèle de l'application. Ces fichiers ne sont pas versionnés.
+
+La copie est effacée à la fin normale de la partie 2. Si la capture est arrêtée de force (fenêtre fermée, Ctrl+C), la copie reste : relancez la capture, elle remet d'abord la base d'origine. Si vous régénérez la base de démonstration (`talensys:demo`), supprimez ce fichier avant.
+
 ## Règles des captures
 
 - Aucune donnée réelle : uniquement le collège fictif « Les Palmiers (démonstration) ».
@@ -56,6 +60,7 @@ Les comptes modifiés pendant les captures (double authentification, mot de pass
   - mots de passe ;
   - clé et codes de la double authentification ;
   - mode d'envoi et expéditeur des e-mails (fiche 1-12).
+  - codes provisoires du portail des familles (fiche 2-11).
 - La photo d'élèves de la page d'accueil publique est floutée.
 - Cadres rouges, pastilles numérotées et bulles : ajoutés dans le navigateur au moment de la capture, puis retirés. L'application n'est pas modifiée.
 - Largeurs :
