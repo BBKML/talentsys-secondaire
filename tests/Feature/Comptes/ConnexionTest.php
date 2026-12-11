@@ -104,6 +104,15 @@ class ConnexionTest extends FeatureTestCase
         $this->assertGuest();
     }
 
+    public function test_la_page_des_eleves_demande_le_matricule(): void
+    {
+        $this->get(route('connexion.espace', ['espace' => 'eleve']))->assertOk()
+            ->assertSee('Matricule')->assertSee('Avec votre matricule et le code remis par l’établissement.', false)
+            ->assertDontSee('Téléphone ou e-mail');
+        $this->get(route('connexion.espace', ['espace' => 'parent']))->assertOk()
+            ->assertSee('Téléphone ou e-mail')->assertDontSee('Avec votre matricule');
+    }
+
     public function test_visiteur_renvoye_vers_la_connexion(): void
     {
         $this->get(route('parametres'))->assertRedirect(route('connexion'));

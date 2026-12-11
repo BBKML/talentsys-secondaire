@@ -5,7 +5,12 @@
             <span class="text-sm font-semibold tracking-wide text-encre-700 uppercase">{{ $titreEspace }}</span>
         @endif
         <h1 class="text-[28px] leading-9 font-semibold">Connexion</h1>
-        <p class="text-texte-2">Avec votre numéro de téléphone ou votre adresse e-mail.</p>
+        @if ($espace === 'eleve')
+            {{-- POR-02 : l'élève se connecte avec son matricule et le code remis par l'établissement. --}}
+            <p class="text-texte-2">Avec votre matricule et le code remis par l’établissement.</p>
+        @else
+            <p class="text-texte-2">Avec votre numéro de téléphone ou votre adresse e-mail.</p>
+        @endif
     </div>
 
     @if (session('message_connexion'))
@@ -21,7 +26,11 @@
     @enderror
 
     <form wire:submit="seConnecter" class="flex flex-col gap-5 rounded-[10px] border border-trait bg-white p-6">
-        <x-ui.champ libelle="Téléphone ou e-mail" nom="identifiant" wire:model="identifiant" autocomplete="username" autofocus placeholder="07 07 12 34 56" />
+        @if ($espace === 'eleve')
+            <x-ui.champ libelle="Matricule" nom="identifiant" wire:model="identifiant" autocomplete="username" autofocus placeholder="26-00005" />
+        @else
+            <x-ui.champ libelle="Téléphone ou e-mail" nom="identifiant" wire:model="identifiant" autocomplete="username" autofocus placeholder="07 07 12 34 56" />
+        @endif
         <x-ui.champ libelle="Mot de passe" nom="motDePasse" type="password" wire:model="motDePasse" autocomplete="current-password" />
         <x-ui.bouton type="submit" chargement="seConnecter" class="h-11">Se connecter</x-ui.bouton>
     </form>
