@@ -10,6 +10,7 @@ use App\Domaine\Socle\Services\EntiteCourante;
 use App\Domaine\Socle\Services\Entites;
 use App\Domaine\Socle\Services\PageAccueil;
 use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -24,6 +25,10 @@ class Apparence extends Component
 
     public string $couleur = '';
 
+    /** Espace dont on règle la couleur (Apparence::ESPACES). */
+    #[Url(except: 'administration')]
+    public string $espace = 'administration';
+
     public mixed $logo = null;
 
     /** @var array{titre: string, accroche: string, phrase: string} */
@@ -34,7 +39,10 @@ class Apparence extends Component
     public function mount(ServiceApparence $apparence, PageAccueil $pageAccueil): void
     {
         $this->authorize('apparence.modifier');
-        $this->couleur = $apparence->couleur($this->entite()->id);
+        if (! array_key_exists($this->espace, ServiceApparence::ESPACES)) {
+            $this->espace = 'administration';
+        }
+        $this->couleur = $apparence->couleurEspace($this->entite()->id, $this->espace);
         $this->accueil = $pageAccueil->textes();
     }
 
@@ -80,6 +88,16 @@ class Apparence extends Component
         return $this->redirectRoute('parametres.apparence');
     }
 
+    public function choisirEspace(string $espace, ServiceApparence $apparence): void
+    {
+        if (! array_key_exists($espace, ServiceApparence::ESPACES)) {
+            return;
+        }
+        $this->espace = $espace;
+        $this->couleur = $apparence->couleurEspace($this->entite()->id, $espace);
+        $this->resetErrorBag();
+    }
+
     public function choisir(string $couleur): void
     {
         $this->couleur = $couleur;
@@ -90,24 +108,28 @@ class Apparence extends Component
     {
         $this->authorize('apparence.modifier');
         try {
-            $apparence->definirCouleur($this->entite(), $this->couleur, $this->auteur());
+            $apparence->definirCouleur($this->entite(), $this->couleur, $this->auteur(), $this->espace);
         } catch (RegleMetierException $erreur) {
             $this->addError('couleur', $erreur->getMessage());
 
             return null;
         }
-        session()->flash('succes', 'Couleur enregistrée : toute l’interface du campus l’utilise désormais.');
+        session()->flash('succes', $this->espace === 'administration'
+            ? 'Couleur principale enregistrée : l’administration et les espaces qui la suivent l’utilisent désormais.'
+            : 'Couleur enregistrée pour « '.ServiceApparence::ESPACES[$this->espace].' ».');
 
-        return $this->redirectRoute('parametres.apparence');
+        return $this->redirectRoute('parametres.apparence', $this->espace === 'administration' ? [] : ['espace' => $this->espace]);
     }
 
     public function retablir(ServiceApparence $apparence)
     {
         $this->authorize('apparence.modifier');
-        $apparence->definirCouleur($this->entite(), null, $this->auteur());
-        session()->flash('succes', 'Couleur d’origine rétablie.');
+        $apparence->definirCouleur($this->entite(), null, $this->auteur(), $this->espace);
+        session()->flash('succes', $this->espace === 'administration'
+            ? 'Couleur d’origine rétablie.'
+            : '« '.ServiceApparence::ESPACES[$this->espace].' » reprend la couleur principale.');
 
-        return $this->redirectRoute('parametres.apparence');
+        return $this->redirectRoute('parametres.apparence', $this->espace === 'administration' ? [] : ['espace' => $this->espace]);
     }
 
     public function updatedLogo(Entites $entites)
@@ -154,6 +176,8 @@ class Apparence extends Component
         return view('livewire.parametres.apparence', [
             'entite' => $this->entite(),
             'proposees' => ServiceApparence::PROPOSEES,
+            'espaces' => ServiceApparence::ESPACES,
+            'suitPrincipale' => $this->espace !== 'administration' && app(ServiceApparence::class)->propre($this->entite()->id, $this->espace) === null,
             'apercu' => $normalisee,
             'contraste' => $normalisee ? round(ServiceApparence::contraste($normalisee, '#ffffff'), 1) : null,
             'teintes' => $normalisee ? ServiceApparence::palette($normalisee) : null,

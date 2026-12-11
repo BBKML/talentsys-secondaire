@@ -32,9 +32,27 @@
             </div>
         </x-ui.panneau>
 
-        <x-ui.panneau titre="Couleur principale">
+        <x-ui.panneau titre="Couleurs">
             <form wire:submit="enregistrer" class="flex flex-col gap-5 px-5 pt-1 pb-5">
-                <p class="text-[15px] text-texte-2">Boutons, menu, liens et en-têtes des listes imprimées. Le texte blanc doit rester lisible : une couleur trop claire est refusée.</p>
+                <nav class="flex flex-wrap gap-1.5" aria-label="Espace">
+                    @foreach ($espaces as $cle => $libelle)
+                        <button type="button" wire:click="choisirEspace('{{ $cle }}')" aria-pressed="{{ $espace === $cle ? 'true' : 'false' }}"
+                            @class(['rounded-[6px] px-3 py-1.5 text-sm', 'bg-encre-50 font-semibold text-encre-700' => $espace === $cle, 'text-texte-2 hover:bg-discret hover:text-texte' => $espace !== $cle])>{{ $libelle }}</button>
+                    @endforeach
+                </nav>
+                @if ($espace === 'administration')
+                    <p class="text-[15px] text-texte-2"><span class="font-semibold text-texte">Couleur principale</span> : boutons, menu, liens de l’administration, page de connexion et en-têtes des listes imprimées. L’espace enseignant et le portail des familles la suivent, sauf si vous leur donnez leur propre couleur. Le texte blanc doit rester lisible : une couleur trop claire est refusée.</p>
+                @else
+                    <p class="text-[15px] text-texte-2">
+                        Couleur de « {{ $espaces[$espace] }} ».
+                        @if ($suitPrincipale)
+                            <x-ui.etiquette ton="neutre">Suit la couleur principale</x-ui.etiquette>
+                        @else
+                            <x-ui.etiquette ton="info">Couleur propre</x-ui.etiquette>
+                        @endif
+                        Le texte blanc doit rester lisible : une couleur trop claire est refusée.
+                    </p>
+                @endif
 
                 <fieldset class="flex flex-col gap-2">
                     <legend class="mb-1 text-sm font-semibold">Teintes proposées</legend>
@@ -82,7 +100,11 @@
 
                 <div class="flex flex-wrap items-center gap-3 border-t border-trait pt-4">
                     <x-ui.bouton type="submit" chargement="enregistrer">Enregistrer la couleur</x-ui.bouton>
-                    <x-ui.bouton variante="discret" wire:click="retablir">Rétablir la couleur d’origine</x-ui.bouton>
+                    @if ($espace === 'administration')
+                        <x-ui.bouton variante="discret" wire:click="retablir">Rétablir la couleur d’origine</x-ui.bouton>
+                    @elseif (! $suitPrincipale)
+                        <x-ui.bouton variante="discret" wire:click="retablir">Reprendre la couleur principale</x-ui.bouton>
+                    @endif
                 </div>
             </form>
         </x-ui.panneau>

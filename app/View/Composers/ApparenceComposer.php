@@ -2,9 +2,11 @@
 
 namespace App\View\Composers;
 
+use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Services\Apparence;
 use App\Domaine\Socle\Services\EntiteCourante;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 /**
@@ -25,11 +27,28 @@ final class ApparenceComposer
 
         $version = $entite?->logo_chemin ? substr(md5($entite->logo_chemin), 0, 8) : null;
         $vue->with([
-            'apparenceCss' => $this->apparence->css($entite?->id),
+            'apparenceCss' => $this->apparence->css($entite?->id, $this->espace($vue, $entiteId)),
             'apparenceLogo' => $version ? route('apparence.logo', ['entite' => $entite->id, 'v' => $version]) : null,
             // Onglet du navigateur : le logo du campus mis au carré (layouts/icone-onglet).
             'apparenceIcone' => $version ? route('apparence.icone', ['entite' => $entite->id, 'v' => $version]) : null,
             'apparenceNom' => $entite?->nom,
         ]);
+    }
+
+    /**
+     * Espace dont la page prend la couleur : le portail des familles, l'espace enseignant (même
+     * règle que la coquille), sinon l'administration (connexion, pages publiques comprises).
+     */
+    private function espace(View $vue, ?int $entiteId): string
+    {
+        if ($vue->name() === 'layouts.portail') {
+            return 'portail';
+        }
+        $utilisateur = Auth::user();
+        if ($entiteId === null || ! $utilisateur instanceof User || ! in_array($vue->name(), ['layouts.app', 'layouts::app'], true)) {
+            return 'administration';
+        }
+
+        return Coquille::espace($utilisateur->attributions()->get($entiteId, []));
     }
 }

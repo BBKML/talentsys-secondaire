@@ -14,10 +14,21 @@ use Illuminate\Support\Facades\DB;
  * Une seule couleur est choisie : elle devient la teinte 600 de la palette « encre » du thème,
  * les autres teintes en sont dérivées. Elle doit rester lisible : du texte blanc posé dessus
  * (boutons, menu) doit atteindre le contraste 4,5:1 (WCAG AA).
+ *
+ * Chaque espace (décision du client du 11/12/2026) peut avoir sa propre couleur : l'espace
+ * enseignant et le portail des familles suivent la couleur principale tant qu'aucune ne leur est
+ * donnée. L'administration, la page de connexion et les listes imprimées gardent la couleur principale.
  */
 final class Apparence
 {
     public const DEFAUT = '#2552a8';
+
+    /** Espaces qui peuvent avoir leur couleur ; « administration » porte la couleur principale. */
+    public const ESPACES = [
+        'administration' => 'Administration',
+        'enseignant' => 'Espace enseignant',
+        'portail' => 'Portail des familles',
+    ];
 
     /** Teintes proposées à l'écran, toutes lisibles avec du texte blanc. */
     public const PROPOSEES = [
@@ -37,7 +48,7 @@ final class Apparence
         500 => '#3a69c0', 600 => '#2552a8', 700 => '#1d428a', 800 => '#183569', 900 => '#12284f',
     ];
 
-    /** @var array<int, string> */
+    /** @var array<string, ?string> */
     private array $memo = [];
 
     public function __construct(
@@ -51,7 +62,33 @@ final class Apparence
             return self::DEFAUT;
         }
 
-        return $this->memo[$entiteId] ??= self::normaliser((string) ($this->parametres->valeur('apparence.couleur', $entiteId) ?? '')) ?? self::DEFAUT;
+        return $this->propre($entiteId, 'administration') ?? self::DEFAUT;
+    }
+
+    /** Couleur d'un espace : la sienne, sinon la couleur principale du campus. */
+    public function couleurEspace(?int $entiteId, string $espace): string
+    {
+        return ($entiteId === null ? null : $this->propre($entiteId, $espace)) ?? $this->couleur($entiteId);
+    }
+
+    /** Couleur enregistrée pour cet espace, ou null s'il suit la couleur principale (ou l'origine). */
+    public function propre(int $entiteId, string $espace): ?string
+    {
+        $cle = self::cle($espace);
+        if (! array_key_exists("$entiteId|$cle", $this->memo)) {
+            $this->memo["$entiteId|$cle"] = self::normaliser((string) ($this->parametres->valeur($cle, $entiteId) ?? ''));
+        }
+
+        return $this->memo["$entiteId|$cle"];
+    }
+
+    private static function cle(string $espace): string
+    {
+        if (! array_key_exists($espace, self::ESPACES)) {
+            throw new \InvalidArgumentException("Espace inconnu : $espace");
+        }
+
+        return $espace === 'administration' ? 'apparence.couleur' : 'apparence.couleur.'.$espace;
     }
 
     /** @return array<int, string> teintes 50 à 900 */
@@ -64,9 +101,9 @@ final class Apparence
      * Variables CSS qui remplacent la palette du thème, ou null pour la couleur par défaut
      * (la feuille de style compilée s'applique alors telle quelle).
      */
-    public function css(?int $entiteId): ?string
+    public function css(?int $entiteId, string $espace = 'administration'): ?string
     {
-        $couleur = $this->couleur($entiteId);
+        $couleur = $this->couleurEspace($entiteId, $espace);
         if ($couleur === self::DEFAUT) {
             return null;
         }
@@ -80,9 +117,10 @@ final class Apparence
         return Entite::query()->actives()->where('siege_unique', 1)->first();
     }
 
-    /** Null : retour à la couleur par défaut. */
-    public function definirCouleur(Entite $entite, ?string $couleur, User $auteur): void
+    /** Null : retour à la couleur d'origine (administration) ou à la couleur principale (autre espace). */
+    public function definirCouleur(Entite $entite, ?string $couleur, User $auteur, string $espace = 'administration'): void
     {
+        $cle = self::cle($espace);
         $normalisee = $couleur === null || trim($couleur) === '' ? null : self::normaliser($couleur);
         if ($couleur !== null && trim($couleur) !== '' && $normalisee === null) {
             throw new RegleMetierException('Indiquez une couleur au format #RRVVBB, par exemple #2552a8.');
@@ -91,12 +129,12 @@ final class Apparence
             throw new RegleMetierException('Cette couleur est trop claire : le texte blanc des boutons et du menu serait illisible. Choisissez une teinte plus foncée.');
         }
 
-        $avant = $this->couleur($entite->id);
-        DB::transaction(function () use ($entite, $normalisee, $avant, $auteur) {
-            $this->parametres->definir('apparence.couleur', $normalisee, $entite->id);
-            $this->journal->noter($entite, 'apparence_modifiee', null, ['avant' => $avant, 'apres' => $normalisee ?? self::DEFAUT, 'par' => $auteur->id]);
+        $avant = $this->propre($entite->id, $espace);
+        DB::transaction(function () use ($entite, $normalisee, $avant, $auteur, $cle, $espace) {
+            $this->parametres->definir($cle, $normalisee, $entite->id);
+            $this->journal->noter($entite, 'apparence_modifiee', null, ['espace' => $espace, 'avant' => $avant ?? ($espace === 'administration' ? self::DEFAUT : 'couleur principale'), 'apres' => $normalisee ?? ($espace === 'administration' ? self::DEFAUT : 'couleur principale'), 'par' => $auteur->id]);
         });
-        unset($this->memo[$entite->id]);
+        unset($this->memo["{$entite->id}|$cle"]);
     }
 
     public static function normaliser(string $couleur): ?string

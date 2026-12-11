@@ -181,6 +181,64 @@ class ApparenceTest extends FeatureTestCase
         $this->connecter($this->adminLycee, $this->lycee)->get(route('entites.image', ['entite' => $this->lycee->id, 'quoi' => 'cachet']))->assertOk();
     }
 
+    public function test_chaque_espace_suit_la_couleur_principale_ou_prend_la_sienne(): void
+    {
+        $apparence = app(Apparence::class);
+        $id = $this->college->id;
+        $apparence->definirCouleur($this->college, '#0f6e5c', $this->admin);
+        $this->assertSame('#0f6e5c', $apparence->couleurEspace($id, 'enseignant'), 'Sans couleur propre, l’espace suit la principale.');
+        $this->assertSame('#0f6e5c', $apparence->couleurEspace($id, 'portail'));
+
+        $apparence->definirCouleur($this->college, '#8a1c4a', $this->admin, 'enseignant');
+        $this->assertSame('#8a1c4a', $apparence->couleurEspace($id, 'enseignant'));
+        $this->assertSame('#0f6e5c', $apparence->couleurEspace($id, 'portail'));
+        $this->assertSame('#0f6e5c', $apparence->couleur($id), 'La couleur principale ne bouge pas.');
+        $this->assertStringContainsString('--color-encre-600:#8a1c4a;', (string) $apparence->css($id, 'enseignant'));
+        $this->assertSame('#2552a8', $apparence->couleurEspace($this->lycee->id, 'enseignant'), 'Un autre campus n’est pas touché.');
+        $this->refuse(fn () => $apparence->definirCouleur($this->college, '#ffcc00', $this->admin, 'portail'), 'trop claire');
+        $this->assertDatabaseHas('journal_audit', ['action' => 'apparence_modifiee', 'sujet_id' => $id]);
+
+        // Couleur principale d'origine et espace enseignant en couleur propre : l'espace la garde.
+        $apparence->definirCouleur($this->college, null, $this->admin);
+        $this->assertNull($apparence->css($id, 'portail'));
+        $this->assertNotNull($apparence->css($id, 'enseignant'));
+
+        // « Reprendre la couleur principale ».
+        $apparence->definirCouleur($this->college, null, $this->admin, 'enseignant');
+        $this->assertNull($apparence->propre($id, 'enseignant'));
+        $this->assertSame('#2552a8', $apparence->couleurEspace($id, 'enseignant'));
+    }
+
+    public function test_l_espace_enseignant_s_affiche_dans_sa_couleur(): void
+    {
+        app(Apparence::class)->definirCouleur($this->college, '#0f6e5c', $this->admin);
+        app(Apparence::class)->definirCouleur($this->college, '#8a1c4a', $this->admin, 'enseignant');
+        $enseignant = $this->creerUtilisateur($this->college, 'enseignant', ['telephone' => '+2250100000004', 'doit_changer_mdp' => false]);
+
+        $this->connecter($enseignant, $this->college)->get(route('accueil'))->assertOk()
+            ->assertSee('--color-encre-600:#8a1c4a;', false)->assertDontSee('--color-encre-600:#0f6e5c;', false);
+        $this->connecter($this->admin, $this->college)->get(route('accueil'))->assertOk()
+            ->assertSee('--color-encre-600:#0f6e5c;', false)->assertDontSee('--color-encre-600:#8a1c4a;', false);
+    }
+
+    public function test_l_ecran_regle_la_couleur_d_un_espace(): void
+    {
+        $this->connecter($this->admin, $this->college);
+        Livewire::test(EcranApparence::class)
+            ->call('choisirEspace', 'portail')
+            ->assertSee('Suit la couleur principale')
+            ->set('couleur', '#6a3fa0')
+            ->call('enregistrer')
+            ->assertHasNoErrors();
+        $this->assertSame('#6a3fa0', app(Apparence::class)->propre($this->college->id, 'portail'));
+        $this->assertSame(Apparence::DEFAUT, app(Apparence::class)->couleur($this->college->id));
+
+        Livewire::withQueryParams(['espace' => 'portail'])->test(EcranApparence::class)
+            ->assertSet('couleur', '#6a3fa0')->assertSee('Reprendre la couleur principale')
+            ->call('retablir');
+        $this->assertNull(app(Apparence::class)->propre($this->college->id, 'portail'));
+    }
+
     public function test_les_listes_imprimees_prennent_la_couleur_et_le_logo_du_campus(): void
     {
         app(Apparence::class)->definirCouleur($this->college, '#6a3fa0', $this->admin);

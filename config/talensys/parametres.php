@@ -131,6 +131,9 @@ return [
     'paie.taux_valides' => false,
     // Phase 2, module 6 : couleur principale du campus (#RRVVBB) ; vide = « Encre », la couleur d'origine.
     'apparence.couleur' => null,
+    // Couleur propre à un espace (décision du client du 11/12/2026) ; vide = la couleur principale ci-dessus.
+    'apparence.couleur.enseignant' => null,
+    'apparence.couleur.portail' => null,
     // Page d'accueil publique, avant la connexion (décision du client du 08/12/2026) : textes et photo
     // de fond, communs au groupe. Photo vide = public/images/accueil-defaut.jpg (fournie par le client).
     'accueil.titre' => 'Chaque élève compte.',
