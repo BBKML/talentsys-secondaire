@@ -132,13 +132,13 @@ Colonnes :
 
 | N° | Fiche | Qui | Écran | Format | État |
 |---|---|---|---|---|---|
-| 7-01 | Première connexion au portail | Parent, élève | Page d'accueil publique > **Élève / Parent** | 📱 | ⏳ |
-| 7-02 | Voir les notes et les absences de son enfant | Parent | Portail > enfant | 📱 | ⏳ |
-| 7-03 | Télécharger un bulletin | Parent, élève | Portail > enfant > bulletins | 📱 | ⏳ |
-| 7-04 | Voir les paiements et télécharger un reçu | Parent | Portail > enfant > paiements | 📱 | ⏳ |
-| 7-05 | Lire les annonces et le carnet de correspondance | Parent | Portail | 📱 | ⏳ |
-| 7-06 | Emploi du temps et cahier de textes | Parent, élève | Portail > enfant | 📱 | ⏳ |
-| 7-07 | Profil, mot de passe et bibliothèque | Parent, élève | Portail > profil, bibliothèque | 📱 | ⏳ |
+| 7-01 | [Première connexion au portail](partie-7/7-01-premiere-connexion.md) | Parent, élève | Page d'accueil publique > **Élève / Parent** | 📱 | ✅ |
+| 7-02 | [Voir les notes et les absences de son enfant](partie-7/7-02-notes-et-absences.md) | Parent | Portail > enfant | 📱 | ✅ |
+| 7-03 | [Télécharger un bulletin](partie-7/7-03-telecharger-un-bulletin.md) | Parent, élève | Portail > enfant > bulletins | 📱 | ✅ |
+| 7-04 | [Voir les paiements et télécharger un reçu](partie-7/7-04-paiements-et-recus.md) | Parent | Portail > enfant > paiements | 📱 | ✅ |
+| 7-05 | [Lire les annonces et le carnet de correspondance](partie-7/7-05-annonces-et-carnet.md) | Parent | Portail | 📱 | ✅ |
+| 7-06 | [Emploi du temps et cahier de textes](partie-7/7-06-cours-et-devoirs.md) | Parent, élève | Portail > enfant | 📱 | ✅ |
+| 7-07 | [Profil, mot de passe et bibliothèque](partie-7/7-07-profil-et-bibliotheque.md) | Parent, élève | Portail > profil, bibliothèque | 📱 | ✅ |
 
 ## Partie 8 — Les modules complémentaires
 
