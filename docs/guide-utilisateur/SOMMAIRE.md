@@ -96,13 +96,13 @@ Colonnes :
 
 | N° | Fiche | Qui | Écran | Format | État |
 |---|---|---|---|---|---|
-| 4-01 | Créer une évaluation (devoir, interrogation) | Enseignant | **Notes** | 📱 🖥️ | ⏳ |
-| 4-02 | Saisir les notes | Enseignant | **Notes** | 📱 🖥️ | ⏳ |
-| 4-03 | Élève absent ou dispensé : que noter ? | Enseignant | **Notes** | 📱 | ⏳ |
-| 4-04 | Corriger une note déjà enregistrée | Enseignant | **Notes** | 🖥️ | ⏳ |
-| 4-05 | Imprimer le relevé de notes d'une classe | Enseignant, censeur | **Notes**, **Suivi des notes** | 🖥️ | ⏳ |
-| 4-06 | Suivre la saisie des notes et relancer un enseignant | Censeur | **Suivi des notes** | 🖥️ | ⏳ |
-| 4-07 | Consulter les notes d'une classe | Directeur, secrétaire | **Consulter les notes** | 🖥️ | ⏳ |
+| 4-01 | [Créer une évaluation (devoir, interrogation)](partie-4/4-01-creer-une-evaluation.md) | Enseignant | **Notes** | 🖥️ | ✅ |
+| 4-02 | [Saisir les notes](partie-4/4-02-saisir-les-notes.md) | Enseignant | **Notes** > Saisir | 📱 | ✅ |
+| 4-03 | [Élève absent ou dispensé : que noter ?](partie-4/4-03-absent-ou-dispense.md) | Enseignant | **Notes** > Saisir | 📱 🖥️ | ✅ |
+| 4-04 | [Corriger une note déjà enregistrée](partie-4/4-04-corriger-une-note.md) | Enseignant, censeur | **Notes** > Saisir | 🖥️ | ✅ |
+| 4-05 | [Imprimer le relevé de notes d'une classe](partie-4/4-05-releve-de-notes.md) | Enseignant, censeur | **Notes**, **Suivi des notes** | 🖥️ | ✅ |
+| 4-06 | [Suivre la saisie des notes et relancer un enseignant](partie-4/4-06-suivi-des-notes.md) | Censeur | **Suivi des notes** | 🖥️ | ✅ |
+| 4-07 | [Consulter les notes d'une classe](partie-4/4-07-consulter-les-notes.md) | Directeur, censeur | **Consulter les notes** | 🖥️ | ✅ |
 
 ## Partie 5 — La fin de période (trimestre ou semestre)
 

@@ -57,6 +57,12 @@ Gravité :
 | D-27 | Mineure | Cahier de textes > Mes séances | Quand le travail à faire n'a pas de date de remise, la ligne affiche « travail pour le — ». | `resources/views/livewire/cahier-textes/mon-cahier.blade.php` ligne 35 | 3-07 |
 | D-28 | Moyenne | Documents (registre) | Dès qu'un document a été délivré, le panneau « Annuler le document » s'ouvre tout seul à l'arrivée sur l'écran, sur le dernier document de la liste. Cause : la boucle `@foreach ($documents as $document)` laisse la variable `$document` remplie, et le panneau s'affiche avec `@if ($document)`. Risque d'annuler un document par erreur. Contournement : ne pas remplir le motif et quitter l'écran. | `resources/views/livewire/documents/registre.blade.php` (boucle ligne 27, panneau ligne 57) | 3-10 |
 
+## Partie 4 — Les évaluations
+
+| N° | Gravité | Écran | Constat | Où | Fiche |
+|---|---|---|---|---|---|
+| D-29 | Mineure | Notes > Saisir (cadre « Cette évaluation ») | La moyenne de l'évaluation est tronquée, pas arrondie : notes 12 ; 15,5 ; 9 donnent « Moyenne 12,16 » (12,1666…). Le relevé de notes arrondit, lui (8,1666… y devient 8,17). Les deux écrans ne donnent donc pas toujours le même chiffre. Affichage seulement ; la règle de calcul n'est pas modifiée (à valider). | `app/Livewire/Evaluations/SaisieNotes.php` ligne 282 (`bcdiv(…, 2)`) | 4-02 |
+
 ## Hors application
 
 | N° | Gravité | Constat |
