@@ -2,6 +2,8 @@
 
 namespace App\Domaine\VieScolaire\Services;
 
+use App\Domaine\Communication\Notifications\NotificationInterne;
+use App\Domaine\Communication\Services\Destinataires;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
@@ -85,7 +87,7 @@ final class JustificationsEnLigne
         $chemin = is_string($chemin) ? $chemin : null;
 
         try {
-            return DemandeJustification::query()->create([
+            $demande = DemandeJustification::query()->create([
                 'entite_id' => $inscription->entite_id, 'inscription_id' => $inscription->id, 'date_absence' => $choisi->toDateString(),
                 'motif_absence_id' => $motif->id, 'commentaire' => $commentaire === '' ? null : $commentaire,
                 'justificatif_chemin' => $chemin, 'statut' => DemandeJustification::EN_ATTENTE,
@@ -102,6 +104,23 @@ final class JustificationsEnLigne
             }
             throw $erreur;
         }
+        $this->prevenirVieScolaire($parent, $inscription, $choisi, $motif);
+
+        return $demande;
+    }
+
+    /** Cloche de la vie scolaire (absences.gerer dans l'établissement) : la demande attend dans « Vie scolaire ». */
+    private function prevenirVieScolaire(User $parent, Inscription $inscription, CarbonImmutable $jour, MotifAbsence $motif): void
+    {
+        $inscription->loadMissing(['eleve', 'classe']);
+        $notification = new NotificationInterne(
+            'Justification d’absence envoyée en ligne',
+            $parent->nomComplet().' justifie l’absence de '.$inscription->eleve->nomComplet().' ('.$inscription->classe->nom.') du '.$jour->format('d/m/Y').' : '.$motif->libelle.'. À vérifier dans « Vie scolaire ».',
+            'vie-scolaire',
+            'attention',
+        );
+        app(Destinataires::class)->avecPermission('absences.gerer', $inscription->entite_id, $parent)
+            ->each(fn (User $compte) => $compte->notify($notification));
     }
 
     /** La vie scolaire accepte : la journée devient justifiée (VIE-03), avec la pièce jointe. */

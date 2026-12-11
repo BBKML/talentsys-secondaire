@@ -3,6 +3,7 @@
 namespace App\Domaine\Eleves\Services;
 
 use App\Domaine\Communication\Notifications\NotificationInterne;
+use App\Domaine\Communication\Services\Destinataires;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Eleves\Enums\EtatInscription;
 use App\Domaine\Eleves\Modeles\DepotPiece;
@@ -117,13 +118,6 @@ final class PiecesEnLigne
     private function prevenirSecretariat(DepotPiece $depot, PieceRequise $piece, User $deposant, Inscription $inscription): void
     {
         $inscription->loadMissing(['eleve', 'classe']);
-        $ids = DB::table('model_has_roles')
-            ->join('role_has_permissions', 'role_has_permissions.role_id', '=', 'model_has_roles.role_id')
-            ->join('permissions', 'permissions.id', '=', 'role_has_permissions.permission_id')
-            ->where('permissions.name', 'inscriptions.modifier')
-            ->where('model_has_roles.'.config('permission.column_names.team_foreign_key'), $depot->entite_id)
-            ->where('model_has_roles.model_type', (new User)->getMorphClass())
-            ->distinct()->pluck('model_has_roles.model_id');
         $notification = new NotificationInterne(
             'Pièce du dossier envoyée en ligne',
             $deposant->nomComplet().' a envoyé « '.$piece->libelle.' » pour '.$inscription->eleve->nomComplet().' ('.$inscription->classe->nom.') : à vérifier dans sa fiche.',
@@ -131,7 +125,7 @@ final class PiecesEnLigne
             'attention',
             ['eleve' => $inscription->eleve_id],
         );
-        User::query()->whereIn('id', $ids)->where('actif', true)->whereKeyNot($deposant->id)->get()
+        app(Destinataires::class)->avecPermission('inscriptions.modifier', $depot->entite_id, $deposant)
             ->each(fn (User $compte) => $compte->notify($notification));
     }
 

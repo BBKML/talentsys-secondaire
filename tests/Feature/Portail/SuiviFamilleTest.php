@@ -126,6 +126,12 @@ class SuiviFamilleTest extends EvaluationsTestCase
         $demande = DemandeJustification::query()->sole();
         $this->assertSame(DemandeJustification::EN_ATTENTE, $demande->statut);
         $this->assertNotNull($demande->justificatif_chemin);
+        // La vie scolaire est prévenue dans la cloche ; l'enseignant, non.
+        $notification = $this->surveillant->notifications()->sole();
+        $this->assertSame('Justification d’absence envoyée en ligne', $notification->data['titre']);
+        $this->assertSame($parent->nomComplet().' justifie l’absence de '.$this->eleves[0]->eleve->nomComplet().' ('.$this->eleves[0]->classe->nom.') du 07/09/2026 : Maladie. À vérifier dans « Vie scolaire ».', $notification->data['texte']);
+        $this->assertSame('vie-scolaire', $notification->data['route']);
+        $this->assertSame(0, $this->professeur->notifications()->count());
         $this->assertSame(StatutAbsence::NonJustifiee, $absence->fresh()->statut, 'Rien ne change avant la vie scolaire.');
         $this->get(route('portail.enfant', ['eleve' => $this->eleves[0]->eleve_id, 'rubrique' => 'vie-scolaire']))->assertSee('En attente de la vie scolaire')->assertDontSee('Envoyer la justification');
         Auth::logout();
