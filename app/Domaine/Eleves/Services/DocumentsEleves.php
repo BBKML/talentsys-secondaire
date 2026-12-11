@@ -2,6 +2,7 @@
 
 namespace App\Domaine\Eleves\Services;
 
+use App\Domaine\Communication\Services\AvisFamilles;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Eleves\Enums\EtatInscription;
 use App\Domaine\Eleves\Enums\TypeDocument;
@@ -78,6 +79,10 @@ final class DocumentsEleves
 
         $document->update(['annule_le' => CarbonImmutable::now(), 'motif_annulation' => mb_substr(trim($motif), 0, 255)]);
         $this->journal->noter($document, 'annulation', trim($motif));
+        // La famille est prévenue ; le motif, interne, ne lui est pas transmis.
+        $document->loadMissing('inscription');
+        app(AvisFamilles::class)->prevenir($document->inscription, 'document_annule',
+            ['document' => $document->type->libelle(), 'date' => $document->delivre_le->format('d/m/Y')], $document);
     }
 
     /** PDF conservé, contrôlé par son empreinte avant d'être remis. */

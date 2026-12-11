@@ -240,6 +240,19 @@ Pour toute question, adressez-vous à la comptabilité.
 
 {etablissement}',
     ],
+    'document_annule' => [
+        'libelle' => 'Document délivré annulé (aux parents)',
+        'canal' => 'email',
+        'sujet' => 'Document annulé : {document} — {nom}',
+        'variables' => ['nom', 'document', 'date', 'etablissement'],
+        'contenu' => 'Bonjour,
+
+Le document « {document} » délivré le {date} pour {nom} a été annulé par l’établissement : il n’est plus valable.
+
+Adressez-vous au secrétariat si vous avez besoin d’un nouveau document.
+
+{etablissement}',
+    ],
     'annonce' => [
         'libelle' => 'Annonce aux familles',
         'canal' => 'email',

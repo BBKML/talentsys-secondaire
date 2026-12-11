@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Eleves;
 
+use App\Domaine\Communication\Modeles\MessageSortant;
 use App\Domaine\Eleves\Enums\TypeDepart;
 use App\Domaine\Eleves\Enums\TypeDocument;
 use App\Domaine\Eleves\Modeles\DocumentDelivre;
@@ -23,6 +24,7 @@ use App\Livewire\Parametres\Etablissement;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
@@ -211,7 +213,9 @@ class DocumentsTest extends ElevesTestCase
 
     public function test_delivrer_et_annuler_depuis_la_fiche_et_le_registre(): void
     {
+        Mail::fake();
         $inscription = $this->inscrire();
+        $inscription->eleve->tuteurs()->firstOrFail()->update(['email' => 'kouassi.jean@exemple.ci']);
         $this->connecter($this->secretaire, $this->entite);
 
         Livewire::test(FicheEleve::class, ['eleve' => $inscription->eleve_id])
@@ -228,6 +232,12 @@ class DocumentsTest extends ElevesTestCase
             ->call('demanderAnnulation', $document->id)->set('motif', 'non')->call('annuler')->assertHasErrors('motif')
             ->set('motif', 'Erreur sur le lieu de naissance')->call('annuler')->assertHasNoErrors()->assertSee('Annulé');
         $this->assertTrue($document->refresh()->estAnnule());
+        // La famille est prévenue, sans le motif interne.
+        $message = MessageSortant::query()->sole();
+        $this->assertSame('kouassi.jean@exemple.ci', $message->destinataire);
+        $this->assertSame('Document annulé : Certificat de scolarité — KOUASSI Aya', $message->sujet);
+        $this->assertStringContainsString('délivré le '.$document->delivre_le->format('d/m/Y').' pour KOUASSI Aya a été annulé', $message->contenu);
+        $this->assertStringNotContainsString('lieu de naissance', $message->contenu);
 
         // Le directeur consulte la fiche, sans registre ni délivrance.
         $this->connecter($this->creerUtilisateur($this->entite, 'directeur'), $this->entite);

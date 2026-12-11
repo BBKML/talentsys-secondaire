@@ -95,6 +95,7 @@ final class ModelesMessages
             'erreur' => 'Disque plein',
             'piece' => 'Extrait d’acte de naissance',
             'club' => 'Club de lecture',
+            'document' => 'Certificat de scolarité',
         ];
     }
 

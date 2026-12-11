@@ -178,8 +178,11 @@ final class Portail
                 ->where('date_absence', '>=', CarbonImmutable::today()->subDays(30)->toDateString())->count() : 0,
             'finances' => $finances,
             'bulletins' => $modules['notes'] ? $this->bulletins($inscription)->count() : 0,
-            // Pièces du dossier encore à envoyer (ou refusées, à renvoyer) depuis le portail.
-            'piecesManquantes' => collect(app(PiecesEnLigne::class)->dossier($inscription))->whereIn('etat', ['a_fournir', 'refusee'])->count(),
+            // Pièces du dossier encore à envoyer depuis le portail ; les refusées (à renvoyer) à part,
+            // avec le motif du secrétariat, pour que la famille sache quoi corriger.
+            'piecesManquantes' => collect($dossier = app(PiecesEnLigne::class)->dossier($inscription))->where('etat', 'a_fournir')->count(),
+            'piecesRefusees' => collect($dossier)->where('etat', 'refusee')
+                ->map(fn (array $ligne) => ['libelle' => $ligne['piece']->libelle, 'motif' => $ligne['depot']?->motif_refus])->values()->all(),
         ];
     }
 

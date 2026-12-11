@@ -191,6 +191,9 @@ class PiecesEnLigneTest extends ElevesTestCase
 
         $this->connecter($eleve, $this->entite);
         $this->get($this->page($this->paul))->assertSee('À renvoyer')->assertSee('Photo floue, renvoyez-la mieux éclairée.');
+        // Bandeau sur le tableau de bord, même sans e-mail ; la pièce n'est plus comptée « à envoyer ».
+        $this->get(route('portail'))->assertSee("Pièce refusée : Photos d'identité")->assertSee('Photo floue, renvoyez-la mieux éclairée.')
+            ->assertSee('Renvoyer')->assertSee('Votre dossier : 2 pièces à envoyer au secrétariat.');
         // Format : lu dans le contenu, pas dans le nom.
         $this->envoyer($this->paul, $this->photos, UploadedFile::fake()->createWithContent('photos.pdf', '<?php echo "pirate";'))
             ->assertSessionHas('erreur', PiecesEnLigne::MESSAGE_FORMAT);

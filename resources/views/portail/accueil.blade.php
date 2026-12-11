@@ -72,6 +72,13 @@
             </span>
             @endif
         </a>
+        @foreach ($carte['piecesRefusees'] as $refusee)
+            {{-- Pièce refusée par le secrétariat : visible même pour une famille sans e-mail. --}}
+            <a href="{{ route('portail.enfant', ['eleve' => $eleve->id, 'rubrique' => 'dossier']) }}" class="-mt-3 flex min-h-12 items-center justify-between gap-3 rounded-panneau border border-erreur/30 bg-erreur-fond px-4 py-3 text-[15px] text-erreur no-underline">
+                <span><span class="font-semibold">Pièce refusée{{ $pourEleve ? '' : ' ('.$eleve->prenoms.')' }} : {{ $refusee['libelle'] }}</span>@if ($refusee['motif']) — {{ $refusee['motif'] }}@endif</span>
+                <span class="flex shrink-0 items-center gap-1 font-semibold">Renvoyer<x-ui.icone nom="chevron-droite" taille="size-4" /></span>
+            </a>
+        @endforeach
         @if ($carte['piecesManquantes'] > 0)
             {{-- Demande du client du 07/12/2026 : la pièce oubliée s'envoie depuis le portail. --}}
             <a href="{{ route('portail.enfant', ['eleve' => $eleve->id, 'rubrique' => 'dossier']) }}" class="-mt-3 flex min-h-12 items-center justify-between gap-3 rounded-panneau border border-attention/30 bg-attention-fond px-4 py-3 text-[15px] text-attention no-underline">
