@@ -14,6 +14,7 @@ use App\Domaine\Portail\Services\AccesPortail;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Livewire\Accueil;
 use App\Livewire\Eleves\FicheEleve;
+use App\Livewire\Notifications\Cloche;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
@@ -131,6 +132,27 @@ class PiecesEnLigneTest extends ElevesTestCase
         $this->connecter($parent, $this->entite);
         $this->get($this->page($this->aya))->assertSee('Reçue par le secrétariat le 15/10/2026');
         $this->envoyer($this->aya, $this->extrait, UploadedFile::fake()->image('acte.jpg'))->assertSessionHas('erreur', 'Le secrétariat a déjà reçu cette pièce.');
+    }
+
+    public function test_le_secretariat_est_prevenu_dans_la_cloche(): void
+    {
+        $parent = $this->compteParent($this->aya);
+        $professeur = $this->creerUtilisateur($this->entite, 'enseignant', ['doit_changer_mdp' => false]);
+        $this->connecter($parent, $this->entite);
+        $this->envoyer($this->aya, $this->extrait, UploadedFile::fake()->image('acte.jpg'))->assertSessionHas('succes');
+        Auth::logout();
+
+        $this->assertSame(0, $professeur->notifications()->count(), 'Seuls les comptes qui vérifient les pièces sont prévenus.');
+        $this->assertSame(0, $parent->notifications()->count());
+        $notification = $this->secretaire->notifications()->sole();
+        $this->assertSame('Pièce du dossier envoyée en ligne', $notification->data['titre']);
+        $this->assertSame($parent->nomComplet().' a envoyé « Extrait d\'acte de naissance » pour '.$this->aya->eleve->nomComplet().' ('.$this->aya->classe->nom.') : à vérifier dans sa fiche.', $notification->data['texte']);
+
+        // La notification ouvre la fiche de l'élève, où se trouvent « Accepter » et « Refuser ».
+        $this->connecter($this->secretaire, $this->entite);
+        Livewire::test(Cloche::class)->call('ouvrir', $notification->id)
+            ->assertRedirect(route('eleves.fiche', $this->aya->eleve_id));
+        $this->assertNotNull($notification->fresh()->read_at);
     }
 
     public function test_piece_refusee_avec_motif_puis_renvoyee_par_l_eleve(): void

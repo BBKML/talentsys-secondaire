@@ -2,6 +2,7 @@
 
 namespace App\Domaine\Eleves\Services;
 
+use App\Domaine\Communication\Notifications\NotificationInterne;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Eleves\Enums\EtatInscription;
 use App\Domaine\Eleves\Modeles\DepotPiece;
@@ -90,7 +91,7 @@ final class PiecesEnLigne
         $nom = trim((string) preg_replace('/[^A-Za-z0-9 ._-]+/', '-', Str::limit(Str::ascii(pathinfo($fichier->getClientOriginalName(), PATHINFO_FILENAME)), 120, '')), ' .-') ?: 'piece';
 
         try {
-            return DepotPiece::query()->create([
+            $depot = DepotPiece::query()->create([
                 'entite_id' => $inscription->entite_id, 'inscription_id' => $inscription->id, 'piece_requise_id' => $pieceId,
                 'fichier_chemin' => $chemin, 'fichier_nom' => $nom.'.'.$extension, 'fichier_taille' => $taille, 'fichier_type' => $type,
                 'statut' => DepotPiece::EN_ATTENTE, 'deposee_par' => $deposant->id, 'deposee_le' => now(),
@@ -104,6 +105,34 @@ final class PiecesEnLigne
             }
             throw $erreur;
         }
+        $this->prevenirSecretariat($depot, $ligne['piece'], $deposant, $inscription);
+
+        return $depot;
+    }
+
+    /**
+     * Cloche du secrétariat (comptes qui vérifient les pièces : inscriptions.modifier dans
+     * l'établissement de l'élève) : une pièce attend, la notification ouvre la fiche de l'élève.
+     */
+    private function prevenirSecretariat(DepotPiece $depot, PieceRequise $piece, User $deposant, Inscription $inscription): void
+    {
+        $inscription->loadMissing(['eleve', 'classe']);
+        $ids = DB::table('model_has_roles')
+            ->join('role_has_permissions', 'role_has_permissions.role_id', '=', 'model_has_roles.role_id')
+            ->join('permissions', 'permissions.id', '=', 'role_has_permissions.permission_id')
+            ->where('permissions.name', 'inscriptions.modifier')
+            ->where('model_has_roles.'.config('permission.column_names.team_foreign_key'), $depot->entite_id)
+            ->where('model_has_roles.model_type', (new User)->getMorphClass())
+            ->distinct()->pluck('model_has_roles.model_id');
+        $notification = new NotificationInterne(
+            'Pièce du dossier envoyée en ligne',
+            $deposant->nomComplet().' a envoyé « '.$piece->libelle.' » pour '.$inscription->eleve->nomComplet().' ('.$inscription->classe->nom.') : à vérifier dans sa fiche.',
+            'eleves.fiche',
+            'attention',
+            ['eleve' => $inscription->eleve_id],
+        );
+        User::query()->whereIn('id', $ids)->where('actif', true)->whereKeyNot($deposant->id)->get()
+            ->each(fn (User $compte) => $compte->notify($notification));
     }
 
     /** Le secrétariat accepte : la pièce est reçue aujourd'hui, avec le fichier envoyé. */

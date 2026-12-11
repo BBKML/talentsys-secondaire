@@ -15,6 +15,8 @@ class NotificationInterne extends Notification
         public readonly string $texte,
         public readonly ?string $route = null,
         public readonly string $ton = 'info',
+        /** Paramètres de la route (par exemple l'élève dont la fiche s'ouvre). */
+        public readonly array $parametres = [],
     ) {}
 
     /** @return list<string> */
@@ -23,9 +25,9 @@ class NotificationInterne extends Notification
         return ['database'];
     }
 
-    /** @return array<string, string|null> */
+    /** @return array<string, mixed> */
     public function toArray(object $destinataire): array
     {
-        return ['titre' => $this->titre, 'texte' => $this->texte, 'route' => $this->route, 'ton' => $this->ton];
+        return ['titre' => $this->titre, 'texte' => $this->texte, 'route' => $this->route, 'ton' => $this->ton, 'parametres' => $this->parametres];
     }
 }

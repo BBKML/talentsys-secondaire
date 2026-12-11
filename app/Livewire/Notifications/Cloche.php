@@ -32,7 +32,8 @@ class Cloche extends Component
 
         $route = $notification->data['route'] ?? null;
         if (is_string($route) && Route::has($route)) {
-            $this->redirectRoute($route, navigate: true);
+            $parametres = $notification->data['parametres'] ?? [];
+            $this->redirectRoute($route, is_array($parametres) ? $parametres : [], navigate: true);
         }
     }
 
