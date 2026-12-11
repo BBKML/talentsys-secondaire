@@ -93,6 +93,8 @@ final class ModelesMessages
             'identifiant' => 'votre adresse e-mail',
             'heures' => '72',
             'erreur' => 'Disque plein',
+            'piece' => 'Extrait d’acte de naissance',
+            'club' => 'Club de lecture',
         ];
     }
 

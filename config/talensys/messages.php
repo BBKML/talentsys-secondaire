@@ -186,6 +186,60 @@ Code provisoire : {code}, à changer à la première connexion.
 
 {etablissement}',
     ],
+    'piece_refusee' => [
+        'libelle' => 'Pièce du dossier refusée (aux parents)',
+        'canal' => 'email',
+        'sujet' => 'Pièce à renvoyer pour {nom}',
+        'variables' => ['nom', 'piece', 'motif', 'etablissement'],
+        'contenu' => 'Bonjour,
+
+La pièce « {piece} » envoyée pour {nom} n’a pas été acceptée par le secrétariat : {motif}.
+
+Vous pouvez la renvoyer depuis le portail des familles, rubrique « Dossier ».
+
+{etablissement}',
+    ],
+    'justification_refusee' => [
+        'libelle' => 'Justification d’absence refusée (aux parents)',
+        'canal' => 'email',
+        'sujet' => 'Justification d’absence non acceptée pour {nom}',
+        'variables' => ['nom', 'date', 'motif', 'etablissement'],
+        'contenu' => 'Bonjour,
+
+La justification de l’absence de {nom} du {date} n’a pas été acceptée par la vie scolaire : {motif}.
+
+L’absence reste non justifiée. La vie scolaire se tient à votre disposition pour en parler.
+
+{etablissement}',
+    ],
+    'club_refuse' => [
+        'libelle' => 'Demande de club refusée (aux parents)',
+        'canal' => 'email',
+        'sujet' => 'Demande d’inscription au club {club}',
+        'variables' => ['nom', 'club', 'motif', 'etablissement'],
+        'contenu' => 'Bonjour,
+
+La demande d’inscription de {nom} au club « {club} » n’a pas été acceptée : {motif}.
+
+La réponse est aussi visible sur le portail des familles, rubrique « Clubs ».
+
+{etablissement}',
+    ],
+    'recu_annule' => [
+        'libelle' => 'Reçu de paiement annulé (aux parents)',
+        'canal' => 'email',
+        'sujet' => 'Reçu n° {recu} annulé — {nom}',
+        'variables' => ['nom', 'recu', 'montant', 'reste', 'etablissement'],
+        'contenu' => 'Bonjour,
+
+Le paiement de {montant} pour {nom} (reçu n° {recu}) a été annulé par l’établissement : ce reçu n’est plus valable.
+
+Reste à payer pour l’année : {reste}.
+
+Pour toute question, adressez-vous à la comptabilité.
+
+{etablissement}',
+    ],
     'annonce' => [
         'libelle' => 'Annonce aux familles',
         'canal' => 'email',

@@ -3,6 +3,7 @@
 namespace App\Domaine\Eleves\Services;
 
 use App\Domaine\Communication\Notifications\NotificationInterne;
+use App\Domaine\Communication\Services\AvisFamilles;
 use App\Domaine\Communication\Services\Destinataires;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Eleves\Enums\EtatInscription;
@@ -150,6 +151,8 @@ final class PiecesEnLigne
             throw new RegleMetierException('Dites à la famille pourquoi la pièce est refusée, par exemple « photo floue, renvoyez-la mieux éclairée » (255 caractères au plus).');
         }
         $depot->update(['statut' => DepotPiece::REFUSEE, 'motif_refus' => $motif, 'traitee_par' => $auteur->id, 'traitee_le' => now()]);
+        $depot->loadMissing(['inscription', 'pieceRequise']);
+        app(AvisFamilles::class)->prevenir($depot->inscription, 'piece_refusee', ['piece' => $depot->pieceRequise->libelle, 'motif' => $motif], $depot);
     }
 
     /**

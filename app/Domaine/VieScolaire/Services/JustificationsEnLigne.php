@@ -3,6 +3,7 @@
 namespace App\Domaine\VieScolaire\Services;
 
 use App\Domaine\Communication\Notifications\NotificationInterne;
+use App\Domaine\Communication\Services\AvisFamilles;
 use App\Domaine\Communication\Services\Destinataires;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Eleves\Modeles\Inscription;
@@ -148,6 +149,8 @@ final class JustificationsEnLigne
             throw new RegleMetierException('Indiquez à la famille pourquoi la justification est refusée (255 caractères au plus).');
         }
         $demande->update(['statut' => DemandeJustification::REFUSEE, 'motif_refus' => $motif, 'traitee_par' => $auteur->id, 'traitee_le' => now()]);
+        $demande->loadMissing('inscription');
+        app(AvisFamilles::class)->prevenir($demande->inscription, 'justification_refusee', ['date' => $demande->date_absence->format('d/m/Y'), 'motif' => $motif], $demande);
     }
 
     /** Lecture de la pièce jointe d'une demande (photo ou PDF) sur le disque privé. */

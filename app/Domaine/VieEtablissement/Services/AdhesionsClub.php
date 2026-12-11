@@ -2,6 +2,7 @@
 
 namespace App\Domaine\VieEtablissement\Services;
 
+use App\Domaine\Communication\Services\AvisFamilles;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Eleves\Enums\EtatInscription;
 use App\Domaine\Eleves\Modeles\Inscription;
@@ -121,6 +122,8 @@ final class AdhesionsClub
             throw new RegleMetierException('Dites à l’élève pourquoi sa demande est refusée, par exemple « club complet cette année » (255 caractères au plus).');
         }
         $demande->update(['statut' => DemandeClub::REFUSEE, 'motif_refus' => $motif, 'traitee_par' => $auteur->id, 'traitee_le' => now()]);
+        $demande->loadMissing('inscription');
+        app(AvisFamilles::class)->prevenir($demande->inscription, 'club_refuse', ['club' => $demande->club->nom, 'motif' => $motif], $demande);
     }
 
     /** @return Collection<int, DemandeClub> demandes en attente d'un club, les plus anciennes d'abord */

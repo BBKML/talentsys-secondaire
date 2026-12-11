@@ -2,6 +2,7 @@
 
 namespace App\Domaine\Finances\Services;
 
+use App\Domaine\Communication\Services\AvisFamilles;
 use App\Domaine\Communication\Services\MessagesFamilles;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Eleves\Modeles\Eleve;
@@ -463,5 +464,24 @@ final class Encaissements implements TraitementDemande
             ]);
         }
         $this->journal->noter($verrouille, 'contrepassation', $motif, ['annule_par' => $auteur->id]);
+        $this->prevenirAnnulation($verrouille);
+    }
+
+    /**
+     * Reçu annulé : le responsable financier est prévenu, si l'établissement envoie les
+     * confirmations de paiement (même réglage). Le motif interne n'est pas transmis.
+     */
+    private function prevenirAnnulation(Encaissement $encaissement): void
+    {
+        if (! (bool) app(Parametres::class)->valeur('finances.email_confirmation', $encaissement->entite_id)) {
+            return;
+        }
+        $inscription = $encaissement->inscription()->firstOrFail();
+        app(AvisFamilles::class)->prevenir($inscription, 'recu_annule', function () use ($encaissement, $inscription) {
+            $situation = app(ComptesEleves::class)->situation($inscription);
+
+            return ['recu' => $encaissement->numero_recu, 'montant' => Montant::formater($encaissement->montant),
+                'reste' => Montant::formater($situation['reste'] + $situation['arrieres'])];
+        }, $encaissement, true);
     }
 }

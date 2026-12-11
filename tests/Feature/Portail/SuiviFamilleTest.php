@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Portail;
 
+use App\Domaine\Communication\Modeles\MessageSortant;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Eleves\Modeles\Responsabilite;
@@ -28,6 +29,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Spatie\Permission\PermissionRegistrar;
@@ -198,12 +200,18 @@ class SuiviFamilleTest extends EvaluationsTestCase
         $demande = app(JustificationsEnLigne::class)->deposer($parent, $this->eleves[0], '2026-09-07',
             MotifAbsence::query()->where('libelle', 'Maladie')->value('id'), null, null);
 
+        Mail::fake();
+        $this->eleves[0]->eleve->tuteurs()->firstOrFail()->update(['email' => 'famille@exemple.ci']);
         $this->connecter($this->surveillant, $this->entite);
         Livewire::test(VueDuJour::class)->call('ouvrirRefus', $demande->id)->set('motifRefus', '')->call('refuserDemande')->assertHasErrors('motifRefus')
             ->set('motifRefus', 'Merci d’apporter le certificat original.')->call('refuserDemande')->assertHasNoErrors();
 
         $this->assertSame(DemandeJustification::REFUSEE, $demande->fresh()->statut);
         $this->assertSame(StatutAbsence::NonJustifiee, $absence->fresh()->statut);
+        // L'absence du matin a déjà pu prévenir la famille : on lit l'avis du refus.
+        $message = MessageSortant::query()->where('sujet', 'Justification d’absence non acceptée pour '.$this->eleves[0]->eleve->nomComplet())->sole();
+        $this->assertSame('famille@exemple.ci', $message->destinataire);
+        $this->assertStringContainsString('du 07/09/2026 n’a pas été acceptée par la vie scolaire : Merci d’apporter le certificat original.', $message->contenu);
         Auth::logout();
 
         $this->connecter($parent, $this->entite);

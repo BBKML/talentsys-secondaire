@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Portail;
 
+use App\Domaine\Communication\Modeles\MessageSortant;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Eleves\Modeles\DepotPiece;
 use App\Domaine\Eleves\Modeles\Inscription;
@@ -18,6 +19,7 @@ use App\Livewire\Notifications\Cloche;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
@@ -170,6 +172,8 @@ class PiecesEnLigneTest extends ElevesTestCase
         $this->assertSame($eleve->id, $depot->deposee_par);
         Auth::logout();
 
+        Mail::fake();
+        $this->paul->eleve->tuteurs()->firstOrFail()->update(['email' => 'koffi.yao@exemple.ci']);
         $this->connecter($this->secretaire, $this->entite);
         Livewire::test(FicheEleve::class, ['eleve' => $this->paul->eleve_id])
             ->call('ouvrirRefusPiece', $depot->id)->assertSee("Refuser la pièce : Photos d'identité")
@@ -178,6 +182,11 @@ class PiecesEnLigneTest extends ElevesTestCase
             ->assertSet('panneau', null)->assertDontSee('Envoyée depuis le portail');
         $this->assertSame(DepotPiece::REFUSEE, $depot->fresh()->statut);
         $this->assertSame(0, PieceFournie::query()->count());
+        // La famille est prévenue par e-mail, avec le motif.
+        $message = MessageSortant::query()->sole();
+        $this->assertSame(['email', 'koffi.yao@exemple.ci'], [$message->canal, $message->destinataire]);
+        $this->assertSame('Pièce à renvoyer pour '.$this->paul->eleve->nomComplet(), $message->sujet);
+        $this->assertStringContainsString("La pièce « Photos d'identité » envoyée pour ".$this->paul->eleve->nomComplet().' n’a pas été acceptée par le secrétariat : Photo floue, renvoyez-la mieux éclairée.', $message->contenu);
         Auth::logout();
 
         $this->connecter($eleve, $this->entite);

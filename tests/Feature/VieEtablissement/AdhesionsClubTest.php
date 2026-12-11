@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\VieEtablissement;
 
+use App\Domaine\Communication\Modeles\MessageSortant;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Eleves\Modeles\Responsabilite;
@@ -22,6 +23,7 @@ use App\Livewire\VieEtablissement\Clubs as EcranClubs;
 use App\Livewire\VieEtablissement\FicheClub;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\Feature\Eleves\ElevesTestCase;
@@ -166,6 +168,8 @@ class AdhesionsClubTest extends ElevesTestCase
         Auth::logout();
 
         // La vie scolaire refuse, avec un motif obligatoire.
+        Mail::fake();
+        $this->paul->eleve->tuteurs()->firstOrFail()->update(['email' => 'koffi.yao@exemple.ci']);
         $this->connecter($this->surveillant, $this->entite);
         Livewire::test(FicheClub::class, ['club' => $this->club->id])
             ->call('ouvrirRefus', $demande->id)->assertSee('Refuser la demande de')
@@ -173,6 +177,10 @@ class AdhesionsClubTest extends ElevesTestCase
             ->set('motifRefus', 'Le club est complet cette année.')->call('refuserDemande')->assertHasNoErrors()->assertSet('panneau', null);
         $this->assertSame(DemandeClub::REFUSEE, $demande->fresh()->statut);
         $this->assertSame(0, MembreClub::query()->count());
+        $message = MessageSortant::query()->sole();
+        $this->assertSame('koffi.yao@exemple.ci', $message->destinataire);
+        $this->assertSame('Demande d’inscription au club '.$this->club->nom, $message->sujet);
+        $this->assertStringContainsString('n’a pas été acceptée : Le club est complet cette année.', $message->contenu);
         Auth::logout();
 
         // L'élève lit la réponse et peut redemander, puis retirer sa demande.

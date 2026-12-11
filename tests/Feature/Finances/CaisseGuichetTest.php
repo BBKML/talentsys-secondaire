@@ -131,6 +131,30 @@ class CaisseGuichetTest extends ElevesTestCase
         $this->assertSame(MessageSortant::ENVOYE, $message->refresh()->statut);
     }
 
+    public function test_recu_annule_la_famille_est_prevenue_sans_le_motif_interne(): void
+    {
+        $this->stockageIsole();
+        Mail::fake();
+        $especes = ModePaiement::query()->where('code', 'ESP')->firstOrFail();
+        $inscription = $this->inscrire();
+        $inscription->eleve->tuteurs()->firstOrFail()->update(['email' => 'kouassi.jean@exemple.ci']);
+        $recu = app(Encaissements::class)->encaisser($inscription, $especes, 10000, (string) Str::uuid(), $this->caissier);
+        $this->connecter($this->caissier, $this->entite);
+        app(Encaissements::class)->annuler($recu, 'Saisie en double', $this->caissier);
+        $this->assertSame(0, MessageSortant::query()->count(), 'Comme la confirmation : rien si l’établissement ne l’a pas activée.');
+
+        app(Parametres::class)->definir('finances.email_confirmation', true);
+        $second = app(Encaissements::class)->encaisser($inscription, $especes, 10000, (string) Str::uuid(), $this->caissier);
+        app(Encaissements::class)->annuler($second, 'Je me suis trompé', $this->caissier);
+
+        $message = MessageSortant::query()->where('sujet', 'like', 'Reçu n°%')->sole();
+        $this->assertSame('kouassi.jean@exemple.ci', $message->destinataire);
+        $this->assertSame('Reçu n° '.$second->numero_recu.' annulé — KOUASSI Aya', $message->sujet);
+        $this->assertStringContainsString('Le paiement de '.Montant::formater(10000).' pour KOUASSI Aya (reçu n° '.$second->numero_recu.') a été annulé', $message->contenu);
+        $this->assertStringContainsString('Reste à payer pour l’année', $message->contenu);
+        $this->assertStringNotContainsString('trompé', $message->contenu);
+    }
+
     public function test_rapport_de_caisse_imprimable_apres_cloture(): void
     {
         $inscription = $this->inscrire();
