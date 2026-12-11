@@ -32,7 +32,7 @@
 
         <div class="flex w-full flex-col items-center gap-5">
             <h2 class="text-sm font-semibold tracking-[0.3em] text-white/70 uppercase">Accédez à votre espace</h2>
-            <div class="grid w-full max-w-4xl grid-cols-1 gap-4 sm:grid-cols-3">
+            <div class="grid w-full max-w-4xl grid-cols-1 items-start gap-4 sm:grid-cols-3">
                 <a href="{{ route('connexion.espace', 'administration') }}"
                    class="group flex items-center justify-center gap-4 rounded-2xl border border-white/25 bg-white/10 px-5 py-4 backdrop-blur-md transition hover:border-white/50 hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-white">
                     <span class="flex size-12 items-center justify-center rounded-xl bg-gradient-to-br from-[#2f7fd1] to-[#1d4f8f] shadow-lg"><x-ui.icone nom="reglages" taille="size-6" /></span>
@@ -50,10 +50,12 @@
                         <span class="text-lg font-semibold">Élève / Parent</span>
                         <x-ui.icone nom="chevron-bas" taille="size-4" class="transition-transform" ::class="ouvert && 'rotate-180'" />
                     </button>
+                    {{-- Dans le flux de la page (pas en surimpression) : sur un écran bas, « Parent » ne sort
+                         plus de la page, dont le fond décoratif coupe tout ce qui dépasse. --}}
                     <div x-show="ouvert" x-cloak x-transition.opacity
-                         class="absolute inset-x-0 top-full z-20 mt-2 flex flex-col overflow-hidden rounded-2xl border border-white/25 bg-[#0d1320]/90 text-left backdrop-blur-md">
+                         class="mt-2 flex flex-col overflow-hidden rounded-2xl border border-white/25 bg-[#0d1320]/90 text-left backdrop-blur-md">
                         <a href="{{ route('connexion.espace', 'eleve') }}" class="flex items-center gap-3 px-5 py-3.5 text-[16px] font-semibold hover:bg-white/10"><x-ui.icone nom="eleves" /> Élève</a>
-                        <a href="{{ route('connexion.espace', 'parent') }}" class="flex items-center gap-3 border-t border-white/15 px-5 py-3.5 text-[16px] font-semibold hover:bg-white/10"><x-ui.icone nom="groupe" /> Parent</a>
+                        <a href="{{ route('connexion.espace', 'parent') }}" class="flex items-center gap-3 border-t border-white/15 px-5 py-3.5 text-[16px] font-semibold hover:bg-white/10"><x-ui.icone nom="utilisateurs" /> Parent</a>
                     </div>
                 </div>
             </div>
