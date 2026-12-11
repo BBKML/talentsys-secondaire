@@ -28,3 +28,6 @@ Thumbs.db
 
 # Captures d’écran et exemples de PDF (S3-11, S3-12) : produits en local, jamais versionnés.
 /docs/captures/
+
+# Guide d'utilisation : stockage du serveur de démonstration (sessions, vues compilées, mot de passe de démo).
+/storage/guide-demo/

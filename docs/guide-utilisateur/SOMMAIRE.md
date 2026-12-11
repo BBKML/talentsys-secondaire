@@ -1,0 +1,165 @@
+# Guide d'utilisation de TalentSys Secondaire — version 1.3
+
+Sommaire détaillé. Chaque fiche est un fichier à part, dans le dossier de sa partie.
+Les parties suivent l'ordre de l'année scolaire.
+
+Colonnes :
+- **Qui** : les rôles qui peuvent faire la tâche.
+- **Écran** : le chemin pour y arriver, avec les noms du menu.
+- **Format** : 🖥️ ordinateur (1366 px), 📱 téléphone (390 px).
+
+État : ✅ fiche rédigée et illustrée · ⏳ à venir.
+
+---
+
+## Partie 0 — Prise en main
+
+| N° | Fiche | Qui | Écran | Format | État |
+|---|---|---|---|---|---|
+| 0-01 | [Se connecter](partie-0/0-01-se-connecter.md) | Tous | Page d'accueil publique > **Administration**, **Enseignant** ou **Élève / Parent** > **Connexion** | 🖥️ 📱 | ✅ |
+| 0-02 | [Activer la double authentification](partie-0/0-02-double-authentification.md) | Tous les comptes du personnel | Menu du compte > **Double authentification** | 🖥️ | ✅ |
+| 0-03 | [Mot de passe oublié](partie-0/0-03-mot-de-passe-oublie.md) | Tous | **Connexion** > **Mot de passe oublié ?** | 🖥️ | ✅ |
+| 0-04 | [Changer son mot de passe](partie-0/0-04-changer-mot-de-passe.md) | Tous | Menu du compte > **Mot de passe** | 🖥️ | ✅ |
+| 0-05 | [Se déconnecter et déconnexion automatique](partie-0/0-05-se-deconnecter.md) | Tous | Menu du compte > **Se déconnecter** | 🖥️ | ✅ |
+| 0-06 | [L'accueil et « Que voulez-vous faire ? »](partie-0/0-06-accueil.md) | Tous les comptes du personnel | **Accueil** | 🖥️ 📱 | ✅ |
+| 0-07 | [Le menu, sur ordinateur et sur téléphone](partie-0/0-07-menu.md) | Tous les comptes du personnel | Barre de gauche, barre du bas, **Plus** | 🖥️ 📱 | ✅ |
+| 0-08 | [Rechercher un élève](partie-0/0-08-rechercher-un-eleve.md) | Rôles qui voient les élèves | Barre du haut > **Rechercher un élève** (Ctrl K) | 🖥️ | ✅ |
+| 0-09 | [Trouver de l'aide : « Comment faire ? » et la page Aide](partie-0/0-09-aide.md) | Tous les comptes du personnel | **Aide** ; encadré **Comment faire ?** des écrans | 🖥️ | ✅ |
+| 0-10 | [Les notifications](partie-0/0-10-notifications.md) | Tous les comptes du personnel | Cloche de la barre du haut | 🖥️ | ✅ |
+| 0-11 | [Mon profil : photo et coordonnées](partie-0/0-11-mon-profil.md) | Tous les comptes du personnel | Menu du compte > **Mon profil** | 🖥️ | ✅ |
+
+## Partie 1 — Configurer l'établissement (avant la rentrée)
+
+| N° | Fiche | Qui | Écran | Format | État |
+|---|---|---|---|---|---|
+| 1-01 | Renseigner l'établissement (nom, statut, code, logo) | Administrateur | **Paramètres** > Établissement | 🖥️ | ⏳ |
+| 1-02 | Préparer l'en-tête des documents et le cachet | Administrateur | **Paramètres** > En-tête | 🖥️ | ⏳ |
+| 1-03 | Créer l'année scolaire et ses périodes | Administrateur | **Paramètres** > Années | 🖥️ | ⏳ |
+| 1-04 | Niveaux, séries et matières (coefficients) | Administrateur, censeur | **Paramètres** > Niveaux, Matières | 🖥️ | ⏳ |
+| 1-05 | Salles | Administrateur | **Paramètres** > Salles | 🖥️ | ⏳ |
+| 1-06 | Pièces du dossier d'inscription | Administrateur | **Paramètres** > Pièces | 🖥️ | ⏳ |
+| 1-07 | Règles des évaluations (périodes, arrondis, seuils) | Administrateur, censeur | **Paramètres** > Évaluations | 🖥️ | ⏳ |
+| 1-08 | Règles de vie scolaire (retards, absences, discipline) | Administrateur | **Paramètres** > Vie scolaire | 🖥️ | ⏳ |
+| 1-09 | Réglages financiers (reçus, caisse, relances) | Administrateur, comptable | **Paramètres** > Finances | 🖥️ | ⏳ |
+| 1-10 | Frais scolaires : grilles, types et modes de paiement | Comptable | **Frais scolaires** | 🖥️ | ⏳ |
+| 1-11 | Plans de paiement (échéances) | Comptable | **Frais scolaires** > Plans | 🖥️ | ⏳ |
+| 1-12 | Communication avec les familles (SMS, e-mail, WhatsApp) | Administrateur | **Paramètres** > Communication | 🖥️ | ⏳ |
+| 1-13 | Apparence et photos de la page d'accueil | Administrateur | **Paramètres** > Apparence | 🖥️ | ⏳ |
+| 1-14 | Modules complémentaires : activer ou masquer | Administrateur | **Paramètres** > Modules | 🖥️ | ⏳ |
+| 1-15 | Créer les comptes du personnel | Administrateur | **Utilisateurs** | 🖥️ | ⏳ |
+| 1-16 | Rôles et droits ; donner un rôle à un compte | Administrateur | **Utilisateurs** > Rôles | 🖥️ | ⏳ |
+| 1-17 | Rendre la double authentification obligatoire | Administrateur | **Paramètres** > Sécurité | 🖥️ | ⏳ |
+| 1-18 | Sauvegardes : vérifier et restaurer | Administrateur | **Sauvegardes** | 🖥️ | ⏳ |
+
+## Partie 2 — La rentrée
+
+| N° | Fiche | Qui | Écran | Format | État |
+|---|---|---|---|---|---|
+| 2-01 | Créer les classes | Administrateur, censeur | **Classes** | 🖥️ | ⏳ |
+| 2-02 | Le personnel enseignant et les affectations (qui enseigne quoi) | Censeur | **Classes** > Personnel, Affectations | 🖥️ | ⏳ |
+| 2-03 | Le programme de chaque classe | Censeur | **Classes** > Programme | 🖥️ | ⏳ |
+| 2-04 | Inscrire un nouvel élève | Secrétaire | **Inscriptions** > **Inscrire un élève** | 🖥️ | ⏳ |
+| 2-05 | Réinscrire les élèves de l'an passé | Secrétaire | **Inscriptions** > **Réinscrire** | 🖥️ | ⏳ |
+| 2-06 | Importer une liste d'élèves (tableur) | Secrétaire | **Inscriptions** > Importer | 🖥️ | ⏳ |
+| 2-07 | Élèves affectés par l'État et boursiers | Secrétaire, comptable | **Élèves**, **Bourses** | 🖥️ | ⏳ |
+| 2-08 | Répartir les élèves dans les classes | Secrétaire, censeur | **Classes** | 🖥️ | ⏳ |
+| 2-09 | Encaisser un paiement et imprimer le reçu | Caissier, comptable | **Caisse** | 🖥️ | ⏳ |
+| 2-10 | Ouvrir et fermer la caisse du jour | Caissier, comptable | **Caisse** | 🖥️ | ⏳ |
+| 2-11 | Ouvrir les comptes du portail des familles | Secrétaire | **Comptes du portail** | 🖥️ | ⏳ |
+| 2-12 | Préparer l'emploi du temps | Censeur | **Emplois du temps** | 🖥️ | ⏳ |
+| 2-13 | Nommer le chef de classe et le sous-chef | Censeur, professeur principal, éducateur | **Responsables de classe** | 🖥️ | ⏳ |
+| 2-14 | Le calendrier de l'année (congés, examens) | Directeur, censeur | **Calendrier** | 🖥️ | ⏳ |
+
+## Partie 3 — La vie quotidienne
+
+| N° | Fiche | Qui | Écran | Format | État |
+|---|---|---|---|---|---|
+| 3-01 | Faire l'appel en classe | Enseignant, éducateur | **Appel** | 📱 🖥️ | ⏳ |
+| 3-02 | Recopier un appel fait sur papier | Administrateur, censeur | **Appels passés** | 🖥️ | ⏳ |
+| 3-03 | Suivre les absences et les retards ; justifier | Éducateur (surveillant général) | **Vie scolaire** | 🖥️ | ⏳ |
+| 3-04 | Écrire aux parents (carnet de correspondance) | Éducateur, enseignant | Fiche élève > Carnet | 🖥️ | ⏳ |
+| 3-05 | Proposer une sanction | Enseignant | **Discipline** | 📱 | ⏳ |
+| 3-06 | Prononcer une sanction | Éducateur, censeur | **Discipline** | 🖥️ | ⏳ |
+| 3-07 | Remplir le cahier de textes | Enseignant | **Cahier de textes** | 📱 🖥️ | ⏳ |
+| 3-08 | Contrôler les cahiers de textes | Censeur | **Cahiers de textes** | 🖥️ | ⏳ |
+| 3-09 | Consulter la fiche d'un élève | Secrétaire, éducateur, direction | **Élèves** > fiche | 🖥️ 📱 | ⏳ |
+| 3-10 | Délivrer un certificat de scolarité ou une attestation | Secrétaire | **Documents** | 🖥️ | ⏳ |
+| 3-11 | Suivre les impayés et relancer les familles | Comptable, directeur | **Impayés** | 🖥️ | ⏳ |
+| 3-12 | Saisir une dépense | Comptable | **Dépenses** | 🖥️ | ⏳ |
+| 3-13 | Valider les dépenses et les remises | Directeur | **À valider** | 🖥️ | ⏳ |
+| 3-14 | Absences et heures des enseignants | Éducateur, directeur | **Absences des enseignants**, **Heures des enseignants** | 🖥️ | ⏳ |
+| 3-15 | Publier une annonce | Directeur, secrétaire | **Annonces** | 🖥️ | ⏳ |
+| 3-16 | Imprimer les courriers des familles sans e-mail | Secrétaire | **Courriers aux familles** | 🖥️ | ⏳ |
+| 3-17 | L'infirmerie : passage d'un élève | Infirmier ou infirmière | **Infirmerie** | 🖥️ | ⏳ |
+
+## Partie 4 — Les évaluations
+
+| N° | Fiche | Qui | Écran | Format | État |
+|---|---|---|---|---|---|
+| 4-01 | Créer une évaluation (devoir, interrogation) | Enseignant | **Notes** | 📱 🖥️ | ⏳ |
+| 4-02 | Saisir les notes | Enseignant | **Notes** | 📱 🖥️ | ⏳ |
+| 4-03 | Élève absent ou dispensé : que noter ? | Enseignant | **Notes** | 📱 | ⏳ |
+| 4-04 | Corriger une note déjà enregistrée | Enseignant | **Notes** | 🖥️ | ⏳ |
+| 4-05 | Imprimer le relevé de notes d'une classe | Enseignant, censeur | **Notes**, **Suivi des notes** | 🖥️ | ⏳ |
+| 4-06 | Suivre la saisie des notes et relancer un enseignant | Censeur | **Suivi des notes** | 🖥️ | ⏳ |
+| 4-07 | Consulter les notes d'une classe | Directeur, secrétaire | **Consulter les notes** | 🖥️ | ⏳ |
+
+## Partie 5 — La fin de période (trimestre ou semestre)
+
+| N° | Fiche | Qui | Écran | Format | État |
+|---|---|---|---|---|---|
+| 5-01 | Préparer le conseil de classe (contrôles avant conseil) | Censeur | **Conseils de classe** > préparation | 🖥️ | ⏳ |
+| 5-02 | Écrire les appréciations par matière | Enseignant | **Mes conseils** | 🖥️ 📱 | ⏳ |
+| 5-03 | Écrire l'appréciation générale (300 caractères) | Professeur principal | **Ma classe** | 🖥️ | ⏳ |
+| 5-04 | Tenir la séance du conseil : distinctions et décisions | Censeur, directeur | **Conseils de classe** > séance | 🖥️ | ⏳ |
+| 5-05 | Valider le conseil | Censeur | **Conseils de classe** | 🖥️ | ⏳ |
+| 5-06 | Produire et imprimer les bulletins | Censeur, secrétaire | **Conseils de classe** > Bulletins | 🖥️ | ⏳ |
+| 5-07 | Publier les bulletins sur le portail des familles | Censeur | **Conseils de classe** > Bulletins | 🖥️ | ⏳ |
+| 5-08 | Résultats et statistiques de la période | Directeur, censeur | **Résultats** | 🖥️ | ⏳ |
+
+## Partie 6 — La fin d'année
+
+| N° | Fiche | Qui | Écran | Format | État |
+|---|---|---|---|---|---|
+| 6-01 | Moyennes annuelles et décisions de passage | Censeur | **Conseils de classe** (dernière période) | 🖥️ | ⏳ |
+| 6-02 | Examens : candidats et résultats (BEPC, BAC) | Censeur | **Conseils de classe** > Examens | 🖥️ | ⏳ |
+| 6-03 | Rapports au ministère (élèves affectés, effectifs) | Directeur, secrétaire | **Rapports au ministère** | 🖥️ | ⏳ |
+| 6-04 | Rapports financiers de l'année | Comptable, directeur | **Rapports** | 🖥️ | ⏳ |
+| 6-05 | Clôturer l'année scolaire | Administrateur | **Paramètres** > Années > Clôture | 🖥️ | ⏳ |
+| 6-06 | Préparer l'année suivante | Administrateur | **Paramètres** > Années | 🖥️ | ⏳ |
+
+## Partie 7 — Le portail des familles (téléphone)
+
+| N° | Fiche | Qui | Écran | Format | État |
+|---|---|---|---|---|---|
+| 7-01 | Première connexion au portail | Parent, élève | Page d'accueil publique > **Élève / Parent** | 📱 | ⏳ |
+| 7-02 | Voir les notes et les absences de son enfant | Parent | Portail > enfant | 📱 | ⏳ |
+| 7-03 | Télécharger un bulletin | Parent, élève | Portail > enfant > bulletins | 📱 | ⏳ |
+| 7-04 | Voir les paiements et télécharger un reçu | Parent | Portail > enfant > paiements | 📱 | ⏳ |
+| 7-05 | Lire les annonces et le carnet de correspondance | Parent | Portail | 📱 | ⏳ |
+| 7-06 | Emploi du temps et cahier de textes | Parent, élève | Portail > enfant | 📱 | ⏳ |
+| 7-07 | Profil, mot de passe et bibliothèque | Parent, élève | Portail > profil, bibliothèque | 📱 | ⏳ |
+
+## Partie 8 — Les modules complémentaires
+
+| N° | Fiche | Qui | Écran | Format | État |
+|---|---|---|---|---|---|
+| 8-01 | COGES : recettes, dépenses et visa | Trésorier du COGES, directeur | **COGES** | 🖥️ | ⏳ |
+| 8-02 | Réunions (parents, personnel, assemblée générale) | Directeur, éducateur | **Réunions** | 🖥️ | ⏳ |
+| 8-03 | Clubs et activités | Éducateur, enseignant | **Clubs et activités** | 🖥️ | ⏳ |
+| 8-04 | Stock et inventaires | Magasinier | **Stock** | 🖥️ | ⏳ |
+| 8-05 | Prêts de matériel | Magasinier, enseignant | **Prêts**, **Mes prêts de matériel** | 🖥️ | ⏳ |
+| 8-06 | Contrats du personnel | Comptable, directeur | **Personnel et paie** | 🖥️ | ⏳ |
+| 8-07 | Préparer la paie (encadré : taux à faire valider par un expert-comptable avant usage) | Comptable, directeur | **Personnel et paie** | 🖥️ | ⏳ |
+| 8-08 | Bibliothèque numérique | Bibliothécaire, enseignant, tous | **Bibliothèque** | 🖥️ 📱 | ⏳ |
+| 8-09 | Vue d'ensemble du groupe (plusieurs établissements) | Super administrateur | **Groupe** | 🖥️ | ⏳ |
+| 8-10 | Journal d'audit : qui a fait quoi | Administrateur | **Journal d'audit** | 🖥️ | ⏳ |
+
+## Annexes
+
+| N° | Annexe | État |
+|---|---|---|
+| A-1 | Mémo d'une page par rôle : secrétaire, caissier, enseignant, éducateur, censeur, directeur, administrateur, parent | ⏳ |
+| A-2 | Problèmes fréquents et solutions | ⏳ |
+| A-3 | Glossaire | ⏳ |
+| A-4 | Tableau des droits par rôle | ⏳ |
