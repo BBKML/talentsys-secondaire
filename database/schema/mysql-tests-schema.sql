@@ -2411,6 +2411,33 @@ CREATE TABLE `mouvements_stock` (
   CONSTRAINT `mouvements_stock_saisi_par_foreign` FOREIGN KEY (`saisi_par`) REFERENCES `users` (`id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `moyennes_bulletin`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `moyennes_bulletin` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `entite_id` bigint unsigned NOT NULL,
+  `bulletin_id` bigint unsigned NOT NULL,
+  `matiere_id` bigint unsigned NOT NULL,
+  `facultative` tinyint(1) NOT NULL DEFAULT '0',
+  `etat` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `coefficient` decimal(4,2) DEFAULT NULL,
+  `moyenne` decimal(5,2) DEFAULT NULL,
+  `rang` smallint unsigned DEFAULT NULL,
+  `ex_aequo` tinyint(1) NOT NULL DEFAULT '0',
+  `enseignant` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `personnel_id` bigint unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `moyennes_bulletin_bulletin_id_matiere_id_unique` (`bulletin_id`,`matiere_id`),
+  KEY `moyennes_bulletin_matiere_id_foreign` (`matiere_id`),
+  KEY `moyennes_bulletin_personnel_id_foreign` (`personnel_id`),
+  KEY `moyennes_bulletin_entite_id_matiere_id_index` (`entite_id`,`matiere_id`),
+  CONSTRAINT `moyennes_bulletin_bulletin_id_foreign` FOREIGN KEY (`bulletin_id`) REFERENCES `bulletins` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `moyennes_bulletin_entite_id_foreign` FOREIGN KEY (`entite_id`) REFERENCES `entites` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `moyennes_bulletin_matiere_id_foreign` FOREIGN KEY (`matiere_id`) REFERENCES `matieres` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `moyennes_bulletin_personnel_id_foreign` FOREIGN KEY (`personnel_id`) REFERENCES `personnels` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `moyennes_reportees`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -3653,6 +3680,7 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (70,'2027_01_07_000
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (71,'2027_01_08_000066_numero_partage_responsables',1);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (72,'2027_01_09_000067_appreciation_generale_300_caracteres',1);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (73,'2027_01_10_000068_cahier_textes_programme_ivoirien',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (74,'2027_01_11_000069_moyennes_bulletin',1);
 
 -- Données écrites par les migrations : roles_eleve
 
@@ -3669,8 +3697,8 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (73,'2027_01_10_000
 
 LOCK TABLES `roles_eleve` WRITE;
 /*!40000 ALTER TABLE `roles_eleve` DISABLE KEYS */;
-INSERT INTO `roles_eleve` (`id`, `libelle`, `un_par_classe`, `actif`, `ordre`, `created_at`, `updated_at`) VALUES (1,'Chef de classe',1,1,1,'2026-12-13 07:16:15','2026-12-13 07:16:15');
-INSERT INTO `roles_eleve` (`id`, `libelle`, `un_par_classe`, `actif`, `ordre`, `created_at`, `updated_at`) VALUES (2,'Sous-chef de classe',1,1,2,'2026-12-13 07:16:15','2026-12-13 07:16:15');
+INSERT INTO `roles_eleve` (`id`, `libelle`, `un_par_classe`, `actif`, `ordre`, `created_at`, `updated_at`) VALUES (1,'Chef de classe',1,1,1,'2026-12-13 14:55:20','2026-12-13 14:55:20');
+INSERT INTO `roles_eleve` (`id`, `libelle`, `un_par_classe`, `actif`, `ordre`, `created_at`, `updated_at`) VALUES (2,'Sous-chef de classe',1,1,2,'2026-12-13 14:55:20','2026-12-13 14:55:20');
 /*!40000 ALTER TABLE `roles_eleve` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;

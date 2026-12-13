@@ -86,6 +86,23 @@ class ArchitectureTest extends TestCase
         $this->assertSame($chiffrees, $attendues, 'Une colonne chiffrée (cast « encrypted ») manque dans Sauvegardes::COLONNES_CHIFFREES, ou y est en trop.');
     }
 
+    /**
+     * Audit B-03 : whereDate(), whereYear()… produisent DATE(colonne) = ?, que l'index ne sert plus ;
+     * chaque écran du jour relirait tout l'historique du campus. Colonne DATE : where('col', $jour) ;
+     * DATETIME : plage [début du jour, lendemain[.
+     */
+    public function test_aucun_filtre_de_date_qui_contourne_l_index(): void
+    {
+        $fautifs = [];
+        foreach (File::allFiles(app_path()) as $fichier) {
+            if (preg_match_all('/->where(Date|Year|Month|Day|Time)\(/', $fichier->getContents(), $trouves) > 0) {
+                $fautifs[] = $fichier->getRelativePathname();
+            }
+        }
+
+        $this->assertSame([], $fautifs, 'Filtre whereDate()/whereYear()… : comparez la colonne elle-même (voir le commentaire du test).');
+    }
+
     public function test_aucune_cascade_sur_une_donnee_metier(): void
     {
         $cascades = DB::table('information_schema.REFERENTIAL_CONSTRAINTS')

@@ -109,7 +109,7 @@ final class Notes
         $sansNote = $this->evaluations->eleves($evaluation)->pluck('id')
             ->diff(Note::query()->where('evaluation_id', $evaluation->id)->pluck('inscription_id'));
 
-        return Absence::query()->whereIn('inscription_id', $sansNote)->whereDate('date_absence', $evaluation->date_evaluation->toDateString())
+        return Absence::query()->whereIn('inscription_id', $sansNote)->where('date_absence', $evaluation->date_evaluation->toDateString())
             ->where('type', TypeAbsence::Absence)->where('statut', StatutAbsence::Justifiee)->distinct()->pluck('inscription_id')->map(fn ($id) => (int) $id)->values()->all();
     }
 

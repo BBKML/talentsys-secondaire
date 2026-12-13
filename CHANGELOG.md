@@ -121,6 +121,14 @@ applique les migrations (additives) et resynchronise les droits.
   qui l'a fait, quand et avec quels filtres ; objet « Export de données » dans le journal (B-04).
 - **Annulations au journal** : l'annulation de la validation d'un appel, d'une justification
   d'absence et le retrait d'une moyenne reportée laissent une trace (B-05).
+- **Résultats officiels avec une matière dispensée** : l'écran « Résultats » d'une période
+  s'arrêtait sur une erreur dès qu'un bulletin validé portait « Dispensé ». Les statistiques par
+  matière et par enseignant se calculent désormais sur les moyennes en nombres (nouvelle table
+  `moyennes_bulletin`, remplie à la génération ; les bulletins déjà générés sont repris par la
+  mise à jour), et non plus sur le texte imprimé (B-02).
+- **Écrans du jour plus rapides sur plusieurs années** : appels et absences du jour, caisse,
+  rapport « aujourd'hui », cahier de textes, infirmerie, calendrier et sanctions filtrent la date
+  sans désactiver l'index ; ils ne relisent plus tout l'historique du campus (B-03).
 
 ## [1.0.0] — 2026-12-05
 

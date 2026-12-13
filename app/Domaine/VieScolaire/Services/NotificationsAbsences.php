@@ -30,7 +30,7 @@ final class NotificationsAbsences
     public function notifier(int $entiteId, CarbonImmutable $date, ?array $inscriptionIds = null): array
     {
         $absences = Absence::query()->with(['inscription.eleve.responsabilites.tuteur', 'appel'])
-            ->where('entite_id', $entiteId)->whereDate('date_absence', $date->toDateString())->where('type', TypeAbsence::Absence)
+            ->where('entite_id', $entiteId)->where('date_absence', $date->toDateString())->where('type', TypeAbsence::Absence)
             ->where('statut', StatutAbsence::NonJustifiee)
             ->when($inscriptionIds !== null, fn ($q) => $q->whereIn('inscription_id', $inscriptionIds ?? []))
             ->orderBy('demi_journee')->get();
@@ -41,7 +41,7 @@ final class NotificationsAbsences
         $parDestinataire = [];
         foreach ($absences->groupBy('inscription_id') as $inscriptionId => $siennes) {
             // RG-VIE-03 : un e-mail par enfant et par jour, même pour une absence de l'après-midi.
-            $dejaPrevenu = Absence::query()->where('inscription_id', $inscriptionId)->whereDate('date_absence', $date->toDateString())
+            $dejaPrevenu = Absence::query()->where('inscription_id', $inscriptionId)->where('date_absence', $date->toDateString())
                 ->whereNotNull('parent_notifie_le')->exists();
             if ($dejaPrevenu) {
                 $resultat['deja']++;
@@ -68,7 +68,7 @@ final class NotificationsAbsences
                 'detail' => $detail,
                 'etablissement' => $etablissement,
             ], reset($enfants)->first(), $entiteId);
-            Absence::query()->whereIn('inscription_id', array_keys($enfants))->whereDate('date_absence', $date->toDateString())->update(['parent_notifie_le' => now()]);
+            Absence::query()->whereIn('inscription_id', array_keys($enfants))->where('date_absence', $date->toDateString())->update(['parent_notifie_le' => now()]);
             $resultat['envoyes'] += count($enfants);
         }
 

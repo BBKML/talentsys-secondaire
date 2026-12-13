@@ -40,7 +40,7 @@ final class Eleves
         return $this->entiteCourante->sansCloisonnement(fn () => Eleve::query()
             ->where('nom', trim($nom))
             ->where('prenoms', trim($prenoms))
-            ->whereDate('date_naissance', $dateNaissance)
+            ->where('date_naissance', rescue(fn () => CarbonImmutable::parse($dateNaissance)->toDateString(), '0000-00-00', false))
             ->when($sauf, fn ($q) => $q->whereKeyNot($sauf))
             ->get());
     }

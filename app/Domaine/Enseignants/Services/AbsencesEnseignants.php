@@ -60,7 +60,7 @@ final class AbsencesEnseignants
             throw new RegleMetierException('Le motif tient en 150 caractères.');
         }
         $doublon = AbsencePersonnel::query()->enVigueur()->where('personnel_id', $personnel->id)->where('nature', $nature)
-            ->whereDate('date_absence', $jour->toDateString())->where('heure_debut', $debut ? $debut.':00' : null)
+            ->where('date_absence', $jour->toDateString())->where('heure_debut', $debut ? $debut.':00' : null)
             ->when($absence, fn ($q) => $q->whereKeyNot($absence->id))->exists();
         if ($doublon) {
             throw new RegleMetierException('Cette '.($nature === AbsencePersonnel::RETARD ? 'arrivée en retard' : 'absence').' est déjà saisie.');

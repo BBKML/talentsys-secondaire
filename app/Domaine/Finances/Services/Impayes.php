@@ -137,7 +137,7 @@ final class Impayes
     private function echuesDe(Inscription $inscription): Collection
     {
         return Echeance::query()->with('obligation.inscription.anneeScolaire')
-            ->whereDate('date_limite', '<=', CarbonImmutable::today())
+            ->where('date_limite', '<=', CarbonImmutable::today()->toDateString())
             ->whereHas('obligation', fn (Builder $q) => $q->where('etat', EtatObligation::Active)
                 ->whereHas('inscription', fn (Builder $i) => $i->where('eleve_id', $inscription->eleve_id)))
             ->orderBy('date_limite')->get()
@@ -181,7 +181,7 @@ final class Impayes
             ->join('obligations', 'obligations.id', '=', 'echeances.obligation_id')
             ->join('inscriptions', 'inscriptions.id', '=', 'obligations.inscription_id')
             ->join('annees_scolaires', 'annees_scolaires.id', '=', 'inscriptions.annee_scolaire_id')
-            ->whereDate('echeances.date_limite', '<=', $aujourdhui)
+            ->where('echeances.date_limite', '<=', $aujourdhui->toDateString())
             ->where('echeances.etat', '!=', EtatEcheance::Annulee->value)
             ->where('obligations.etat', EtatObligation::Active->value)
             ->whereIn('inscriptions.eleve_id', $inscrits()->select('eleve_id'))

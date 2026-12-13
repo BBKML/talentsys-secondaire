@@ -9,6 +9,7 @@ use App\Domaine\Socle\Modeles\Periode;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Bulletin validé, figé (RG-EVA-04) : ses données imprimées et leur empreinte. Une
@@ -68,5 +69,15 @@ class Bulletin extends Model
     public function conseil(): BelongsTo
     {
         return $this->belongsTo(ConseilClasse::class, 'conseil_classe_id');
+    }
+
+    /**
+     * Moyennes par matière, en nombres (bulletins de période seulement).
+     *
+     * @return HasMany<MoyenneBulletin, $this>
+     */
+    public function moyennesMatieres(): HasMany
+    {
+        return $this->hasMany(MoyenneBulletin::class);
     }
 }

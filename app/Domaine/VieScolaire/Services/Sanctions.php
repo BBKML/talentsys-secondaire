@@ -184,7 +184,7 @@ final class Sanctions implements TraitementDemande
     {
         return Sanction::query()->whereIn('inscription_id', $inscriptionIds)->where('statut', StatutSanction::Prononcee)
             ->whereHas('type', fn ($q) => $q->where('code', TypeSanction::EXCLUSION_TEMPORAIRE))
-            ->whereDate('date_debut', '<=', $jour->toDateString())->whereDate('date_fin', '>=', $jour->toDateString())
+            ->where('date_debut', '<=', $jour->toDateString())->where('date_fin', '>=', $jour->toDateString())
             ->distinct()->pluck('inscription_id')->map(fn ($id) => (int) $id)->values()->all();
     }
 

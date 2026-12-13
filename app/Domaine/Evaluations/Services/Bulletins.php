@@ -12,6 +12,7 @@ use App\Domaine\Evaluations\Enums\Sanction;
 use App\Domaine\Evaluations\Enums\StatutBulletin;
 use App\Domaine\Evaluations\Modeles\Bulletin;
 use App\Domaine\Evaluations\Modeles\ConseilClasse;
+use App\Domaine\Evaluations\Modeles\MoyenneBulletin;
 use App\Domaine\Finances\Services\ComptesEleves;
 use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Pedagogie\Modeles\Serie;
@@ -65,7 +66,8 @@ final class Bulletins
         $compte = ['nouveaux' => 0, 'rectificatifs' => 0, 'inchanges' => 0];
         foreach ($resultats['eleves'] as $ligne) {
             $contenu = $this->contenu($resultats, $ligne, $conseil->classe, $conseil->periode, $entite);
-            $compte[DB::transaction(fn () => $this->versionner($conseil, $ligne['inscription'], $conseil->periode_id, $contenu, $ligne, $auteur))]++;
+            $matieres = $this->moyennesMatieres($resultats, $ligne);
+            $compte[DB::transaction(fn () => $this->versionner($conseil, $ligne['inscription'], $conseil->periode_id, $contenu, $ligne, $auteur, $matieres))]++;
             if ($apresChaque !== null) {
                 $apresChaque();
             }
@@ -124,8 +126,10 @@ final class Bulletins
         $ligne = $this->resultats->horsClassement($classe, $periode, $inscription);
         $contenu = ['non_classe_motif' => 'élève parti le '.$inscription->date_depart->format('d/m/Y')] + $this->contenu($resultats, $ligne, $classe, $periode, $entite);
 
-        return DB::transaction(function () use ($inscription, $periode, $contenu, $ligne, $auteur) {
-            $this->versionner(null, $inscription, $periode->id, $contenu, $ligne, $auteur);
+        $matieres = $this->moyennesMatieres($resultats, $ligne);
+
+        return DB::transaction(function () use ($inscription, $periode, $contenu, $ligne, $auteur, $matieres) {
+            $this->versionner(null, $inscription, $periode->id, $contenu, $ligne, $auteur, $matieres);
 
             return Bulletin::query()->where('inscription_id', $inscription->id)->where('periode_id', $periode->id)->where('statut', StatutBulletin::Valide)->firstOrFail();
         });
@@ -215,9 +219,10 @@ final class Bulletins
      *
      * @param  array<string, mixed>  $contenu
      * @param  array{moyenne: ?string, rang: ?string, classe: bool, exacte: ?string}  $resultat
+     * @param  list<array<string, mixed>>  $matieres  moyennes par matière en nombres (B-02), bulletin de période
      * @return 'nouveaux'|'rectificatifs'|'inchanges'
      */
-    private function versionner(?ConseilClasse $conseil, Inscription $inscription, ?int $periodeId, array $contenu, array $resultat, User $auteur): string
+    private function versionner(?ConseilClasse $conseil, Inscription $inscription, ?int $periodeId, array $contenu, array $resultat, User $auteur, array $matieres = []): string
     {
         $precedent = Bulletin::query()->where('inscription_id', $inscription->id)->where('periode_id', $periodeId)
             ->where('statut', StatutBulletin::Valide)->orderByDesc('version')->first();
@@ -237,7 +242,7 @@ final class Bulletins
             'moyenne_exacte' => $resultat['exacte'],
         ];
         $precedent?->update(['statut' => StatutBulletin::Remplace]);
-        Bulletin::query()->create([
+        $bulletin = Bulletin::query()->create([
             'entite_id' => $inscription->entite_id, 'inscription_id' => $inscription->id, 'periode_id' => $periodeId,
             'conseil_classe_id' => $conseil?->id, 'version' => $donnees['version'], 'donnees' => $donnees,
             'moyenne' => $resultat['moyenne'], 'rang' => $resultat['rang'] === null ? null : (int) $resultat['rang'],
@@ -246,6 +251,9 @@ final class Bulletins
             'statut' => StatutBulletin::Valide, 'motif_rectification' => $donnees['rectificatif'],
             'genere_par' => $auteur->id, 'genere_le' => $maintenant,
         ]);
+        if ($matieres !== []) {
+            MoyenneBulletin::query()->insert(array_map(fn (array $m) => $m + ['entite_id' => $bulletin->entite_id, 'bulletin_id' => $bulletin->id], $matieres));
+        }
 
         return $precedent === null ? 'nouveaux' : 'rectificatifs';
     }
@@ -369,6 +377,44 @@ final class Bulletins
                 'professeurs' => (bool) $this->parametres->valeur('bulletins.professeurs', $classe->entite_id),
             ],
         ];
+    }
+
+    /**
+     * Audit B-02 : les moyennes par matière du bulletin, en nombres, telles qu'imprimées (mêmes
+     * valeurs que les lignes du JSON, sans mise en forme) ; « NC » et « Dispensé » en état.
+     *
+     * @param  array<string, mixed>  $resultats
+     * @param  array<string, mixed>  $ligne
+     * @return list<array<string, mixed>>
+     */
+    private function moyennesMatieres(array $resultats, array $ligne): array
+    {
+        $lignes = [];
+        foreach ($resultats['matieres'] as $colonne) {
+            $saMatiere = $ligne['matieres'][$colonne['matiere']->id] ?? null;
+            $dispense = $saMatiere === null && in_array($colonne['matiere']->id, $ligne['dispenses'] ?? [], true);
+            if ($saMatiere === null && ! $dispense) {
+                continue;
+            }
+            $rang = (string) ($saMatiere['rang'] ?? '');
+            $lignes[] = [
+                'matiere_id' => $colonne['matiere']->id,
+                'facultative' => $colonne['facultative'],
+                'etat' => match (true) {
+                    $dispense => MoyenneBulletin::DISPENSE,
+                    $saMatiere['moyenne'] === null => MoyenneBulletin::NC,
+                    default => MoyenneBulletin::NOTEE,
+                },
+                'coefficient' => $dispense ? null : $colonne['coefficient'],
+                'moyenne' => $dispense ? null : $saMatiere['moyenne'],
+                'rang' => preg_match('/^\d+/', $rang, $chiffres) === 1 ? (int) $chiffres[0] : null,
+                'ex_aequo' => str_contains($rang, 'ex'),
+                'enseignant' => $colonne['enseignant'],
+                'personnel_id' => $colonne['personnel_id'] ?? null,
+            ];
+        }
+
+        return $lignes;
     }
 
     /**

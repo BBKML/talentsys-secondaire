@@ -127,7 +127,7 @@ final class Calendrier
             throw new RegleMetierException("Ces dates sortent de l'année {$annee->libelle} (du {$annee->date_debut->format('d/m/Y')} au {$annee->date_fin->format('d/m/Y')}).");
         }
         $doublon = $this->visibles($entiteId)->enVigueur()->where('annee_scolaire_id', $annee->id)->where('type', $type)
-            ->whereDate('date_debut', $debut->toDateString())->whereDate('date_fin', $fin->toDateString())->first();
+            ->where('date_debut', $debut->toDateString())->where('date_fin', $fin->toDateString())->first();
         if ($doublon !== null) {
             throw new RegleMetierException("Ces dates sont déjà déclarées : « {$doublon->libelle} ».");
         }
@@ -222,7 +222,7 @@ final class Calendrier
     private function couvrant(int $entiteId, CarbonImmutable $debut, CarbonImmutable $fin): Builder
     {
         return $this->visibles($entiteId)->enVigueur()
-            ->whereDate('date_debut', '<=', $fin->toDateString())->whereDate('date_fin', '>=', $debut->toDateString());
+            ->where('date_debut', '<=', $fin->toDateString())->where('date_fin', '>=', $debut->toDateString());
     }
 
     private function exigerDroit(User $auteur): void

@@ -154,7 +154,7 @@ final class RapportsFinanciers
         $attendu = $classes->sum('attendu');
 
         return [
-            'jour' => (int) $valides()->whereDate('encaisse_le', CarbonImmutable::today())->sum('montant'),
+            'jour' => (int) $valides()->where('encaisse_le', '>=', CarbonImmutable::today())->where('encaisse_le', '<', CarbonImmutable::tomorrow())->sum('montant'),
             'mois' => (int) $valides()->where('encaisse_le', '>=', CarbonImmutable::today()->startOfMonth())->sum('montant'),
             'taux' => $attendu > 0 ? bcdiv(bcmul((string) $classes->sum('encaisse'), '100', 2), (string) $attendu, 1) : null,
             'depenses' => (int) Depense::query()->where('statut', StatutDepense::Payee)->where('date_depense', '>=', CarbonImmutable::today()->startOfMonth())->sum('montant'),

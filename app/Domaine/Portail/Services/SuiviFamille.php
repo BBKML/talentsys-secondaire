@@ -51,9 +51,9 @@ final class SuiviFamille
     {
         $jour = CarbonImmutable::today();
         $fermeture = $this->calendrier->raisonFermeture($inscription->entite_id, $jour);
-        $absences = Absence::query()->with('appel')->where('inscription_id', $inscription->id)->whereDate('date_absence', $jour->toDateString())
+        $absences = Absence::query()->with('appel')->where('inscription_id', $inscription->id)->where('date_absence', $jour->toDateString())
             ->orderBy('demi_journee')->get();
-        $appelFait = Appel::query()->where('classe_id', $inscription->classe_id)->whereDate('date_appel', $jour->toDateString())->exists();
+        $appelFait = Appel::query()->where('classe_id', $inscription->classe_id)->where('date_appel', $jour->toDateString())->exists();
 
         $presence = match (true) {
             $fermeture !== null => ['etat' => 'ferme', 'libelle' => 'Pas de classe aujourd’hui', 'detail' => $fermeture === 'Pas de cours ce jour de la semaine' ? null : $fermeture],
