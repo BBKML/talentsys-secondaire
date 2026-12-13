@@ -72,8 +72,8 @@
                     <x-ui.champ libelle="Avertissement de travail sous" nom="avertissement" inputmode="decimal" wire:model="avertissement" aide="Proposé au conseil, qui décide." />
                     <x-ui.champ libelle="Blâme de travail sous" nom="blame" inputmode="decimal" wire:model="blame" />
                 </div>
-                <label class="flex items-center gap-2.5 text-[15px]"><input type="checkbox" wire:model="rangMatiere" class="size-[18px] accent-encre-600"> Afficher le rang par matière sur le bulletin</label>
-                <label class="flex items-center gap-2.5 text-[15px]"><input type="checkbox" wire:model="professeurs" class="size-[18px] accent-encre-600"> Bulletin : nom du professeur de chaque matière</label>
+                <label class="flex items-center gap-2.5 text-courant"><input type="checkbox" wire:model="rangMatiere" class="size-[18px] accent-encre-600"> Afficher le rang par matière sur le bulletin</label>
+                <label class="flex items-center gap-2.5 text-courant"><input type="checkbox" wire:model="professeurs" class="size-[18px] accent-encre-600"> Bulletin : nom du professeur de chaque matière</label>
                 <div class="sm:col-span-2">
                     <x-ui.champ libelle="Texte en pied de bulletin" nom="pied" wire:model="pied" facultatif aide="Par exemple : « Il n’est pas délivré de duplicata. »" />
                 </div>
@@ -93,7 +93,7 @@
                     <option value="1">un</option>
                     <option value="2">deux</option>
                 </x-ui.selecteur>
-                <label class="flex items-start gap-2.5 text-[15px] sm:col-span-2"><input type="checkbox" wire:model="retenue" class="mt-0.5 size-[18px] accent-encre-600"> <span>Retenir le bulletin d’un élève qui a un solde échu : il n’est ni imprimé ni publié avant règlement ; ses notes restent consultables.</span></label>
+                <label class="flex items-start gap-2.5 text-courant sm:col-span-2"><input type="checkbox" wire:model="retenue" class="mt-0.5 size-[18px] accent-encre-600"> <span>Retenir le bulletin d’un élève qui a un solde échu : il n’est ni imprimé ni publié avant règlement ; ses notes restent consultables.</span></label>
             </div>
         </x-ui.panneau>
 
@@ -165,7 +165,7 @@
                 @error('champs')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
                 <x-ui.champ libelle="Libellé" nom="champs.libelle" wire:model="champs.libelle" />
                 <x-ui.champ libelle="Poids" nom="champs.poids_defaut" inputmode="decimal" wire:model="champs.poids_defaut" />
-                <label class="flex items-center gap-2.5 text-[15px]"><input type="checkbox" wire:model="champs.actif" class="size-[18px] accent-encre-600"> Actif</label>
+                <label class="flex items-center gap-2.5 text-courant"><input type="checkbox" wire:model="champs.actif" class="size-[18px] accent-encre-600"> Actif</label>
             </form>
             <x-slot:pied>
                 <x-ui.bouton variante="secondaire" wire:click="fermerPanneau">Annuler</x-ui.bouton>
@@ -180,8 +180,8 @@
                 <x-ui.selecteur libelle="Famille" nom="mesure.categorie" wire:model="mesure.categorie">
                     @foreach ($categories as $categorie)<option value="{{ $categorie->value }}">{{ $categorie->libelle() }}</option>@endforeach
                 </x-ui.selecteur>
-                <label class="flex items-center gap-2.5 text-[15px]"><input type="checkbox" wire:model="mesure.visible_parents" class="size-[18px] accent-encre-600"> Visible des parents (par défaut)</label>
-                <label class="flex items-center gap-2.5 text-[15px]"><input type="checkbox" wire:model="mesure.actif" class="size-[18px] accent-encre-600"> Active</label>
+                <label class="flex items-center gap-2.5 text-courant"><input type="checkbox" wire:model="mesure.visible_parents" class="size-[18px] accent-encre-600"> Visible des parents (par défaut)</label>
+                <label class="flex items-center gap-2.5 text-courant"><input type="checkbox" wire:model="mesure.actif" class="size-[18px] accent-encre-600"> Active</label>
             </form>
             <x-slot:pied>
                 <x-ui.bouton variante="secondaire" wire:click="fermerPanneau">Annuler</x-ui.bouton>
@@ -201,7 +201,7 @@
                     <x-ui.champ libelle="Moyenne dès" nom="phrase.moyenne_min" inputmode="decimal" wire:model="phrase.moyenne_min" facultatif />
                     <x-ui.champ libelle="Jusqu’à" nom="phrase.moyenne_max" inputmode="decimal" wire:model="phrase.moyenne_max" facultatif />
                 </div>
-                <label class="flex items-center gap-2.5 text-[15px]"><input type="checkbox" wire:model="phrase.actif" class="size-[18px] accent-encre-600"> Active</label>
+                <label class="flex items-center gap-2.5 text-courant"><input type="checkbox" wire:model="phrase.actif" class="size-[18px] accent-encre-600"> Active</label>
             </form>
             <x-slot:pied>
                 <x-ui.bouton variante="secondaire" wire:click="fermerPanneau">Annuler</x-ui.bouton>

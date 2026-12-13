@@ -31,7 +31,7 @@
                                     <td class="tabular-nums text-texte-2">{{ $loop->iteration }}</td>
                                     <td class="font-medium">{{ $inscription->eleve->nom }} {{ $inscription->eleve->prenoms }}</td>
                                     <td>
-                                        <select aria-label="Résultat de {{ $inscription->eleve->prenoms }}" wire:change="enregistrer({{ $inscription->id }}, 'resultat', $event.target.value)" class="h-9 rounded-md border border-trait-fort bg-white px-2 text-sm">
+                                        <select aria-label="Résultat de {{ $inscription->eleve->prenoms }}" wire:change="enregistrer({{ $inscription->id }}, 'resultat', $event.target.value)" class="h-9 rounded-champ border border-trait-fort bg-white px-2 text-sm">
                                             <option value="">Non connu</option>
                                             @foreach ($issues as $issue)
                                                 <option value="{{ $issue->value }}" @selected($resultat?->resultat === $issue)>{{ $issue->libelle() }}</option>
@@ -40,7 +40,7 @@
                                     </td>
                                     <td>
                                         @if ($resultat?->resultat->value === 'admis')
-                                            <input type="text" maxlength="30" aria-label="Mention de {{ $inscription->eleve->prenoms }}" value="{{ $resultat->mention }}" wire:change="enregistrer({{ $inscription->id }}, 'mention', $event.target.value)" class="h-9 w-48 rounded-md border border-trait-fort px-2 text-[15px]" placeholder="Passable, Assez bien…">
+                                            <input type="text" maxlength="30" aria-label="Mention de {{ $inscription->eleve->prenoms }}" value="{{ $resultat->mention }}" wire:change="enregistrer({{ $inscription->id }}, 'mention', $event.target.value)" class="h-9 w-48 rounded-champ border border-trait-fort px-2 text-courant" placeholder="Passable, Assez bien…">
                                         @endif
                                     </td>
                                 </tr>

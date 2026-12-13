@@ -15,7 +15,7 @@
         @if ($ecart['ajout'] !== [] || $ecart['retrait'] !== [])
             <x-ui.panneau>
                 <div class="flex flex-wrap items-center justify-between gap-3 p-5">
-                    <p class="text-[15px]">
+                    <p class="text-courant">
                         Ce rôle a été adapté :
                         <strong class="tabular-nums">{{ count($ecart['ajout']) }}</strong> droit{{ count($ecart['ajout']) > 1 ? 's' : '' }} ajouté{{ count($ecart['ajout']) > 1 ? 's' : '' }},
                         <strong class="tabular-nums">{{ count($ecart['retrait']) }}</strong> retiré{{ count($ecart['retrait']) > 1 ? 's' : '' }} par rapport à la version livrée.

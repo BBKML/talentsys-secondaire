@@ -21,13 +21,13 @@
     @endif
 
     @if ($reunion->ordre_du_jour)
-        <x-ui.panneau titre="Ordre du jour" class="pb-4"><p class="px-5 text-[15px] whitespace-pre-line">{{ $reunion->ordre_du_jour }}</p></x-ui.panneau>
+        <x-ui.panneau titre="Ordre du jour" class="pb-4"><p class="px-5 text-courant whitespace-pre-line">{{ $reunion->ordre_du_jour }}</p></x-ui.panneau>
     @endif
 
     @if ($papier->isNotEmpty())
         <x-ui.panneau titre="Convocations sur papier" class="pb-4">
             <p class="px-5 text-sm text-texte-2">Ces personnes n’ont pas d’adresse e-mail. Pour les parents, les courriers attendent dans « Courriers aux familles ».</p>
-            <ul class="mt-2 list-disc px-10 text-[15px]">
+            <ul class="mt-2 list-disc px-10 text-courant">
                 @foreach ($papier as $participant)
                     <li wire:key="papier-{{ $participant->id }}">{{ $participant->nom }}</li>
                 @endforeach
@@ -85,15 +85,15 @@
         </x-slot:actions>
         <div class="flex flex-col gap-4 px-5">
             @if ($figee)
-                <p class="text-[15px]">Version {{ $reunion->pv_version }} validée le {{ $reunion->pv_valide_le->format('d/m/Y') }} par {{ $reunion->valideurPv?->nomComplet() }} : elle est figée.</p>
-                <p class="text-[15px] whitespace-pre-line">{{ $reunion->pv_contenu }}</p>
+                <p class="text-courant">Version {{ $reunion->pv_version }} validée le {{ $reunion->pv_valide_le->format('d/m/Y') }} par {{ $reunion->valideurPv?->nomComplet() }} : elle est figée.</p>
+                <p class="text-courant whitespace-pre-line">{{ $reunion->pv_contenu }}</p>
                 @if ($gerer)
                     <div><x-ui.bouton variante="secondaire" wire:click="ouvrir('correction')">Corriger (nouvelle version)</x-ui.bouton></div>
                 @endif
             @elseif ($annulee)
-                <p class="text-[15px] text-texte-2">Pas de procès-verbal pour une réunion annulée.</p>
+                <p class="text-courant text-texte-2">Pas de procès-verbal pour une réunion annulée.</p>
             @elseif (! $passee)
-                <p class="text-[15px] text-texte-2">Le procès-verbal se rédige après la réunion.</p>
+                <p class="text-courant text-texte-2">Le procès-verbal se rédige après la réunion.</p>
             @else
                 @if ($reunion->pv_version > 1)
                     <p class="text-sm text-texte-2">Version {{ $reunion->pv_version }} en cours de correction : {{ $reunion->pv_motif_correction }}</p>
@@ -101,11 +101,11 @@
                 @can('reunions.gerer')
                     <form wire:submit="enregistrerPv" class="flex flex-col gap-3">
                         <label for="pv-reunion" class="text-sm font-semibold">Compte rendu</label>
-                        <textarea id="pv-reunion" wire:model="pv" rows="10" class="rounded-champ border border-trait-fort px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
+                        <textarea id="pv-reunion" wire:model="pv" rows="10" class="rounded-champ border border-trait-fort px-3 py-2 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                         <div><x-ui.bouton type="submit" variante="secondaire" chargement="enregistrerPv">Enregistrer le procès-verbal</x-ui.bouton></div>
                     </form>
                 @else
-                    <p class="text-[15px] whitespace-pre-line">{{ $reunion->pv_contenu ?: 'Procès-verbal non encore rédigé.' }}</p>
+                    <p class="text-courant whitespace-pre-line">{{ $reunion->pv_contenu ?: 'Procès-verbal non encore rédigé.' }}</p>
                 @endcan
                 @if ($reunion->pv_contenu)
                     @can('reunions.valider')
@@ -133,7 +133,7 @@
             <form id="form-motif" wire:submit="confirmerPanneau" class="flex flex-col gap-4">
                 @error('panneau')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
                 <label for="motif-reunion" class="text-sm font-semibold">{{ $panneau === 'annulation' ? 'Motif de l’annulation' : 'Motif de la correction' }}</label>
-                <textarea id="motif-reunion" wire:model="motif" rows="3" class="rounded-champ border border-trait-fort px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
+                <textarea id="motif-reunion" wire:model="motif" rows="3" class="rounded-champ border border-trait-fort px-3 py-2 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                 @if ($panneau === 'correction')
                     <p class="text-sm text-texte-2">La version validée reste consultable ; la nouvelle version devra être validée à son tour.</p>
                 @endif

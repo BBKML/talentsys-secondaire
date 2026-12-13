@@ -13,7 +13,7 @@
     <nav aria-label="Sections des prêts" class="flex flex-wrap gap-1 border-b border-trait">
         @foreach ($onglets as $cle => $libelle)
             <button type="button" wire:click="$set('onglet', '{{ $cle }}')" @if ($onglet === $cle) aria-current="page" @endif
-                class="-mb-px border-b-2 px-3 py-2.5 text-[15px] {{ $onglet === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
+                class="-mb-px border-b-2 px-3 py-2.5 text-courant {{ $onglet === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
         @endforeach
     </nav>
 
@@ -95,17 +95,17 @@
                 </x-ui.selecteur>
                 <fieldset class="flex flex-col gap-2">
                     <legend class="mb-1 text-sm font-semibold">Emprunteur</legend>
-                    <label class="flex items-center gap-2 text-[15px]"><input type="radio" wire:model.live="pret.emprunteur_type" value="personnel" class="size-[18px] accent-encre-600"> Un enseignant</label>
-                    <label class="flex items-center gap-2 text-[15px]"><input type="radio" wire:model.live="pret.emprunteur_type" value="eleve" class="size-[18px] accent-encre-600"> Un élève</label>
+                    <label class="flex items-center gap-2 text-courant"><input type="radio" wire:model.live="pret.emprunteur_type" value="personnel" class="size-[18px] accent-encre-600"> Un enseignant</label>
+                    <label class="flex items-center gap-2 text-courant"><input type="radio" wire:model.live="pret.emprunteur_type" value="eleve" class="size-[18px] accent-encre-600"> Un élève</label>
                 </fieldset>
                 @if (($pret['emprunteur_type'] ?? '') === 'eleve')
                     @if ($eleveChoisi)
-                        <p class="text-[15px]">Élève : <span class="font-semibold">{{ $eleveChoisi->eleve->nomComplet() }}</span> ({{ $eleveChoisi->classe->nom }})
+                        <p class="text-courant">Élève : <span class="font-semibold">{{ $eleveChoisi->eleve->nomComplet() }}</span> ({{ $eleveChoisi->classe->nom }})
                             <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="$set('pret.inscription_id', '')">Changer</x-ui.bouton></p>
                     @else
                         <x-ui.champ libelle="Rechercher l’élève" nom="rechercheEleve" wire:model.live.debounce.300ms="rechercheEleve" aide="Nom, prénom ou matricule." />
                         @foreach ($eleves as $eleve)
-                            <button type="button" wire:key="eleve-{{ $eleve->id }}" wire:click="choisirEleve({{ $eleve->id }})" class="rounded-[6px] border border-trait px-3 py-2 text-left text-[15px] hover:bg-discret">{{ $eleve->eleve->nomComplet() }} · {{ $eleve->classe->nom }}</button>
+                            <button type="button" wire:key="eleve-{{ $eleve->id }}" wire:click="choisirEleve({{ $eleve->id }})" class="rounded-champ border border-trait px-3 py-2 text-left text-courant hover:bg-discret">{{ $eleve->eleve->nomComplet() }} · {{ $eleve->classe->nom }}</button>
                         @endforeach
                     @endif
                 @else
@@ -128,8 +128,8 @@
                     <legend class="mb-1 text-sm font-semibold">Matériel prêté</legend>
                     @forelse ($articles as $article)
                         <div wire:key="quantite-{{ $article->id }}" class="flex items-center justify-between gap-3">
-                            <label for="quantite-{{ $article->id }}" class="text-[15px]">{{ $article->designation() }} <span class="text-sm text-texte-2">· {{ $disponibles[$article->id] ?? 0 }} disponible(s)</span></label>
-                            <input id="quantite-{{ $article->id }}" type="text" inputmode="numeric" wire:model="quantites.{{ $article->id }}" class="h-9 w-20 rounded-[6px] border border-trait-fort px-3 text-right text-[15px] tabular-nums">
+                            <label for="quantite-{{ $article->id }}" class="text-courant">{{ $article->designation() }} <span class="text-sm text-texte-2">· {{ $disponibles[$article->id] ?? 0 }} disponible(s)</span></label>
+                            <input id="quantite-{{ $article->id }}" type="text" inputmode="numeric" wire:model="quantites.{{ $article->id }}" class="h-9 w-20 rounded-champ border border-trait-fort px-3 text-right text-courant tabular-nums">
                         </div>
                     @empty
                         <p class="text-sm text-texte-2">Aucun article prêtable : cochez « Prêté » sur les articles concernés, dans l’écran Stock.</p>
@@ -152,7 +152,7 @@
                 @foreach ($cibleRetour->lignes as $lp)
                     @if ($lp->enCours() > 0)
                         <fieldset wire:key="retour-{{ $lp->id }}" class="flex flex-col gap-2">
-                            <legend class="mb-1 text-[15px] font-semibold">{{ $lp->article->designation() }} · {{ $lp->enCours() }} encore en prêt</legend>
+                            <legend class="mb-1 text-courant font-semibold">{{ $lp->article->designation() }} · {{ $lp->enCours() }} encore en prêt</legend>
                             <div class="grid grid-cols-3 gap-3">
                                 <x-ui.champ libelle="Bon état" :nom="'retours.'.$lp->id.'.bon'" wire:model="retours.{{ $lp->id }}.bon" inputmode="numeric" />
                                 <x-ui.champ libelle="Abîmé" :nom="'retours.'.$lp->id.'.abime'" wire:model="retours.{{ $lp->id }}.abime" inputmode="numeric" />

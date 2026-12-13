@@ -24,7 +24,7 @@
     <nav aria-label="Sections de la bibliothèque" class="-mx-4 flex gap-1 overflow-x-auto border-b border-trait px-4 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0">
         @foreach ($onglets as $cle => $libelle)
             <button type="button" wire:click="changerOnglet('{{ $cle }}')" @if ($onglet === $cle) aria-current="page" @endif
-                class="-mb-px shrink-0 border-b-2 px-3 py-2.5 text-[15px] {{ $onglet === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
+                class="-mb-px shrink-0 border-b-2 px-3 py-2.5 text-courant {{ $onglet === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
         @endforeach
     </nav>
 
@@ -57,7 +57,7 @@
                     <li wire:key="ressource-{{ $ressource->id }}" class="flex flex-col overflow-hidden rounded-panneau border border-trait bg-white shadow-pose transition-shadow hover:shadow-[0_4px_14px_rgb(23_28_38/0.08)]">
                         <x-bibliotheque.couverture :ressource="$ressource" class="h-28" />
                         <div class="flex flex-1 flex-col gap-1.5 p-4">
-                            <span class="text-[16px] leading-snug font-semibold">{{ $ressource->titre }}</span>
+                            <span class="text-courant leading-snug font-semibold">{{ $ressource->titre }}</span>
                             <span class="text-sm text-texte-2">{{ collect([$ressource->matiere?->libelle, $ressource->niveau?->libelle, $ressource->auteurs])->filter()->implode(' · ') ?: $ressource->categorie->libelle() }}</span>
                             <span class="flex flex-wrap items-center gap-2">
                                 @if ($ressource->visibilite === 'classes')
@@ -69,7 +69,7 @@
                                 @endif
                             </span>
                             @if ($ressource->description)
-                                <p class="line-clamp-3 text-[15px] text-texte-2">{{ $ressource->description }}</p>
+                                <p class="line-clamp-3 text-courant text-texte-2">{{ $ressource->description }}</p>
                             @endif
                             <span class="text-sm text-texte-2">Publiée par {{ $ressource->auteur->nomComplet() }} le {{ $ressource->created_at->format('d/m/Y') }}{{ $ressource->tailleLisible() ? ' · '.$ressource->tailleLisible() : '' }}</span>
                             <div class="mt-auto flex flex-wrap items-center gap-2 pt-2">
@@ -96,7 +96,7 @@
                 @foreach ($ressources as $ressource)
                     @php $libres = $disponibles[$ressource->id] ?? 0; @endphp
                     <li wire:key="livre-{{ $ressource->id }}" class="flex flex-col gap-2">
-                        <x-bibliotheque.couverture :ressource="$ressource" :livre="true" class="aspect-[3/4] rounded-[6px] shadow-[0_6px_16px_rgb(23_28_38/0.18)]" />
+                        <x-bibliotheque.couverture :ressource="$ressource" :livre="true" class="aspect-[3/4] rounded-champ shadow-[0_6px_16px_rgb(23_28_38/0.18)]" />
                         <span class="sr-only">{{ $ressource->titre }}</span>
                         <span class="text-sm text-texte-2">{{ collect([$ressource->categorie->libelle().($ressource->visibilite === 'personnel' ? ' · personnel' : ''), $ressource->cote ? 'cote '.$ressource->cote : null])->filter()->implode(' · ') }}</span>
                         <x-ui.etiquette :ton="$libres > 0 ? 'succes' : 'attention'" class="self-start">{{ $libres }} sur {{ $ressource->exemplaires_en_rayon }} disponible{{ $libres > 1 ? 's' : '' }}</x-ui.etiquette>
@@ -206,7 +206,7 @@
                 <x-ui.champ libelle="Auteur(s)" nom="fiche.auteurs" wire:model="fiche.auteurs" facultatif />
                 <div class="flex flex-col gap-1.5">
                     <label for="champ-fichier" class="text-sm font-semibold">Fichier @if ($cible)<span class="font-normal text-texte-2">(pour le remplacer)</span>@endif</label>
-                    <input id="champ-fichier" type="file" wire:model="fichier" accept=".pdf,.jpg,.jpeg,.png,.txt,.mp3,.mp4" class="text-[15px] file:mr-3 file:min-h-10 file:rounded-champ file:border file:border-trait-fort file:bg-white file:px-3 file:font-medium">
+                    <input id="champ-fichier" type="file" wire:model="fichier" accept=".pdf,.jpg,.jpeg,.png,.txt,.mp3,.mp4" class="text-courant file:mr-3 file:min-h-10 file:rounded-champ file:border file:border-trait-fort file:bg-white file:px-3 file:font-medium">
                     <p wire:loading wire:target="fichier" class="text-sm text-texte-2">Envoi du fichier…</p>
                     @error('fichier')<p class="text-sm text-erreur">{{ $message }}</p>@enderror
                     <p class="text-sm text-texte-2">PDF, image JPG ou PNG, texte, son MP3 ou vidéo MP4 : tout se lit dans la plateforme. 10 Mo au plus pour un document, 50 Mo pour une vidéo ou un son. Un document Word, PowerPoint ou Excel s’enregistre d’abord en PDF (Fichier › Enregistrer sous › PDF).</p>
@@ -216,7 +216,7 @@
                     <legend class="mb-1 text-sm font-semibold">Pour qui ?</legend>
                     @foreach ($visibilites as $valeur => $libelle)
                         @if ($valeur !== 'tous' || $peutGerer)
-                            <label class="flex items-center gap-2 text-[15px]"><input type="radio" wire:model.live="fiche.visibilite" value="{{ $valeur }}" class="size-[18px] accent-encre-600"> {{ $libelle }}</label>
+                            <label class="flex items-center gap-2 text-courant"><input type="radio" wire:model.live="fiche.visibilite" value="{{ $valeur }}" class="size-[18px] accent-encre-600"> {{ $libelle }}</label>
                         @endif
                     @endforeach
                 </fieldset>
@@ -224,7 +224,7 @@
                     <fieldset class="flex flex-col gap-2">
                         <legend class="mb-1 text-sm font-semibold">Classes</legend>
                         @forelse ($classes as $classe)
-                            <label wire:key="classe-{{ $classe->id }}" class="flex items-center gap-2 text-[15px]"><input type="checkbox" wire:model="classesChoisies" value="{{ $classe->id }}" class="size-[18px] accent-encre-600"> {{ $classe->nom }}</label>
+                            <label wire:key="classe-{{ $classe->id }}" class="flex items-center gap-2 text-courant"><input type="checkbox" wire:model="classesChoisies" value="{{ $classe->id }}" class="size-[18px] accent-encre-600"> {{ $classe->nom }}</label>
                         @empty
                             <p class="text-sm text-texte-2">Aucune classe : vous publiez pour les classes où vous êtes affecté cette année.</p>
                         @endforelse
@@ -232,7 +232,7 @@
                 @endif
                 <div class="flex flex-col gap-1.5">
                     <label for="champ-description" class="text-sm font-semibold">Description <span class="font-normal text-texte-2">(facultatif)</span></label>
-                    <textarea id="champ-description" wire:model="fiche.description" rows="3" maxlength="1000" class="rounded-champ border border-trait-fort px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
+                    <textarea id="champ-description" wire:model="fiche.description" rows="3" maxlength="1000" class="rounded-champ border border-trait-fort px-3 py-2 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                 </div>
             </form>
             <x-slot:pied>
@@ -275,8 +275,8 @@
                 </div>
                 <fieldset class="flex flex-col gap-2">
                     <legend class="mb-1 text-sm font-semibold">Visible par</legend>
-                    <label class="flex items-center gap-2 text-[15px]"><input type="radio" wire:model="fiche.visibilite" value="tous" class="size-[18px] accent-encre-600"> Tout l’établissement, familles comprises</label>
-                    <label class="flex items-center gap-2 text-[15px]"><input type="radio" wire:model="fiche.visibilite" value="personnel" class="size-[18px] accent-encre-600"> Le personnel seulement (livre du maître…)</label>
+                    <label class="flex items-center gap-2 text-courant"><input type="radio" wire:model="fiche.visibilite" value="tous" class="size-[18px] accent-encre-600"> Tout l’établissement, familles comprises</label>
+                    <label class="flex items-center gap-2 text-courant"><input type="radio" wire:model="fiche.visibilite" value="personnel" class="size-[18px] accent-encre-600"> Le personnel seulement (livre du maître…)</label>
                 </fieldset>
                 @if (! $cible)
                     <x-ui.champ libelle="Nombre d’exemplaires" nom="nombre" inputmode="numeric" wire:model="nombre" aide="Chacun reçoit un numéro (L0012-1, L0012-2…) à coller sur le livre." />
@@ -292,9 +292,9 @@
     @if ($panneau === 'exemplaires' && $cibleRessource)
         <x-ui.panneau-lateral :titre="'Exemplaires · '.$cibleRessource->titre">
             @error('panneau')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
-            <ul class="flex flex-col divide-y divide-trait-doux rounded-[8px] border border-trait">
+            <ul class="flex flex-col divide-y divide-trait-doux rounded-champ border border-trait">
                 @foreach ($cibleRessource->exemplaires as $exemplaire)
-                    <li wire:key="exemplaire-{{ $exemplaire->id }}" class="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-[15px]">
+                    <li wire:key="exemplaire-{{ $exemplaire->id }}" class="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-courant">
                         <span class="font-semibold tabular-nums">{{ $exemplaire->code }}{{ $exemplaire->etat === 'abime' ? ' · abîmé' : '' }}</span>
                         @if ($exemplaire->retire_le)
                             <span class="text-sm text-texte-2">Retiré le {{ $exemplaire->retire_le->format('d/m/Y') }} · {{ $exemplaire->motif_retrait }}</span>
@@ -333,7 +333,7 @@
         <x-ui.panneau-lateral :titre="'Archiver · '.$cibleRessource->titre">
             <form id="form-archiver" wire:submit="archiver" class="flex flex-col gap-5">
                 @error('panneau')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
-                <p class="text-[15px] text-texte-2">La ressource ne sera plus proposée, ni ici ni dans le portail des familles. Elle reste dans les archives de l’établissement.</p>
+                <p class="text-courant text-texte-2">La ressource ne sera plus proposée, ni ici ni dans le portail des familles. Elle reste dans les archives de l’établissement.</p>
                 <x-ui.champ libelle="Motif" nom="motif" wire:model="motif" placeholder="Programme changé, nouvelle édition…" />
             </form>
             <x-slot:pied>
@@ -348,27 +348,27 @@
             <form id="form-pret" wire:submit="preter" class="flex flex-col gap-5">
                 @error('panneau')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
                 @if ($exemplaireChoisi)
-                    <p class="text-[15px]">Livre : <span class="font-semibold">{{ $exemplaireChoisi->ressource->titre }}</span> · exemplaire {{ $exemplaireChoisi->code }}
+                    <p class="text-courant">Livre : <span class="font-semibold">{{ $exemplaireChoisi->ressource->titre }}</span> · exemplaire {{ $exemplaireChoisi->code }}
                         <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="$set('pret.exemplaire_id', '')">Changer</x-ui.bouton></p>
                 @else
                     <x-ui.champ libelle="Rechercher le livre" nom="rechercheExemplaire" wire:model.live.debounce.300ms="rechercheExemplaire" aide="Titre ou numéro d’exemplaire (L0012-1)." />
                     @foreach ($exemplairesLibres as $exemplaire)
-                        <button type="button" wire:key="libre-{{ $exemplaire->id }}" wire:click="choisirExemplaire({{ $exemplaire->id }})" class="rounded-[6px] border border-trait px-3 py-2 text-left text-[15px] hover:bg-discret">{{ $exemplaire->ressource->titre }} · {{ $exemplaire->code }}</button>
+                        <button type="button" wire:key="libre-{{ $exemplaire->id }}" wire:click="choisirExemplaire({{ $exemplaire->id }})" class="rounded-champ border border-trait px-3 py-2 text-left text-courant hover:bg-discret">{{ $exemplaire->ressource->titre }} · {{ $exemplaire->code }}</button>
                     @endforeach
                 @endif
                 <fieldset class="flex flex-col gap-2">
                     <legend class="mb-1 text-sm font-semibold">Emprunteur</legend>
-                    <label class="flex items-center gap-2 text-[15px]"><input type="radio" wire:model.live="pret.type" value="eleve" class="size-[18px] accent-encre-600"> Un élève</label>
-                    <label class="flex items-center gap-2 text-[15px]"><input type="radio" wire:model.live="pret.type" value="personnel" class="size-[18px] accent-encre-600"> Un membre du personnel</label>
+                    <label class="flex items-center gap-2 text-courant"><input type="radio" wire:model.live="pret.type" value="eleve" class="size-[18px] accent-encre-600"> Un élève</label>
+                    <label class="flex items-center gap-2 text-courant"><input type="radio" wire:model.live="pret.type" value="personnel" class="size-[18px] accent-encre-600"> Un membre du personnel</label>
                 </fieldset>
                 @if (($pret['type'] ?? '') === 'eleve')
                     @if ($eleveChoisi)
-                        <p class="text-[15px]">Élève : <span class="font-semibold">{{ $eleveChoisi->eleve->nomComplet() }}</span> ({{ $eleveChoisi->classe->nom }})
+                        <p class="text-courant">Élève : <span class="font-semibold">{{ $eleveChoisi->eleve->nomComplet() }}</span> ({{ $eleveChoisi->classe->nom }})
                             <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="$set('pret.inscription_id', '')">Changer</x-ui.bouton></p>
                     @else
                         <x-ui.champ libelle="Rechercher l’élève" nom="rechercheEleve" wire:model.live.debounce.300ms="rechercheEleve" aide="Nom, prénom ou matricule." />
                         @foreach ($eleves as $eleve)
-                            <button type="button" wire:key="eleve-{{ $eleve->id }}" wire:click="choisirEleve({{ $eleve->id }})" class="rounded-[6px] border border-trait px-3 py-2 text-left text-[15px] hover:bg-discret">{{ $eleve->eleve->nomComplet() }} · {{ $eleve->classe->nom }}</button>
+                            <button type="button" wire:key="eleve-{{ $eleve->id }}" wire:click="choisirEleve({{ $eleve->id }})" class="rounded-champ border border-trait px-3 py-2 text-left text-courant hover:bg-discret">{{ $eleve->eleve->nomComplet() }} · {{ $eleve->classe->nom }}</button>
                         @endforeach
                     @endif
                 @else
@@ -392,11 +392,11 @@
     @if ($panneau === 'retour' && $cibleEmprunt)
         <x-ui.panneau-lateral :titre="'Retour · '.$cibleEmprunt->exemplaire->ressource->titre">
             @error('panneau')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
-            <p class="text-[15px]">Exemplaire <span class="font-semibold">{{ $cibleEmprunt->exemplaire->code }}</span>, emprunté le {{ $cibleEmprunt->emprunte_le->format('d/m/Y') }} par {{ $cibleEmprunt->emprunteur() }}.</p>
+            <p class="text-courant">Exemplaire <span class="font-semibold">{{ $cibleEmprunt->exemplaire->code }}</span>, emprunté le {{ $cibleEmprunt->emprunte_le->format('d/m/Y') }} par {{ $cibleEmprunt->emprunteur() }}.</p>
             <form id="form-retour" wire:submit="rendre" class="flex flex-col gap-2">
                 <p class="mb-1 text-sm font-semibold">État du livre rendu</p>
-                <label class="flex items-center gap-2 text-[15px]"><input type="radio" wire:model="etatRetour" value="bon" class="size-[18px] accent-encre-600"> Bon état</label>
-                <label class="flex items-center gap-2 text-[15px]"><input type="radio" wire:model="etatRetour" value="abime" class="size-[18px] accent-encre-600"> Abîmé (il reste prêtable)</label>
+                <label class="flex items-center gap-2 text-courant"><input type="radio" wire:model="etatRetour" value="bon" class="size-[18px] accent-encre-600"> Bon état</label>
+                <label class="flex items-center gap-2 text-courant"><input type="radio" wire:model="etatRetour" value="abime" class="size-[18px] accent-encre-600"> Abîmé (il reste prêtable)</label>
             </form>
             <form wire:submit="declarerPerdu" class="flex flex-col gap-3 border-t border-trait pt-4">
                 <p class="text-sm font-semibold">Livre perdu ?</p>

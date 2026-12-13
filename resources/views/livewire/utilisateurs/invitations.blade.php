@@ -12,10 +12,10 @@
     <x-utilisateurs.onglets actif="utilisateurs.invitations" />
 
     @if ($resultat)
-        <div class="flex flex-col gap-4 rounded-[10px] border border-encre-200 bg-white px-5 py-4" x-data>
+        <div class="flex flex-col gap-4 rounded-panneau border border-encre-200 bg-white px-5 py-4" x-data>
             <div class="flex flex-wrap items-start justify-between gap-3">
                 <div class="flex flex-col gap-1">
-                    <span class="text-[15px] font-semibold">Comptes créés</span>
+                    <span class="text-courant font-semibold">Comptes créés</span>
                     <span class="text-sm text-texte-2">{{ count($resultat['invites']) }} invitation(s) envoyée(s) par e-mail{{ $resultat['invites'] ? ' : '.implode(', ', $resultat['invites']) : '' }}.</span>
                 </div>
                 <div class="flex gap-2">
@@ -32,7 +32,7 @@
                         <thead><tr><th>Nom</th><th>Identifiant</th><th>Mot de passe temporaire</th></tr></thead>
                         <tbody>
                             @foreach ($resultat['motsDePasse'] as $ligne)
-                                <tr><td>{{ $ligne['nom'] }}</td><td class="tabular-nums">{{ $ligne['identifiant'] }}</td><td><code class="rounded-[6px] bg-fond px-2 py-1 font-mono tracking-wider">{{ $ligne['motDePasse'] }}</code></td></tr>
+                                <tr><td>{{ $ligne['nom'] }}</td><td class="tabular-nums">{{ $ligne['identifiant'] }}</td><td><code class="rounded-champ bg-fond px-2 py-1 font-mono tracking-wider">{{ $ligne['motDePasse'] }}</code></td></tr>
                             @endforeach
                         </tbody>
                     </table>
@@ -49,7 +49,7 @@
             <x-ui.etat-vide titre="Tout le personnel en poste a un compte" texte="Les nouveaux membres du personnel apparaîtront ici dès leur enregistrement." />
         @else
             <form wire:submit="creerComptes" class="flex flex-col gap-4 px-5 pt-1 pb-5">
-                <p class="text-[15px] text-texte-2">{{ $sansCompte->count() }} membre(s) du personnel en poste n'ont pas encore de compte. Le rôle est proposé selon la fonction : vérifiez-le avant de créer. Ceux qui ont une adresse e-mail reçoivent une invitation.</p>
+                <p class="text-courant text-texte-2">{{ $sansCompte->count() }} membre(s) du personnel en poste n'ont pas encore de compte. Le rôle est proposé selon la fonction : vérifiez-le avant de créer. Ceux qui ont une adresse e-mail reçoivent une invitation.</p>
                 <div class="overflow-x-auto">
                     <table class="tableau">
                         <thead><tr><th class="w-10"><span class="sr-only">Créer</span></th><th>Nom</th><th>Fonction</th><th>Contact</th><th>Rôle du compte</th></tr></thead>
@@ -70,7 +70,7 @@
                                     </td>
                                     <td>
                                         <label for="role-{{ $ligne['personnel']->id }}" class="sr-only">Rôle de {{ $ligne['personnel']->nomComplet() }}</label>
-                                        <select id="role-{{ $ligne['personnel']->id }}" wire:model="roles.{{ $ligne['personnel']->id }}" class="h-9 rounded-[6px] border border-trait-fort bg-white px-2 text-[15px]">
+                                        <select id="role-{{ $ligne['personnel']->id }}" wire:model="roles.{{ $ligne['personnel']->id }}" class="h-9 rounded-champ border border-trait-fort bg-white px-2 text-courant">
                                             <option value="">À choisir</option>
                                             @foreach ($rolesProposes as $cle => $libelle)<option value="{{ $cle }}">{{ $libelle }}</option>@endforeach
                                         </select>
@@ -88,7 +88,7 @@
     @if ($aInviter->isNotEmpty())
         <x-ui.panneau titre="Comptes jamais utilisés">
             <div class="flex flex-col gap-3 px-5 pt-1 pb-5">
-                <p class="text-[15px] text-texte-2">Ces comptes ont une adresse e-mail mais ne se sont jamais connectés : envoyez-leur une invitation plutôt qu'un mot de passe.</p>
+                <p class="text-courant text-texte-2">Ces comptes ont une adresse e-mail mais ne se sont jamais connectés : envoyez-leur une invitation plutôt qu'un mot de passe.</p>
                 <ul class="flex flex-col divide-y divide-trait">
                     @foreach ($aInviter as $compte)
                         <li wire:key="a-inviter-{{ $compte->id }}" class="flex flex-wrap items-center justify-between gap-3 py-2.5">

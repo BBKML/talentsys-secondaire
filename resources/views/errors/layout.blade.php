@@ -13,13 +13,13 @@
 <main class="flex min-h-screen items-center justify-center px-4 py-10">
     <div class="flex w-full max-w-[460px] flex-col gap-6">
         <div class="flex items-center gap-2.5">
-            <span class="flex size-9 items-center justify-center rounded-lg bg-encre-600 text-white"><x-ui.icone nom="livre" /></span>
-            <span class="text-lg font-bold">TalentSys</span>
+            <span class="flex size-9 items-center justify-center rounded-champ bg-encre-600 text-white"><x-ui.icone nom="livre" /></span>
+            <span class="text-intertitre font-bold">TalentSys</span>
         </div>
         <div class="flex flex-col gap-2">
             <p class="text-sm font-semibold text-texte-3 tabular-nums">Erreur @yield('code')</p>
-            <h1 class="text-[26px] leading-8 font-bold">@yield('titre')</h1>
-            <p class="text-[15px] leading-[23px] text-texte-2">@yield('texte')</p>
+            <h1 class="text-titre leading-8 font-bold">@yield('titre')</h1>
+            <p class="text-courant leading-[23px] text-texte-2">@yield('texte')</p>
         </div>
         <div>
             @hasSection('action')

@@ -15,7 +15,7 @@
                         @foreach ($demandes as $demande)
                             <tr wire:key="demande-{{ $demande->id }}">
                                 <td class="font-medium">{{ $demande->type->libelle() }}</td>
-                                <td class="text-[15px]">
+                                <td class="text-courant">
                                     {{ $demande->resume }}
                                     @if ($demande->sujet?->motif ?? null)<span class="block text-sm text-texte-2">Motif : {{ $demande->sujet->motif }}</span>@endif
                                 </td>

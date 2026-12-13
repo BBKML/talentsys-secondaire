@@ -55,7 +55,7 @@
                                             aria-label="Appréciation générale de {{ $ligne['inscription']->eleve->prenoms }}"
                                             value="{{ $ligne['appreciation'] }}" placeholder="{{ $appreciations->suggestion('conseil', $ligne['moyenne']) }}"
                                             wire:change="enregistrer({{ $id }}, $event.target.value)"
-                                            class="h-9 w-full min-w-80 rounded-md border border-trait-fort px-2 text-[15px] disabled:bg-fond">
+                                            class="h-9 w-full min-w-80 rounded-champ border border-trait-fort px-2 text-courant disabled:bg-fond">
                                             <span id="compteur-{{ $id }}" data-compteur-max="{{ $maxAppreciation }}" class="text-right text-sm tabular-nums text-texte-2" x-bind:class="n >= {{ $maxAppreciation }} && 'text-erreur'"><span x-text="n">{{ mb_strlen((string) $ligne['appreciation']) }}</span> / {{ $maxAppreciation }}</span>
                                         </div>
                                     </td>

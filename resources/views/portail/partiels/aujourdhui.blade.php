@@ -18,7 +18,7 @@
     $colonnes = [1 => 'sm:grid-cols-1', 2 => 'sm:grid-cols-2', 3 => 'sm:grid-cols-3'][$cases] ?? 'sm:grid-cols-1';
 @endphp
 @if ($cases > 0)
-<div class="grid gap-px overflow-hidden rounded-[8px] border border-trait-doux bg-trait-doux text-[15px] {{ $colonnes }}">
+<div class="grid gap-px overflow-hidden rounded-champ border border-trait-doux bg-trait-doux text-courant {{ $colonnes }}">
     @if ($avecPresence)
     <div class="flex items-start gap-3 bg-white px-4 py-3">
         <span class="flex size-9 shrink-0 items-center justify-center rounded-full {{ $ton }}" aria-hidden="true"><x-ui.icone :nom="$icone" taille="size-5" /></span>

@@ -139,7 +139,7 @@
 
         @if ($annee && $suggestions->isNotEmpty())
             <div class="border-t border-trait px-4 py-3">
-                <h3 class="text-[15px] font-semibold text-texte">Vous cherchiez peut-être :</h3>
+                <h3 class="text-courant font-semibold text-texte">Vous cherchiez peut-être :</h3>
                 <ul class="mt-2 flex flex-col gap-1">
                     @foreach ($suggestions as $suggestion)
                         <li wire:key="suggestion-{{ $suggestion->id }}">

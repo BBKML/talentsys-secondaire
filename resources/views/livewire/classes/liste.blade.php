@@ -3,7 +3,7 @@
         <x-slot:actions>
             @if ($annees->isNotEmpty())
                 <label for="annee-classes" class="sr-only">Année scolaire</label>
-                <select id="annee-classes" wire:model.live="anneeId" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+                <select id="annee-classes" wire:model.live="anneeId" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-courant tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                     @foreach ($annees as $choix)
                         <option value="{{ $choix->id }}" @selected($choix->id === $annee?->id)>{{ $choix->libelle }} · {{ mb_strtolower($choix->etat->libelle()) }}</option>
                     @endforeach
@@ -117,7 +117,7 @@
                     <x-ui.champ libelle="Élèves par classe" nom="capaciteCreation" type="number" min="1" max="200" wire:model="capaciteCreation" aide="Dépasser la capacité avertit, sans bloquer." />
                 </div>
                 @if ($apercu)
-                    <div class="flex flex-col gap-2 rounded-[8px] bg-fond px-4 py-3">
+                    <div class="flex flex-col gap-2 rounded-champ bg-fond px-4 py-3">
                         <span class="text-sm font-semibold">Seront créées</span>
                         <div class="flex flex-wrap gap-1.5">
                             @foreach ($apercu as $nomPropose)

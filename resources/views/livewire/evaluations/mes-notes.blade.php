@@ -6,10 +6,10 @@
     @elseif ($sansFiche)
         <x-ui.panneau>
             <div class="flex flex-col items-center gap-3 px-6 py-10 text-center">
-                <h2 class="text-[17px] font-semibold">Votre compte n’est relié à aucune fiche du personnel</h2>
-                <p class="max-w-xl text-[15px] text-texte-2">Cette page montre les classes de l’enseignant connecté. Un enseignant se connecte avec le compte créé depuis sa fiche (Classes › Personnel › « Créer son compte ») : il y retrouve ses affectations.</p>
+                <h2 class="text-intertitre font-semibold">Votre compte n’est relié à aucune fiche du personnel</h2>
+                <p class="max-w-xl text-courant text-texte-2">Cette page montre les classes de l’enseignant connecté. Un enseignant se connecte avec le compte créé depuis sa fiche (Classes › Personnel › « Créer son compte ») : il y retrouve ses affectations.</p>
                 @can('notes.suivre')
-                    <p class="max-w-xl text-[15px] text-texte-2">Pour voir toutes les classes, ou corriger une note avec un motif, passez par le suivi des notes.</p>
+                    <p class="max-w-xl text-courant text-texte-2">Pour voir toutes les classes, ou corriger une note avec un motif, passez par le suivi des notes.</p>
                     <x-ui.bouton :href="route('suivi-notes')" wire:navigate>Ouvrir le suivi des notes</x-ui.bouton>
                 @endcan
             </div>

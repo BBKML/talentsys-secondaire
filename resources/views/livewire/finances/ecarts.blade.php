@@ -6,7 +6,7 @@
         <x-slot:actions>
             @if ($annees->isNotEmpty())
                 <label for="annee-ecarts" class="sr-only">Année scolaire</label>
-                <select id="annee-ecarts" wire:model.live="anneeId" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+                <select id="annee-ecarts" wire:model.live="anneeId" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-courant tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                     @foreach ($annees as $choix)
                         <option value="{{ $choix->id }}">{{ $choix->libelle }} · {{ mb_strtolower($choix->etat->libelle()) }}</option>
                     @endforeach
@@ -17,7 +17,7 @@
 
     <x-finances.onglets :annee="$annee?->id" />
 
-    <p class="max-w-3xl text-[15px] text-texte-2">Une grille modifiée s'applique aux inscriptions suivantes. Pour les élèves déjà inscrits, rien ne change sans votre accord : voici les écarts. Ce qui est déjà réglé ne bouge jamais ; la différence se répartit sur les échéances restantes.</p>
+    <p class="max-w-3xl text-courant text-texte-2">Une grille modifiée s'applique aux inscriptions suivantes. Pour les élèves déjà inscrits, rien ne change sans votre accord : voici les écarts. Ce qui est déjà réglé ne bouge jamais ; la différence se répartit sur les échéances restantes.</p>
 
     <x-ui.panneau>
         @if ($ecarts->isEmpty())

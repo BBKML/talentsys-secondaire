@@ -29,8 +29,8 @@
                         @endforeach
                     </x-ui.selecteur>
                 </div>
-                <label class="flex h-10 items-center gap-2 text-[15px]">
-                    <input type="checkbox" wire:model.live="modifiees" class="size-5 rounded border-trait-fort">
+                <label class="flex h-10 items-center gap-2 text-courant">
+                    <input type="checkbox" wire:model.live="modifiees" class="size-5 rounded-champ border-trait-fort">
                     Notes modifiées après la fin de l’évaluation
                 </label>
             @endif
@@ -93,8 +93,8 @@
 
     @if ($historique !== null)
         <x-ui.panneau-lateral :titre="'Historique de la note · '.$historique['eleve']">
-            <p class="text-[15px] text-texte-2">Chaque modification et chaque effacement de cette note, du plus ancien au plus récent.</p>
-            <ol class="flex flex-col gap-3 text-[15px]">
+            <p class="text-courant text-texte-2">Chaque modification et chaque effacement de cette note, du plus ancien au plus récent.</p>
+            <ol class="flex flex-col gap-3 text-courant">
                 @foreach ($historique['phrases'] as $phrase)
                     <li class="border-t border-trait-doux pt-3 first:border-t-0 first:pt-0">{{ $phrase }}</li>
                 @endforeach

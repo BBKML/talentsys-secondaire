@@ -5,9 +5,9 @@
     <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-6 max-lg:grid-cols-1">
         <x-ui.panneau titre="Logo">
             <div class="flex flex-col gap-4 px-5 pt-1 pb-5">
-                <p class="text-[15px] text-texte-2">Il apparaît en haut du menu, dans l’onglet du navigateur, sur les listes imprimées et sur les documents officiels. Celui du siège figure aussi sur la page de connexion. PNG ou JPEG, 4 Mo au plus.</p>
+                <p class="text-courant text-texte-2">Il apparaît en haut du menu, dans l’onglet du navigateur, sur les listes imprimées et sur les documents officiels. Celui du siège figure aussi sur la page de connexion. PNG ou JPEG, 4 Mo au plus.</p>
                 <div class="flex items-center gap-4">
-                    <div class="flex size-24 items-center justify-center rounded-[10px] border border-dashed border-trait-fort bg-fond">
+                    <div class="flex size-24 items-center justify-center rounded-panneau border border-dashed border-trait-fort bg-fond">
                         @if ($entite->logo_chemin)
                             <img src="{{ route('apparence.logo', ['entite' => $entite->id, 'v' => substr(md5($entite->logo_chemin), 0, 8)]) }}" alt="Logo actuel" class="max-h-20 max-w-20 object-contain">
                         @else
@@ -15,7 +15,7 @@
                         @endif
                     </div>
                     <div class="flex flex-col items-start gap-2">
-                        <label class="inline-flex h-9 cursor-pointer items-center rounded-[6px] border border-trait-fort bg-white px-3 text-sm font-semibold transition-colors hover:bg-fond">
+                        <label class="inline-flex h-9 cursor-pointer items-center rounded-champ border border-trait-fort bg-white px-3 text-sm font-semibold transition-colors hover:bg-fond">
                             {{ $entite->logo_chemin ? 'Remplacer le logo' : 'Choisir un logo' }}
                             <input type="file" wire:model="logo" accept="image/png,image/jpeg" class="sr-only">
                         </label>
@@ -37,13 +37,13 @@
                 <nav class="flex flex-wrap gap-1.5" aria-label="Espace">
                     @foreach ($espaces as $cle => $libelle)
                         <button type="button" wire:click="choisirEspace('{{ $cle }}')" aria-pressed="{{ $espace === $cle ? 'true' : 'false' }}"
-                            @class(['rounded-[6px] px-3 py-1.5 text-sm', 'bg-encre-50 font-semibold text-encre-700' => $espace === $cle, 'text-texte-2 hover:bg-discret hover:text-texte' => $espace !== $cle])>{{ $libelle }}</button>
+                            @class(['rounded-champ px-3 py-1.5 text-sm', 'bg-encre-50 font-semibold text-encre-700' => $espace === $cle, 'text-texte-2 hover:bg-discret hover:text-texte' => $espace !== $cle])>{{ $libelle }}</button>
                     @endforeach
                 </nav>
                 @if ($espace === 'administration')
-                    <p class="text-[15px] text-texte-2"><span class="font-semibold text-texte">Couleur principale</span> : boutons, menu, liens de l’administration, page de connexion et en-têtes des listes imprimées. L’espace enseignant et le portail des familles la suivent, sauf si vous leur donnez leur propre couleur. Le texte blanc doit rester lisible : une couleur trop claire est refusée.</p>
+                    <p class="text-courant text-texte-2"><span class="font-semibold text-texte">Couleur principale</span> : boutons, menu, liens de l’administration, page de connexion et en-têtes des listes imprimées. L’espace enseignant et le portail des familles la suivent, sauf si vous leur donnez leur propre couleur. Le texte blanc doit rester lisible : une couleur trop claire est refusée.</p>
                 @else
-                    <p class="text-[15px] text-texte-2">
+                    <p class="text-courant text-texte-2">
                         Couleur de « {{ $espaces[$espace] }} ».
                         @if ($suitPrincipale)
                             <x-ui.etiquette ton="neutre">Suit la couleur principale</x-ui.etiquette>
@@ -70,7 +70,7 @@
                         <label for="couleur-libre" class="text-sm font-semibold">Ou votre couleur</label>
                         <div class="flex items-center gap-2">
                             <input type="color" aria-label="Choisir dans la palette" wire:model.live="couleur" value="{{ $apercu ?? '#2552a8' }}" class="h-10 w-12 cursor-pointer rounded-champ border border-trait-fort bg-white p-1 focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
-                            <input id="couleur-libre" type="text" wire:model.live.debounce.400ms="couleur" maxlength="7" placeholder="#2552a8" class="h-10 w-32 rounded-champ border border-trait-fort bg-white px-3 font-mono text-[15px] uppercase focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+                            <input id="couleur-libre" type="text" wire:model.live.debounce.400ms="couleur" maxlength="7" placeholder="#2552a8" class="h-10 w-32 rounded-champ border border-trait-fort bg-white px-3 font-mono text-courant uppercase focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                         </div>
                     </div>
                     @if ($contraste !== null)
@@ -82,15 +82,15 @@
                 @error('couleur')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
 
                 @if ($teintes)
-                    <div class="flex flex-col gap-3 rounded-[10px] border border-trait bg-fond p-4" aria-label="Aperçu">
+                    <div class="flex flex-col gap-3 rounded-panneau border border-trait bg-fond p-4" aria-label="Aperçu">
                         <span class="text-sm font-semibold text-texte-2">Aperçu</span>
                         <div class="flex flex-wrap items-center gap-3">
                             {{-- Couleurs de l'aperçu en attributs SVG (fill), sans style en ligne (S3-10). --}}
-                            <svg width="150" height="40" class="text-[15px] font-semibold" role="img" aria-label="Bouton principal"><rect width="150" height="40" rx="6" fill="{{ $teintes[600] }}" /><text x="16" y="25" fill="#ffffff">Bouton principal</text></svg>
-                            <svg width="190" height="40" class="text-[15px] font-semibold" role="img" aria-label="Entrée du menu active"><rect width="190" height="40" rx="6" fill="{{ $teintes[50] }}" /><text x="12" y="25" fill="{{ $teintes[700] }}">Entrée du menu active</text></svg>
-                            <svg width="70" height="40" class="text-[15px] font-semibold" role="img" aria-label="Un lien"><text x="0" y="25" fill="{{ $teintes[700] }}" text-decoration="underline">Un lien</text></svg>
+                            <svg width="150" height="40" class="text-courant font-semibold" role="img" aria-label="Bouton principal"><rect width="150" height="40" rx="6" fill="{{ $teintes[600] }}" /><text x="16" y="25" fill="#ffffff">Bouton principal</text></svg>
+                            <svg width="190" height="40" class="text-courant font-semibold" role="img" aria-label="Entrée du menu active"><rect width="190" height="40" rx="6" fill="{{ $teintes[50] }}" /><text x="12" y="25" fill="{{ $teintes[700] }}">Entrée du menu active</text></svg>
+                            <svg width="70" height="40" class="text-courant font-semibold" role="img" aria-label="Un lien"><text x="0" y="25" fill="{{ $teintes[700] }}" text-decoration="underline">Un lien</text></svg>
                         </div>
-                        <svg viewBox="0 0 {{ count($teintes) }} 1" preserveAspectRatio="none" class="h-5 w-full overflow-hidden rounded-md" aria-hidden="true">
+                        <svg viewBox="0 0 {{ count($teintes) }} 1" preserveAspectRatio="none" class="h-5 w-full overflow-hidden rounded-champ" aria-hidden="true">
                             @foreach ($teintes as $teinte => $hex)
                                 <rect x="{{ $loop->index }}" y="0" width="1.02" height="1" fill="{{ $hex }}"><title>{{ $teinte }}</title></rect>
                             @endforeach
@@ -113,16 +113,16 @@
     <x-ui.panneau titre="Page d’accueil">
         <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-6 px-5 pt-1 pb-5 max-lg:grid-cols-1">
             <div class="flex flex-col gap-3">
-                <p class="text-[15px] text-texte-2">Première page que voit un visiteur, avant de se connecter. Elle est commune à tous les campus. Une photo large (1920 px environ), JPEG ou PNG, 8 Mo au plus.</p>
-                <div class="relative aspect-[16/9] overflow-hidden rounded-[10px] border border-trait bg-texte">
+                <p class="text-courant text-texte-2">Première page que voit un visiteur, avant de se connecter. Elle est commune à tous les campus. Une photo large (1920 px environ), JPEG ou PNG, 8 Mo au plus.</p>
+                <div class="relative aspect-[16/9] overflow-hidden rounded-panneau border border-trait bg-texte">
                     <img src="{{ $photoAccueilUrl }}" alt="Photo de la page d’accueil" class="size-full object-cover opacity-80">
                     <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-3 text-white">
-                        <p class="text-[15px] font-bold leading-tight">{{ $accueil['titre'] }}</p>
+                        <p class="text-courant font-bold leading-tight">{{ $accueil['titre'] }}</p>
                         <p class="text-sm">{{ $accueil['accroche'] }}</p>
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-3">
-                    <label class="inline-flex h-9 cursor-pointer items-center rounded-[6px] border border-trait-fort bg-white px-3 text-sm font-semibold transition-colors hover:bg-fond">
+                    <label class="inline-flex h-9 cursor-pointer items-center rounded-champ border border-trait-fort bg-white px-3 text-sm font-semibold transition-colors hover:bg-fond">
                         Changer la photo
                         <input type="file" wire:model="photoAccueil" accept="image/png,image/jpeg" class="sr-only">
                     </label>
@@ -143,7 +143,7 @@
                 <x-ui.champ libelle="Accroche" facultatif nom="accueil.accroche" wire:model="accueil.accroche" maxlength="80" aide="Affichée en couleur sous le titre." />
                 <div class="flex flex-col gap-1.5">
                     <label for="accueil-phrase" class="text-sm font-semibold">Phrase de présentation</label>
-                    <textarea id="accueil-phrase" wire:model="accueil.phrase" rows="3" maxlength="240" class="rounded-champ border border-trait-fort px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
+                    <textarea id="accueil-phrase" wire:model="accueil.phrase" rows="3" maxlength="240" class="rounded-champ border border-trait-fort px-3 py-2 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                 </div>
                 @error('accueil')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
                 <div class="border-t border-trait pt-4">

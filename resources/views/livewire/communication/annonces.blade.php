@@ -53,18 +53,18 @@
                 <x-ui.champ libelle="Titre" nom="annonce.titre" wire:model.live.debounce.400ms="annonce.titre" maxlength="120" placeholder="Réunion des parents de 3e" />
                 <div class="flex flex-col gap-1.5">
                     <label for="champ-annonce-contenu" class="text-sm font-semibold">Texte</label>
-                    <textarea id="champ-annonce-contenu" wire:model.live.debounce.400ms="annonce.contenu" rows="5" class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
+                    <textarea id="champ-annonce-contenu" wire:model.live.debounce.400ms="annonce.contenu" rows="5" class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                 </div>
                 <fieldset class="flex flex-col gap-2">
                     <legend class="mb-1.5 text-sm font-semibold">Pour qui</legend>
-                    <label class="flex items-center gap-2 text-[15px]"><input type="radio" wire:model.live="annonce.cible" value="etablissement" class="size-[18px] accent-encre-600"> Tout l’établissement</label>
-                    <label class="flex items-center gap-2 text-[15px]"><input type="radio" wire:model.live="annonce.cible" value="niveau" class="size-[18px] accent-encre-600"> Un niveau</label>
-                    <label class="flex items-center gap-2 text-[15px]"><input type="radio" wire:model.live="annonce.cible" value="classe" class="size-[18px] accent-encre-600"> Une classe</label>
+                    <label class="flex items-center gap-2 text-courant"><input type="radio" wire:model.live="annonce.cible" value="etablissement" class="size-[18px] accent-encre-600"> Tout l’établissement</label>
+                    <label class="flex items-center gap-2 text-courant"><input type="radio" wire:model.live="annonce.cible" value="niveau" class="size-[18px] accent-encre-600"> Un niveau</label>
+                    <label class="flex items-center gap-2 text-courant"><input type="radio" wire:model.live="annonce.cible" value="classe" class="size-[18px] accent-encre-600"> Une classe</label>
                 </fieldset>
                 @if (($annonce['cible'] ?? '') === 'niveau')
                     <div class="flex flex-col gap-1.5">
                         <label for="champ-annonce-niveau" class="text-sm font-semibold">Niveau</label>
-                        <select id="champ-annonce-niveau" wire:model.live="annonce.niveau_id" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+                        <select id="champ-annonce-niveau" wire:model.live="annonce.niveau_id" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                             <option value="">Choisir…</option>
                             @foreach ($niveaux as $niveau)<option value="{{ $niveau->id }}">{{ $niveau->libelle }}</option>@endforeach
                         </select>
@@ -72,7 +72,7 @@
                 @elseif (($annonce['cible'] ?? '') === 'classe')
                     <div class="flex flex-col gap-1.5">
                         <label for="champ-annonce-classe" class="text-sm font-semibold">Classe</label>
-                        <select id="champ-annonce-classe" wire:model.live="annonce.classe_id" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+                        <select id="champ-annonce-classe" wire:model.live="annonce.classe_id" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                             <option value="">Choisir…</option>
                             @foreach ($classes as $classe)<option value="{{ $classe->id }}">{{ $classe->nom }}</option>@endforeach
                         </select>
@@ -83,7 +83,7 @@
                     @if ($fichiers !== [])
                         <ul class="flex flex-col divide-y divide-trait-doux rounded-champ border border-trait">
                             @foreach ($fichiers as $position => $fichier)
-                                <li wire:key="fichier-{{ $position }}-{{ $fichier->getFilename() }}" class="flex items-center justify-between gap-3 px-3 py-2 text-[15px]">
+                                <li wire:key="fichier-{{ $position }}-{{ $fichier->getFilename() }}" class="flex items-center justify-between gap-3 px-3 py-2 text-courant">
                                     <span class="min-w-0 truncate">{{ $fichier->getClientOriginalName() }} <span class="text-sm text-texte-2">· {{ number_format($fichier->getSize() / 1048576, 1, ',', ' ') }} Mo</span></span>
                                     <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="retirerFichier({{ $position }})">Retirer</x-ui.bouton>
                                 </li>
@@ -91,7 +91,7 @@
                         </ul>
                     @endif
                     @if (count($fichiers) < \App\Domaine\Portail\Services\Annonces::FICHIERS_MAXIMUM)
-                        <label class="inline-flex h-10 w-fit cursor-pointer items-center gap-2 rounded-champ border border-trait-fort bg-white px-3.5 text-[15px] font-medium hover:bg-fond focus-within:ring-3 focus-within:ring-encre-100">
+                        <label class="inline-flex h-10 w-fit cursor-pointer items-center gap-2 rounded-champ border border-trait-fort bg-white px-3.5 text-courant font-medium hover:bg-fond focus-within:ring-3 focus-within:ring-encre-100">
                             <x-ui.icone nom="plus" taille="size-4" />Joindre des fichiers
                             <input type="file" wire:model="ajout" multiple class="sr-only">
                         </label>
@@ -100,7 +100,7 @@
                     <p class="text-sm text-texte-2">PDF, Word, Excel, PowerPoint, texte, image, son, vidéo ou archive ZIP : {{ \App\Domaine\Portail\Services\Annonces::FICHIERS_MAXIMUM }} fichiers au plus, 20 Mo chacun (50 Mo pour un son ou une vidéo). Les familles les ouvrent depuis le portail.</p>
                     @error('ajout.*')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
                 </div>
-                <label class="flex items-center gap-2 text-[15px]"><input type="checkbox" wire:model.live="annonce.par_email" class="size-[18px] accent-encre-600"> Envoyer aussi aux parents par {{ $canal }}</label>
+                <label class="flex items-center gap-2 text-courant"><input type="checkbox" wire:model.live="annonce.par_email" class="size-[18px] accent-encre-600"> Envoyer aussi aux parents par {{ $canal }}</label>
                 @if ($apercu)
                     <x-ui.alerte ton="info">
                         @if (isset($apercu['sms']))
@@ -112,7 +112,7 @@
                     <div class="rounded-panneau border border-trait bg-fond px-4 py-3">
                         <p class="text-sm text-texte-2">Aperçu de l’e-mail</p>
                         <p class="mt-1 font-semibold">{{ $apercu['sujet'] }}</p>
-                        <p class="mt-2 whitespace-pre-line text-[15px]">{{ $apercu['texte'] }}</p>
+                        <p class="mt-2 whitespace-pre-line text-courant">{{ $apercu['texte'] }}</p>
                     </div>
                 @endif
             </form>

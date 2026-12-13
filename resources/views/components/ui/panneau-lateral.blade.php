@@ -4,8 +4,8 @@
 <div class="fixed inset-0 z-50 flex justify-end bg-texte/25 backdrop-blur-[2px]" wire:click.self="{{ $fermer }}" x-data @keydown.escape.window="$wire.{{ $fermer }}()">
     <aside role="dialog" aria-modal="true" aria-label="{{ $titre }}" class="flex h-full w-full max-w-[460px] animate-glissement flex-col bg-white shadow-flottant">
         <div class="flex items-center justify-between border-b border-trait px-6 py-4">
-            <h2 class="text-[19px] font-semibold">{{ $titre }}</h2>
-            <button type="button" wire:click="{{ $fermer }}" class="flex size-9 items-center justify-center rounded-[6px] text-texte-2 hover:bg-discret hover:text-texte" aria-label="Fermer">
+            <h2 class="text-fenetre font-semibold">{{ $titre }}</h2>
+            <button type="button" wire:click="{{ $fermer }}" class="flex size-9 items-center justify-center rounded-champ text-texte-2 hover:bg-discret hover:text-texte" aria-label="Fermer">
                 <x-ui.icone nom="fermer" />
             </button>
         </div>

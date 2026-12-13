@@ -13,18 +13,18 @@
         <nav aria-label="Rubriques" class="flex flex-wrap gap-1 border-b border-trait">
             @foreach (['heures' => 'Heures du mois', 'absences' => 'Absences et retards'] as $cle => $libelle)
                 <button type="button" wire:click="$set('onglet', '{{ $cle }}')" @if ($onglet === $cle) aria-current="page" @endif
-                    class="-mb-px border-b-2 px-3 py-2.5 text-[15px] {{ $onglet === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
+                    class="-mb-px border-b-2 px-3 py-2.5 text-courant {{ $onglet === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
             @endforeach
         </nav>
     @endif
 
     <div class="flex flex-wrap items-center gap-2">
         <x-ui.bouton variante="secondaire" class="h-9" wire:click="changerMois(-1)" aria-label="Mois précédent">←</x-ui.bouton>
-        <span class="min-w-40 text-center text-[16px] font-semibold">{{ $libelleMois }}</span>
+        <span class="min-w-40 text-center text-intertitre font-semibold">{{ $libelleMois }}</span>
         <x-ui.bouton variante="secondaire" class="h-9" wire:click="changerMois(1)" aria-label="Mois suivant">→</x-ui.bouton>
         <span class="flex-1"></span>
         @if ($onglet === 'heures')
-            <label class="flex items-center gap-2 text-[15px]"><input type="checkbox" wire:model.live="vacataires" class="size-[18px] accent-encre-600"> Vacataires seulement</label>
+            <label class="flex items-center gap-2 text-courant"><input type="checkbox" wire:model.live="vacataires" class="size-[18px] accent-encre-600"> Vacataires seulement</label>
         @else
             <x-ui.bouton icone="plus" class="h-9" wire:click="editerAbsence">Saisir une absence ou un retard</x-ui.bouton>
         @endif
@@ -77,7 +77,7 @@
                     @foreach ($absences as $a)
                         <li wire:key="absence-{{ $a->id }}" class="flex flex-wrap items-center justify-between gap-3 border-t border-trait-doux py-3 first:border-t-0 {{ $a->annulee_le ? 'opacity-60' : '' }}">
                             <div class="flex min-w-0 flex-col gap-0.5">
-                                <span class="text-[15px]"><span class="font-semibold">{{ $a->personnel->nomComplet() }}</span> · {{ ucfirst($a->date_absence->translatedFormat('l j F')) }}</span>
+                                <span class="text-courant"><span class="font-semibold">{{ $a->personnel->nomComplet() }}</span> · {{ ucfirst($a->date_absence->translatedFormat('l j F')) }}</span>
                                 <span class="text-sm text-texte-2">{{ $a->plage() }}{{ $a->motif ? ' · '.$a->motif : '' }}@if ($a->rattrapages->whereNull('annule_le')->isNotEmpty()) · {{ $a->rattrapages->whereNull('annule_le')->count() }} rattrapage(s)@endif</span>
                             </div>
                             <div class="flex items-center gap-2">
@@ -98,13 +98,13 @@
     @if ($panneau === 'detail' && $personnelDetail)
         <x-ui.panneau-lateral :titre="$personnelDetail->nomComplet().' · '.$libelleMois">
             @if ($detail === [])
-                <p class="text-[15px] text-texte-2">Aucune séance passée ce mois-ci.</p>
+                <p class="text-courant text-texte-2">Aucune séance passée ce mois-ci.</p>
             @else
                 <ul class="flex flex-col">
                     @foreach ($detail as $s)
                         <li wire:key="seance-{{ $s['date']->toDateString() }}-{{ $s['heure'] }}-{{ $s['classe']->id }}" class="flex items-center justify-between gap-3 border-t border-trait-doux py-2.5 first:border-t-0">
                             <span class="flex flex-col">
-                                <span class="text-[15px]"><span class="tabular-nums">{{ ucfirst($s['date']->translatedFormat('D j')) }} · {{ $s['heure'] }}</span> · {{ $s['classe']->nom }} · {{ $s['matiere']->libelle }}</span>
+                                <span class="text-courant"><span class="tabular-nums">{{ ucfirst($s['date']->translatedFormat('D j')) }} · {{ $s['heure'] }}</span> · {{ $s['classe']->nom }} · {{ $s['matiere']->libelle }}</span>
                                 <span class="text-sm text-texte-2">{{ $s['minutes'] }} min{{ $s['rattrapage'] ? ' · rattrapage' : '' }}{{ $s['preuve'] ? ' · '.['appel' => 'appel validé', 'cahier' => 'cahier de textes', 'censeur' => 'confirmée par le censeur'][$s['preuve']] : '' }}</span>
                             </span>
                             @if ($s['statut'] === 'effectuee')
@@ -131,11 +131,11 @@
             <form id="form-absence" wire:submit="enregistrerAbsence" class="flex flex-col gap-5">
                 @error('absence')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
                 @if ($absenceOuverte)
-                    <p class="text-[15px] font-semibold">{{ $absenceOuverte->personnel->nomComplet() }}</p>
+                    <p class="text-courant font-semibold">{{ $absenceOuverte->personnel->nomComplet() }}</p>
                 @else
                     <div class="flex flex-col gap-1.5">
                         <label for="champ-absence-personnel" class="text-sm font-semibold">Enseignant</label>
-                        <select id="champ-absence-personnel" wire:model="absence.personnel_id" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+                        <select id="champ-absence-personnel" wire:model="absence.personnel_id" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                             <option value="">Choisir…</option>
                             @foreach ($enseignants as $e)<option value="{{ $e->id }}">{{ $e->nomComplet() }}</option>@endforeach
                         </select>
@@ -143,8 +143,8 @@
                 @endif
                 <fieldset class="flex gap-5">
                     <legend class="mb-1.5 text-sm font-semibold">Nature</legend>
-                    <label class="flex items-center gap-2 text-[15px]"><input type="radio" value="absence" wire:model.live="absence.nature" class="size-[18px] accent-encre-600"> Absence</label>
-                    <label class="flex items-center gap-2 text-[15px]"><input type="radio" value="retard" wire:model.live="absence.nature" class="size-[18px] accent-encre-600"> Retard</label>
+                    <label class="flex items-center gap-2 text-courant"><input type="radio" value="absence" wire:model.live="absence.nature" class="size-[18px] accent-encre-600"> Absence</label>
+                    <label class="flex items-center gap-2 text-courant"><input type="radio" value="retard" wire:model.live="absence.nature" class="size-[18px] accent-encre-600"> Retard</label>
                 </fieldset>
                 <x-ui.champ libelle="Date" nom="absence.date_absence" type="date" wire:model="absence.date_absence" />
                 @if (($absence['nature'] ?? '') === 'retard')
@@ -160,13 +160,13 @@
                     <p class="-mt-3 text-sm text-texte-2">Laissez les heures vides pour une journée entière.</p>
                 @endif
                 <x-ui.champ libelle="Motif" nom="absence.motif" wire:model="absence.motif" maxlength="150" facultatif />
-                <label class="flex items-center gap-2 text-[15px]"><input type="checkbox" wire:model="absence.justifiee" class="size-[18px] accent-encre-600"> Justifiée</label>
+                <label class="flex items-center gap-2 text-courant"><input type="checkbox" wire:model="absence.justifiee" class="size-[18px] accent-encre-600"> Justifiée</label>
 
                 @if ($absenceOuverte && ! $absenceOuverte->estRetard())
                     <div class="flex flex-col gap-2 border-t border-trait pt-4">
                         <h3 class="text-sm font-semibold">Séances manquées</h3>
                         @forelse ($manquees as $s)
-                            <div class="flex items-center justify-between gap-3 text-[15px]">
+                            <div class="flex items-center justify-between gap-3 text-courant">
                                 <span>{{ $s['heure'] }} · {{ $s['classe']->nom }} · {{ $s['matiere']->libelle }}</span>
                                 <x-ui.bouton variante="secondaire" class="h-8 px-2.5" wire:click="ouvrirRattrapage({{ $s['classe']->id }}, {{ $s['matiere']->id }}, {{ $s['minutes'] }})">Rattraper</x-ui.bouton>
                             </div>
@@ -177,7 +177,7 @@
                         @if ($prevus->isNotEmpty())
                             <h3 class="pt-2 text-sm font-semibold">Rattrapages planifiés</h3>
                             @foreach ($prevus as $r)
-                                <div wire:key="rattrapage-{{ $r->id }}" class="flex items-center justify-between gap-3 text-[15px]">
+                                <div wire:key="rattrapage-{{ $r->id }}" class="flex items-center justify-between gap-3 text-courant">
                                     <span>{{ ucfirst($r->date_seance->translatedFormat('D j M')) }} · {{ $r->heure() }} · {{ $r->classe->nom }} · {{ $r->matiere->libelle }}</span>
                                     <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="annulerRattrapage({{ $r->id }})">Annuler</x-ui.bouton>
                                 </div>
@@ -206,7 +206,7 @@
                 @error('rattrapage')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
                 <div class="flex flex-col gap-1.5">
                     <label for="champ-rattrapage-affectation" class="text-sm font-semibold">Classe et matière</label>
-                    <select id="champ-rattrapage-affectation" wire:model="rattrapage.affectation" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+                    <select id="champ-rattrapage-affectation" wire:model="rattrapage.affectation" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                         <option value="">Choisir…</option>
                         @foreach ($affectationsRattrapage as $af)<option value="{{ $af->classe_id }}-{{ $af->matiere_id }}">{{ $af->classe->nom }} · {{ $af->matiere->libelle }}</option>@endforeach
                     </select>

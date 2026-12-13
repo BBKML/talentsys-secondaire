@@ -32,7 +32,7 @@
         @if ($sansEmail->isEmpty())
             <x-ui.etat-vide titre="Toutes les familles ont une adresse e-mail" texte="Chaque élève inscrit cette année a au moins un responsable qui reçoit les e-mails." />
         @else
-            <p class="px-5 pb-3 text-[15px] text-texte-2">{{ number_format($sansEmail->total(), 0, ',', ' ') }} élève{{ $sansEmail->total() > 1 ? 's' : '' }} : demandez une adresse e-mail à la famille et ajoutez-la sur la fiche de l’élève.</p>
+            <p class="px-5 pb-3 text-courant text-texte-2">{{ number_format($sansEmail->total(), 0, ',', ' ') }} élève{{ $sansEmail->total() > 1 ? 's' : '' }} : demandez une adresse e-mail à la famille et ajoutez-la sur la fiche de l’élève.</p>
             <div class="overflow-x-auto">
                 <table class="tableau">
                     <thead><tr><th>Élève</th><th>Classe</th><th>Contact prioritaire</th></tr></thead>

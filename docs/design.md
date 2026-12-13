@@ -10,14 +10,27 @@ règles marquées **(testé)** sont vérifiées par `tests/Architecture/DesignTe
 Police : Source Sans 3. **Aucun texte sous 14 px (testé)** : `text-xs` et `text-[10–13px]` sont
 interdits dans les écrans, composants et gabarits.
 
+**Sept crans, pas un de plus (testé)** : les jetons sont déclarés dans le thème (`--text-*` de
+`app.css`) ; `text-base`, `text-lg`, `text-xl`… et les tailles écrites à la main (`text-[16px]`)
+sont refusés. Seule exception : l'accroche et le nom de l'établissement de la page d'accueil
+publique (mise en page éditoriale).
+
 | Usage | Classe | Taille / interligne |
 | --- | --- | --- |
-| Titre de page (`x-ui.en-tete`) | `text-[28px] leading-9 font-semibold` | 28 / 36 px |
-| Chiffre clé d'indicateur | `text-[22px]` à `text-[28px]` `font-semibold tabular-nums` | 22–28 px |
-| Titre de panneau latéral | `text-[19px] font-semibold` | 19 px |
-| Titre de panneau (`x-ui.panneau`) | `text-[17px] leading-6 font-semibold` | 17 / 24 px |
-| Texte courant, champs, boutons | `text-[15px]` | 15 / 22 px |
-| Libellés, aides, textes secondaires | `text-sm` | 14 px |
+| Titre de page (`x-ui.en-tete`, portail) | `text-titre font-semibold` | 28 / 36 px |
+| Chiffre d'une tuile d'indicateur | `text-chiffre font-semibold tabular-nums` | 26 / 32 px |
+| Chiffre dans un panneau, montant d'une fiche | `text-valeur font-semibold tabular-nums` | 22 / 28 px |
+| Titre d'une fenêtre (panneau latéral, aide, confirmation) | `text-fenetre font-semibold` | 19 / 26 px |
+| Titre de panneau (`x-ui.panneau`), de section | `text-intertitre font-semibold` | 17 / 24 px |
+| Texte courant, champs, boutons ; titre d'une carte (en gras) | `text-courant` | 15 px, interligne du parent (22 px) |
+| Libellés, aides, textes secondaires | `text-sm` | 14 / 20 px |
+
+## Arrondis
+
+**Trois arrondis et le cercle (testé)** : `rounded-champ` (6 px) pour tout ce qui est **dans** un
+bloc (champ, bouton, encart, vignette, logo), `rounded-panneau` (10 px) pour un bloc posé sur la
+page, `rounded-fenetre` (14 px) pour ce qui flotte (fenêtre, feuille du bas sur téléphone),
+`rounded-full` pour les pastilles et les photos.
 
 Nombres alignés : `tabular-nums` ; montants « 150 000 F CFA » (`Montant::formater`), dates jj/mm/aaaa.
 

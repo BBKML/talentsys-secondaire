@@ -109,7 +109,7 @@
 
                 @if ($panneau === 'niveau')
                     <x-ui.champ libelle="Libellé" nom="libelle" wire:model="libelle" />
-                    <label class="flex items-center gap-2.5 text-[15px]">
+                    <label class="flex items-center gap-2.5 text-courant">
                         <input type="checkbox" wire:model="estExamen" class="size-[18px] accent-encre-600">
                         Niveau d'examen ({{ $niveauEdite?->cycle?->examen ?? 'examen de fin de cycle' }})
                     </label>
@@ -124,7 +124,7 @@
                         <p class="text-sm text-texte-2">Sans série cochée, les classes de ce niveau n'ont pas de série (premier cycle).</p>
                         <div class="grid grid-cols-2 gap-x-4 gap-y-2">
                             @foreach ($series as $serie)
-                                <label wire:key="coche-serie-{{ $serie->id }}" class="flex items-center gap-2.5 text-[15px]">
+                                <label wire:key="coche-serie-{{ $serie->id }}" class="flex items-center gap-2.5 text-courant">
                                     <input type="checkbox" wire:model="coches.{{ $serie->id }}" class="size-[18px] accent-encre-600">
                                     {{ $serie->code }} @unless ($serie->actif)<span class="text-sm text-texte-2">(archivée)</span>@endunless
                                 </label>
@@ -147,7 +147,7 @@
                         <legend class="mb-1 text-sm font-semibold">Niveaux où elle est proposée</legend>
                         <div class="grid grid-cols-3 gap-x-4 gap-y-2">
                             @foreach ($niveaux as $niveau)
-                                <label wire:key="coche-niveau-{{ $niveau->id }}" class="flex items-center gap-2.5 text-[15px]">
+                                <label wire:key="coche-niveau-{{ $niveau->id }}" class="flex items-center gap-2.5 text-courant">
                                     <input type="checkbox" wire:model="coches.{{ $niveau->id }}" class="size-[18px] accent-encre-600">
                                     {{ $niveau->code }}
                                 </label>
@@ -155,7 +155,7 @@
                         </div>
                     </fieldset>
                     @if ($editeId)
-                        <label class="flex items-center gap-2.5 text-[15px]">
+                        <label class="flex items-center gap-2.5 text-courant">
                             <input type="checkbox" wire:model="actif" class="size-[18px] accent-encre-600">
                             Proposée à la création des classes
                         </label>
@@ -168,7 +168,7 @@
                     <x-ui.champ libelle="Au choix parmi le groupe" nom="groupeExclusif" wire:model="groupeExclusif" placeholder="LV2" facultatif
                         aide="Les options d'un même groupe s'excluent : l'élève en choisit une seule." />
                     @if ($editeId)
-                        <label class="flex items-center gap-2.5 text-[15px]">
+                        <label class="flex items-center gap-2.5 text-courant">
                             <input type="checkbox" wire:model="actif" class="size-[18px] accent-encre-600">
                             Proposée aux élèves
                         </label>

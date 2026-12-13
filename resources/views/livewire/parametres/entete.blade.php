@@ -13,11 +13,11 @@
                 </div>
 
                 <fieldset class="flex flex-col gap-2">
-                    <legend class="mb-1 text-[15px] font-semibold">Lignes de l’en-tête (de 3 à 5)</legend>
+                    <legend class="mb-1 text-courant font-semibold">Lignes de l’en-tête (de 3 à 5)</legend>
                     <p class="text-sm text-texte-2">De haut en bas. La deuxième ligne s’imprime en petit, comme une devise. Une case vide ne s’imprime pas.</p>
                     @foreach ($lignes as $i => $ligne)
                         <input type="text" wire:model.live.debounce.400ms="lignes.{{ $i }}" aria-label="Ligne {{ $i + 1 }} de l’en-tête" maxlength="120"
-                            class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+                            class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                     @endforeach
                     @error('lignes')<p class="text-sm text-erreur">{{ $message }}</p>@enderror
                 </fieldset>
@@ -45,7 +45,7 @@
                         @endif
                     </div>
                     <div class="flex flex-col text-center">
-                        <strong class="text-[15px]">{{ $apercu['etablissement']['nom'] }}</strong>
+                        <strong class="text-courant">{{ $apercu['etablissement']['nom'] }}</strong>
                         @if ($apercu['etablissement']['adresse'])<span class="text-texte-2">{{ $apercu['etablissement']['adresse'] }}</span>@endif
                         @if ($apercu['etablissement']['telephone'])<span class="text-texte-2">Tél. {{ $apercu['etablissement']['telephone'] }}</span>@endif
                         @if ($apercu['etablissement']['iepp'])<span class="text-texte-2">IEPP de {{ $apercu['etablissement']['iepp'] }}</span>@endif

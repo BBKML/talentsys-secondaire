@@ -76,12 +76,12 @@
     {{-- S3-05 : les tâches les plus fréquentes du rôle, en grandes tuiles (icône et libellé). --}}
     @if ($taches !== [])
         <section aria-labelledby="titre-taches" class="flex flex-col gap-3">
-            <h2 id="titre-taches" class="text-[17px] font-semibold">Que voulez-vous faire ?</h2>
+            <h2 id="titre-taches" class="text-intertitre font-semibold">Que voulez-vous faire ?</h2>
             <ul @class(['grid grid-cols-2 gap-3 sm:grid-cols-3', match (count($taches)) { 4 => 'lg:grid-cols-4', 5 => 'lg:grid-cols-5', 6 => 'lg:grid-cols-6', default => 'lg:grid-cols-3' }])>
                 @foreach ($taches as $tache)
                     <li>
                         <a href="{{ $tache['lien'] }}" wire:navigate
-                            class="flex min-h-28 flex-col items-center justify-center gap-2.5 rounded-panneau border border-trait bg-white px-4 py-5 text-center text-[15px] font-semibold text-texte shadow-pose transition-[border-color,box-shadow] duration-150 hover:border-encre-200 hover:shadow-[0_4px_14px_rgb(23_28_38/0.07)] focus-visible:ring-3 focus-visible:ring-encre-100 focus-visible:outline-none">
+                            class="flex min-h-28 flex-col items-center justify-center gap-2.5 rounded-panneau border border-trait bg-white px-4 py-5 text-center text-courant font-semibold text-texte shadow-pose transition-[border-color,box-shadow] duration-150 hover:border-encre-200 hover:shadow-[0_4px_14px_rgb(23_28_38/0.07)] focus-visible:ring-3 focus-visible:ring-encre-100 focus-visible:outline-none">
                             <span class="flex size-11 items-center justify-center rounded-full bg-encre-50 text-encre-700"><x-ui.icone :nom="$tache['icone']" taille="size-6" /></span>
                             {{ $tache['libelle'] }}
                         </a>
@@ -94,16 +94,16 @@
     {{-- Accès rapides en haut de l'accueil, avant la journée de l'enseignant et les chiffres du jour (demande du client). --}}
     @if ($acces->isNotEmpty())
         <section aria-labelledby="titre-acces" class="flex flex-col gap-3">
-            <h2 id="titre-acces" class="text-[17px] font-semibold">Accès rapides</h2>
+            <h2 id="titre-acces" class="text-intertitre font-semibold">Accès rapides</h2>
             <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                 @foreach ($acces as $entree)
                     <li>
                         <a href="{{ route($entree['route']) }}" wire:navigate
                             class="group flex h-full items-center gap-3 rounded-panneau border border-trait bg-white px-4 py-3.5 shadow-pose transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-px hover:border-encre-200 hover:shadow-[0_4px_14px_rgb(23_28_38/0.07)]">
-                            <span class="flex size-10 shrink-0 items-center justify-center rounded-[9px] bg-encre-50 text-encre-700 transition-colors group-hover:bg-encre-600 group-hover:text-white">
+                            <span class="flex size-10 shrink-0 items-center justify-center rounded-champ bg-encre-50 text-encre-700 transition-colors group-hover:bg-encre-600 group-hover:text-white">
                                 <x-ui.icone :nom="$entree['icone']" />
                             </span>
-                            <span class="min-w-0 text-[15px] leading-5 font-semibold text-texte">{{ $entree['libelle'] }}</span>
+                            <span class="min-w-0 text-courant leading-5 font-semibold text-texte">{{ $entree['libelle'] }}</span>
                         </a>
                     </li>
                 @endforeach
@@ -117,18 +117,18 @@
             @can('appels.faire')
                 <section aria-labelledby="titre-cours" class="flex flex-col gap-3">
                     <div class="flex items-baseline justify-between gap-3">
-                        <h2 id="titre-cours" class="text-[17px] font-semibold">
+                        <h2 id="titre-cours" class="text-intertitre font-semibold">
                             @if ($journee['jour']->isToday())
                                 Mes cours aujourd'hui
                             @else
                                 Mes prochains cours · {{ $journee['jour']->isTomorrow() ? 'demain' : $journee['jour']->translatedFormat('l j F') }}
                             @endif
                         </h2>
-                        <a href="{{ route('emplois-du-temps') }}" wire:navigate class="text-[15px] font-semibold text-encre-700 hover:underline">Emploi du temps</a>
+                        <a href="{{ route('emplois-du-temps') }}" wire:navigate class="text-courant font-semibold text-encre-700 hover:underline">Emploi du temps</a>
                     </div>
                     @if ($journee['seances']->isEmpty())
                         <div class="flex flex-col items-start gap-3 rounded-panneau border border-trait bg-white px-5 py-5 shadow-pose">
-                            <p class="text-[15px] text-texte-2">Aucun cours prévu dans les sept prochains jours de l'emploi du temps publié.</p>
+                            <p class="text-courant text-texte-2">Aucun cours prévu dans les sept prochains jours de l'emploi du temps publié.</p>
                             <x-ui.bouton variante="secondaire" icone="appel" :href="route('appel')" wire:navigate>Faire un appel</x-ui.bouton>
                         </div>
                     @else
@@ -136,12 +136,12 @@
                             @foreach ($journee['seances'] as $seance)
                                 <li class="flex items-center gap-4 border-b border-trait-doux px-4 py-3.5 last:border-b-0 sm:px-5 {{ $seance['enCours'] ? 'bg-encre-50/60' : '' }}">
                                     <div class="flex w-14 shrink-0 flex-col text-right tabular-nums">
-                                        <span class="text-[15px] font-semibold {{ $seance['passee'] && ! $seance['enCours'] ? 'text-texte-3' : '' }}">{{ $seance['cours']->creneau->debut() }}</span>
+                                        <span class="text-courant font-semibold {{ $seance['passee'] && ! $seance['enCours'] ? 'text-texte-3' : '' }}">{{ $seance['cours']->creneau->debut() }}</span>
                                         <span class="text-sm text-texte-3">{{ $seance['cours']->creneau->fin() }}</span>
                                     </div>
                                     <span class="w-1 self-stretch rounded-full {{ $seance['enCours'] ? 'bg-encre-600' : 'bg-trait' }}" aria-hidden="true"></span>
                                     <div class="flex min-w-0 flex-1 flex-col">
-                                        <span class="truncate text-[15px] font-semibold">{{ $seance['cours']->classe->nom }} · {{ $seance['cours']->matiere->libelle }}</span>
+                                        <span class="truncate text-courant font-semibold">{{ $seance['cours']->classe->nom }} · {{ $seance['cours']->matiere->libelle }}</span>
                                         <span class="text-sm text-texte-2">
                                             @if ($seance['enCours'])<span class="font-semibold text-encre-700">En ce moment</span>@if ($seance['cours']->salle) · @endif @endif{{ $seance['cours']->salle ? 'Salle '.$seance['cours']->salle->nom : '' }}
                                         </span>
@@ -162,13 +162,13 @@
             @can('notes.saisir')
                 <section aria-labelledby="titre-saisies" class="flex flex-col gap-3">
                     <div class="flex items-baseline justify-between gap-3">
-                        <h2 id="titre-saisies" class="text-[17px] font-semibold">Notes en cours de saisie</h2>
-                        <a href="{{ route('notes') }}" wire:navigate class="text-[15px] font-semibold text-encre-700 hover:underline">Toutes mes notes</a>
+                        <h2 id="titre-saisies" class="text-intertitre font-semibold">Notes en cours de saisie</h2>
+                        <a href="{{ route('notes') }}" wire:navigate class="text-courant font-semibold text-encre-700 hover:underline">Toutes mes notes</a>
                     </div>
                     @if ($journee['evaluations']->isEmpty())
                         <div class="flex items-center gap-3 rounded-panneau border border-trait bg-white px-5 py-4 shadow-pose">
                             <span class="flex size-8 items-center justify-center rounded-full bg-succes-fond text-succes"><x-ui.icone nom="valider" taille="size-4" /></span>
-                            <span class="text-[15px] text-texte-2">Aucune saisie en attente.</span>
+                            <span class="text-courant text-texte-2">Aucune saisie en attente.</span>
                         </div>
                     @else
                         <ul class="overflow-hidden rounded-panneau border border-trait bg-white shadow-pose">
@@ -176,7 +176,7 @@
                                 <li class="border-b border-trait-doux last:border-b-0">
                                     <a href="{{ route('notes.saisie', $evaluation) }}" wire:navigate class="flex items-center gap-3 px-5 py-3.5 hover:bg-survol">
                                         <span class="flex min-w-0 flex-1 flex-col">
-                                            <span class="truncate text-[15px] font-semibold">{{ $evaluation->classe->nom }} · {{ $evaluation->matiere->libelle }}</span>
+                                            <span class="truncate text-courant font-semibold">{{ $evaluation->classe->nom }} · {{ $evaluation->matiere->libelle }}</span>
                                             <span class="truncate text-sm text-texte-2 tabular-nums">{{ $evaluation->type?->libelle }}{{ $evaluation->titre ? ' « '.$evaluation->titre.' »' : '' }} · {{ $evaluation->date_evaluation->translatedFormat('j M') }} · {{ $evaluation->notes_count }} note{{ $evaluation->notes_count > 1 ? 's' : '' }}</span>
                                         </span>
                                         <x-ui.icone nom="chevron-droite" taille="size-4" class="text-texte-3" />
@@ -203,7 +203,7 @@
                         <span class="min-w-0 truncate">{{ $indicateur['libelle'] }}</span>
                         @if ($indicateur['lien'])<x-ui.icone nom="chevron-droite" taille="size-4" class="shrink-0 text-texte-3 transition-transform group-hover:translate-x-0.5" />@endif
                     </span>
-                    <span class="text-[28px] leading-9 font-semibold tracking-[-0.01em] tabular-nums {{ ($indicateur['ton'] ?? null) === 'attention' ? 'text-attention' : 'text-texte' }}">{{ $indicateur['valeur'] }}</span>
+                    <span class="text-titre leading-9 font-semibold tracking-[-0.01em] tabular-nums {{ ($indicateur['ton'] ?? null) === 'attention' ? 'text-attention' : 'text-texte' }}">{{ $indicateur['valeur'] }}</span>
                     @isset($indicateur['barre'])
                         <x-ui.jauge :valeur="$indicateur['barre']" />
                     @endisset
@@ -218,11 +218,11 @@
     {{-- À traiter : ce qui attend une décision ou une action de ce compte. --}}
     @if ($aTraiter->isNotEmpty() || auth()->user()->can('validations.voir'))
         <section aria-labelledby="titre-a-traiter" class="flex flex-col gap-3">
-            <h2 id="titre-a-traiter" class="text-[17px] font-semibold">À traiter</h2>
+            <h2 id="titre-a-traiter" class="text-intertitre font-semibold">À traiter</h2>
             @if ($aTraiter->isEmpty())
                 <div class="flex items-center gap-3 rounded-panneau border border-trait bg-white px-5 py-4 shadow-pose">
                     <span class="flex size-8 items-center justify-center rounded-full bg-succes-fond text-succes"><x-ui.icone nom="valider" taille="size-4" /></span>
-                    <span class="text-[15px] text-texte-2">Aucune demande à valider. Tout est à jour.</span>
+                    <span class="text-courant text-texte-2">Aucune demande à valider. Tout est à jour.</span>
                 </div>
             @else
                 <ul class="divide-y divide-trait-doux overflow-hidden rounded-panneau border border-trait bg-white shadow-pose">
@@ -231,7 +231,7 @@
                             <span class="flex min-w-0 items-start gap-3">
                                 <span class="mt-2 size-2.5 shrink-0 rounded-full bg-ocre-500" aria-hidden="true"></span>
                                 <span class="flex min-w-0 flex-col">
-                                    <span class="text-[15px] font-semibold">{{ $element['texte'] }}</span>
+                                    <span class="text-courant font-semibold">{{ $element['texte'] }}</span>
                                     @if ($element['detail'] ?? null)<span class="text-sm text-texte-2">{{ $element['detail'] }}</span>@endif
                                 </span>
                             </span>
@@ -246,16 +246,16 @@
     @if ($finances)
         <section aria-labelledby="titre-finances" class="flex flex-col gap-3">
             <div class="flex items-baseline justify-between gap-3">
-                <h2 id="titre-finances" class="text-[17px] font-semibold">Finances</h2>
+                <h2 id="titre-finances" class="text-intertitre font-semibold">Finances</h2>
                 @can('rapports.finances')
-                    <a href="{{ route('rapports') }}" wire:navigate class="text-[15px] font-semibold text-encre-700 hover:underline">Voir les rapports</a>
+                    <a href="{{ route('rapports') }}" wire:navigate class="text-courant font-semibold text-encre-700 hover:underline">Voir les rapports</a>
                 @endcan
             </div>
             <div class="grid grid-cols-2 overflow-hidden rounded-panneau border border-trait bg-white shadow-pose lg:grid-cols-4">
                 @foreach ([['Encaissé aujourd’hui', \App\Domaine\Socle\Support\Montant::formater($finances['jour'])], ['Encaissé ce mois', \App\Domaine\Socle\Support\Montant::formater($finances['mois'])], ['Recouvrement de l’année', $finances['taux'] !== null ? $finances['taux'].' %' : '—'], ['Dépenses payées ce mois', \App\Domaine\Socle\Support\Montant::formater($finances['depenses'])]] as $i => [$libelle, $valeur])
                     <div class="flex flex-col gap-1.5 border-trait-doux px-5 py-5 {{ $i % 2 === 1 ? 'border-l' : '' }} {{ $i >= 2 ? 'max-lg:border-t' : '' }} {{ $i === 2 ? 'lg:border-l' : '' }}">
                         <span class="text-sm text-texte-2">{{ $libelle }}</span>
-                        <span class="text-[26px] leading-8 font-semibold tracking-[-0.01em] tabular-nums">{{ $valeur }}</span>
+                        <span class="text-chiffre leading-8 font-semibold tracking-[-0.01em] tabular-nums">{{ $valeur }}</span>
                         @if ($i === 2 && $finances['taux'] !== null)
                             <x-ui.jauge :valeur="(float) $finances['taux']" class="mt-1" />
                         @endif
@@ -271,15 +271,15 @@
             @if ($saisie && $saisie['classes']->isNotEmpty())
                 <section aria-labelledby="titre-saisie" class="flex flex-col gap-3">
                     <div class="flex items-baseline justify-between gap-3">
-                        <h2 id="titre-saisie" class="text-[17px] font-semibold">Saisie des notes · classes les moins avancées</h2>
-                        <a href="{{ route('suivi-notes') }}" wire:navigate class="shrink-0 text-[15px] font-semibold text-encre-700 hover:underline">Suivi complet</a>
+                        <h2 id="titre-saisie" class="text-intertitre font-semibold">Saisie des notes · classes les moins avancées</h2>
+                        <a href="{{ route('suivi-notes') }}" wire:navigate class="shrink-0 text-courant font-semibold text-encre-700 hover:underline">Suivi complet</a>
                     </div>
                     <ul class="flex flex-col rounded-panneau border border-trait bg-white px-5 py-2 shadow-pose">
                         @foreach ($saisie['classes'] as $ligne)
                             <li class="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)_3.5rem] items-center gap-4 border-b border-trait-doux py-3 last:border-b-0">
-                                <span class="truncate text-[15px] font-medium">{{ $ligne['classe']->nom }}</span>
+                                <span class="truncate text-courant font-medium">{{ $ligne['classe']->nom }}</span>
                                 <x-ui.jauge :valeur="$ligne['taux']" :ton="$ligne['taux'] < 70 ? 'ocre' : 'encre'" hauteur="h-2" />
-                                <span class="text-right text-[15px] tabular-nums {{ $ligne['taux'] < 70 ? 'font-semibold text-ocre-700' : '' }}">{{ $ligne['taux'] }} %</span>
+                                <span class="text-right text-courant tabular-nums {{ $ligne['taux'] < 70 ? 'font-semibold text-ocre-700' : '' }}">{{ $ligne['taux'] }} %</span>
                             </li>
                         @endforeach
                     </ul>
@@ -288,8 +288,8 @@
             @if ($inscriptions && $inscriptions['recentes']->isNotEmpty())
                 <section aria-labelledby="titre-inscriptions" class="flex flex-col gap-3">
                     <div class="flex items-baseline justify-between gap-3">
-                        <h2 id="titre-inscriptions" class="text-[17px] font-semibold">Dernières inscriptions</h2>
-                        <a href="{{ route('inscriptions') }}" wire:navigate class="shrink-0 text-[15px] font-semibold text-encre-700 hover:underline">Toutes les inscriptions</a>
+                        <h2 id="titre-inscriptions" class="text-intertitre font-semibold">Dernières inscriptions</h2>
+                        <a href="{{ route('inscriptions') }}" wire:navigate class="shrink-0 text-courant font-semibold text-encre-700 hover:underline">Toutes les inscriptions</a>
                     </div>
                     <ul class="overflow-hidden rounded-panneau border border-trait bg-white shadow-pose">
                         @foreach ($inscriptions['recentes'] as $inscription)
@@ -297,7 +297,7 @@
                                 <a href="{{ route('eleves.fiche', $inscription->eleve_id) }}" wire:navigate class="flex items-center gap-3 px-5 py-3 hover:bg-survol">
                                     <x-ui.photo-eleve :eleve="$inscription->eleve" :officielle="auth()->user()?->can('eleves.voir') ?? false" couleurs="bg-encre-50 text-encre-700" />
                                     <span class="flex min-w-0 flex-1 flex-col">
-                                        <span class="truncate text-[15px] font-semibold">{{ $inscription->eleve->nom }} {{ $inscription->eleve->prenoms }}</span>
+                                        <span class="truncate text-courant font-semibold">{{ $inscription->eleve->nom }} {{ $inscription->eleve->prenoms }}</span>
                                         <span class="text-sm text-texte-2">{{ $inscription->classe->nom }} · le {{ $inscription->date_inscription->format('d/m/Y') }}</span>
                                     </span>
                                     @unless ($inscription->dossier_complet)<x-ui.etiquette ton="attention">Dossier incomplet</x-ui.etiquette>@endunless

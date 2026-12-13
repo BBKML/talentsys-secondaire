@@ -24,7 +24,7 @@
             class="absolute inset-x-0 bottom-0 flex max-h-[88dvh] flex-col rounded-t-fenetre bg-white shadow-flottant">
             <div class="mx-auto mt-2 h-1 w-10 rounded-full bg-trait-fort" aria-hidden="true"></div>
             <div class="flex items-center justify-between px-4 pt-1 pb-2">
-                <h2 id="titre-plus" class="text-[17px] font-semibold">{{ $plusMobileVide ? 'Compte' : 'Menu' }}</h2>
+                <h2 id="titre-plus" class="text-intertitre font-semibold">{{ $plusMobileVide ? 'Compte' : 'Menu' }}</h2>
                 <button type="button" x-on:click="plus = false" class="flex size-11 items-center justify-center rounded-champ text-texte-2 hover:bg-discret" aria-label="Fermer">
                     <x-ui.icone nom="fermer" />
                 </button>

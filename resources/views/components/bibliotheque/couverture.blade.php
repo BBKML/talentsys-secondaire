@@ -31,7 +31,7 @@
         <div class="relative flex min-w-0 flex-1 flex-col justify-between gap-3 py-4 pr-4 pl-7">
             <x-ui.icone :nom="$icone" taille="size-6" class="opacity-80" />
             <div class="flex min-w-0 flex-col gap-1">
-                <span class="line-clamp-4 text-[15px] leading-snug font-semibold break-words">{{ $ressource->titre }}</span>
+                <span class="line-clamp-4 text-courant leading-snug font-semibold break-words">{{ $ressource->titre }}</span>
                 @if ($ressource->auteurs)
                     <span class="line-clamp-2 text-sm leading-tight opacity-85">{{ $ressource->auteurs }}</span>
                 @endif
@@ -39,7 +39,7 @@
         </div>
     @else
         <div class="relative flex flex-1 items-start justify-between gap-3 p-4">
-            <span class="flex size-12 items-center justify-center rounded-[10px] bg-white/15">
+            <span class="flex size-12 items-center justify-center rounded-panneau bg-white/15">
                 <x-ui.icone :nom="$icone" taille="size-6" />
             </span>
             <span class="inline-flex h-6 items-center rounded-full bg-black/20 px-2.5 text-sm font-semibold tracking-wide">{{ $ressource->format() ?? ($ressource->videoIntegree() ? 'VIDÉO' : 'LIEN') }}</span>

@@ -18,20 +18,20 @@
     <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4">
         <div class="flex items-center gap-2.5">
             @if ($apparenceLogo ?? null)
-                <img src="{{ $apparenceLogo }}" alt="" class="size-10 rounded-lg object-contain">
+                <img src="{{ $apparenceLogo }}" alt="" class="size-10 rounded-champ object-contain">
             @else
-                <span class="flex size-10 items-center justify-center rounded-lg bg-encre-600 text-white"><x-ui.icone nom="livre" /></span>
+                <span class="flex size-10 items-center justify-center rounded-champ bg-encre-600 text-white"><x-ui.icone nom="livre" /></span>
             @endif
             <span class="flex flex-col leading-tight">
-                <span class="text-[17px] font-bold">TalentSys</span>
+                <span class="text-intertitre font-bold">TalentSys</span>
                 <span class="text-sm text-texte-2">Secondaire</span>
             </span>
         </div>
         <div class="flex items-center gap-4">
-            <span class="text-[15px] text-texte-2 max-sm:hidden">{{ auth()->user()?->nomComplet() }}</span>
+            <span class="text-courant text-texte-2 max-sm:hidden">{{ auth()->user()?->nomComplet() }}</span>
             <form method="POST" action="{{ route('deconnexion') }}">
                 @csrf
-                <button type="submit" class="text-[15px] font-semibold text-encre-700 hover:underline">Se déconnecter</button>
+                <button type="submit" class="text-courant font-semibold text-encre-700 hover:underline">Se déconnecter</button>
             </form>
         </div>
     </div>

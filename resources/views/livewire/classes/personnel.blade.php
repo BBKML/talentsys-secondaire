@@ -18,13 +18,13 @@
     <x-classes.onglets />
 
     @if ($motDePasseAffiche)
-        <div class="flex flex-wrap items-center justify-between gap-4 rounded-[10px] border border-encre-100 bg-white px-5 py-4" x-data="copiable">
+        <div class="flex flex-wrap items-center justify-between gap-4 rounded-panneau border border-encre-100 bg-white px-5 py-4" x-data="copiable">
             <div class="flex flex-col gap-1">
-                <span class="text-[15px] font-semibold">Mot de passe temporaire de {{ $titulaireMotDePasse }}</span>
+                <span class="text-courant font-semibold">Mot de passe temporaire de {{ $titulaireMotDePasse }}</span>
                 <span class="text-sm text-texte-2">Communiquez-le en main propre : il ne sera plus affiché. Il devra être changé à la première connexion.</span>
             </div>
             <div class="flex items-center gap-3">
-                <code x-ref="mdp" class="rounded-[6px] bg-fond px-3 py-2 font-mono text-lg tracking-wider">{{ $motDePasseAffiche }}</code>
+                <code x-ref="mdp" class="rounded-champ bg-fond px-3 py-2 font-mono text-intertitre tracking-wider">{{ $motDePasseAffiche }}</code>
                 <x-ui.bouton variante="secondaire" icone="copier" x-on:click="copier(@js($motDePasseAffiche), $refs.mdp)">
                     <span x-text="copie ? 'Copié' : 'Copier'">Copier</span>
                 </x-ui.bouton>
@@ -34,40 +34,40 @@
     @endif
 
     <div class="flex flex-wrap items-center gap-3">
-        <div class="flex max-w-md min-w-0 flex-[1_1_260px] items-center gap-2.5 rounded-[6px] border border-trait-fort bg-white px-3">
+        <div class="flex max-w-md min-w-0 flex-[1_1_260px] items-center gap-2.5 rounded-champ border border-trait-fort bg-white px-3">
             <x-ui.icone nom="recherche" class="text-texte-2" />
             <label for="recherche-personnel" class="sr-only">Rechercher</label>
-            <input id="recherche-personnel" type="search" wire:model.live.debounce.250ms="recherche" placeholder="Nom, matricule, téléphone ou e-mail" class="h-10 w-full border-0 bg-transparent text-[15px] outline-none">
+            <input id="recherche-personnel" type="search" wire:model.live.debounce.250ms="recherche" placeholder="Nom, matricule, téléphone ou e-mail" class="h-10 w-full border-0 bg-transparent text-courant outline-none">
         </div>
         <label for="filtre-fonction" class="sr-only">Fonction</label>
-        <select id="filtre-fonction" wire:model.live="filtreFonction" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+        <select id="filtre-fonction" wire:model.live="filtreFonction" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
             <option value="">Toutes les fonctions</option>
             @foreach ($filtresFonction as $valeur => $libelleFonction)
                 <option value="{{ $valeur }}">{{ $libelleFonction }}</option>
             @endforeach
         </select>
         <label for="filtre-matiere" class="sr-only">Matière</label>
-        <select id="filtre-matiere" wire:model.live="filtreMatiere" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+        <select id="filtre-matiere" wire:model.live="filtreMatiere" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
             <option value="">Toutes les matières</option>
             @foreach ($toutesMatieres as $matiere)
                 <option value="{{ $matiere->id }}">{{ $matiere->libelle_court }}</option>
             @endforeach
         </select>
         <label for="filtre-contrat" class="sr-only">Contrat</label>
-        <select id="filtre-contrat" wire:model.live="filtreContrat" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+        <select id="filtre-contrat" wire:model.live="filtreContrat" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
             <option value="">Permanents et vacataires</option>
             @foreach ($statuts as $choix)
                 <option value="{{ $choix->value }}">{{ $choix->libelle() }}s</option>
             @endforeach
         </select>
         <label for="filtre-statut" class="sr-only">En poste ou parti</label>
-        <select id="filtre-statut" wire:model.live="filtreStatut" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+        <select id="filtre-statut" wire:model.live="filtreStatut" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
             @foreach (\App\Domaine\Pedagogie\Services\AnnuairePersonnel::STATUTS as $valeur => $libelleStatut)
                 <option value="{{ $valeur }}">{{ $libelleStatut }}</option>
             @endforeach
         </select>
         <label for="filtre-compte" class="sr-only">Compte</label>
-        <select id="filtre-compte" wire:model.live="filtreCompte" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+        <select id="filtre-compte" wire:model.live="filtreCompte" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
             <option value="">Tous les comptes</option>
             @foreach (\App\Domaine\Pedagogie\Services\AnnuairePersonnel::COMPTES as $valeur => $libelleCompte)
                 <option value="{{ $valeur }}">{{ $libelleCompte }}</option>
@@ -147,12 +147,12 @@
         <x-ui.panneau-lateral :titre="trim($consulte->civilite.' '.$consulte->nomComplet())" fermer="fermerFiche">
             <section class="flex flex-col gap-3">
                 <div class="flex flex-wrap items-center gap-2">
-                    <x-ui.avatar :utilisateur="$consulte->compte" :personne="$consulte" taille="size-14" texte="text-lg" class="mr-1" />
+                    <x-ui.avatar :utilisateur="$consulte->compte" :personne="$consulte" taille="size-14" texte="text-intertitre" class="mr-1" />
                     <x-ui.etiquette ton="info">{{ $consulte->fonction->libelle() }}</x-ui.etiquette>
                     <x-ui.etiquette>{{ $consulte->statut_contrat->libelle() }}</x-ui.etiquette>
                     @unless ($consulte->actif)<x-ui.etiquette ton="attention">Parti</x-ui.etiquette>@endunless
                 </div>
-                <dl class="grid grid-cols-[8.5rem_1fr] gap-x-3 gap-y-2 text-[15px]">
+                <dl class="grid grid-cols-[8.5rem_1fr] gap-x-3 gap-y-2 text-courant">
                     <dt class="text-texte-2">Matricule</dt><dd class="tabular-nums">{{ $consulte->matricule }}</dd>
                     <dt class="text-texte-2">Téléphone</dt><dd class="tabular-nums">{{ Telephone::formater($consulte->telephone) ?: '—' }}</dd>
                     <dt class="text-texte-2">E-mail</dt><dd class="break-all">{{ $consulte->email ?? '—' }}</dd>
@@ -166,12 +166,12 @@
 
             @if ($consulte->matieres->isNotEmpty() || $enseignements->isNotEmpty())
                 <section class="flex flex-col gap-3 border-t border-trait pt-4">
-                    <h3 class="text-[15px] font-semibold">Enseignement</h3>
+                    <h3 class="text-courant font-semibold">Enseignement</h3>
                     @if ($consulte->matieres->isNotEmpty())
-                        <p class="text-[15px]"><span class="text-texte-2">Matières :</span> {{ $consulte->matieres->pluck('libelle_court')->implode(', ') }}</p>
+                        <p class="text-courant"><span class="text-texte-2">Matières :</span> {{ $consulte->matieres->pluck('libelle_court')->implode(', ') }}</p>
                     @endif
                     @if ($enseignements->isNotEmpty())
-                        <ul class="flex flex-col gap-1 text-[15px]">
+                        <ul class="flex flex-col gap-1 text-courant">
                             @foreach ($enseignements as $affectation)
                                 <li wire:key="affectation-{{ $affectation->id }}">{{ $affectation->classe->nom }} · {{ $affectation->matiere->libelle_court }}@if ($affectation->est_remplacement) <span class="text-texte-2">(remplacement)</span>@endif</li>
                             @endforeach
@@ -184,14 +184,14 @@
 
             <section class="flex flex-col gap-3 border-t border-trait pt-4">
                 <div class="flex items-center justify-between gap-3">
-                    <h3 class="text-[15px] font-semibold">Compte utilisateur</h3>
+                    <h3 class="text-courant font-semibold">Compte utilisateur</h3>
                     @php
                         $etatConsulte = \App\Domaine\Pedagogie\Services\AnnuairePersonnel::etatCompte($consulte->compte);
                     @endphp
                     <x-ui.etiquette :ton="['aucun' => 'neutre', 'attente' => 'info', 'actif' => 'succes', 'desactive' => 'attention'][$etatConsulte]">{{ \App\Domaine\Pedagogie\Services\AnnuairePersonnel::COMPTES[$etatConsulte] }}</x-ui.etiquette>
                 </div>
                 @if ($consulte->compte)
-                    <dl class="grid grid-cols-[8.5rem_1fr] gap-x-3 gap-y-2 text-[15px]">
+                    <dl class="grid grid-cols-[8.5rem_1fr] gap-x-3 gap-y-2 text-courant">
                         <dt class="text-texte-2">Identifiant</dt><dd class="tabular-nums">{{ $consulte->compte->identifiantAffiche() }}</dd>
                         <dt class="text-texte-2">Connexion</dt><dd>{{ $consulte->compte->derniere_connexion_le?->format('d/m/Y à H:i') ?? 'Jamais connecté' }}</dd>
                     </dl>
@@ -213,7 +213,7 @@
             <form id="form-personnel" wire:submit="enregistrer" class="flex flex-col gap-5">
                 @error('personnel')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
                 @if ($doublon)
-                    <div class="flex flex-wrap items-center justify-between gap-3 rounded-[8px] bg-fond px-4 py-3">
+                    <div class="flex flex-wrap items-center justify-between gap-3 rounded-champ bg-fond px-4 py-3">
                         <span class="text-sm">{{ $doublon->nomComplet() }} · {{ $doublon->fonction->libelle() }}</span>
                         <x-ui.bouton variante="secondaire" wire:click="rattacher">Rattacher à cet établissement</x-ui.bouton>
                     </div>
@@ -232,8 +232,8 @@
                 <fieldset class="flex flex-col gap-2">
                     <legend class="mb-1 text-sm font-semibold">Sexe</legend>
                     <div class="flex gap-5">
-                        <label class="flex items-center gap-2 text-[15px]"><input type="radio" value="F" wire:model="sexe" class="size-[18px] accent-encre-600"> Femme</label>
-                        <label class="flex items-center gap-2 text-[15px]"><input type="radio" value="M" wire:model="sexe" class="size-[18px] accent-encre-600"> Homme</label>
+                        <label class="flex items-center gap-2 text-courant"><input type="radio" value="F" wire:model="sexe" class="size-[18px] accent-encre-600"> Femme</label>
+                        <label class="flex items-center gap-2 text-courant"><input type="radio" value="M" wire:model="sexe" class="size-[18px] accent-encre-600"> Homme</label>
                     </div>
                 </fieldset>
                 <div class="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
@@ -263,7 +263,7 @@
                         <legend class="mb-1 text-sm font-semibold">Matières qu'il ou elle peut enseigner</legend>
                         <div class="grid grid-cols-2 gap-x-4 gap-y-2">
                             @foreach ($toutesMatieres as $matiere)
-                                <label wire:key="matiere-{{ $matiere->id }}" class="flex items-center gap-2.5 text-[15px]">
+                                <label wire:key="matiere-{{ $matiere->id }}" class="flex items-center gap-2.5 text-courant">
                                     <input type="checkbox" wire:model="matieres.{{ $matiere->id }}" class="size-[18px] accent-encre-600">
                                     {{ $matiere->libelle_court }}
                                 </label>

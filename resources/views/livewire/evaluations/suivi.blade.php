@@ -31,7 +31,7 @@
         @forelse ($tableau as $ligne)
             <x-ui.panneau wire:key="suivi-{{ $ligne['classe']->id }}">
                 <div class="flex flex-wrap items-center justify-between gap-3 px-5 pt-4 pb-2">
-                    <h2 class="text-[17px] font-semibold">{{ $ligne['classe']->nom }}</h2>
+                    <h2 class="text-intertitre font-semibold">{{ $ligne['classe']->nom }}</h2>
                     @can('periodes.verrouiller')
                         @if ($ligne['verrouillee'])
                             <span class="flex items-center gap-3">
@@ -92,8 +92,8 @@
         <x-ui.panneau-lateral titre="{{ $matiereCellule->libelle }} · {{ $classeCellule->nom }}">
             <div class="flex flex-col gap-3">
                 @forelse ($evaluationsCellule as $eval)
-                    <div wire:key="eval-cellule-{{ $eval->id }}" class="flex items-center justify-between gap-3 rounded-lg border border-trait px-4 py-3">
-                        <div class="text-[15px]">
+                    <div wire:key="eval-cellule-{{ $eval->id }}" class="flex items-center justify-between gap-3 rounded-champ border border-trait px-4 py-3">
+                        <div class="text-courant">
                             <span class="font-semibold">{{ $eval->type->libelle }}</span> · {{ $eval->date_evaluation->format('d/m/Y') }}
                             <span class="block text-sm text-texte-2">{{ $eval->notes_count }} note(s) · {{ $eval->enseignant->nomComplet() }} · {{ $eval->etat->libelle() }}</span>
                         </div>
@@ -102,7 +102,7 @@
                         @endcan
                     </div>
                 @empty
-                    <p class="text-[15px] text-texte-2">Aucune évaluation.</p>
+                    <p class="text-courant text-texte-2">Aucune évaluation.</p>
                 @endforelse
             </div>
             <x-slot:pied>
@@ -115,7 +115,7 @@
     @elseif ($panneau === 'deverrouillage')
         <x-ui.panneau-lateral titre="Déverrouiller la période">
             <form id="form-deverrouillage" wire:submit="deverrouiller" class="flex flex-col gap-5">
-                <p class="text-[15px] text-texte-2">Les notes redeviennent modifiables pour cette classe ; le motif est inscrit au journal d’audit.</p>
+                <p class="text-courant text-texte-2">Les notes redeviennent modifiables pour cette classe ; le motif est inscrit au journal d’audit.</p>
                 <x-ui.champ libelle="Motif" nom="motif" wire:model="motif" aide="Par exemple : erreur de saisie signalée par un parent." />
             </form>
             <x-slot:pied>

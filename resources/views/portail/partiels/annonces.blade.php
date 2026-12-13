@@ -3,7 +3,7 @@
      JavaScript) déplie le texte entier, les autres images et les documents. --}}
 @if ($annonces->isNotEmpty())
     <section class="flex flex-col gap-3" aria-labelledby="titre-annonces">
-        <h2 id="titre-annonces" class="text-[18px] font-semibold">Annonces</h2>
+        <h2 id="titre-annonces" class="text-intertitre font-semibold">Annonces</h2>
         <div class="grid gap-4 sm:grid-cols-2">
             @foreach ($annonces as $annonce)
                 @php
@@ -31,21 +31,21 @@
                             @if ($une)<span class="inline-flex h-6 items-center rounded-full bg-encre-600 px-2.5 text-sm font-semibold text-white">À la une</span>@endif
                             <span class="tabular-nums">{{ $annonce->publiee_le->translatedFormat('j F Y') }}</span>
                         </p>
-                        <h3 @class(['font-semibold leading-snug', 'text-[22px]' => $une, 'text-[17px]' => ! $une])>{{ $annonce->titre }}</h3>
+                        <h3 @class(['font-semibold leading-snug', 'text-valeur' => $une, 'text-intertitre' => ! $une])>{{ $annonce->titre }}</h3>
 
                         @if ($long)
                             {{-- Fermé, seul le résumé (summary) se voit : l'extrait et « Lire la suite ». --}}
                             <details class="group">
                                 <summary class="block cursor-pointer list-none group-open:hidden [&::-webkit-details-marker]:hidden">
-                                    <span @class(['text-[15px] text-texte-2 whitespace-pre-line', 'line-clamp-4' => $une, 'line-clamp-3' => ! $une])>{{ $annonce->contenu }}</span>
-                                    <span class="mt-1 inline-flex min-h-11 items-center gap-1 text-[15px] font-semibold text-encre-700">Lire la suite<x-ui.icone nom="chevron-bas" taille="size-4" /></span>
+                                    <span @class(['text-courant text-texte-2 whitespace-pre-line', 'line-clamp-4' => $une, 'line-clamp-3' => ! $une])>{{ $annonce->contenu }}</span>
+                                    <span class="mt-1 inline-flex min-h-11 items-center gap-1 text-courant font-semibold text-encre-700">Lire la suite<x-ui.icone nom="chevron-bas" taille="size-4" /></span>
                                 </summary>
                                 <div class="flex flex-col gap-4">
-                                    <p class="text-[15px] whitespace-pre-line">{{ $annonce->contenu }}</p>
+                                    <p class="text-courant whitespace-pre-line">{{ $annonce->contenu }}</p>
                                     @if ($autresImages->isNotEmpty())
                                         <div class="grid grid-cols-2 gap-2">
                                             @foreach ($autresImages as $image)
-                                                <a href="{{ route('portail.annonces.fichier', $image->id) }}" target="_blank" rel="noopener" class="block overflow-hidden rounded-[8px] bg-discret">
+                                                <a href="{{ route('portail.annonces.fichier', $image->id) }}" target="_blank" rel="noopener" class="block overflow-hidden rounded-champ bg-discret">
                                                     <img src="{{ route('portail.annonces.fichier', $image->id) }}" alt="{{ $image->nom }}" loading="lazy" class="aspect-[4/3] w-full object-cover">
                                                 </a>
                                             @endforeach
@@ -55,7 +55,7 @@
                                         <ul class="flex flex-col gap-2">
                                             @foreach ($documents as $fichier)
                                                 <li>
-                                                    <a href="{{ route('portail.annonces.fichier', $fichier->id) }}" class="flex min-h-12 items-center justify-between gap-3 rounded-[8px] border border-trait-doux px-3 py-2 text-[15px] no-underline hover:border-encre-200 hover:bg-encre-50/40">
+                                                    <a href="{{ route('portail.annonces.fichier', $fichier->id) }}" class="flex min-h-12 items-center justify-between gap-3 rounded-champ border border-trait-doux px-3 py-2 text-courant no-underline hover:border-encre-200 hover:bg-encre-50/40">
                                                         <span class="flex min-w-0 items-center gap-2.5"><x-ui.icone nom="document" class="text-encre-700" /><span class="min-w-0 truncate font-medium">{{ $fichier->nom }}</span></span>
                                                         <span class="shrink-0 text-sm text-texte-2">{{ $fichier->extension() }} · {{ $fichier->tailleLisible() }}</span>
                                                     </a>
@@ -66,7 +66,7 @@
                                 </div>
                             </details>
                         @else
-                            <p class="text-[15px] text-texte-2 whitespace-pre-line">{{ $annonce->contenu }}</p>
+                            <p class="text-courant text-texte-2 whitespace-pre-line">{{ $annonce->contenu }}</p>
                         @endif
                     </div>
                 </article>

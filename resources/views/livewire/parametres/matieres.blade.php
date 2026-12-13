@@ -21,8 +21,8 @@
                             <tr wire:key="matiere-{{ $matiere->id }}" @class(['text-texte-2' => ! $matiere->actif])>
                                 <td class="whitespace-nowrap">
                                     @can('referentiels.modifier')
-                                        <button type="button" wire:click="deplacer({{ $matiere->id }}, true)" @disabled($loop->first) class="inline-flex size-8 items-center justify-center rounded-[6px] text-texte-2 hover:bg-encre-50 disabled:opacity-30" aria-label="Monter {{ $matiere->libelle }}"><x-ui.icone nom="chevron-haut" taille="size-4" /></button>
-                                        <button type="button" wire:click="deplacer({{ $matiere->id }}, false)" @disabled($loop->last) class="inline-flex size-8 items-center justify-center rounded-[6px] text-texte-2 hover:bg-encre-50 disabled:opacity-30" aria-label="Descendre {{ $matiere->libelle }}"><x-ui.icone nom="chevron-bas" taille="size-4" /></button>
+                                        <button type="button" wire:click="deplacer({{ $matiere->id }}, true)" @disabled($loop->first) class="inline-flex size-8 items-center justify-center rounded-champ text-texte-2 hover:bg-encre-50 disabled:opacity-30" aria-label="Monter {{ $matiere->libelle }}"><x-ui.icone nom="chevron-haut" taille="size-4" /></button>
+                                        <button type="button" wire:click="deplacer({{ $matiere->id }}, false)" @disabled($loop->last) class="inline-flex size-8 items-center justify-center rounded-champ text-texte-2 hover:bg-encre-50 disabled:opacity-30" aria-label="Descendre {{ $matiere->libelle }}"><x-ui.icone nom="chevron-bas" taille="size-4" /></button>
                                     @endcan
                                 </td>
                                 <td class="font-medium">{{ $matiere->libelle }}
@@ -66,7 +66,7 @@
                     @endforeach
                 </x-ui.selecteur>
                 @if ($editeId)
-                    <label class="flex items-center gap-2.5 text-[15px]">
+                    <label class="flex items-center gap-2.5 text-courant">
                         <input type="checkbox" wire:model="actif" class="size-[18px] accent-encre-600">
                         Enseignée (décochez pour l'archiver)
                     </label>

@@ -28,14 +28,14 @@
         </div>
     @endif
 
-    <div x-show="nbAttente > 0" x-cloak class="flex items-center gap-3 rounded-panneau border border-attention/40 bg-attention-fond px-5 py-3 text-[15px] text-attention">
+    <div x-show="nbAttente > 0" x-cloak class="flex items-center gap-3 rounded-panneau border border-attention/40 bg-attention-fond px-5 py-3 text-courant text-attention">
         <x-ui.icone nom="alerte" />
         <span><strong x-text="nbAttente"></strong> note(s) pas encore envoyée(s) : connexion interrompue. Elles sont gardées sur ce poste et repartent toutes seules au retour du réseau.</span>
     </div>
 
     @unless ($verrouillee)
         {{-- Aide-mémoire du clavier. --}}
-        <p class="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-panneau bg-encre-50 px-4 py-2.5 text-[15px] text-encre-800">
+        <p class="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-panneau bg-encre-50 px-4 py-2.5 text-courant text-encre-800">
             <span class="flex items-center gap-1.5"><kbd class="touche">Entrée</kbd> élève suivant</span>
             <span class="flex items-center gap-1.5"><kbd class="touche">a</kbd> absent</span>
             <span class="flex items-center gap-1.5"><kbd class="touche">aj</kbd> absent justifié</span>
@@ -45,7 +45,7 @@
         </p>
     @endunless
 
-    <p class="sticky top-16 z-10 rounded-panneau border border-trait bg-white px-4 py-2.5 text-[15px] font-semibold tabular-nums shadow-pose lg:hidden" aria-live="polite">{{ $compteur }}</p>
+    <p class="sticky top-16 z-10 rounded-panneau border border-trait bg-white px-4 py-2.5 text-courant font-semibold tabular-nums shadow-pose lg:hidden" aria-live="polite">{{ $compteur }}</p>
 
     <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
         <x-ui.panneau class="overflow-hidden">
@@ -70,7 +70,7 @@
                                 <td class="px-1 py-1.5 text-center">
                                     @if (in_array($inscription->id, $dispensesMatiere, true))
                                         {{-- S2-05 : dispensé de la matière (fiche de l'élève) : rien à saisir. --}}
-                                        <span class="inline-flex min-h-11 items-center rounded-champ bg-discret px-3 text-[15px] font-semibold text-encre-800">Dispensé de la matière</span>
+                                        <span class="inline-flex min-h-11 items-center rounded-champ bg-discret px-3 text-courant font-semibold text-encre-800">Dispensé de la matière</span>
                                     @else
                                     <input type="text" inputmode="decimal" autocomplete="off" value="{{ $valeur }}" data-initiale="{{ $valeur }}"
                                         data-ligne="{{ $i }}" data-colonne="0" data-inscription="{{ $inscription->id }}"
@@ -78,7 +78,7 @@
                                         @disabled($verrouillee)
                                         x-on:change="quitter($event)" x-on:keydown.enter.prevent="suivante($event)" x-on:paste="coller($event)"
                                         :class="{ 'border-erreur text-erreur': etats[{{ $inscription->id }}] === 'erreur', 'border-attention': etats[{{ $inscription->id }}] === 'attente', 'border-succes': etats[{{ $inscription->id }}] === 'ok' }"
-                                        class="h-11 w-24 rounded-champ border border-trait-fort bg-white text-center text-[16px] font-semibold tabular-nums transition-[border-color,box-shadow] duration-150 focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none disabled:bg-discret disabled:font-normal">
+                                        class="h-11 w-24 rounded-champ border border-trait-fort bg-white text-center text-courant font-semibold tabular-nums transition-[border-color,box-shadow] duration-150 focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none disabled:bg-discret disabled:font-normal">
                                     @unless ($verrouillee)
                                         {{-- S2-03 : sur téléphone, un appui pour absent ou dispensé ; un second appui annule. --}}
                                         <span class="mt-1.5 flex justify-center gap-1.5">
@@ -87,7 +87,7 @@
                                                     :aria-pressed="estEtat({{ $inscription->id }}, '{{ $code }}') ? 'true' : 'false'"
                                                     aria-label="{{ $long }} : {{ $inscription->eleve->nom }} {{ $inscription->eleve->prenoms }}"
                                                     :class="estEtat({{ $inscription->id }}, '{{ $code }}') ? 'border-encre-700 bg-encre-700 text-white' : 'border-trait-fort bg-white text-encre-800'"
-                                                    class="min-h-11 min-w-14 rounded-champ border px-2 text-[15px] font-semibold">{{ $court }}</button>
+                                                    class="min-h-11 min-w-14 rounded-champ border px-2 text-courant font-semibold">{{ $court }}</button>
                                             @endforeach
                                         </span>
                                     @endunless
@@ -114,16 +114,16 @@
 
         {{-- L'évaluation : reste visible pendant la saisie (ordinateur). --}}
         <aside class="flex flex-col gap-4 rounded-panneau border border-trait bg-white p-5 shadow-pose lg:sticky lg:top-24">
-            <h2 class="text-[17px] font-semibold">Cette évaluation</h2>
+            <h2 class="text-intertitre font-semibold">Cette évaluation</h2>
             <div class="flex flex-col gap-2">
-                <div class="flex items-baseline justify-between text-[15px]">
+                <div class="flex items-baseline justify-between text-courant">
                     <span class="text-texte-2">Notes saisies</span>
                     <span class="font-semibold tabular-nums">{{ $saisies }} sur {{ $total }}</span>
                 </div>
                 <p class="text-sm text-texte-2 tabular-nums max-lg:hidden">{{ $compteur }}</p>
                 <x-ui.jauge :valeur="$part" :ton="$part === 100 ? 'succes' : 'encre'" hauteur="h-2" />
             </div>
-            <dl class="flex flex-col text-[15px]">
+            <dl class="flex flex-col text-courant">
                 <div class="flex items-baseline justify-between border-t border-trait-doux py-2.5"><dt class="text-texte-2">Moyenne</dt><dd class="font-semibold tabular-nums">{{ $stats['moyenne'] !== null ? Nombre::decimal($stats['moyenne']) : '—' }}</dd></div>
                 <div class="flex items-baseline justify-between border-t border-trait-doux py-2.5"><dt class="text-texte-2">Plus basse</dt><dd class="font-semibold tabular-nums">{{ $stats['min'] !== null ? Nombre::decimal($stats['min']) : '—' }}</dd></div>
                 <div class="flex items-baseline justify-between border-t border-trait-doux py-2.5"><dt class="text-texte-2">Plus haute</dt><dd class="font-semibold tabular-nums">{{ $stats['max'] !== null ? Nombre::decimal($stats['max']) : '—' }}</dd></div>
@@ -172,8 +172,8 @@
 
     @if ($historique !== null)
         <x-ui.panneau-lateral :titre="'Historique de la note · '.$historique['eleve']">
-            <p class="text-[15px] text-texte-2">Chaque modification et chaque effacement de cette note, du plus ancien au plus récent. Cet historique ne peut être ni modifié ni supprimé.</p>
-            <ol class="flex flex-col gap-3 text-[15px]">
+            <p class="text-courant text-texte-2">Chaque modification et chaque effacement de cette note, du plus ancien au plus récent. Cet historique ne peut être ni modifié ni supprimé.</p>
+            <ol class="flex flex-col gap-3 text-courant">
                 @foreach ($historique['phrases'] as $phrase)
                     <li class="border-t border-trait-doux pt-3 first:border-t-0 first:pt-0">{{ $phrase }}</li>
                 @endforeach
@@ -190,9 +190,9 @@
             $aEnregistrer = collect($apercu)->filter(fn ($l) => $l['erreur'] === null && $l['change'])->count();
         @endphp
         <x-ui.panneau-lateral titre="Notes du fichier" fermer="annulerImport">
-            <p class="text-[15px]"><strong>{{ $aEnregistrer }}</strong> note(s) à enregistrer @if ($enErreur > 0) · <strong class="text-erreur">{{ $enErreur }}</strong> ligne(s) en erreur, ignorée(s)@endif. Une case vide ou une note identique ne change rien.</p>
+            <p class="text-courant"><strong>{{ $aEnregistrer }}</strong> note(s) à enregistrer @if ($enErreur > 0) · <strong class="text-erreur">{{ $enErreur }}</strong> ligne(s) en erreur, ignorée(s)@endif. Une case vide ou une note identique ne change rien.</p>
             <div class="overflow-x-auto">
-                <table class="w-full text-[15px]">
+                <table class="w-full text-courant">
                     <thead><tr class="text-left text-sm text-texte-2"><th class="py-1.5">Élève</th><th class="py-1.5 text-right">Avant</th><th class="py-1.5 text-right">Fichier</th></tr></thead>
                     <tbody>
                         @foreach ($apercu as $ligne)

@@ -43,7 +43,7 @@
     <nav aria-label="Sections du stock" class="flex flex-wrap gap-1 border-b border-trait">
         @foreach ($onglets as $cle => $libelle)
             <button type="button" wire:click="$set('onglet', '{{ $cle }}')" @if ($onglet === $cle) aria-current="page" @endif
-                class="-mb-px border-b-2 px-3 py-2.5 text-[15px] {{ $onglet === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
+                class="-mb-px border-b-2 px-3 py-2.5 text-courant {{ $onglet === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
         @endforeach
     </nav>
 
@@ -237,8 +237,8 @@
                     @endforeach
                 </x-ui.selecteur>
                 <x-ui.champ libelle="Seuil d’alerte" nom="article.seuil_alerte" wire:model="article.seuil_alerte" inputmode="numeric" facultatif aide="Une alerte s’affiche quand la quantité descend à ce niveau." />
-                <label class="flex items-center gap-2 text-[15px]"><input type="checkbox" wire:model="article.vendable" class="size-[18px] accent-encre-600"> Vendu aux élèves</label>
-                <label class="flex items-center gap-2 text-[15px]"><input type="checkbox" wire:model="article.pretable" class="size-[18px] accent-encre-600"> Prêté (matériel d’EPS, manuels…)</label>
+                <label class="flex items-center gap-2 text-courant"><input type="checkbox" wire:model="article.vendable" class="size-[18px] accent-encre-600"> Vendu aux élèves</label>
+                <label class="flex items-center gap-2 text-courant"><input type="checkbox" wire:model="article.pretable" class="size-[18px] accent-encre-600"> Prêté (matériel d’EPS, manuels…)</label>
             </form>
             <x-slot:pied>
                 <x-ui.bouton variante="secondaire" wire:click="fermerPanneau">Annuler</x-ui.bouton>
@@ -268,7 +268,7 @@
                     <x-ui.champ libelle="Prix unitaire (F CFA)" nom="mouvement.prix_unitaire" wire:model="mouvement.prix_unitaire" inputmode="numeric" />
                     <div>
                         <label for="piece-stock" class="mb-1.5 block text-sm font-medium text-texte">Facture ou bon de livraison (facultatif)</label>
-                        <input id="piece-stock" type="file" accept=".jpg,.jpeg,.png,.pdf" wire:model="piece" class="block w-full text-sm text-texte-2 file:mr-3 file:rounded-bouton file:border file:border-trait file:bg-fond file:px-3 file:py-2 file:text-sm file:font-semibold file:text-texte">
+                        <input id="piece-stock" type="file" accept=".jpg,.jpeg,.png,.pdf" wire:model="piece" class="block w-full text-sm text-texte-2 file:mr-3 file:rounded-champ file:border file:border-trait file:bg-fond file:px-3 file:py-2 file:text-sm file:font-semibold file:text-texte">
                         @error('piece')<p class="mt-1 text-sm text-erreur">{{ $message }}</p>@enderror
                     </div>
                 @endif
@@ -285,10 +285,10 @@
         <x-ui.panneau-lateral titre="Corriger un mouvement">
             <form id="form-correction" wire:submit="corriger" class="flex flex-col gap-5">
                 @error('panneau')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
-                <p class="text-[15px]">{{ $cibleMouvement->type->libelle() }} · {{ $cibleMouvement->article->designation() }} · {{ $cibleMouvement->quantite > 0 ? '+' : '' }}{{ $cibleMouvement->quantite }}</p>
+                <p class="text-courant">{{ $cibleMouvement->type->libelle() }} · {{ $cibleMouvement->article->designation() }} · {{ $cibleMouvement->quantite > 0 ? '+' : '' }}{{ $cibleMouvement->quantite }}</p>
                 <div class="flex flex-col gap-1.5">
                     <label for="motif-stock" class="text-sm font-semibold">Motif de la correction</label>
-                    <textarea id="motif-stock" wire:model="motif" rows="3" class="rounded-champ border border-trait-fort px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
+                    <textarea id="motif-stock" wire:model="motif" rows="3" class="rounded-champ border border-trait-fort px-3 py-2 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                 </div>
                 <p class="text-sm text-texte-2">Un mouvement inverse est enregistré ; les deux restent visibles. Saisissez ensuite le mouvement juste.</p>
             </form>
@@ -303,7 +303,7 @@
         <x-ui.panneau-lateral :titre="'Remise de tenue à '.$obligationRemise->inscription->eleve->nomComplet()">
             <form id="form-remise" wire:submit="remettre" class="flex flex-col gap-5">
                 @error('panneau')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
-                <p class="text-[15px]">{{ $obligationRemise->typeFrais->libelle }} : payée. Sortie depuis « {{ $magasin->nom }} ».</p>
+                <p class="text-courant">{{ $obligationRemise->typeFrais->libelle }} : payée. Sortie depuis « {{ $magasin->nom }} ».</p>
                 <x-ui.selecteur libelle="Tenue et taille" nom="articleRemis" wire:model="articleRemis">
                     <option value="">Choisissez…</option>
                     @foreach ($articlesRemise as $unArticle)

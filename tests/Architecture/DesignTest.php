@@ -61,6 +61,50 @@ class DesignTest extends TestCase
         $this->assertSame([], $fautifs, "Texte de 14 px minimum (text-sm) :\n".implode("\n", $fautifs));
     }
 
+    /** Écrans, composants et gabarits (les PDF et pages imprimables ont leur propre CSS). */
+    private const DOSSIERS_ECRANS = ['livewire', 'components', 'layouts', 'portail', 'errors', 'bibliotheque', 'vitrine'];
+
+    /** @return array<string, string> */
+    private static function vuesEcrans(): array
+    {
+        return array_filter(self::vues(...self::DOSSIERS_ECRANS), fn (string $chemin) => ! str_contains($chemin, '/components/pdf/'), ARRAY_FILTER_USE_KEY)
+            + ['resources/views/verification.blade.php' => (string) file_get_contents(self::racine().'/resources/views/verification.blade.php')];
+    }
+
+    /** Lot 2 du design : six crans de taille au-dessus de text-sm, déclarés dans le thème (docs/design.md). */
+    public function test_les_tailles_de_texte_suivent_l_echelle(): void
+    {
+        // Page d'accueil publique : accroche et nom de l'établissement, mise en page éditoriale assumée.
+        $exceptions = ['resources/views/vitrine/bienvenue.blade.php' => ['text-[34px]', 'text-5xl', 'text-xl', 'text-2xl']];
+        $fautifs = [];
+        foreach (self::vuesEcrans() as $chemin => $contenu) {
+            preg_match_all('/(?<![\w-])text-(base|lg|[2-9]?xl|\[\d+(?:\.\d+)?(?:px|rem|em)\])(?![\w\]-])/', $contenu, $trouves, PREG_OFFSET_CAPTURE);
+            foreach ($trouves[0] as [$classe, $position]) {
+                if (! in_array($classe, $exceptions[$chemin] ?? [], true)) {
+                    $fautifs[] = $chemin.':'.self::ligne($contenu, $position).' '.$classe;
+                }
+            }
+        }
+
+        $this->assertSame([], $fautifs, "Taille hors échelle : text-sm, text-courant, text-intertitre, text-fenetre, text-valeur, text-chiffre ou text-titre.\n".implode("\n", $fautifs));
+    }
+
+    /** Lot 2 du design : trois arrondis (champ, panneau, fenêtre) et le cercle ; « rounded-bouton » n'existait pas. */
+    public function test_les_arrondis_suivent_les_trois_jetons(): void
+    {
+        $fautifs = [];
+        foreach (self::vuesEcrans() as $chemin => $contenu) {
+            preg_match_all('/(?<![\w-])rounded(?:-(?:[trblse]{1,2}|ss|se|ee|es))?(?:-([\w\[\].]+))?(?![\w\]-])/', $contenu, $trouves, PREG_OFFSET_CAPTURE | PREG_SET_ORDER);
+            foreach ($trouves as $trouve) {
+                if (! in_array($trouve[1][0] ?? '', ['champ', 'panneau', 'fenetre', 'full', 'none'], true)) {
+                    $fautifs[] = $chemin.':'.self::ligne($contenu, $trouve[0][1]).' '.$trouve[0][0];
+                }
+            }
+        }
+
+        $this->assertSame([], $fautifs, "Arrondi hors jetons : rounded-champ (dans un bloc), rounded-panneau (bloc), rounded-fenetre, rounded-full.\n".implode("\n", $fautifs));
+    }
+
     /** Un bouton sans texte visible n'est admis que pour fermer ou ouvrir un menu, avec un aria-label. */
     public function test_les_boutons_d_action_ont_un_libelle_visible(): void
     {

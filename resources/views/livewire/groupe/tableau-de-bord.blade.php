@@ -30,9 +30,9 @@
     @else
         <div class="grid grid-cols-4 gap-4 max-lg:grid-cols-2 max-sm:grid-cols-1">
             @foreach ($tuiles as [$libelle, $valeur, $detail])
-                <div class="flex flex-col gap-1 rounded-[10px] border border-trait bg-white px-5 py-4 transition-transform duration-200 hover:-translate-y-0.5">
+                <div class="flex flex-col gap-1 rounded-panneau border border-trait bg-white px-5 py-4 transition-transform duration-200 hover:-translate-y-0.5">
                     <span class="text-sm text-texte-2">{{ $libelle }}</span>
-                    <span class="text-[26px] leading-8 font-semibold tabular-nums">{{ $valeur }}</span>
+                    <span class="text-chiffre leading-8 font-semibold tabular-nums">{{ $valeur }}</span>
                     <span class="text-sm text-texte-2">{{ $detail }}</span>
                 </div>
             @endforeach
@@ -41,22 +41,22 @@
         <div class="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-4">
             @foreach ($lignes as $ligne)
                 <article wire:key="campus-{{ $ligne['entite']->id }}" @class([
-                    'flex flex-col gap-4 rounded-[10px] border bg-white p-5',
+                    'flex flex-col gap-4 rounded-panneau border bg-white p-5',
                     'border-encre-300 ring-1 ring-encre-100' => $ligne['entite']->estSiege(),
                     'border-trait' => ! $ligne['entite']->estSiege(),
                 ])>
                     <header class="flex items-start justify-between gap-3">
                         <div class="flex min-w-0 flex-col">
-                            <h2 class="truncate text-[17px] font-semibold">{{ $ligne['entite']->nom }}</h2>
+                            <h2 class="truncate text-intertitre font-semibold">{{ $ligne['entite']->nom }}</h2>
                             <span class="text-sm text-texte-2">{{ $ligne['entite']->code }} · {{ $ligne['entite']->type->libelle() }}</span>
                         </div>
                         @if ($ligne['entite']->estSiege())<x-ui.etiquette ton="info">Siège</x-ui.etiquette>@endif
                     </header>
 
                     <dl class="grid grid-cols-3 gap-2 text-center">
-                        <div class="rounded-lg bg-fond px-2 py-2"><dt class="text-sm text-texte-2">Élèves</dt><dd class="text-lg font-semibold tabular-nums">{{ $ligne['eleves'] }}</dd></div>
-                        <div class="rounded-lg bg-fond px-2 py-2"><dt class="text-sm text-texte-2">Classes</dt><dd class="text-lg font-semibold tabular-nums">{{ $ligne['classes'] }}</dd></div>
-                        <div class="rounded-lg bg-fond px-2 py-2"><dt class="text-sm text-texte-2">Personnel</dt><dd class="text-lg font-semibold tabular-nums">{{ $ligne['personnel'] }}</dd></div>
+                        <div class="rounded-champ bg-fond px-2 py-2"><dt class="text-sm text-texte-2">Élèves</dt><dd class="text-intertitre font-semibold tabular-nums">{{ $ligne['eleves'] }}</dd></div>
+                        <div class="rounded-champ bg-fond px-2 py-2"><dt class="text-sm text-texte-2">Classes</dt><dd class="text-intertitre font-semibold tabular-nums">{{ $ligne['classes'] }}</dd></div>
+                        <div class="rounded-champ bg-fond px-2 py-2"><dt class="text-sm text-texte-2">Personnel</dt><dd class="text-intertitre font-semibold tabular-nums">{{ $ligne['personnel'] }}</dd></div>
                     </dl>
 
                     <div class="flex flex-col gap-1 text-sm">

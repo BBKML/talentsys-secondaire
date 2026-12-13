@@ -12,7 +12,7 @@
     <nav aria-label="Préparation" class="flex flex-wrap gap-1 border-b border-trait">
         @foreach (['statistiques' => 'Statistiques', 'contributions' => 'Contributions ('.collect($suivi)->whereNotNull('observation')->count().'/'.count($suivi).')', 'eleves' => 'Élèves'] as $cle => $libelle)
             <button type="button" wire:click="$set('onglet', '{{ $cle }}')" @if ($onglet === $cle) aria-current="page" @endif
-                class="-mb-px border-b-2 px-3 py-2.5 text-[15px] {{ $onglet === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
+                class="-mb-px border-b-2 px-3 py-2.5 text-courant {{ $onglet === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
         @endforeach
     </nav>
 
@@ -27,9 +27,9 @@
                 [$synthese['periode_precedente'] ? 'Moyenne au '.$synthese['periode_precedente'] : 'Période précédente', $synthese['moyenne_precedente'] ?? '—'],
                 ['Absences non justifiées', $synthese['assiduite']['heures_non_justifiees']],
             ] as [$libelle, $valeur])
-                <div class="flex flex-col gap-1 rounded-[10px] border border-trait bg-white px-4 py-3">
+                <div class="flex flex-col gap-1 rounded-panneau border border-trait bg-white px-4 py-3">
                     <span class="text-sm text-texte-2">{{ $libelle }}</span>
-                    <span class="text-[22px] font-semibold tabular-nums">{{ $valeur }}</span>
+                    <span class="text-valeur font-semibold tabular-nums">{{ $valeur }}</span>
                 </div>
             @endforeach
         </section>
@@ -140,7 +140,7 @@
                                 </span>
                             </div>
                             @if ($s['observation'])
-                                <p class="whitespace-pre-line text-[15px]">{{ $s['observation']->texte }}</p>
+                                <p class="whitespace-pre-line text-courant">{{ $s['observation']->texte }}</p>
                             @endif
                         </li>
                     @endforeach
@@ -175,9 +175,9 @@
     @if ($fiche)
         @php($l = $fiche['ligne'])
         <x-ui.panneau-lateral :titre="$l['inscription']->eleve->nomComplet()">
-            <dl class="grid grid-cols-2 gap-3 text-[15px]">
-                <div><dt class="text-sm text-texte-2">Moyenne</dt><dd class="text-[22px] font-semibold tabular-nums">{{ $l['moyenne'] ?? '—' }}</dd></div>
-                <div><dt class="text-sm text-texte-2">Rang</dt><dd class="text-[22px] font-semibold tabular-nums">{{ $l['classe'] ? $l['rang'].' / '.$fiche['effectif_classe'] : 'Non classé' }}</dd></div>
+            <dl class="grid grid-cols-2 gap-3 text-courant">
+                <div><dt class="text-sm text-texte-2">Moyenne</dt><dd class="text-valeur font-semibold tabular-nums">{{ $l['moyenne'] ?? '—' }}</dd></div>
+                <div><dt class="text-sm text-texte-2">Rang</dt><dd class="text-valeur font-semibold tabular-nums">{{ $l['classe'] ? $l['rang'].' / '.$fiche['effectif_classe'] : 'Non classé' }}</dd></div>
                 <div><dt class="text-sm text-texte-2">{{ $synthese['periode_precedente'] ?? 'Période précédente' }}</dt><dd class="tabular-nums">{{ $fiche['precedente'] ?? '—' }}@if ($fiche['ecart'] !== null) ({{ str_starts_with($fiche['ecart'], '-') ? '' : '+' }}{{ $fiche['ecart'] }})@endif</dd></div>
                 <div><dt class="text-sm text-texte-2">Absences</dt><dd class="tabular-nums">{{ $fiche['heures_non_justifiees'] }} non just. · {{ $fiche['heures_justifiees'] }} just. · {{ $l['assiduite']['retards'] }} retard(s)</dd></div>
             </dl>
@@ -206,7 +206,7 @@
             <section aria-label="Signalements">
                 <h3 class="mb-2 font-semibold">Signalements des membres du conseil</h3>
                 @forelse ($fiche['signalements'] as $signalement)
-                    <div class="mb-2 rounded-[8px] border border-trait px-3 py-2">
+                    <div class="mb-2 rounded-champ border border-trait px-3 py-2">
                         <div class="flex items-center justify-between gap-2 text-sm text-texte-2">
                             <span>{{ $signalement->membre->nom() }} · {{ $signalement->membre->libelleQualite() }}</span>
                             <x-ui.etiquette :ton="$signalement->rubrique?->ton() ?? 'neutre'">{{ $signalement->rubrique?->libelle() }}</x-ui.etiquette>
@@ -221,7 +221,7 @@
             <section aria-label="Discipline">
                 <h3 class="mb-2 font-semibold">Sanctions de la période</h3>
                 @forelse ($fiche['sanctions'] as $sanction)
-                    <p class="text-[15px]">{{ $sanction->date_faits->format('d/m/Y') }} · {{ $sanction->type->libelle }} <span class="text-texte-2">({{ $sanction->motifDisciplinaire->libelle }})</span></p>
+                    <p class="text-courant">{{ $sanction->date_faits->format('d/m/Y') }} · {{ $sanction->type->libelle }} <span class="text-texte-2">({{ $sanction->motifDisciplinaire->libelle }})</span></p>
                 @empty
                     <p class="text-sm text-texte-2">Aucune sanction.</p>
                 @endforelse

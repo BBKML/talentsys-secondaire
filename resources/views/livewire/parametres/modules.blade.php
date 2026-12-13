@@ -9,7 +9,7 @@
             @foreach ($modules as $module)
                 <li wire:key="module-{{ $module['cle'] }}" class="flex flex-wrap items-start justify-between gap-4 border-t border-trait-doux py-4 first:border-t-0">
                     <div class="flex min-w-0 flex-[1_1_320px] flex-col gap-1">
-                        <span class="text-[15px] font-semibold">{{ $module['libelle'] }}
+                        <span class="text-courant font-semibold">{{ $module['libelle'] }}
                             @if ($module['obligatoire'] ?? false)<x-ui.etiquette>Toujours actif</x-ui.etiquette>@endif
                         </span>
                         <span class="text-sm text-texte-2">{{ $module['description'] }}</span>
@@ -18,7 +18,7 @@
                         @endif
                     </div>
                     @unless ($module['obligatoire'] ?? false)
-                        <label wire:key="interrupteur-{{ $module['cle'] }}-{{ $module['actif'] ? 1 : 0 }}" class="flex min-h-11 cursor-pointer items-center gap-2.5 text-[15px]">
+                        <label wire:key="interrupteur-{{ $module['cle'] }}-{{ $module['actif'] ? 1 : 0 }}" class="flex min-h-11 cursor-pointer items-center gap-2.5 text-courant">
                             <input type="checkbox" role="switch" class="size-[18px] accent-encre-600" @checked($module['actif'])
                                 wire:click="basculer('{{ $module['cle'] }}', {{ $module['actif'] ? 'false' : 'true' }})"
                                 aria-label="{{ $module['actif'] ? 'Désactiver' : 'Activer' }} {{ $module['libelle'] }}">

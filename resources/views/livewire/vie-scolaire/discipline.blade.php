@@ -14,7 +14,7 @@
         <nav aria-label="Sections de la discipline" class="flex flex-wrap gap-1 border-b border-trait">
             @foreach (['sanctions' => 'Sanctions', 'propositions' => 'Propositions'.($nombrePropositions > 0 ? ' ('.$nombrePropositions.')' : ''), 'risque' => 'Élèves à risque', 'conseils' => 'Conseils de discipline'] as $cle => $libelle)
                 <button type="button" wire:click="choisirOnglet('{{ $cle }}')" @if ($onglet === $cle) aria-current="page" @endif
-                    class="-mb-px border-b-2 px-3 py-2.5 text-[15px] {{ $onglet === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
+                    class="-mb-px border-b-2 px-3 py-2.5 text-courant {{ $onglet === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
             @endforeach
         </nav>
     @endif
@@ -61,7 +61,7 @@
                 <ul class="flex flex-col divide-y divide-trait">
                     @foreach ($propositions as $p)
                         <li wire:key="proposition-{{ $p->id }}" class="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
-                            <span class="text-[15px]">
+                            <span class="text-courant">
                                 <span class="font-semibold">{{ $p->inscription->eleve->nom }} {{ $p->inscription->eleve->prenoms }}</span> · {{ $p->inscription->classe->nom }}
                                 <span class="block text-sm text-texte-2">{{ $p->type->libelle }} · {{ $p->motifDisciplinaire->libelle }} · faits du {{ $p->date_faits->format('d/m/Y') }} · proposée par {{ $p->proposant?->name }}</span>
                                 @if ($p->description)<span class="block text-sm">{{ $p->description }}</span>@endif
@@ -115,7 +115,7 @@
                 <ul class="flex flex-col divide-y divide-trait">
                     @foreach ($conseils as $c)
                         <li wire:key="conseil-{{ $c->id }}" class="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
-                            <span class="text-[15px]">
+                            <span class="text-courant">
                                 <span class="font-semibold">{{ $c->inscription->eleve->nom }} {{ $c->inscription->eleve->prenoms }}</span> · {{ $c->inscription->classe->nom }}
                                 <span class="block text-sm text-texte-2">Séance du {{ $c->date_seance->format('d/m/Y à H:i') }} · {{ $c->motifDisciplinaire->libelle }}{{ $c->sanction ? ' · '.$c->sanction->intitule().' ('.mb_strtolower($c->sanction->statut->libelle()).')' : '' }}</span>
                             </span>
@@ -146,14 +146,14 @@
                 @error('sanction')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
                 @error('convocation')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
                 @if ($eleveChoisi)
-                    <div class="flex items-center justify-between gap-3 rounded-lg border border-trait px-4 py-2">
-                        <span class="text-[15px]"><span class="font-semibold">{{ $eleveChoisi->eleve->nom }} {{ $eleveChoisi->eleve->prenoms }}</span> · {{ $eleveChoisi->classe->nom }}</span>
+                    <div class="flex items-center justify-between gap-3 rounded-champ border border-trait px-4 py-2">
+                        <span class="text-courant"><span class="font-semibold">{{ $eleveChoisi->eleve->nom }} {{ $eleveChoisi->eleve->prenoms }}</span> · {{ $eleveChoisi->classe->nom }}</span>
                         @unless ($propositionId)<x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="$set('inscriptionId', null)">Changer</x-ui.bouton>@endunless
                     </div>
                 @else
                     <x-ui.champ libelle="Élève (nom ou matricule)" nom="recherche" wire:model.live.debounce.300ms="recherche" autocomplete="off" />
                     @foreach ($trouves as $trouve)
-                        <button type="button" wire:key="choix-{{ $trouve->id }}" wire:click="choisirEleve({{ $trouve->id }})" class="rounded-lg border border-trait px-4 py-2 text-left text-[15px] hover:bg-fond">
+                        <button type="button" wire:key="choix-{{ $trouve->id }}" wire:click="choisirEleve({{ $trouve->id }})" class="rounded-champ border border-trait px-4 py-2 text-left text-courant hover:bg-fond">
                             <span class="font-semibold">{{ $trouve->eleve->nom }} {{ $trouve->eleve->prenoms }}</span> · {{ $trouve->classe->nom }} · {{ $trouve->eleve->matricule }}
                         </button>
                     @endforeach
@@ -179,7 +179,7 @@
                     @endif
                     <div class="flex flex-col gap-1.5">
                         <label for="sanction-description" class="text-sm font-semibold">Ce qui s’est passé <span class="font-normal text-texte-2">(facultatif)</span></label>
-                        <textarea id="sanction-description" wire:model="sanction.description" rows="4" class="rounded-champ border border-trait-fort px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
+                        <textarea id="sanction-description" wire:model="sanction.description" rows="4" class="rounded-champ border border-trait-fort px-3 py-2 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                     </div>
                     @if ($prononce)<p class="text-sm text-texte-2">Le parent est prévenu par message ; le courrier s’imprime depuis la liste.</p>@endif
                 @else
@@ -190,7 +190,7 @@
                     </x-ui.selecteur>
                     <div class="flex flex-col gap-1.5">
                         <label for="convocation-faits" class="text-sm font-semibold">Faits reprochés</label>
-                        <textarea id="convocation-faits" wire:model="convocation.faits" rows="4" class="rounded-champ border border-trait-fort px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
+                        <textarea id="convocation-faits" wire:model="convocation.faits" rows="4" class="rounded-champ border border-trait-fort px-3 py-2 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                     </div>
                     <div class="grid grid-cols-2 gap-4">
                         <x-ui.champ libelle="Date de la séance" nom="convocation.date" type="date" wire:model="convocation.date" />
@@ -210,9 +210,9 @@
                 @error('decision')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
                 <div class="flex flex-col gap-1.5">
                     <label for="decision" class="text-sm font-semibold">Décision et motivation</label>
-                    <textarea id="decision" wire:model="decision" rows="5" class="rounded-champ border border-trait-fort px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
+                    <textarea id="decision" wire:model="decision" rows="5" class="rounded-champ border border-trait-fort px-3 py-2 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                 </div>
-                <label class="flex items-center gap-2.5 text-[15px]"><input type="checkbox" wire:model.live="avecSanction" class="size-[18px] accent-encre-600"> Le conseil prononce une sanction</label>
+                <label class="flex items-center gap-2.5 text-courant"><input type="checkbox" wire:model.live="avecSanction" class="size-[18px] accent-encre-600"> Le conseil prononce une sanction</label>
                 @if ($avecSanction)
                     <x-ui.selecteur libelle="Sanction" nom="sanctionConseil.type_sanction_id" wire:model.live="sanctionConseil.type_sanction_id">
                         @foreach ($typesConseil as $type)
@@ -240,7 +240,7 @@
                 @error('raison')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
                 <div class="flex flex-col gap-1.5">
                     <label for="raison" class="text-sm font-semibold">Motif</label>
-                    <textarea id="raison" wire:model="raison" rows="3" class="rounded-champ border border-trait-fort px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
+                    <textarea id="raison" wire:model="raison" rows="3" class="rounded-champ border border-trait-fort px-3 py-2 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                 </div>
                 @if ($panneau === 'annuler')<p class="text-sm text-texte-2">Les heures d’exclusion redeviennent des absences à justifier.</p>@endif
             </form>

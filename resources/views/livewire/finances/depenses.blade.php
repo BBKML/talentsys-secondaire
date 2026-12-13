@@ -82,7 +82,7 @@
                     </x-ui.selecteur>
                     <div>
                         <label for="piece-depense" class="mb-1.5 block text-sm font-medium text-texte">Pièce justificative (facultative)</label>
-                        <input id="piece-depense" type="file" accept=".jpg,.jpeg,.png,.pdf" wire:model="piece" class="block w-full text-sm text-texte-2 file:mr-3 file:rounded-bouton file:border file:border-trait file:bg-fond file:px-3 file:py-2 file:text-sm file:font-semibold file:text-texte">
+                        <input id="piece-depense" type="file" accept=".jpg,.jpeg,.png,.pdf" wire:model="piece" class="block w-full text-sm text-texte-2 file:mr-3 file:rounded-champ file:border file:border-trait file:bg-fond file:px-3 file:py-2 file:text-sm file:font-semibold file:text-texte">
                         <p class="mt-1 text-sm text-texte-2">Photo JPG ou PNG, ou PDF — 5 Mo maximum. Le fichier est conservé dans un espace privé.</p>
                         @error('piece')<p class="mt-1 text-sm text-erreur">{{ $message }}</p>@enderror
                     </div>

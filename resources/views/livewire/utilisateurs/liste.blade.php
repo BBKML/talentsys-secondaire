@@ -14,13 +14,13 @@
     <x-utilisateurs.onglets actif="utilisateurs" />
 
     @if ($motDePasseAffiche)
-        <div class="flex flex-wrap items-center justify-between gap-4 rounded-[10px] border border-encre-100 bg-white px-5 py-4" x-data="copiable">
+        <div class="flex flex-wrap items-center justify-between gap-4 rounded-panneau border border-encre-100 bg-white px-5 py-4" x-data="copiable">
             <div class="flex flex-col gap-1">
-                <span class="text-[15px] font-semibold">Mot de passe temporaire de {{ $titulaireMotDePasse }}</span>
+                <span class="text-courant font-semibold">Mot de passe temporaire de {{ $titulaireMotDePasse }}</span>
                 <span class="text-sm text-texte-2">Communiquez-le en main propre : il ne sera plus affiché. Le titulaire devra le changer à sa première connexion.</span>
             </div>
             <div class="flex items-center gap-3">
-                <code x-ref="mdp" class="rounded-[6px] bg-fond px-3 py-2 font-mono text-lg tracking-wider">{{ $motDePasseAffiche }}</code>
+                <code x-ref="mdp" class="rounded-champ bg-fond px-3 py-2 font-mono text-intertitre tracking-wider">{{ $motDePasseAffiche }}</code>
                 <x-ui.bouton variante="secondaire" icone="copier" x-on:click="copier(@js($motDePasseAffiche), $refs.mdp)">
                     <span x-text="copie ? 'Copié' : 'Copier'">Copier</span>
                 </x-ui.bouton>
@@ -29,10 +29,10 @@
         </div>
     @endif
 
-    <div class="flex max-w-md items-center gap-2.5 rounded-[6px] border border-trait-fort bg-white px-3">
+    <div class="flex max-w-md items-center gap-2.5 rounded-champ border border-trait-fort bg-white px-3">
         <x-ui.icone nom="recherche" class="text-texte-2" />
         <label for="recherche" class="sr-only">Rechercher un compte</label>
-        <input id="recherche" type="search" wire:model.live.debounce.250ms="recherche" placeholder="Nom, téléphone ou e-mail" class="h-10 w-full border-0 bg-transparent text-[15px] outline-none">
+        <input id="recherche" type="search" wire:model.live.debounce.250ms="recherche" placeholder="Nom, téléphone ou e-mail" class="h-10 w-full border-0 bg-transparent text-courant outline-none">
     </div>
 
     <x-ui.panneau>
@@ -112,11 +112,11 @@
                         <p class="text-sm text-texte-2">Seuls les établissements que vous gérez sont proposés ; les rôles du compte ailleurs restent inchangés.</p>
                     @endif
                     @foreach ($entitesGerees as $entite)
-                        <div wire:key="roles-{{ $entite->id }}" class="flex flex-col gap-2 @if ($plusieursEntites) rounded-lg border border-trait p-3 @endif">
+                        <div wire:key="roles-{{ $entite->id }}" class="flex flex-col gap-2 @if ($plusieursEntites) rounded-champ border border-trait p-3 @endif">
                             @if ($plusieursEntites)<span class="text-sm font-semibold">{{ $entite->nom }}</span>@endif
                             <div class="grid grid-cols-2 gap-x-4 gap-y-2 max-sm:grid-cols-1">
                                 @foreach ($rolesDisponibles as $role => $definition)
-                                    <label class="flex items-center gap-2.5 text-[15px]">
+                                    <label class="flex items-center gap-2.5 text-courant">
                                         <input type="checkbox" wire:model="roles.{{ $entite->id }}.{{ $role }}" class="size-[18px] accent-encre-600">
                                         {{ $definition['libelle'] }}
                                     </label>

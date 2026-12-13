@@ -107,7 +107,7 @@
                 <x-ui.champ libelle="Organisme" nom="saisie.organisme" wire:model="saisie.organisme" :facultatif="($saisie['type'] ?? '') !== 'autre'" />
                 <x-ui.champ libelle="Montant annuel (F CFA)" nom="saisie.montant" wire:model="saisie.montant" inputmode="numeric" />
                 <x-ui.champ libelle="Versement attendu le" nom="saisie.versement_attendu_le" type="date" wire:model="saisie.versement_attendu_le" facultatif />
-                <label class="flex items-center gap-2.5 text-[15px]"><input type="checkbox" wire:model="saisie.dossier_complet" class="size-[18px] accent-encre-600"> Dossier complet</label>
+                <label class="flex items-center gap-2.5 text-courant"><input type="checkbox" wire:model="saisie.dossier_complet" class="size-[18px] accent-encre-600"> Dossier complet</label>
             </form>
             <x-slot:pied>
                 <x-ui.bouton variante="secondaire" wire:click="fermerPanneau">Annuler</x-ui.bouton>
@@ -120,8 +120,8 @@
         <x-ui.panneau-lateral :titre="'Bourse de '.$bourseSuivieModele->inscription->eleve->nomComplet()">
             <form id="form-suivi" wire:submit="enregistrerSuivi" class="flex flex-col gap-5">
                 @error('suivi')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
-                <p class="text-[15px]">{{ $bourseSuivieModele->type->libelle() }} · {{ $montant($bourseSuivieModele->montant) }}</p>
-                <label class="flex items-center gap-2.5 text-[15px]"><input type="checkbox" wire:model="suivi.dossier_complet" class="size-[18px] accent-encre-600"> Dossier complet</label>
+                <p class="text-courant">{{ $bourseSuivieModele->type->libelle() }} · {{ $montant($bourseSuivieModele->montant) }}</p>
+                <label class="flex items-center gap-2.5 text-courant"><input type="checkbox" wire:model="suivi.dossier_complet" class="size-[18px] accent-encre-600"> Dossier complet</label>
                 @unless ($bourseSuivieModele->type->estRemise())
                     <x-ui.champ libelle="Versement attendu le" nom="suivi.versement_attendu_le" type="date" wire:model="suivi.versement_attendu_le" facultatif />
                     <div class="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
@@ -131,7 +131,7 @@
                 @endunless
                 <div class="flex flex-col gap-1.5 border-t border-trait pt-4">
                     <label for="motif-annulation" class="text-sm font-semibold">Annuler cette bourse : motif</label>
-                    <textarea id="motif-annulation" wire:model="motifAnnulation" rows="2" class="rounded-champ border border-trait-fort px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
+                    <textarea id="motif-annulation" wire:model="motifAnnulation" rows="2" class="rounded-champ border border-trait-fort px-3 py-2 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                 </div>
             </form>
             <x-slot:pied>

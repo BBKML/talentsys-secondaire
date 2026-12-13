@@ -5,12 +5,12 @@
         <div class="flex flex-col gap-4 px-4 pt-5 pb-4">
             <a href="{{ route('accueil') }}" class="flex items-center gap-2.5 px-1" wire:navigate>
                 @if ($apparenceLogo ?? null)
-                    <img src="{{ $apparenceLogo }}" alt="" class="size-9 rounded-[8px] object-contain">
+                    <img src="{{ $apparenceLogo }}" alt="" class="size-9 rounded-champ object-contain">
                 @else
-                    <span class="flex size-9 items-center justify-center rounded-[8px] bg-encre-600 text-white shadow-pose"><x-ui.icone nom="livre" taille="size-5" /></span>
+                    <span class="flex size-9 items-center justify-center rounded-champ bg-encre-600 text-white shadow-pose"><x-ui.icone nom="livre" taille="size-5" /></span>
                 @endif
                 <span class="flex flex-col leading-tight">
-                    <span class="text-[17px] font-bold tracking-[-0.01em] text-texte">TalentSys</span>
+                    <span class="text-intertitre font-bold tracking-[-0.01em] text-texte">TalentSys</span>
                     <span class="text-sm text-texte-3">{{ ($espaceCoquille ?? 'administration') === 'enseignant' ? 'Espace enseignant' : 'Secondaire' }}</span>
                 </span>
             </a>
@@ -78,7 +78,7 @@
                 class="flex w-full items-center gap-2.5 rounded-champ px-2 py-1.5 text-left hover:bg-discret">
                 <x-ui.avatar :utilisateur="$utilisateurCoquille" />
                 <span class="flex min-w-0 flex-1 flex-col leading-5">
-                    <span class="truncate text-[15px] font-semibold" title="{{ $utilisateurCoquille->nomComplet() }}">{{ $utilisateurCoquille->nomComplet() }}</span>
+                    <span class="truncate text-courant font-semibold" title="{{ $utilisateurCoquille->nomComplet() }}">{{ $utilisateurCoquille->nomComplet() }}</span>
                     <span class="truncate text-sm text-texte-2" title="{{ $roleCoquille }}">{{ $roleCoquille }}</span>
                 </span>
                 <x-ui.icone nom="chevron-haut" taille="size-4" class="text-texte-3" />
@@ -92,12 +92,12 @@
                 {{-- Smartphone : le campus et l'année, le reste est dans « Plus ». --}}
                 <a href="{{ route('accueil') }}" class="flex min-w-0 flex-1 basis-0 items-center gap-2.5 md:hidden" wire:navigate>
                     @if ($apparenceLogo ?? null)
-                        <img src="{{ $apparenceLogo }}" alt="" class="size-8 shrink-0 rounded-[7px] object-contain">
+                        <img src="{{ $apparenceLogo }}" alt="" class="size-8 shrink-0 rounded-champ object-contain">
                     @else
-                        <span class="flex size-8 shrink-0 items-center justify-center rounded-[7px] bg-encre-600 text-white"><x-ui.icone nom="livre" taille="size-[18px]" /></span>
+                        <span class="flex size-8 shrink-0 items-center justify-center rounded-champ bg-encre-600 text-white"><x-ui.icone nom="livre" taille="size-[18px]" /></span>
                     @endif
                     <span class="flex min-w-0 flex-col">
-                        <span class="truncate text-[15px] font-semibold text-texte" title="{{ $entiteActiveCoquille?->nom }}">{{ $entiteActiveCoquille?->nom ?? 'TalentSys' }}</span>
+                        <span class="truncate text-courant font-semibold text-texte" title="{{ $entiteActiveCoquille?->nom }}">{{ $entiteActiveCoquille?->nom ?? 'TalentSys' }}</span>
                         <span class="text-sm text-texte-2 tabular-nums">{{ $anneeCoquille ? 'Année '.$anneeCoquille->libelle : 'Aucune année active' }}</span>
                     </span>
                 </a>

@@ -16,26 +16,26 @@
     <x-eleves.onglets actif="parents" />
 
     <div class="flex flex-wrap items-center gap-3">
-        <div class="flex max-w-md min-w-0 flex-[1_1_260px] items-center gap-2.5 rounded-[6px] border border-trait-fort bg-white px-3">
+        <div class="flex max-w-md min-w-0 flex-[1_1_260px] items-center gap-2.5 rounded-champ border border-trait-fort bg-white px-3">
             <x-ui.icone nom="recherche" class="text-texte-2" />
             <label for="recherche-parents" class="sr-only">Rechercher un parent</label>
-            <input id="recherche-parents" type="search" wire:model.live.debounce.250ms="recherche" placeholder="Nom, prénoms, téléphone ou e-mail" class="h-10 w-full border-0 bg-transparent text-[15px] outline-none">
+            <input id="recherche-parents" type="search" wire:model.live.debounce.250ms="recherche" placeholder="Nom, prénoms, téléphone ou e-mail" class="h-10 w-full border-0 bg-transparent text-courant outline-none">
         </div>
         <label for="filtre-enfants" class="sr-only">Enfants</label>
-        <select id="filtre-enfants" wire:model.live="enfants" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+        <select id="filtre-enfants" wire:model.live="enfants" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
             @foreach (AnnuaireParents::ENFANTS as $valeur => $libelleEnfants)
                 <option value="{{ $valeur }}">{{ $libelleEnfants }}</option>
             @endforeach
         </select>
         <label for="filtre-classe-parents" class="sr-only">Classe d'un enfant</label>
-        <select id="filtre-classe-parents" wire:model.live="classe" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+        <select id="filtre-classe-parents" wire:model.live="classe" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
             <option value="">Toutes les classes</option>
             @foreach ($classes as $choixClasse)
                 <option value="{{ $choixClasse->id }}">{{ $choixClasse->nom }}</option>
             @endforeach
         </select>
         <label for="filtre-compte" class="sr-only">Compte du portail</label>
-        <select id="filtre-compte" wire:model.live="compte" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+        <select id="filtre-compte" wire:model.live="compte" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
             <option value="">Tous les comptes</option>
             @foreach (AnnuaireParents::COMPTES as $valeur => $libelleCompte)
                 <option value="{{ $valeur }}">{{ $libelleCompte }}</option>
@@ -118,14 +118,14 @@
                 </x-slot:pied>
             @else
                 <section class="flex flex-col gap-3">
-                    <x-ui.avatar :utilisateur="$fiche->compte" :personne="$fiche" taille="size-14" texte="text-lg" />
+                    <x-ui.avatar :utilisateur="$fiche->compte" :personne="$fiche" taille="size-14" texte="text-intertitre" />
                     <div class="flex items-center justify-between gap-3">
-                        <h3 class="text-[15px] font-semibold">Coordonnées</h3>
+                        <h3 class="text-courant font-semibold">Coordonnées</h3>
                         @can('eleves.modifier')
                             <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="modifier">Modifier</x-ui.bouton>
                         @endcan
                     </div>
-                    <dl class="grid grid-cols-[8rem_1fr] gap-x-3 gap-y-2 text-[15px]">
+                    <dl class="grid grid-cols-[8rem_1fr] gap-x-3 gap-y-2 text-courant">
                         <dt class="text-texte-2">Téléphone</dt><dd class="tabular-nums">{{ Telephone::formater($fiche->telephone) }}@if ($fiche->telephone_2) · {{ Telephone::formater($fiche->telephone_2) }}@endif</dd>
                         <dt class="text-texte-2">E-mail</dt><dd class="break-all">{{ $fiche->email ?? 'Non renseigné' }}</dd>
                         <dt class="text-texte-2">Profession</dt><dd>{{ $fiche->profession ?? '—' }}</dd>
@@ -134,10 +134,10 @@
                 </section>
 
                 <section class="flex flex-col gap-3 border-t border-trait pt-4">
-                    <h3 class="text-[15px] font-semibold">Enfants</h3>
+                    <h3 class="text-courant font-semibold">Enfants</h3>
                     <ul class="flex flex-col gap-2.5">
                         @foreach ($enfantsFiche as $enfant)
-                            <li wire:key="enfant-{{ $enfant['eleve']->id }}" class="rounded-lg border border-trait px-3.5 py-3">
+                            <li wire:key="enfant-{{ $enfant['eleve']->id }}" class="rounded-champ border border-trait px-3.5 py-3">
                                 <div class="flex items-start justify-between gap-3">
                                     <div class="min-w-0">
                                         @can('eleves.voir')
@@ -165,11 +165,11 @@
 
                 <section class="flex flex-col gap-3 border-t border-trait pt-4">
                     <div class="flex items-center justify-between gap-3">
-                        <h3 class="text-[15px] font-semibold">Compte du portail</h3>
+                        <h3 class="text-courant font-semibold">Compte du portail</h3>
                         <x-ui.etiquette :ton="$tons[$etatFiche]">{{ AnnuaireParents::COMPTES[$etatFiche] }}</x-ui.etiquette>
                     </div>
                     @if ($fiche->compte)
-                        <dl class="grid grid-cols-[8rem_1fr] gap-x-3 gap-y-2 text-[15px]">
+                        <dl class="grid grid-cols-[8rem_1fr] gap-x-3 gap-y-2 text-courant">
                             <dt class="text-texte-2">Identifiant</dt><dd class="tabular-nums">{{ $fiche->compte->identifiantAffiche() }}</dd>
                             <dt class="text-texte-2">Connexion</dt><dd>{{ $fiche->compte->derniere_connexion_le?->format('d/m/Y à H:i') ?? 'Jamais connecté' }}</dd>
                         </dl>

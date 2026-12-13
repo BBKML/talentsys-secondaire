@@ -2,13 +2,13 @@
     <x-ui.en-tete titre="Documents" sous-titre="Registre des documents délivrés. Un document se délivre depuis la fiche de l'élève." />
 
     <div class="flex flex-wrap items-center gap-4">
-        <div class="flex max-w-md min-w-0 flex-[1_1_260px] items-center gap-2.5 rounded-[6px] border border-trait-fort bg-white px-3">
+        <div class="flex max-w-md min-w-0 flex-[1_1_260px] items-center gap-2.5 rounded-champ border border-trait-fort bg-white px-3">
             <x-ui.icone nom="recherche" class="text-texte-2" />
             <label for="recherche-documents" class="sr-only">Rechercher</label>
-            <input id="recherche-documents" type="search" wire:model.live.debounce.250ms="recherche" placeholder="Élève ou numéro du document" class="h-10 w-full border-0 bg-transparent text-[15px] outline-none">
+            <input id="recherche-documents" type="search" wire:model.live.debounce.250ms="recherche" placeholder="Élève ou numéro du document" class="h-10 w-full border-0 bg-transparent text-courant outline-none">
         </div>
         <label for="filtre-type" class="sr-only">Type de document</label>
-        <select id="filtre-type" wire:model.live="type" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+        <select id="filtre-type" wire:model.live="type" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
             <option value="">Tous les documents</option>
             @foreach ($types as $choixType)
                 <option value="{{ $choixType->value }}">{{ $choixType->libelle() }}</option>
@@ -57,7 +57,7 @@
     @if ($documentAAnnuler)
         <x-ui.panneau-lateral :titre="'Annuler le document '.$documentAAnnuler->numero">
             <form id="form-annulation" wire:submit="annuler" class="flex flex-col gap-5">
-                <p class="text-[15px]">{{ $documentAAnnuler->type->libelle() }} de {{ $documentAAnnuler->eleve->nom }} {{ $documentAAnnuler->eleve->prenoms }}, délivré le {{ $documentAAnnuler->delivre_le->format('d/m/Y') }}.</p>
+                <p class="text-courant">{{ $documentAAnnuler->type->libelle() }} de {{ $documentAAnnuler->eleve->nom }} {{ $documentAAnnuler->eleve->prenoms }}, délivré le {{ $documentAAnnuler->delivre_le->format('d/m/Y') }}.</p>
                 <x-ui.alerte ton="attention">Le document reste au registre ; scanné, son QR indiquera qu'il est annulé et n'est plus valable.</x-ui.alerte>
                 <x-ui.champ libelle="Motif de l'annulation" nom="motif" wire:model="motif" placeholder="Erreur sur le lieu de naissance" />
             </form>

@@ -5,13 +5,13 @@
 @php
     $actif = $active !== null && $entree['route'] === $active;
     $classes = match ($variante) {
-        'aussi' => 'flex h-9 items-center gap-3 rounded-[6px] px-3 text-sm '
+        'aussi' => 'flex h-9 items-center gap-3 rounded-champ px-3 text-sm '
             .($actif ? 'bg-encre-50 font-semibold text-encre-700' : 'text-texte-2 hover:bg-discret hover:text-texte'),
         'barre' => 'flex h-full min-w-0 flex-col items-center justify-center gap-1 px-1 text-sm leading-none '
             .($actif ? 'font-semibold text-encre-700' : 'font-medium text-texte-2 active:text-texte'),
-        'plus' => 'flex min-h-12 items-center gap-3 rounded-[8px] px-3 text-[15px] '
+        'plus' => 'flex min-h-12 items-center gap-3 rounded-champ px-3 text-courant '
             .($actif ? 'bg-encre-50 font-semibold text-encre-700' : 'font-medium text-texte hover:bg-discret'),
-        default => 'relative flex h-10 items-center gap-3 rounded-champ px-3 text-[15px] transition-colors duration-100 '
+        default => 'relative flex h-10 items-center gap-3 rounded-champ px-3 text-courant transition-colors duration-100 '
             .($actif ? 'bg-encre-50 font-semibold text-encre-700 before:absolute before:inset-y-2 before:-left-3 before:w-[3px] before:rounded-r-full before:bg-encre-600' : 'font-medium text-texte-2 hover:bg-discret hover:text-texte'),
     };
 @endphp

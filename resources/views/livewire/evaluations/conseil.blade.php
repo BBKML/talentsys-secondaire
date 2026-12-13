@@ -75,7 +75,7 @@
                                     <td class="whitespace-nowrap">{{ $ligne['classe'] ? $ligne['rang'] : 'Non classé' }}</td>
                                     <td class="text-right whitespace-nowrap tabular-nums">{{ \App\Domaine\VieScolaire\Services\Absences::heures($ligne['assiduite']['non_justifiees']) }}</td>
                                     @if ($resultats['conduite'])
-                                        <td><input type="text" inputmode="decimal" aria-label="Note de conduite de {{ $ligne['inscription']->eleve->prenoms }}" value="{{ $ligne['note_conduite'] === null ? '' : str_replace('.', ',', rtrim(rtrim($ligne['note_conduite'], '0'), '.')) }}" wire:change="enregistrer({{ $id }}, 'note_conduite', $event.target.value)" class="h-9 w-20 rounded-md border border-trait-fort px-2 text-right tabular-nums"></td>
+                                        <td><input type="text" inputmode="decimal" aria-label="Note de conduite de {{ $ligne['inscription']->eleve->prenoms }}" value="{{ $ligne['note_conduite'] === null ? '' : str_replace('.', ',', rtrim(rtrim($ligne['note_conduite'], '0'), '.')) }}" wire:change="enregistrer({{ $id }}, 'note_conduite', $event.target.value)" class="h-9 w-20 rounded-champ border border-trait-fort px-2 text-right tabular-nums"></td>
                                     @endif
                                     <td>
                                         <select aria-label="Distinction" wire:change="enregistrer({{ $id }}, 'distinction', $event.target.value)" class="h-9 rounded-champ border border-trait-fort bg-white px-2 text-sm focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
@@ -102,7 +102,7 @@
                                     </td>
                                     <td>
                                         <div x-data="{ n: {{ mb_strlen((string) $ligne['appreciation']) }} }" class="flex flex-col gap-0.5">
-                                            <input x-on:input="n = $event.target.value.length" aria-describedby="compteur-{{ $id }}" type="text" list="phrases-conseil" maxlength="{{ $maxAppreciation }}" aria-label="Appréciation du conseil pour {{ $ligne['inscription']->eleve->prenoms }}" value="{{ $ligne['appreciation'] }}" wire:change="enregistrer({{ $id }}, 'appreciation', $event.target.value)" class="h-9 w-full min-w-72 rounded-md border border-trait-fort px-2 text-[15px]">
+                                            <input x-on:input="n = $event.target.value.length" aria-describedby="compteur-{{ $id }}" type="text" list="phrases-conseil" maxlength="{{ $maxAppreciation }}" aria-label="Appréciation du conseil pour {{ $ligne['inscription']->eleve->prenoms }}" value="{{ $ligne['appreciation'] }}" wire:change="enregistrer({{ $id }}, 'appreciation', $event.target.value)" class="h-9 w-full min-w-72 rounded-champ border border-trait-fort px-2 text-courant">
                                             <span id="compteur-{{ $id }}" data-compteur-max="{{ $maxAppreciation }}" class="text-right text-sm tabular-nums text-texte-2" x-bind:class="n >= {{ $maxAppreciation }} && 'text-erreur'"><span x-text="n">{{ mb_strlen((string) $ligne['appreciation']) }}</span> / {{ $maxAppreciation }}</span>
                                         </div>
                                     </td>
@@ -170,7 +170,7 @@
                                     @endif
                                     <td>
                                         @if ($ligne['choisie'] !== null && $ligne['proposition'] !== null && $ligne['choisie'] !== $ligne['proposition'])
-                                            <input type="text" maxlength="255" aria-label="Motif de la décision" value="{{ $ligne['motif_ecart'] }}" wire:change="enregistrer({{ $id }}, 'motif_ecart', $event.target.value)" class="h-9 w-full min-w-56 rounded-champ border px-2 text-[15px] {{ trim((string) $ligne['motif_ecart']) === '' ? 'border-erreur' : 'border-trait-fort' }} focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+                                            <input type="text" maxlength="255" aria-label="Motif de la décision" value="{{ $ligne['motif_ecart'] }}" wire:change="enregistrer({{ $id }}, 'motif_ecart', $event.target.value)" class="h-9 w-full min-w-56 rounded-champ border px-2 text-courant {{ trim((string) $ligne['motif_ecart']) === '' ? 'border-erreur' : 'border-trait-fort' }} focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                                         @endif
                                     </td>
                                 </tr>
@@ -186,7 +186,7 @@
             <x-ui.panneau titre="Génération des bulletins">
                 <div class="flex flex-col gap-3 px-5 pb-5">
                     <x-ui.jauge :valeur="$generation['pourcentage']" :minimum="4" fond="encre" hauteur="h-3" libelle="Bulletins générés" />
-                    <p class="text-[15px]"><span class="font-semibold">Génération en cours : {{ $generation['faits'] }} bulletin(s) sur {{ $generation['total'] }}</span>. Vous pouvez quitter cet écran ; le conseil est déjà validé.</p>
+                    <p class="text-courant"><span class="font-semibold">Génération en cours : {{ $generation['faits'] }} bulletin(s) sur {{ $generation['total'] }}</span>. Vous pouvez quitter cet écran ; le conseil est déjà validé.</p>
                     @if ($generation['file_arretee'] || $generation['bloquee'])
                         <x-ui.alerte ton="erreur">La génération n’avance pas : les tâches de fond du serveur ne tournent pas. Prévenez votre technicien (service TalentSys et tâche planifiée), puis relancez la génération.</x-ui.alerte>
                         @if ($generation['bloquee'])
@@ -264,7 +264,7 @@
     @if ($panneau === 'reporter' && $eleveReport)
         <x-ui.panneau-lateral titre="Reporter une moyenne">
             <form id="form-report" wire:submit="reporter" class="flex flex-col gap-5">
-                <p class="text-[15px] text-texte-2">{{ $eleveReport->eleve->nom }} {{ $eleveReport->eleve->prenoms }} est arrivé(e) en cours d’année : sa moyenne générale de l’établissement d’origine compte dans sa moyenne annuelle, marquée « reportée » (D9).</p>
+                <p class="text-courant text-texte-2">{{ $eleveReport->eleve->nom }} {{ $eleveReport->eleve->prenoms }} est arrivé(e) en cours d’année : sa moyenne générale de l’établissement d’origine compte dans sa moyenne annuelle, marquée « reportée » (D9).</p>
                 @error('report')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
                 <x-ui.selecteur libelle="Période" nom="report.periode_id" wire:model="report.periode_id">
                     <option value="">Choisir…</option>
@@ -283,7 +283,7 @@
     @elseif ($panneau === 'rouvrir')
         <x-ui.panneau-lateral titre="Rouvrir le conseil">
             <form id="form-rouvrir" wire:submit="rouvrir" class="flex flex-col gap-5">
-                <p class="text-[15px] text-texte-2">Les notes et la grille de la classe redeviennent modifiables. À la prochaine validation, seuls les bulletins qui changent sont refaits, en version rectificative portant ce motif ; les autres restent tels quels.</p>
+                <p class="text-courant text-texte-2">Les notes et la grille de la classe redeviennent modifiables. À la prochaine validation, seuls les bulletins qui changent sont refaits, en version rectificative portant ce motif ; les autres restent tels quels.</p>
                 <x-ui.champ libelle="Motif" nom="motif" wire:model="motif" aide="Par exemple : note de mathématiques mal reportée." />
             </form>
             <x-slot:pied>

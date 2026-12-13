@@ -8,9 +8,9 @@
     $mode = $aFichier ? $ressource->modeLecture() : null;
     $videoDuLien = $ressource->videoIntegree();
     $urlTelecharger = $urlFichier ? $urlFichier.'?telecharger=1' : null;
-    $boutonOutil = 'inline-flex h-10 min-w-10 items-center justify-center gap-2 rounded-champ border border-trait-fort bg-white px-2.5 text-[15px] font-semibold text-texte hover:bg-survol disabled:cursor-not-allowed disabled:opacity-40';
+    $boutonOutil = 'inline-flex h-10 min-w-10 items-center justify-center gap-2 rounded-champ border border-trait-fort bg-white px-2.5 text-courant font-semibold text-texte hover:bg-survol disabled:cursor-not-allowed disabled:opacity-40';
     $lienSecondaire = 'inline-flex min-h-11 items-center gap-2 rounded-champ border border-trait-fort bg-white px-4 font-semibold text-texte no-underline shadow-pose hover:bg-survol';
-    $message = 'flex flex-col items-start gap-3 rounded-panneau border border-trait bg-white px-5 py-5 text-[15px] shadow-pose';
+    $message = 'flex flex-col items-start gap-3 rounded-panneau border border-trait bg-white px-5 py-5 text-courant shadow-pose';
 @endphp
 <div class="flex flex-col gap-4">
     @if ($aFichier && $urlFichier === null)
@@ -21,18 +21,18 @@
     @elseif ($mode === 'pdf')
         <div data-lecteur-pdf="{{ $urlFichier }}" x-data="lecteurPdf" wire:ignore class="flex flex-col overflow-hidden rounded-panneau border border-trait bg-white shadow-pose">
             <div data-barre hidden class="flex flex-wrap items-center gap-2 border-b border-trait px-3 py-2">
-                <span data-compteur class="mr-auto text-[15px] font-medium text-texte-2" aria-live="polite"></span>
+                <span data-compteur class="mr-auto text-courant font-medium text-texte-2" aria-live="polite"></span>
                 <button type="button" data-zoom-moins class="{{ $boutonOutil }}" ><x-ui.icone nom="moins" />Réduire</button>
-                <span data-valeur-zoom class="min-w-14 text-center text-[15px] tabular-nums">100 %</span>
+                <span data-valeur-zoom class="min-w-14 text-center text-courant tabular-nums">100 %</span>
                 <button type="button" data-zoom-plus class="{{ $boutonOutil }}" ><x-ui.icone nom="plus" />Agrandir</button>
                 <button type="button" data-ajuster class="{{ $boutonOutil }}">Largeur de la page</button>
                 <button type="button" data-plein-ecran hidden class="{{ $boutonOutil }}">Plein écran</button>
             </div>
             <div data-pages tabindex="0" aria-label="Pages du document" class="h-[78dvh] space-y-3 overflow-auto bg-discret p-3 [:fullscreen>&]:h-auto [:fullscreen>&]:flex-1">
-                <p data-etat class="mx-auto mt-10 max-w-md text-center text-[15px] text-texte-2 data-[ton=erreur]:font-semibold data-[ton=erreur]:text-erreur">Chargement du document…</p>
+                <p data-etat class="mx-auto mt-10 max-w-md text-center text-courant text-texte-2 data-[ton=erreur]:font-semibold data-[ton=erreur]:text-erreur">Chargement du document…</p>
             </div>
             <noscript>
-                <p class="border-t border-trait px-4 py-3 text-[15px]">Le lecteur a besoin de JavaScript, désactivé sur ce navigateur. <a href="{{ $urlFichier }}">Ouvrir le PDF</a>.</p>
+                <p class="border-t border-trait px-4 py-3 text-courant">Le lecteur a besoin de JavaScript, désactivé sur ce navigateur. <a href="{{ $urlFichier }}">Ouvrir le PDF</a>.</p>
             </noscript>
         </div>
     @elseif ($mode === 'video')
@@ -48,7 +48,7 @@
     @elseif ($mode === 'image')
         <img src="{{ $urlFichier }}" alt="{{ $ressource->titre }}" class="mx-auto max-h-[85dvh] w-auto max-w-full rounded-panneau border border-trait bg-white shadow-pose">
     @elseif ($mode === 'texte' && $texte !== null)
-        <pre class="max-h-[78dvh] overflow-auto rounded-panneau border border-trait bg-white px-5 py-4 font-sans text-[16px] leading-7 break-words whitespace-pre-wrap shadow-pose">{{ $texte }}</pre>
+        <pre class="max-h-[78dvh] overflow-auto rounded-panneau border border-trait bg-white px-5 py-4 font-sans text-courant leading-7 break-words whitespace-pre-wrap shadow-pose">{{ $texte }}</pre>
     @elseif ($aFichier)
         <div class="{{ $message }}">
             <p class="font-semibold">{{ $mode === 'texte' ? 'Ce texte est trop long pour s’afficher dans la page.' : 'Ce format ne s’affiche pas dans la plateforme.' }}</p>

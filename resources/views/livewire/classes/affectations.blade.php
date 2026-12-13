@@ -6,7 +6,7 @@
         <x-slot:actions>
             @if ($annees->isNotEmpty())
                 <label for="annee-affectations" class="sr-only">Année scolaire</label>
-                <select id="annee-affectations" wire:model.live="anneeId" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+                <select id="annee-affectations" wire:model.live="anneeId" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-courant tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                     @foreach ($annees as $choix)
                         <option value="{{ $choix->id }}">{{ $choix->libelle }} · {{ mb_strtolower($choix->etat->libelle()) }}</option>
                     @endforeach
@@ -23,10 +23,10 @@
         </x-ui.panneau>
     @else
         <div class="flex flex-wrap items-center gap-3">
-            <div role="group" aria-label="Niveau" class="inline-flex flex-wrap rounded-[8px] border border-trait bg-white p-1">
+            <div role="group" aria-label="Niveau" class="inline-flex flex-wrap rounded-champ border border-trait bg-white p-1">
                 @foreach ($niveaux as $choixNiveau)
                     <button type="button" wire:click="$set('niveau', {{ $choixNiveau->id }})" aria-pressed="{{ $niveau === $choixNiveau->id ? 'true' : 'false' }}"
-                        class="h-8 rounded-[6px] px-3 text-sm font-semibold {{ $niveau === $choixNiveau->id ? 'bg-encre-50 text-encre-700' : 'text-texte-2 hover:text-texte' }}">{{ $choixNiveau->code }}</button>
+                        class="h-8 rounded-champ px-3 text-sm font-semibold {{ $niveau === $choixNiveau->id ? 'bg-encre-50 text-encre-700' : 'text-texte-2 hover:text-texte' }}">{{ $choixNiveau->code }}</button>
                 @endforeach
             </div>
             @if ($sansEnseignant > 0)
@@ -77,7 +77,7 @@
                                                     @disabled(! $modifiable)
                                                     aria-label="Enseignant de {{ $matiere->libelle_court }} en {{ $classe->nom }}"
                                                     @if ($erreur) aria-invalid="true" title="{{ $erreur }}" @endif
-                                                    class="h-9 w-full min-w-[150px] rounded-[6px] border bg-white px-2 text-sm disabled:bg-discret {{ $erreur ? 'border-erreur' : ($titulaire ? 'border-trait-fort' : 'border-attention bg-attention-fond') }}">
+                                                    class="h-9 w-full min-w-[150px] rounded-champ border bg-white px-2 text-sm disabled:bg-discret {{ $erreur ? 'border-erreur' : ($titulaire ? 'border-trait-fort' : 'border-attention bg-attention-fond') }}">
                                                     <option value="">À pourvoir</option>
                                                     <optgroup label="{{ $matiere->libelle_court }}">
                                                         @foreach ($enseignants->filter(fn ($e) => $e->matieres->contains('id', $matiere->id)) as $enseignant)
@@ -152,7 +152,7 @@
                         @foreach ($remplacements as $remplacement)
                             <li wire:key="remplacement-{{ $remplacement->id }}" class="flex items-center justify-between gap-3 border-t border-trait-doux py-3 first:border-t-0">
                                 <span class="flex flex-col gap-0.5">
-                                    <span class="text-[15px] font-semibold">{{ $remplacement->classe->nom }} · {{ $remplacement->matiere->libelle_court }}</span>
+                                    <span class="text-courant font-semibold">{{ $remplacement->classe->nom }} · {{ $remplacement->matiere->libelle_court }}</span>
                                     <span class="text-sm text-texte-2">{{ $remplacement->personnel->nomComplet() }}, du {{ $remplacement->date_debut->format('d/m/Y') }} au {{ $remplacement->date_fin?->format('d/m/Y') }}</span>
                                 </span>
                                 @if ($modifiable)

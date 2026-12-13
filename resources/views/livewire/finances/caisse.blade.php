@@ -10,7 +10,7 @@
 
     @if ($session)
         <div class="flex flex-wrap items-center justify-between gap-4 rounded-panneau border border-succes/40 bg-white px-5 py-4 shadow-pose">
-            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px]">
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-courant">
                 <x-ui.etiquette ton="succes">Caisse ouverte</x-ui.etiquette>
                 <span>Fond initial : <strong class="tabular-nums">{{ Montant::formater($session->fond_initial) }}</strong></span>
                 <span class="text-texte-2">Espèces attendues : <strong class="tabular-nums">{{ Montant::formater($especesAttendu) }}</strong></span>
@@ -20,7 +20,7 @@
     @else
         @if ($derniereSession)
             @can('rapports.finances')
-                <div class="flex flex-wrap items-center justify-between gap-3 rounded-panneau border border-trait bg-white px-5 py-3 text-[15px] shadow-pose">
+                <div class="flex flex-wrap items-center justify-between gap-3 rounded-panneau border border-trait bg-white px-5 py-3 text-courant shadow-pose">
                     <span>Dernière caisse clôturée le {{ $derniereSession->cloturee_le->format('d/m/Y à H:i') }} · écart {{ Montant::formater((int) $derniereSession->ecart) }}</span>
                     <a class="text-sm font-semibold text-encre-700" href="{{ route('rapports.imprimer', ['rapport' => 'journal', 'session' => $derniereSession->id]) }}" target="_blank">Imprimer le rapport de caisse</a>
                 </div>
@@ -82,16 +82,16 @@
     <div class="grid grid-cols-3 gap-3 max-lg:grid-cols-1">
         <div class="rounded-panneau border border-trait bg-white px-5 py-4 shadow-pose">
             <p class="text-sm text-texte-2">Encaissé aujourd'hui</p>
-            <p class="mt-1 text-[24px] leading-8 font-semibold tabular-nums">{{ Montant::formater($totalJour) }}</p>
+            <p class="mt-1 text-chiffre leading-8 font-semibold tabular-nums">{{ Montant::formater($totalJour) }}</p>
         </div>
         <div class="rounded-panneau border border-trait bg-white px-5 py-4 shadow-pose">
             <p class="text-sm text-texte-2">Espèces encaissées</p>
-            <p class="mt-1 text-[24px] leading-8 font-semibold tabular-nums">{{ Montant::formater($especesJour) }}</p>
+            <p class="mt-1 text-chiffre leading-8 font-semibold tabular-nums">{{ Montant::formater($especesJour) }}</p>
             <p class="mt-1 text-sm text-texte-2">Fond compris : {{ Montant::formater($especesAttendu) }}</p>
         </div>
         <div class="rounded-panneau border border-trait bg-white px-5 py-4 shadow-pose">
             <p class="text-sm text-texte-2">Mobile Money et virements</p>
-            <p class="mt-1 text-[24px] leading-8 font-semibold tabular-nums">{{ Montant::formater($horsEspecesJour) }}</p>
+            <p class="mt-1 text-chiffre leading-8 font-semibold tabular-nums">{{ Montant::formater($horsEspecesJour) }}</p>
         </div>
     </div>
 
@@ -143,8 +143,8 @@
                     <a class="text-sm font-semibold text-encre-700" href="{{ route('eleves.fiche', $inscription->eleve_id) }}" wire:navigate>Fiche</a>
                 </div>
                 <div class="grid grid-cols-2 gap-3">
-                    <div class="rounded-[8px] bg-fond px-4 py-3"><span class="block text-sm text-texte-2">Reste à payer</span><strong class="tabular-nums">{{ Montant::formater($echeances->sum(fn ($e) => $e->reste())) }}</strong></div>
-                    <div class="rounded-[8px] bg-attention-fond px-4 py-3"><span class="block text-sm text-attention">Échu à ce jour</span><strong class="tabular-nums text-attention">{{ Montant::formater($echeances->filter(fn ($e) => $e->estEchue())->sum(fn ($e) => $e->reste())) }}</strong></div>
+                    <div class="rounded-champ bg-fond px-4 py-3"><span class="block text-sm text-texte-2">Reste à payer</span><strong class="tabular-nums">{{ Montant::formater($echeances->sum(fn ($e) => $e->reste())) }}</strong></div>
+                    <div class="rounded-champ bg-attention-fond px-4 py-3"><span class="block text-sm text-attention">Échu à ce jour</span><strong class="tabular-nums text-attention">{{ Montant::formater($echeances->filter(fn ($e) => $e->estEchue())->sum(fn ($e) => $e->reste())) }}</strong></div>
                 </div>
                 @if ($recuCree)
                     <x-ui.alerte ton="succes">
@@ -154,10 +154,10 @@
                     </x-ui.alerte>
                 @endif
                 @if ($fratrie->isNotEmpty())
-                    <div class="rounded-[8px] border border-trait px-4 py-3">
+                    <div class="rounded-champ border border-trait px-4 py-3">
                         <p class="mb-1.5 text-sm font-semibold">Frères et sœurs inscrits</p>
                         @foreach ($fratrie as $soeur)
-                            <div wire:key="fratrie-{{ $soeur['inscription']->id }}" class="flex items-center justify-between gap-3 py-1 text-[15px]">
+                            <div wire:key="fratrie-{{ $soeur['inscription']->id }}" class="flex items-center justify-between gap-3 py-1 text-courant">
                                 <span>{{ $soeur['inscription']->eleve->prenoms }} · {{ $soeur['inscription']->classe->nom }} · échu {{ Montant::formater($soeur['echu']) }}</span>
                                 <button type="button" class="text-sm font-semibold text-encre-700" wire:click="selectionner({{ $soeur['inscription']->id }})">Encaisser</button>
                             </div>
@@ -199,7 +199,7 @@
                                 <li wire:key="repartition-{{ $echeance->id }}" class="flex items-center justify-between gap-3 py-2 text-sm">
                                     <span>{{ $echeance->obligation->typeFrais->libelle }} · {{ $echeance->libelle }}<span class="block text-texte-2">reste {{ Montant::formater($echeance->reste(), false) }} · le {{ $echeance->date_limite->format('d/m/Y') }}</span></span>
                                     <input type="text" inputmode="numeric" wire:model.live.debounce.400ms="repartition.{{ $echeance->id }}" aria-label="Part pour {{ $echeance->libelle }}"
-                                        class="h-9 w-28 rounded-[6px] border border-trait-fort bg-white px-2 text-right tabular-nums">
+                                        class="h-9 w-28 rounded-champ border border-trait-fort bg-white px-2 text-right tabular-nums">
                                 </li>
                             @endforeach
                         </ul>
@@ -229,7 +229,7 @@
         <x-ui.panneau-lateral titre="Annuler le reçu {{ $recuAnnule->numero_recu }}" fermer="fermerAnnulation">
             <form id="form-annulation-recu" wire:submit="annulerRecu" class="flex flex-col gap-5">
                 @error('annulation')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
-                <p class="text-[15px] text-texte-2">{{ $recuAnnule->inscription->eleve->nomComplet() }} · {{ Montant::formater($recuAnnule->montant) }}. Le reçu garde son numéro et porte la mention ANNULÉ. Dans les 30 minutes et votre caisse ouverte, l'annulation est immédiate ; sinon elle part à la direction.</p>
+                <p class="text-courant text-texte-2">{{ $recuAnnule->inscription->eleve->nomComplet() }} · {{ Montant::formater($recuAnnule->montant) }}. Le reçu garde son numéro et porte la mention ANNULÉ. Dans les 30 minutes et votre caisse ouverte, l'annulation est immédiate ; sinon elle part à la direction.</p>
                 <x-ui.champ libelle="Motif" nom="motifAnnulation" wire:model="motifAnnulation" />
             </form>
             <x-slot:pied>
@@ -243,7 +243,7 @@
         <x-ui.panneau-lateral titre="Clôturer la caisse" fermer="fermerCloture">
             <form id="form-cloture" wire:submit="cloturer" class="flex flex-col gap-5">
                 @error('cloture')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
-                <dl class="flex justify-between rounded-[8px] bg-fond px-4 py-3 text-[15px]"><dt>Espèces attendues</dt><dd class="font-semibold tabular-nums">{{ Montant::formater($especesAttendu) }}</dd></dl>
+                <dl class="flex justify-between rounded-champ bg-fond px-4 py-3 text-courant"><dt>Espèces attendues</dt><dd class="font-semibold tabular-nums">{{ Montant::formater($especesAttendu) }}</dd></dl>
                 <x-ui.champ libelle="Espèces comptées" nom="especesComptees" inputmode="numeric" wire:model="especesComptees" />
                 <x-ui.champ libelle="Commentaire sur l'écart (si nécessaire)" nom="commentaireEcart" wire:model="commentaireEcart" />
                 <p class="text-sm text-texte-2">Tout écart non nul exige un commentaire au réglage actuel. La direction en sera informée.</p>

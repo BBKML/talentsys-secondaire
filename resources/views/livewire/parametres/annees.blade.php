@@ -80,18 +80,18 @@
                         @endif
                         @forelse ($periodes as $id => $periode)
                             <div wire:key="periode-{{ $id }}" class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_80px] items-end gap-3 border-t border-trait-doux pt-4 first:border-t-0 first:pt-0 max-sm:grid-cols-1">
-                                <div class="col-span-3 text-[15px] font-semibold max-sm:col-span-1">{{ ucfirst($libellesPeriodes[$id] ?? '') }}</div>
+                                <div class="col-span-3 text-courant font-semibold max-sm:col-span-1">{{ ucfirst($libellesPeriodes[$id] ?? '') }}</div>
                                 <div class="flex flex-col gap-1.5">
                                     <label for="debut-{{ $id }}" class="text-sm font-semibold">Début</label>
-                                    <input id="debut-{{ $id }}" type="date" wire:model="periodes.{{ $id }}.debut" @disabled($selection->estCloturee() || ! auth()->user()->can('annees.modifier')) class="h-10 rounded-[6px] border border-trait-fort px-3 tabular-nums disabled:bg-discret">
+                                    <input id="debut-{{ $id }}" type="date" wire:model="periodes.{{ $id }}.debut" @disabled($selection->estCloturee() || ! auth()->user()->can('annees.modifier')) class="h-10 rounded-champ border border-trait-fort px-3 tabular-nums disabled:bg-discret">
                                 </div>
                                 <div class="flex flex-col gap-1.5">
                                     <label for="fin-{{ $id }}" class="text-sm font-semibold">Fin</label>
-                                    <input id="fin-{{ $id }}" type="date" wire:model="periodes.{{ $id }}.fin" @disabled($selection->estCloturee() || ! auth()->user()->can('annees.modifier')) class="h-10 rounded-[6px] border border-trait-fort px-3 tabular-nums disabled:bg-discret">
+                                    <input id="fin-{{ $id }}" type="date" wire:model="periodes.{{ $id }}.fin" @disabled($selection->estCloturee() || ! auth()->user()->can('annees.modifier')) class="h-10 rounded-champ border border-trait-fort px-3 tabular-nums disabled:bg-discret">
                                 </div>
                                 <div class="flex flex-col gap-1.5">
                                     <label for="poids-{{ $id }}" class="text-sm font-semibold">Poids</label>
-                                    <input id="poids-{{ $id }}" type="text" inputmode="decimal" wire:model="periodes.{{ $id }}.poids" @disabled($selection->estCloturee() || ! auth()->user()->can('annees.modifier')) class="h-10 rounded-[6px] border border-trait-fort px-3 text-right tabular-nums disabled:bg-discret">
+                                    <input id="poids-{{ $id }}" type="text" inputmode="decimal" wire:model="periodes.{{ $id }}.poids" @disabled($selection->estCloturee() || ! auth()->user()->can('annees.modifier')) class="h-10 rounded-champ border border-trait-fort px-3 text-right tabular-nums disabled:bg-discret">
                                 </div>
                             </div>
                         @empty
@@ -121,9 +121,9 @@
                 </div>
                 <fieldset class="flex flex-col gap-1.5">
                     <legend class="mb-1.5 text-sm font-semibold">Découpage</legend>
-                    <div class="flex w-max overflow-hidden rounded-[6px] border border-trait-fort">
+                    <div class="flex w-max overflow-hidden rounded-champ border border-trait-fort">
                         @foreach (['trimestre' => 'Trimestres', 'semestre' => 'Semestres'] as $valeur => $libelle)
-                            <label class="cursor-pointer border-r border-trait px-4 py-2 text-[15px] last:border-r-0 has-checked:bg-encre-50 has-checked:font-semibold has-checked:text-encre-700">
+                            <label class="cursor-pointer border-r border-trait px-4 py-2 text-courant last:border-r-0 has-checked:bg-encre-50 has-checked:font-semibold has-checked:text-encre-700">
                                 <input type="radio" class="sr-only" wire:model="typePeriodes" value="{{ $valeur }}">{{ $libelle }}
                             </label>
                         @endforeach
@@ -141,10 +141,10 @@
     @if ($anneeAReouvrirModele)
         <x-ui.panneau-lateral :titre="'Rouvrir l’année '.$anneeAReouvrirModele->libelle">
             <form id="form-reouverture" wire:submit="rouvrir" class="flex flex-col gap-4">
-                <p class="text-[15px] text-texte-2">L'année redeviendra active et modifiable. Le motif est conservé dans le journal d'audit.</p>
+                <p class="text-courant text-texte-2">L'année redeviendra active et modifiable. Le motif est conservé dans le journal d'audit.</p>
                 <div class="flex flex-col gap-1.5">
                     <label for="motif" class="text-sm font-semibold">Motif de la réouverture</label>
-                    <textarea id="motif" wire:model="motifReouverture" rows="3" class="rounded-champ border border-trait-fort px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
+                    <textarea id="motif" wire:model="motifReouverture" rows="3" class="rounded-champ border border-trait-fort px-3 py-2 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                     @error('motifReouverture')<p class="text-sm text-erreur">{{ $message }}</p>@enderror
                 </div>
             </form>

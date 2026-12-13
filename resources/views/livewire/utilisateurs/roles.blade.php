@@ -80,7 +80,7 @@
         <x-ui.panneau-lateral :titre="'Droits · '.$catalogue[$consulte]['libelle']">
             @foreach ($detail as $module)
                 <section class="flex flex-col gap-1.5">
-                    <h3 class="text-[15px] font-semibold">{{ $module['libelle'] }}</h3>
+                    <h3 class="text-courant font-semibold">{{ $module['libelle'] }}</h3>
                     <ul class="flex flex-col gap-1 text-sm">
                         @foreach ($module['droits'] as $droit)
                             <li class="flex gap-2"><span class="w-20 shrink-0 text-texte-2">{{ $droit['action'] }}</span><span>{{ $droit['libelle'] }}</span></li>

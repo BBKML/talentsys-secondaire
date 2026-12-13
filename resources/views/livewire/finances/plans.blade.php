@@ -9,7 +9,7 @@
         <x-slot:actions>
             @if ($annees->isNotEmpty())
                 <label for="annee-plans" class="sr-only">Année scolaire</label>
-                <select id="annee-plans" wire:model.live="anneeId" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+                <select id="annee-plans" wire:model.live="anneeId" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-courant tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                     @foreach ($annees as $choix)
                         <option value="{{ $choix->id }}">{{ $choix->libelle }} · {{ mb_strtolower($choix->etat->libelle()) }}</option>
                     @endforeach
@@ -70,13 +70,13 @@
         <x-ui.panneau-lateral titre="Plan de paiement">
             <form id="form-plan" wire:submit="enregistrer" class="flex flex-col gap-5">
                 @error('plan')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
-                <div role="radiogroup" aria-label="Tranches exprimées en" class="flex gap-4 text-[15px]">
+                <div role="radiogroup" aria-label="Tranches exprimées en" class="flex gap-4 text-courant">
                     <label class="flex items-center gap-2"><input type="radio" wire:model.live="mode" value="pourcentage" class="accent-encre-600"> En pourcentage</label>
                     <label class="flex items-center gap-2"><input type="radio" wire:model.live="mode" value="montant" class="accent-encre-600"> En montant</label>
                 </div>
                 <p class="text-sm text-texte-2">{{ $mode === 'montant' ? 'La dernière tranche reçoit ce qui reste du tarif de l’élève.' : 'Le total des tranches doit faire 100 %.' }}</p>
                 @foreach ($tranches as $index => $tranche)
-                    <fieldset wire:key="tranche-{{ $index }}" class="flex flex-col gap-3 rounded-lg border border-trait p-3">
+                    <fieldset wire:key="tranche-{{ $index }}" class="flex flex-col gap-3 rounded-champ border border-trait p-3">
                         <div class="flex items-center justify-between">
                             <legend class="text-sm font-semibold">Tranche {{ $index + 1 }}</legend>
                             @if (count($tranches) > 1)
