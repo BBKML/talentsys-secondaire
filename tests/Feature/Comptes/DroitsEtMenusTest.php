@@ -3,6 +3,7 @@
 namespace Tests\Feature\Comptes;
 
 use App\Domaine\Comptes\Support\Menu;
+use App\Domaine\Pedagogie\Modeles\Personnel;
 use App\Domaine\Socle\Enums\TypeDemande;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\File;
@@ -152,11 +153,19 @@ class DroitsEtMenusTest extends FeatureTestCase
 
         $superAdministrateur = $this->creerUtilisateur($entite, 'super_administrateur');
         $this->connecter($superAdministrateur, $entite);
-        $this->assertSame(array_column(collect(config('talensys.menus'))->unique('route')->values()->all(), 'cle'), array_column(Menu::pour($superAdministrateur), 'cle'));
+        // Tout le menu, sauf les écrans propres à une fiche du personnel qu'il n'a pas : un seul
+        // « Cahiers de textes » (le suivi), pas le cahier vide de l'enseignant à côté.
+        $sansFiche = collect(config('talensys.menus'))->reject(fn (array $entree) => $entree['personnel'] ?? false);
+        $this->assertSame(array_column($sansFiche->unique('route')->values()->all(), 'cle'), array_column(Menu::pour($superAdministrateur), 'cle'));
+        $this->assertNotContains('cahier-textes', array_column(Menu::pour($superAdministrateur), 'cle'));
+        $this->assertContains('cahiers-textes', array_column(Menu::pour($superAdministrateur), 'cle'));
+        // Relié à une fiche du personnel (il enseigne aussi) : son cahier revient.
+        $superAdministrateur->forceFill(['personnel_id' => $this->fiche('P-SUPER')->id])->save();
+        $this->assertContains('cahier-textes', array_column(Menu::pour($superAdministrateur), 'cle'));
 
         // Enseignant : son cahier de textes figure dans son menu (P-ENS-3).
         foreach (['enseignant', 'professeur_principal'] as $role) {
-            $compte = $this->creerUtilisateur($entite, $role);
+            $compte = $this->creerUtilisateur($entite, $role, ['personnel_id' => $this->fiche('P-'.strtoupper(substr($role, 0, 4)))->id]);
             $this->connecter($compte, $entite);
             $this->assertContains('cahier-textes', array_column(Menu::pour($compte), 'cle'), "Menu du rôle $role.");
         }
@@ -176,5 +185,11 @@ class DroitsEtMenusTest extends FeatureTestCase
         $registre->setPermissionsTeamId($entiteId);
         $action();
         $registre->setPermissionsTeamId($avant);
+    }
+
+    /** Fiche du personnel minimale, pour relier un compte à une personne. */
+    private function fiche(string $matricule): Personnel
+    {
+        return Personnel::query()->create(['matricule' => $matricule, 'nom' => 'FICHE', 'prenoms' => $matricule, 'sexe' => 'F', 'fonction' => 'enseignant', 'statut_contrat' => 'permanent', 'actif' => true]);
     }
 }

@@ -5,6 +5,8 @@
 | si le compte a sa permission (null = tout compte connecté). Un rôle livré ne
 | voit jamais plus de 7 entrées (UX-04, vérifié par MenuTest). Un rôle peut fixer
 | son menu et son ordre (« menu » dans roles.php) : le reste passe dans « Aussi ».
+| « personnel » => true : écran des données propres à la personne, montré seulement
+| à un compte relié à une fiche du personnel (ailleurs il serait toujours vide).
 | Les entrées des lots suivants s'ajoutent ici avec leurs écrans.
 */
 
@@ -35,7 +37,9 @@ return [
     // Une seule entrée « Emplois du temps » : la direction consulte, l'enseignant voit le sien.
     ['cle' => 'emplois-du-temps', 'libelle' => 'Emplois du temps', 'route' => 'emplois-du-temps', 'icone' => 'calendrier', 'section' => 'enseignement', 'permission' => 'emplois-du-temps.voir'],
     ['cle' => 'mon-emploi-du-temps', 'libelle' => 'Emploi du temps', 'route' => 'emplois-du-temps', 'icone' => 'calendrier', 'section' => 'enseignement', 'permission' => 'emplois-du-temps.mien'],
-    ['cle' => 'cahier-textes', 'libelle' => 'Cahier de textes', 'route' => 'cahier-textes', 'icone' => 'livre', 'section' => 'enseignement', 'permission' => 'cahier-textes.remplir'],
+    // Le cahier de l'enseignant : un super administrateur sans fiche du personnel n'en a pas et
+    // garde le suivi « Cahiers de textes » ci-dessous (pas deux entrées presque homonymes).
+    ['cle' => 'cahier-textes', 'libelle' => 'Cahier de textes', 'route' => 'cahier-textes', 'icone' => 'livre', 'section' => 'enseignement', 'permission' => 'cahier-textes.remplir', 'personnel' => true],
     ['cle' => 'heures-enseignants', 'libelle' => 'Heures des enseignants', 'route' => 'heures-enseignants', 'icone' => 'horloge', 'section' => 'enseignement', 'permission' => 'heures.voir'],
     ['cle' => 'absences-enseignants', 'libelle' => 'Absences des enseignants', 'route' => 'heures-enseignants', 'icone' => 'horloge', 'section' => 'enseignement', 'permission' => 'absences-personnel.gerer'],
     ['cle' => 'cahiers-textes', 'libelle' => 'Cahiers de textes', 'route' => 'cahiers-textes', 'icone' => 'livre', 'section' => 'enseignement', 'permission' => 'cahier-textes.voir'],

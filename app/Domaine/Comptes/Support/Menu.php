@@ -123,18 +123,10 @@ final class Menu
         $routes = [];
         foreach (config('talensys.menus') as $entree) {
             // Deux entrées peuvent mener au même écran par deux permissions : une seule s'affiche.
-            if (! Route::has($entree['route']) || isset($routes[$entree['route']])) {
-                continue;
+            if (! isset($routes[$entree['route']]) && self::visible($entree, $utilisateur)) {
+                $permises[$entree['cle']] = $entree;
+                $routes[$entree['route']] = true;
             }
-            if ($entree['permission'] !== null && ! $utilisateur->can($entree['permission'])) {
-                continue;
-            }
-            // S2-10 : écran d'un module désactivé (les droits du module sont déjà refusés).
-            if (app(Modules::class)->moduleInactifDeRoute($entree['route']) !== null) {
-                continue;
-            }
-            $permises[$entree['cle']] = $entree;
-            $routes[$entree['route']] = true;
         }
 
         $ordre = self::ordreFixe($utilisateur);
@@ -155,6 +147,21 @@ final class Menu
         }
 
         return [$principales, array_values(array_diff_key($permises, array_flip($ordre)))];
+    }
+
+    /**
+     * Une entrée du menu s'affiche si son écran existe, si le compte a sa permission, si son
+     * module est actif (S2-10) et, pour un écran des données propres à la personne (son cahier
+     * de textes), si le compte est relié à une fiche du personnel : sans elle, l'écran serait vide.
+     *
+     * @param  array<string, mixed>  $entree
+     */
+    private static function visible(array $entree, User $utilisateur): bool
+    {
+        return Route::has($entree['route'])
+            && ($entree['permission'] === null || $utilisateur->can($entree['permission']))
+            && (! ($entree['personnel'] ?? false) || $utilisateur->personnel_id !== null)
+            && app(Modules::class)->moduleInactifDeRoute($entree['route']) === null;
     }
 
     /**
