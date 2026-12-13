@@ -111,16 +111,21 @@ final class EtatSysteme
     /**
      * S1-04 : APP_DEBUG=true hors poste de développement (APP_ENV=local) affiche
      * les traces d'erreur, chemins et requêtes aux utilisateurs.
+     * S-07 (audit de sécurité) : site en https dont le .env force le cookie de connexion en clair.
      *
      * @return list<Alerte>
      */
     public function alertesDiagnostic(): array
     {
-        if (! config('app.debug') || app()->environment('local')) {
-            return [];
+        $alertes = [];
+        if (config('app.debug') && ! app()->environment('local')) {
+            $alertes[] = ['cle' => 'mode_diagnostic', 'niveau' => 'rouge', 'message' => 'Le mode de diagnostic est activé : des informations techniques peuvent être visibles par les utilisateurs. Demandez à votre technicien de le désactiver.'];
+        }
+        if (config('session.secure') === false && str_starts_with((string) config('app.url'), 'https://')) {
+            $alertes[] = ['cle' => 'cookie_session', 'niveau' => 'orange', 'message' => 'Le site est ouvert en https, mais le fichier .env contient SESSION_SECURE_COOKIE=false : le cookie de connexion peut circuler sans chiffrement. Demandez à votre technicien de supprimer cette ligne.'];
         }
 
-        return [['cle' => 'mode_diagnostic', 'niveau' => 'rouge', 'message' => 'Le mode de diagnostic est activé : des informations techniques peuvent être visibles par les utilisateurs. Demandez à votre technicien de le désactiver.']];
+        return $alertes;
     }
 
     /**

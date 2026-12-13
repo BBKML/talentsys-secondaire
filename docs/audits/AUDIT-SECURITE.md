@@ -6,7 +6,7 @@
 > et `npm audit`, puis **requêtes forgées** sur une base `*_test` : pages affichées par un
 > utilisateur connecté, puis requêtes `/livewire/update` modifiées comme le ferait un attaquant
 > avec les outils de son navigateur. Deux campus, A et B, dans le même groupe.
-> **Lots A et B réalisés le 13/12/2026** : voir « Suivi » en fin de document.
+> **Lots A, B et C réalisés le 13/12/2026** : voir « Suivi » en fin de document.
 
 ## Verdict
 
@@ -25,8 +25,8 @@ rôles, injections SQL, XSS, fichiers envoyés, jetons. Aucune dépendance n'a d
 | S-03 | Moyenne | **Cahier de textes** : `CahierTextes::enregistrer` vérifiait la nouvelle classe et la nouvelle matière, pas la page existante. Un enseignant réécrivait la page d'un collègue (et effaçait son visa) en donnant son identifiant ; il pouvait aussi l'ouvrir et la copier. | Service : la page de M. Bamba (6e 2) passée en 6e 1 avec le titre de Mme Kouassi. | Corrigé (lot A) |
 | S-04 | Moyenne | **Connexion** : la limite porte sur le couple identifiant + adresse IP, jamais sur l'adresse IP seule. On peut essayer un mot de passe courant sur des milliers de comptes, dont les identifiants se devinent (téléphones, matricules). Le code de double authentification est limité à 10 essais par minute **par adresse IP**, sans plafond par compte. | Lecture du code (`Connexion`, `DeuxFacteurs`). | Corrigé (lot B) |
 | S-05 | Faible | Cinq mauvais mots de passe verrouillent n'importe quel compte 15 minutes, celui du directeur compris. Le message « Trop de tentatives » et un temps de réponse plus court pour un identifiant inconnu révèlent qu'un compte existe. | Lecture du code. | Corrigé (lot B) |
-| S-06 | Faible | **Injection de formules** dans 7 exports Excel écrits par `fromArray` (listes de classe, finances, bourses, paie, contrats, stock, tableau du groupe) : un texte commençant par `=` devient une formule à l'ouverture. Les annuaires écrivent déjà du texte. | La cellule est bien typée « formule ». | Lot C |
-| S-07 | Faible | Configuration : `SESSION_SECURE_COOKIE=false` dans `.env.example` ; `serve => true` sur le disque privé ouvre `storage/{path}` en lecture et en écriture (URL signées), alors que l'application ne s'en sert pas. La CSP garde `unsafe-eval` (Alpine), concession déjà documentée. | Configuration et liste des routes. | Lot C |
+| S-06 | Faible | **Injection de formules** dans 7 exports Excel écrits par `fromArray` (listes de classe, finances, bourses, paie, contrats, stock, tableau du groupe) : un texte commençant par `=` devient une formule à l'ouverture. Les annuaires écrivent déjà du texte. | La cellule est bien typée « formule ». | Corrigé (lot C) |
+| S-07 | Faible | Configuration : `SESSION_SECURE_COOKIE=false` dans `.env.example` ; `serve => true` sur le disque privé ouvre `storage/{path}` en lecture et en écriture (URL signées), alors que l'application ne s'en sert pas. La CSP garde `unsafe-eval` (Alpine), concession déjà documentée. | Configuration et liste des routes. | Corrigé (lot C) |
 | S-08 | Faible | `/profil/photo/{utilisateur}` s'ouvre avec le seul mot de passe, avant la double authentification. | Liste des routes. | Corrigé (lot B) |
 | S-09 | Systémique | 87 propriétés Livewire d'identifiant n'étaient pas verrouillées. La plupart sont des filtres que le cloisonnement rattrape, mais aucune règle n'empêchait une nouvelle faille du type S-01 à S-03 (la règle B-10 ne couvrait que les tables enfants). | Analyse de tous les écrans. | Corrigé (lot A) |
 
@@ -108,3 +108,20 @@ rôles, injections SQL, XSS, fichiers envoyés, jetons. Aucune dépendance n'a d
 - **S-08** : `/profil/photo/{utilisateur}` passe par `deuxfacteurs` ; un compte sans double
   authentification (familles, personnel quand elle est facultative) n'est pas arrêté.
 - Tests : `tests/Feature/Securite/AuthentificationTest`.
+
+### Lot C (13/12/2026)
+
+- **S-06** : `CellulesSansFormule` (typage des cellules PhpSpreadsheet, enregistré dans
+  `AppServiceProvider`) écrit en texte toute valeur qui commence par « = », dans tous les
+  classeurs : les sept exports par `fromArray` et ceux à venir. Les nombres restent des nombres ;
+  l'application n'écrit aucune formule volontaire.
+- **S-07** : `serve` désactivé sur le disque privé (plus de route `storage/{path}`) ; les aperçus
+  d'images de Livewire passent par leur propre route signée et ne sont pas touchés.
+  `SESSION_SECURE_COOKIE` retiré de `.env.example` : sans ce réglage, le cookie de connexion est
+  `Secure` dès que la requête arrive en https et reste utilisable en http dans l'établissement.
+  Un `.env` qui le force à `false` sur un site en `https://` donne une alerte orange dans l'état
+  du système (`cookie_session`). Guide d'installation et liste de contrôle complétés.
+- Acceptés, sans changement : `unsafe-eval` dans la CSP (Alpine, fourni par Livewire, en a
+  besoin) ; derrière un appareil qui assure le https (proxy), l'application ne voit pas le https :
+  `SESSION_SECURE_COOKIE=true` dans ce cas (indiqué dans le guide).
+- Tests : `tests/Feature/Securite/ExportsEtConfigurationTest`.
