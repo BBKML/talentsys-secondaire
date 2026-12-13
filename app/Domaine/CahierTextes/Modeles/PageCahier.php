@@ -13,8 +13,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Une page du cahier de textes (ENS-02, P-ENS-3) : la leçon d'une séance, le travail à faire
- * et le visa du censeur.
+ * Une page du cahier de textes (ENS-02, P-ENS-3) : la leçon d'une séance (activité, titre,
+ * objectifs d'apprentissage, support, contenu), le travail à faire et le visa du censeur.
  *
  * @property int $id
  * @property int $entite_id
@@ -25,7 +25,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $heure_debut « 08:25:00 »
  * @property int $minutes
  * @property int|null $chapitre_id
+ * @property string|null $activite
  * @property string $titre
+ * @property string|null $objectifs
+ * @property string|null $support
  * @property string|null $contenu
  * @property string|null $travail
  * @property CarbonImmutable|null $travail_pour
@@ -47,7 +50,7 @@ class PageCahier extends Model
 
     protected $fillable = [
         'entite_id', 'classe_id', 'matiere_id', 'personnel_id', 'date_seance', 'heure_debut', 'minutes', 'chapitre_id',
-        'titre', 'contenu', 'travail', 'travail_pour', 'saisi_par', 'vise_par', 'vise_le',
+        'activite', 'titre', 'objectifs', 'support', 'contenu', 'travail', 'travail_pour', 'saisi_par', 'vise_par', 'vise_le',
     ];
 
     protected function casts(): array

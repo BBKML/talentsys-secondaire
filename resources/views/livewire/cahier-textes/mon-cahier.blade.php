@@ -1,8 +1,8 @@
 <div class="flex flex-col gap-6">
-    <x-ui.en-tete titre="Cahier de textes" sous-titre="La leçon de chaque séance, le travail à faire (visible par les parents) et votre progression." />
+    <x-ui.en-tete titre="Cahier de textes" sous-titre="La leçon de chaque séance, le travail à faire (visible par les parents), votre progression et votre cahier complet à imprimer." />
 
     <nav aria-label="Rubriques" class="flex flex-wrap gap-1 border-b border-trait">
-        @foreach (['seances' => 'Mes séances', 'progression' => 'Ma progression'] as $cle => $libelle)
+        @foreach (['seances' => 'Mes séances', 'progression' => 'Ma progression', 'cahier' => 'Mon cahier'] as $cle => $libelle)
             <button type="button" wire:click="$set('onglet', '{{ $cle }}')" @if ($onglet === $cle) aria-current="page" @endif
                 class="-mb-px border-b-2 px-3 py-2.5 text-[15px] {{ $onglet === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
         @endforeach
@@ -49,7 +49,7 @@
                 </ul>
             @endif
         </x-ui.panneau>
-    @else
+    @elseif ($onglet === 'progression')
         @if ($progressions === [])
             <x-ui.panneau><x-ui.etat-vide titre="Aucune progression" texte="Vos progressions apparaissent ici dès que le censeur vous affecte des classes." /></x-ui.panneau>
         @else
@@ -61,12 +61,20 @@
                 <span class="text-sm text-texte-2">Partagée par tous les enseignants de ce niveau et de cette matière.</span>
             </div>
             <x-ui.panneau>
-                <x-slot:actions><x-ui.bouton variante="secondaire" icone="plus" class="h-9" wire:click="editerChapitre">Ajouter un chapitre</x-ui.bouton></x-slot:actions>
+                <x-slot:actions><x-ui.bouton variante="secondaire" icone="plus" class="h-9" wire:click="editerChapitre">Ajouter une leçon</x-ui.bouton></x-slot:actions>
                 @if ($chapitres->isEmpty())
-                    <x-ui.etat-vide titre="Aucun chapitre" texte="Ajoutez les chapitres dans l’ordre où vous les traitez : le cahier de textes proposera le suivant à chaque séance." />
+                    <x-ui.etat-vide titre="Aucune leçon" texte="Ajoutez les leçons dans l’ordre du programme éducatif, avec leur compétence et leur thème : le cahier de textes proposera la suivante à chaque séance." />
                 @else
                     <ol class="flex flex-col px-5 pb-3">
                         @foreach ($chapitres as $c)
+                            {{-- Programme éducatif ivoirien : compétence, puis thème, puis leçons. --}}
+                            @php($precedent = $loop->first ? null : $chapitres->get($loop->index - 1))
+                            @if (($c->competence || $c->theme || ! $loop->first) && ($loop->first || $precedent?->competence !== $c->competence || $precedent?->theme !== $c->theme))
+                                <li wire:key="rubrique-{{ $c->id }}" class="flex flex-col border-t border-trait pt-3 pb-1 first:border-t-0">
+                                    @if ($c->competence)<span class="text-sm text-texte-2"><span class="font-semibold">Compétence :</span> {{ $c->competence }}</span>@endif
+                                    <span class="text-[15px] font-semibold">{{ $c->theme ? 'Thème : '.$c->theme : ($c->competence ? 'Thème à préciser' : 'Sans compétence ni thème') }}</span>
+                                </li>
+                            @endif
                             <li wire:key="chapitre-{{ $c->id }}" class="flex items-center justify-between gap-3 border-t border-trait-doux py-2.5 first:border-t-0">
                                 <span class="text-[15px]"><span class="tabular-nums text-texte-2">{{ $loop->iteration }}.</span> {{ $c->titre }}@if ($c->seances_prevues) <span class="text-sm text-texte-2">· {{ $c->seances_prevues }} séance(s)</span>@endif</span>
                                 <span class="flex items-center gap-1">
@@ -79,6 +87,31 @@
                     </ol>
                 @endif
             </x-ui.panneau>
+        @endif
+    @else
+        @if ($matieresCahier === [])
+            <x-ui.panneau><x-ui.etat-vide titre="Aucun cahier" texte="Votre cahier apparaît ici dès que le censeur vous affecte des classes." /></x-ui.panneau>
+        @else
+            <div class="flex flex-wrap items-end gap-3">
+                @if (count($matieresCahier) > 1)
+                    <div class="min-w-56">
+                        <x-ui.selecteur libelle="Matière" nom="matiereCahier" wire:model.live="matiereCahier">
+                            @foreach ($matieresCahier as $m)<option value="{{ $m['matiere_id'] }}">{{ $m['matiere'] }}</option>@endforeach
+                        </x-ui.selecteur>
+                    </div>
+                @endif
+                <div class="min-w-56">
+                    <x-ui.selecteur libelle="Période" nom="periodeCahier" wire:model.live="periodeCahier">
+                        @foreach ($periodesCahier as $p)<option value="{{ $p->id }}">{{ $p->libelle }}</option>@endforeach
+                        <option value="annee">Toute l’année</option>
+                    </x-ui.selecteur>
+                </div>
+                <span class="flex-1"></span>
+                <x-ui.bouton variante="secondaire" :href="route('cahier-textes.pdf', ['matiere' => $matiereCahier, 'periode' => $periodeCahier])" target="_blank" rel="noopener">Imprimer (PDF)</x-ui.bouton>
+            </div>
+            @if ($cahierComplet)
+                @include('livewire.cahier-textes.partiels.cahier', ['cahier' => $cahierComplet, 'moi' => auth()->id(), 'observer' => false])
+            @endif
         @endif
     @endif
 
@@ -106,15 +139,29 @@
                     <x-ui.alerte ton="info">Visée par le censeur le {{ $pageOuverte->vise_le->format('d/m/Y') }}. La corriger retire le visa.</x-ui.alerte>
                 @endif
                 @if ($chapitresPage->isNotEmpty())
+                    @php($leconChoisie = $chapitresPage->firstWhere('id', (int) ($page['chapitre_id'] ?? 0)))
                     <div class="flex flex-col gap-1.5">
-                        <label for="champ-page-chapitre" class="text-sm font-semibold">Chapitre de la progression <span class="font-normal text-texte-2">(facultatif)</span></label>
+                        <label for="champ-page-chapitre" class="text-sm font-semibold">Leçon de la progression <span class="font-normal text-texte-2">(facultatif)</span></label>
                         <select id="champ-page-chapitre" wire:model.live="page.chapitre_id" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                             <option value="">Hors progression</option>
                             @foreach ($chapitresPage as $ch)<option value="{{ $ch->id }}">{{ $loop->iteration }}. {{ $ch->titre }}</option>@endforeach
                         </select>
+                        @if ($leconChoisie && ($leconChoisie->competence || $leconChoisie->theme))
+                            <p class="text-sm text-texte-2">{{ $leconChoisie->competence ? 'Compétence : '.$leconChoisie->competence : '' }}{{ $leconChoisie->competence && $leconChoisie->theme ? ' · ' : '' }}{{ $leconChoisie->theme ? 'Thème : '.$leconChoisie->theme : '' }}</p>
+                        @endif
                     </div>
                 @endif
+                <x-ui.champ libelle="Activité" nom="page.activite" wire:model="page.activite" maxlength="100" list="activites-cahier" facultatif placeholder="Cours" />
+                <datalist id="activites-cahier">
+                    @foreach (['Cours', 'Activités d’application', 'Travaux pratiques', 'Situation d’évaluation', 'Correction de devoir', 'Remédiation'] as $activite)<option value="{{ $activite }}"></option>@endforeach
+                </datalist>
                 <x-ui.champ libelle="Titre de la leçon" nom="page.titre" wire:model="page.titre" maxlength="150" />
+                <div class="flex flex-col gap-1.5">
+                    <label for="champ-page-objectifs" class="text-sm font-semibold">Objectif(s) d’apprentissage <span class="font-normal text-texte-2">(facultatif)</span></label>
+                    <textarea id="champ-page-objectifs" wire:model="page.objectifs" rows="3" maxlength="1000" aria-describedby="aide-page-objectifs" class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
+                    <p id="aide-page-objectifs" class="text-sm text-texte-2">Les habiletés visées, par exemple « Calculer la somme de deux nombres décimaux ».</p>
+                </div>
+                <x-ui.champ libelle="Support" nom="page.support" wire:model="page.support" maxlength="255" facultatif placeholder="Manuel page 12, carte, matériel de laboratoire" />
                 <div class="flex flex-col gap-1.5">
                     <label for="champ-page-contenu" class="text-sm font-semibold">Contenu <span class="font-normal text-texte-2">(facultatif)</span></label>
                     <textarea id="champ-page-contenu" wire:model="page.contenu" rows="4" class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
@@ -125,14 +172,13 @@
                 </div>
                 <x-ui.champ libelle="Pour le" nom="page.travail_pour" type="date" wire:model="page.travail_pour" facultatif />
 
-                @if ($pageOuverte && $autresClasses->isNotEmpty())
+                @if ($autresClasses->isNotEmpty())
                     <fieldset class="flex flex-col gap-2 border-t border-trait pt-4">
-                        <legend class="mb-1.5 text-sm font-semibold">Copier vers mes autres classes de ce niveau</legend>
+                        <legend class="mb-1.5 text-sm font-semibold">Même leçon dans mes autres classes de ce niveau <span class="font-normal text-texte-2">(facultatif)</span></legend>
                         @foreach ($autresClasses as $autre)
                             <label class="flex items-center gap-2 text-[15px]"><input type="checkbox" wire:model="copierVers" value="{{ $autre->id }}" class="size-[18px] accent-encre-600"> {{ $autre->nom }}</label>
                         @endforeach
-                        <p class="text-sm text-texte-2">La page va à la prochaine séance de chaque classe qui n’a pas encore de cahier (d’après l’emploi du temps).</p>
-                        <div><x-ui.bouton variante="secondaire" class="h-9" wire:click="copier" chargement="copier">Copier</x-ui.bouton></div>
+                        <p class="text-sm text-texte-2">« Enregistrer » l’écrit aussi à la prochaine séance de chaque classe cochée qui n’a pas encore de cahier (d’après l’emploi du temps). Sur le cahier imprimé, ces classes partagent une ligne.</p>
                     </fieldset>
                 @endif
             </form>
@@ -142,21 +188,23 @@
             </x-slot:pied>
         </x-ui.panneau-lateral>
     @elseif ($panneau === 'chapitre')
-        <x-ui.panneau-lateral :titre="$chapitreId ? 'Modifier le chapitre' : 'Ajouter un chapitre'">
+        <x-ui.panneau-lateral :titre="$chapitreId ? 'Modifier la leçon' : 'Ajouter une leçon'">
             <form id="form-chapitre" wire:submit="enregistrerChapitre" class="flex flex-col gap-5">
                 @error('chapitre')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
-                <x-ui.champ libelle="Titre du chapitre" nom="chapitre.titre" wire:model="chapitre.titre" maxlength="150" placeholder="Les nombres décimaux" />
-                <x-ui.champ libelle="Séances prévues" nom="chapitre.seances_prevues" wire:model="chapitre.seances_prevues" inputmode="numeric" facultatif aide="Le cahier propose ce chapitre tant que ses séances ne sont pas faites." />
+                <x-ui.champ libelle="Compétence" nom="chapitre.competence" wire:model="chapitre.competence" maxlength="255" facultatif placeholder="Compétence 1 : Traiter une situation relative aux nombres" aide="Telle qu’écrite dans le programme éducatif." />
+                <x-ui.champ libelle="Thème" nom="chapitre.theme" wire:model="chapitre.theme" maxlength="150" facultatif placeholder="Thème 1 : Nombres et opérations" />
+                <x-ui.champ libelle="Titre de la leçon" nom="chapitre.titre" wire:model="chapitre.titre" maxlength="150" placeholder="Leçon 2 : Les nombres décimaux" />
+                <x-ui.champ libelle="Séances prévues" nom="chapitre.seances_prevues" wire:model="chapitre.seances_prevues" inputmode="numeric" facultatif aide="Le cahier propose cette leçon tant que ses séances ne sont pas faites." />
                 @if ($chapitreId)
                     <div class="flex items-center justify-between gap-3 border-t border-trait pt-4">
                         <span class="text-sm text-texte-2">Seulement si aucune séance n’y renvoie.</span>
-                        <x-ui.confirmation titre="Retirer ce chapitre ?" confirmer="Retirer" action="supprimerChapitre" variante="danger">
+                        <x-ui.confirmation titre="Retirer cette leçon ?" confirmer="Retirer" action="supprimerChapitre" variante="danger">
                             <x-slot:declencheur><x-ui.bouton variante="secondaire" class="h-9">Retirer</x-ui.bouton></x-slot:declencheur>
-                            Il disparaît de la progression de tous les enseignants du niveau.
+                            Elle disparaît de la progression de tous les enseignants du niveau.
                         </x-ui.confirmation>
                     </div>
                 @else
-                    <p class="text-sm text-texte-2">Le chapitre s’ajoute à la fin ; « Enregistrer » laisse le panneau ouvert pour le suivant.</p>
+                    <p class="text-sm text-texte-2">La leçon s’ajoute à la fin ; « Enregistrer » laisse le panneau ouvert pour la suivante, avec la même compétence et le même thème.</p>
                 @endif
             </form>
             <x-slot:pied>

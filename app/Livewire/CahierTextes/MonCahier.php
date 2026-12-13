@@ -4,10 +4,12 @@ namespace App\Livewire\CahierTextes;
 
 use App\Domaine\CahierTextes\Modeles\Chapitre;
 use App\Domaine\CahierTextes\Modeles\PageCahier;
+use App\Domaine\CahierTextes\Services\CahierEnseignant;
 use App\Domaine\CahierTextes\Services\CahierTextes;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Evaluations\Services\Evaluations;
 use App\Domaine\Pedagogie\Modeles\Classe;
+use App\Domaine\Pedagogie\Modeles\Matiere;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Services\EntiteCourante;
@@ -20,7 +22,8 @@ use Throwable;
 
 /**
  * Cahier de textes de l'enseignant (P-ENS-3, ENS-02) : ses séances du jour, la page de chacune
- * (chapitre suivant proposé), la copie vers ses autres classes du niveau ; sa progression (ENS-03).
+ * (leçon suivante proposée), écrite d'un coup pour ses autres classes du niveau ; sa progression
+ * par compétence, thème et leçon (ENS-03) ; son cahier complet, avec les observations, à imprimer.
  */
 #[Title('Cahier de textes')]
 class MonCahier extends Component
@@ -28,9 +31,17 @@ class MonCahier extends Component
     #[Url(except: '')]
     public string $jour = '';
 
-    /** seances | progression */
+    /** seances | progression | cahier */
     #[Url(except: 'seances')]
     public string $onglet = 'seances';
+
+    /** Matière du cahier complet (onglet « Mon cahier »). */
+    #[Url(except: null)]
+    public ?int $matiereCahier = null;
+
+    /** Période du cahier complet : son identifiant, « annee », ou vide pour la période en cours. */
+    #[Url(except: '')]
+    public string $periodeCahier = '';
 
     /** « niveau-matière » de la progression affichée */
     #[Url(except: '')]
@@ -86,8 +97,8 @@ class MonCahier extends Component
             'affectation' => $classe !== null && $matiereId ? $classe->id.'-'.$matiereId : '',
             'classe_id' => $classe?->id, 'matiere_id' => $matiereId, 'date_seance' => $existante?->date_seance->toDateString() ?? $this->jour,
             'heure_debut' => $existante?->heure() ?? $heure ?? '', 'minutes' => $existante->minutes ?? $minutes,
-            'chapitre_id' => $existante->chapitre_id ?? $propose?->id, 'titre' => $existante->titre ?? $propose->titre ?? '',
-            'contenu' => $existante->contenu ?? '', 'travail' => $existante->travail ?? '', 'travail_pour' => $existante?->travail_pour?->toDateString() ?? '',
+            'chapitre_id' => $existante->chapitre_id ?? $propose?->id, 'activite' => $existante->activite ?? '', 'titre' => $existante->titre ?? $propose->titre ?? '',
+            'objectifs' => $existante->objectifs ?? '', 'support' => $existante->support ?? '', 'contenu' => $existante->contenu ?? '', 'travail' => $existante->travail ?? '', 'travail_pour' => $existante?->travail_pour?->toDateString() ?? '',
             'libre' => $existante === null && $classeId === null,
         ];
         $this->panneau = 'page';
@@ -126,28 +137,26 @@ class MonCahier extends Component
 
             return;
         }
-        $nouvelle = $this->pageId === null;
         $this->pageId = $page->id;
         $this->page['libre'] = false;
-        $this->dispatch('notifier', message: 'Cahier de textes enregistré.');
-        // Après une nouvelle page, le panneau reste ouvert pour proposer la copie vers les autres classes.
-        if (! $nouvelle || $cahier->autresClasses($page, $this->auteur())->isEmpty()) {
+        if ($this->copierVers === []) {
             $this->panneau = null;
-        }
-    }
-
-    public function copier(CahierTextes $cahier): void
-    {
-        $this->authorize('cahier-textes.remplir');
-        try {
-            $resultat = $cahier->copierVers(PageCahier::query()->findOrFail($this->pageId), array_map('intval', $this->copierVers), $this->auteur());
-        } catch (RegleMetierException $erreur) {
-            $this->addError('page', $erreur->getMessage());
+            $this->dispatch('notifier', message: 'Cahier de textes enregistré.');
 
             return;
         }
+        // La même leçon, écrite une fois, va aussi à la prochaine séance des autres classes cochées.
+        try {
+            $resultat = $cahier->copierVers($page, array_map('intval', $this->copierVers), $this->auteur());
+        } catch (RegleMetierException $erreur) {
+            $this->addError('page', 'Page enregistrée, mais pas pour les autres classes : '.$erreur->getMessage());
+
+            return;
+        }
+        $this->copierVers = [];
         $this->panneau = null;
-        $this->dispatch('notifier', ton: $resultat['sans_seance'] === [] ? 'succes' : 'erreur', message: ($resultat['copiees'] !== [] ? 'Copiée vers '.implode(', ', $resultat['copiees']).'.' : '')
+        $this->dispatch('notifier', ton: $resultat['sans_seance'] === [] ? 'succes' : 'erreur', message: 'Cahier de textes enregistré'
+            .($resultat['copiees'] !== [] ? ', et pour '.implode(', ', $resultat['copiees']) : '').'.'
             .($resultat['sans_seance'] !== [] ? ' Aucune séance libre d’ici 14 jours pour '.implode(', ', $resultat['sans_seance']).' (ou séance encore à venir).' : ''));
     }
 
@@ -159,7 +168,12 @@ class MonCahier extends Component
         $this->resetErrorBag();
         $existant = $id ? Chapitre::query()->findOrFail($id) : null;
         $this->chapitreId = $existant?->id;
-        $this->chapitre = ['titre' => $existant->titre ?? '', 'seances_prevues' => (string) ($existant->seances_prevues ?? '')];
+        // Une nouvelle leçon reprend la compétence et le thème de la dernière : on les saisit dans l'ordre du programme.
+        $modele = $existant ?? $this->derniereLecon();
+        $this->chapitre = [
+            'competence' => $modele->competence ?? '', 'theme' => $modele->theme ?? '',
+            'titre' => $existant->titre ?? '', 'seances_prevues' => (string) ($existant->seances_prevues ?? ''),
+        ];
         $this->panneau = 'chapitre';
     }
 
@@ -179,11 +193,11 @@ class MonCahier extends Component
 
             return;
         }
-        // Ajout : le panneau reste ouvert pour enchaîner les chapitres.
+        // Ajout : le panneau reste ouvert pour enchaîner les leçons du même thème.
         if ($this->chapitreId) {
             $this->panneau = null;
         } else {
-            $this->chapitre = ['titre' => '', 'seances_prevues' => ''];
+            $this->chapitre = ['titre' => '', 'seances_prevues' => ''] + $this->chapitre;
         }
         $this->dispatch('notifier', message: 'Progression enregistrée.');
     }
@@ -197,7 +211,7 @@ class MonCahier extends Component
     public function supprimerChapitre(CahierTextes $cahier): void
     {
         $this->authorize('progressions.modifier');
-        if ($this->executer(fn () => $cahier->supprimerChapitre(Chapitre::query()->findOrFail($this->chapitreId), $this->auteur()), 'Chapitre retiré de la progression.')) {
+        if ($this->executer(fn () => $cahier->supprimerChapitre(Chapitre::query()->findOrFail($this->chapitreId), $this->auteur()), 'Leçon retirée de la progression.')) {
             $this->panneau = null;
         }
     }
@@ -223,10 +237,18 @@ class MonCahier extends Component
         return true;
     }
 
-    private function jourChoisi(): CarbonImmutable
+    private function derniereLecon(): ?Chapitre
+    {
+        $annee = AnneeScolaire::active();
+        [$niveauId, $matiereId] = array_map('intval', explode('-', $this->progression.'-0'));
+
+        return $annee && $niveauId ? app(CahierTextes::class)->progression($annee->id, $niveauId, $matiereId)->last() : null;
+    }
+
+    private function jourChoisi(?string $jour = null): CarbonImmutable
     {
         try {
-            return CarbonImmutable::createFromFormat('!Y-m-d', $this->jour) ?: CarbonImmutable::today();
+            return CarbonImmutable::createFromFormat('!Y-m-d', $jour ?? $this->jour) ?: CarbonImmutable::today();
         } catch (Throwable) {
             return CarbonImmutable::today();
         }
@@ -242,7 +264,7 @@ class MonCahier extends Component
         return $utilisateur;
     }
 
-    public function render(CahierTextes $cahier, Evaluations $evaluations)
+    public function render(CahierTextes $cahier, Evaluations $evaluations, CahierEnseignant $cahiers)
     {
         $annee = AnneeScolaire::active();
         $utilisateur = $this->auteur();
@@ -254,6 +276,7 @@ class MonCahier extends Component
         [$niveauId, $matiereId] = array_map('intval', explode('-', $this->progression.'-0'));
         $classePage = $this->panneau === 'page' ? Classe::query()->find($this->page['classe_id'] ?? 0) : null;
         $pageOuverte = $this->panneau === 'page' && $this->pageId ? PageCahier::query()->find($this->pageId) : null;
+        $jourPage = $this->jourChoisi((string) ($this->page['date_seance'] ?? $this->jour));
 
         return view('livewire.cahier-textes.mon-cahier', [
             'jourChoisi' => $this->jourChoisi(),
@@ -263,7 +286,32 @@ class MonCahier extends Component
             'chapitres' => $annee && $niveauId ? $cahier->progression($annee->id, $niveauId, $matiereId) : collect(),
             'chapitresPage' => $classePage && ($this->page['matiere_id'] ?? null) ? $cahier->progression($classePage->annee_scolaire_id, $classePage->niveau_id, (int) $this->page['matiere_id']) : collect(),
             'pageOuverte' => $pageOuverte,
-            'autresClasses' => $pageOuverte ? $cahier->autresClasses($pageOuverte, $utilisateur) : collect(),
-        ]);
+            'autresClasses' => $classePage && ($this->page['matiere_id'] ?? null) ? $cahier->autresClassesDe($classePage, (int) $this->page['matiere_id'], $jourPage, $utilisateur) : collect(),
+        ] + ($this->onglet === 'cahier' ? $this->cahierComplet($cahiers, $annee, $utilisateur) : []));
+    }
+
+    /**
+     * Onglet « Mon cahier » : le cahier d'une de ses matières, période par période, avec les
+     * observations de l'inspection et de la direction.
+     *
+     * @return array<string, mixed>
+     */
+    private function cahierComplet(CahierEnseignant $cahiers, ?AnneeScolaire $annee, User $utilisateur): array
+    {
+        $matieres = $annee && $utilisateur->personnel_id ? $cahiers->enseignements($annee, $utilisateur->personnel_id) : [];
+        if ($matieres !== [] && ! in_array($this->matiereCahier, array_column($matieres, 'matiere_id'), true)) {
+            $this->matiereCahier = $matieres[0]['matiere_id'];
+        }
+        $periodes = $annee ? $cahiers->periodes($annee) : collect();
+        $seule = $this->periodeCahier === 'annee' ? null : ($periodes->firstWhere('id', (int) $this->periodeCahier) ?? $cahiers->periodeCourante($periodes));
+        $this->periodeCahier = $seule === null ? 'annee' : (string) $seule->id;
+        $personnel = $utilisateur->personnel;
+        $matiere = $this->matiereCahier ? Matiere::query()->find($this->matiereCahier) : null;
+
+        return [
+            'matieresCahier' => $matieres,
+            'periodesCahier' => $periodes,
+            'cahierComplet' => $annee && $personnel && $matiere ? $cahiers->cahier($personnel, $matiere, $annee, $seule) : null,
+        ];
     }
 }

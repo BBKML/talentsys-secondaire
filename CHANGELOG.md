@@ -62,6 +62,13 @@ applique les migrations (additives) et resynchronise les droits.
 - **Bulletin au modèle ivoirien** : en-tête officiel, cadre d'identité avec la photo de l'élève,
   matières par groupe avec leur bilan, moyennes, rangs et appréciations disposés comme sur le
   bulletin papier.
+- **Cahier de textes au programme ivoirien** : progression en Compétence → Thème → Leçon ; chaque
+  séance porte l'activité (cours, activités d'application, situation d'évaluation…), le titre de
+  la leçon, les objectifs d'apprentissage et le support ; une même séance s'écrit une fois pour
+  plusieurs classes du même niveau et s'affiche en une seule ligne ; observations de l'inspecteur
+  (saisies par la direction) et de la direction, par période (droit « Noter les observations »,
+  donné au directeur et au censeur) ; cahier imprimable en PDF par enseignant, matière et période
+  ou pour l'année (onglets « Mon cahier » pour l'enseignant, « Par enseignant » pour le suivi).
 
 ### Changements visibles
 - **Calcul des moyennes comme sur le bulletin** : les moyennes sont arrondies par défaut

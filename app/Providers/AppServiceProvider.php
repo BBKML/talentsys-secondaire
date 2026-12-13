@@ -6,6 +6,7 @@ use App\Domaine\Bibliotheque\Modeles\Emprunt;
 use App\Domaine\Bibliotheque\Modeles\Exemplaire;
 use App\Domaine\Bibliotheque\Modeles\Ressource;
 use App\Domaine\CahierTextes\Modeles\Chapitre;
+use App\Domaine\CahierTextes\Modeles\ObservationCahier;
 use App\Domaine\CahierTextes\Modeles\PageCahier;
 use App\Domaine\Communication\Modeles\MessageSortant;
 use App\Domaine\Communication\Modeles\ModeleMessage;
@@ -266,6 +267,7 @@ class AppServiceProvider extends ServiceProvider
             'generation_edt' => Generation::class,
             'chapitre' => Chapitre::class,
             'page_cahier' => PageCahier::class,
+            'observation_cahier' => ObservationCahier::class,
             'seance_confirmee' => SeanceConfirmee::class,
             'absence_personnel' => AbsencePersonnel::class,
             'rattrapage' => Rattrapage::class,
