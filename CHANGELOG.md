@@ -59,6 +59,9 @@ applique les migrations (additives) et resynchronise les droits.
 - **Pièces jointes des annonces** : jusqu'à 5 fichiers par annonce (documents, images, sons,
   vidéos, archives ZIP ; 20 Mo, 50 Mo pour un son ou une vidéo), ouverts depuis le portail par les
   familles qui voient l'annonce. Programmes, scripts et pages web refusés, même renommés.
+- **Bulletin au modèle ivoirien** : en-tête officiel, cadre d'identité avec la photo de l'élève,
+  matières par groupe avec leur bilan, moyennes, rangs et appréciations disposés comme sur le
+  bulletin papier.
 
 ### Changements visibles
 - Le menu de l'administrateur est fixé à ses 7 écrans ; la bibliothèque est dans « Aussi », comme

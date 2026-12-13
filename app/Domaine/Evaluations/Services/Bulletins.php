@@ -264,18 +264,21 @@ final class Bulletins
      */
     private function rendre(Collection $bulletins, Entite $entite): string
     {
-        $image = fn (?string $chemin) => $chemin && Storage::disk('local')->exists($chemin)
-            ? 'data:image/png;base64,'.base64_encode((string) Storage::disk('local')->get($chemin))
+        $image = fn (?string $chemin, string $type = 'image/png') => $chemin && Storage::disk('local')->exists($chemin)
+            ? 'data:'.$type.';base64,'.base64_encode((string) Storage::disk('local')->get($chemin))
             : null;
 
         return $this->pdf->depuisVue('pdf.evaluations.bulletins', [
-            'bulletins' => $bulletins->map(function (Bulletin $b) {
+            'bulletins' => $bulletins->map(function (Bulletin $b) use ($image) {
                 $adresse = route('bulletins.verification', $b->jeton_verification);
 
                 return [
                     'donnees' => $b->donnees,
                     'adresse' => $adresse,
                     'qr' => 'data:image/svg+xml;base64,'.base64_encode((string) QrCode::format('svg')->size(200)->margin(0)->errorCorrection('M')->generate($adresse)),
+                    // Photo officielle prise par l'établissement (seule admise sur les documents) : lue au
+                    // rendu, comme le logo et le cachet, pour ne pas alourdir les données figées.
+                    'photo' => $image($b->inscription->eleve->photo_chemin, 'image/jpeg'),
                 ];
             })->all(),
             'logo' => $image($entite->logo_chemin),
@@ -317,6 +320,9 @@ final class Bulletins
                 'regime' => $inscription->regime->libelle(),
             ],
             'pied' => trim((string) $this->parametres->valeur('bulletins.pied', $classe->entite_id)),
+            // Mentions du modèle ivoirien ajoutées après coup : absentes des bulletins plus anciens,
+            // elles ne comptent pas dans la signature (un bulletin ne devient pas rectificatif pour elles).
+            'complements' => ['nationalite' => $eleve->nationalite, 'email' => $entite->email],
         ];
     }
 
@@ -331,8 +337,15 @@ final class Bulletins
     {
         $virgule = fn (?string $v) => $v === null ? null : str_replace('.', ',', $v);
         $sanction = fn (Sanction $s, string $pour) => $s === Sanction::Aucune ? null : $s->libelle($pour);
+        $identite = $this->identite($classe, $entite, $ligne['inscription'], count($resultats['eleves']));
+        $identite['complements'] += [
+            'rappel' => $this->rappel($ligne['inscription'], $periode),
+            // Case « Refusé » : le barème proposait une distinction, le conseil a décidé « aucune ».
+            'distinction_refusee' => ($ligne['distinction_decidee'] ?? false) && $ligne['distinction'] === Distinction::Aucune
+                && ($ligne['distinction_proposee'] ?? Distinction::Aucune) !== Distinction::Aucune,
+        ];
 
-        return $this->identite($classe, $entite, $ligne['inscription'], count($resultats['eleves'])) + [
+        return $identite + [
             'type' => 'periode',
             'periode' => $periode->libelle,
             'groupes' => $this->groupes($resultats, $ligne, $classe->entite_id),
@@ -486,6 +499,25 @@ final class Bulletins
     }
 
     /**
+     * Cadre « Rappel » : moyenne et rang des périodes précédentes de l'année, tels que leurs
+     * bulletins en vigueur les impriment.
+     *
+     * @return list<array{libelle: string, moyenne: ?string, rang: ?string, classes: ?int}>
+     */
+    private function rappel(Inscription $inscription, Periode $periode): array
+    {
+        return Bulletin::query()->with('periode')->where('inscription_id', $inscription->id)->where('statut', StatutBulletin::Valide)
+            ->whereHas('periode', fn ($q) => $q->where('annee_scolaire_id', $periode->annee_scolaire_id)->where('ordre', '<', $periode->ordre))
+            ->get()->sortBy(fn (Bulletin $b) => $b->periode->ordre)
+            ->map(fn (Bulletin $b) => [
+                'libelle' => $b->periode->libelle,
+                'moyenne' => $b->donnees['contenu']['moyenne'] ?? null,
+                'rang' => ($b->donnees['contenu']['non_classe'] ?? false) ? null : ($b->donnees['contenu']['rang'] ?? null),
+                'classes' => $b->donnees['contenu']['classes'] ?? null,
+            ])->values()->all();
+    }
+
+    /**
      * Ce qui fait qu'un bulletin a changé : les résultats de l'élève, pas les statistiques
      * de la classe. Corriger la note d'un élève ne refait donc que les bulletins des
      * élèves dont les résultats (ou le rang) changent.
@@ -494,7 +526,7 @@ final class Bulletins
      */
     private function signature(array $contenu): string
     {
-        unset($contenu['statistiques']);
+        unset($contenu['statistiques'], $contenu['complements']);
         foreach ($contenu['groupes'] ?? [] as $g => $groupe) {
             foreach ($groupe['lignes'] ?? [] as $l => $ligne) {
                 unset($contenu['groupes'][$g]['lignes'][$l]['moyenne_classe']);
