@@ -217,7 +217,9 @@ class SecuriteComptesTest extends FeatureTestCase
     public function test_7_le_super_administrateur_garde_l_acces_a_tous_les_modules(): void
     {
         $this->connecter($this->super, $this->campus3);
-        $this->assertSame(array_column(collect(config('talensys.menus'))->unique('route')->values()->all(), 'cle'),
+        // Tous les écrans, sauf ceux propres à une fiche du personnel qu'il n'a pas (son cahier de textes).
+        $menus = collect(config('talensys.menus'))->reject(fn (array $entree) => $entree['personnel'] ?? false);
+        $this->assertSame(array_column($menus->unique('route')->values()->all(), 'cle'),
             array_column(Menu::pour($this->super->fresh()), 'cle'));
         foreach ([$this->campus2, $this->campus3] as $campus) {
             $this->connecter($this->super, $campus);
