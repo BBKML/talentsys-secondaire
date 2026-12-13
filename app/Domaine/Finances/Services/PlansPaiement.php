@@ -10,6 +10,7 @@ use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Services\EntiteCourante;
 use App\Domaine\Socle\Support\Montant;
+use App\Domaine\Socle\Support\Nombre;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -93,7 +94,7 @@ final class PlansPaiement
             throw new RegleMetierException('Exprimez toutes les tranches en pourcentage, ou toutes en montant.');
         }
         if (isset($modes['pourcentage']) && bccomp($totalPourcentage, '100', 2) !== 0) {
-            throw new RegleMetierException("Les pourcentages des tranches totalisent {$totalPourcentage} % : il faut exactement 100 %.");
+            throw new RegleMetierException('Les pourcentages des tranches totalisent '.Nombre::decimal($totalPourcentage).' % : il faut exactement 100 %.');
         }
 
         return DB::transaction(function () use ($annee, $type, $niveau, $lignes) {

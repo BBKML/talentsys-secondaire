@@ -49,10 +49,10 @@
     $indicateurs = collect([
         $effectif !== null ? ['libelle' => 'Élèves inscrits', 'valeur' => number_format($effectif, 0, ',', ' '), 'detail' => $inscriptions ? $inscriptions['semaine'].' cette semaine' : null, 'lien' => route('eleves')] : null,
         $assiduite ? ['libelle' => 'Élèves absents aujourd’hui', 'valeur' => $assiduite['absents'], 'detail' => $assiduite['appels_valides'].' appel'.($assiduite['appels_valides'] > 1 ? 's' : '').' validé'.($assiduite['appels_valides'] > 1 ? 's' : ''), 'lien' => route('vie-scolaire'), 'ton' => $assiduite['absents'] > 0 ? 'attention' : null] : null,
-        $saisie && $saisie['taux'] !== null ? ['libelle' => 'Notes saisies · '.$saisie['periode']->libelle, 'valeur' => $saisie['taux'].' %', 'barre' => $saisie['taux'], 'lien' => route('suivi-notes')] : null,
+        $saisie && $saisie['taux'] !== null ? ['libelle' => 'Notes saisies · '.$saisie['periode']->libelle, 'valeur' => \App\Domaine\Socle\Support\Nombre::pourcentage($saisie['taux']), 'barre' => $saisie['taux'], 'lien' => route('suivi-notes')] : null,
         $numerosAVerifier !== [] ? ['libelle' => 'Numéros à vérifier', 'valeur' => count($numerosAVerifier), 'detail' => 'pas de SMS automatique avant confirmation', 'lien' => null, 'ton' => 'attention'] : null,
         $bibliotheque ? ['libelle' => 'Livres prêtés', 'valeur' => $bibliotheque['enCours'], 'detail' => $bibliotheque['enRetard'] ? $bibliotheque['enRetard'].' en retard' : 'aucun retard', 'lien' => route('bibliotheque', ['onglet' => 'prets']), 'ton' => $bibliotheque['enRetard'] > 0 ? 'attention' : null] : null,
-        $finances && $finances['taux'] !== null ? ['libelle' => 'Recouvrement de l’année', 'valeur' => $finances['taux'].' %', 'barre' => (float) $finances['taux'], 'lien' => auth()->user()->can('rapports.finances') ? route('rapports') : null] : null,
+        $finances && $finances['taux'] !== null ? ['libelle' => 'Recouvrement de l’année', 'valeur' => \App\Domaine\Socle\Support\Nombre::pourcentage($finances['taux']), 'barre' => (float) $finances['taux'], 'lien' => auth()->user()->can('rapports.finances') ? route('rapports') : null] : null,
     ])->filter()->values();
 @endphp
 <div class="flex flex-col gap-8">
@@ -279,7 +279,7 @@
                             <li class="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)_3.5rem] items-center gap-4 border-b border-trait-doux py-3 last:border-b-0">
                                 <span class="truncate text-courant font-medium">{{ $ligne['classe']->nom }}</span>
                                 <x-ui.jauge :valeur="$ligne['taux']" :ton="$ligne['taux'] < 70 ? 'ocre' : 'encre'" hauteur="h-2" />
-                                <span class="text-right text-courant tabular-nums {{ $ligne['taux'] < 70 ? 'font-semibold text-ocre-700' : '' }}">{{ $ligne['taux'] }} %</span>
+                                <span class="text-right text-courant tabular-nums {{ $ligne['taux'] < 70 ? 'font-semibold text-ocre-700' : '' }}">{{ \App\Domaine\Socle\Support\Nombre::pourcentage($ligne['taux']) }}</span>
                             </li>
                         @endforeach
                     </ul>

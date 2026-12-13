@@ -33,6 +33,9 @@ page, `rounded-fenetre` (14 px) pour ce qui flotte (fenêtre, feuille du bas sur
 `rounded-full` pour les pastilles et les photos.
 
 Nombres alignés : `tabular-nums` ; montants « 150 000 F CFA » (`Montant::formater`), dates jj/mm/aaaa.
+Décimaux toujours avec la virgule, jamais affichés bruts : moyenne « 11,30 » (`Nombre::virgule`), taux
+« 51,2 % » avec espace fine insécable (`Nombre::pourcentage`), écart « +1,25 » (`Nombre::ecart`) ; les
+données exportées vers Excel gardent le point (un nombre, pas un texte).
 
 ## Espacements
 

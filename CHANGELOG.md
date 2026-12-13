@@ -88,6 +88,10 @@ applique les migrations (additives) et resynchronise les droits.
   « Fiche élève » dans le carnet de correspondance (D-25).
 - **Registre des documents** : le panneau « Annuler le document » ne s'ouvre plus tout seul à
   l'arrivée sur l'écran (D-28).
+- **La virgule décimale partout** : moyennes, écarts et taux des conseils de classe, des
+  résultats, du suivi des notes, de l'accueil et du tableau du groupe ; taux de recouvrement
+  du rapport par classe (l'export Excel garde un nombre) ; procès-verbal du conseil ;
+  message des tranches de paiement (« 90 % » au lieu de « 90.00 % ») (D-30, D-32).
 
 ## [1.0.0] — 2026-12-05
 

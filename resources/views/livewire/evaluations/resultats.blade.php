@@ -51,7 +51,7 @@
                                     <td class="text-right font-semibold tabular-nums">{{ str_replace('.', ',', (string) $ligne['moyenne']) }}</td>
                                     <td class="text-right tabular-nums">{{ str_replace('.', ',', (string) $ligne['plus_forte']) }}</td>
                                     <td class="text-right tabular-nums">{{ str_replace('.', ',', (string) $ligne['plus_faible']) }}</td>
-                                    <td class="text-right tabular-nums">{{ $ligne['taux'] === null ? '—' : $ligne['taux'].' %' }}</td>
+                                    <td class="text-right tabular-nums">{{ \App\Domaine\Socle\Support\Nombre::pourcentage($ligne['taux']) }}</td>
                                     @foreach ($ligne['tranches'] as $nombre)<td class="text-right tabular-nums">{{ $nombre }}</td>@endforeach
                                     @if ($annuel)
                                         <td>@if ($ligne['conseil'])<x-ui.bouton variante="discret" class="h-8 px-2.5" :href="route('resultats.recapitulatif', $ligne['conseil'])" target="_blank">Récapitulatif</x-ui.bouton>@endif</td>
@@ -74,7 +74,7 @@
                                         <td class="font-medium">{{ $ligne['matiere'] }}</td>
                                         <td class="text-right tabular-nums">{{ $ligne['effectif'] }}</td>
                                         <td class="text-right font-semibold tabular-nums">{{ str_replace('.', ',', (string) $ligne['moyenne']) }}</td>
-                                        <td class="text-right tabular-nums">{{ $ligne['taux'] === null ? '—' : $ligne['taux'].' %' }}</td>
+                                        <td class="text-right tabular-nums">{{ \App\Domaine\Socle\Support\Nombre::pourcentage($ligne['taux']) }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -96,7 +96,7 @@
                                         <td class="text-sm">{{ implode(', ', $ligne['classes']) }}</td>
                                         <td class="text-right tabular-nums">{{ $ligne['effectif'] }}</td>
                                         <td class="text-right font-semibold tabular-nums">{{ str_replace('.', ',', (string) $ligne['moyenne']) }}</td>
-                                        <td class="text-right tabular-nums">{{ $ligne['taux'] === null ? '—' : $ligne['taux'].' %' }}</td>
+                                        <td class="text-right tabular-nums">{{ \App\Domaine\Socle\Support\Nombre::pourcentage($ligne['taux']) }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>

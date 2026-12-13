@@ -49,7 +49,7 @@
                                     @php($fait = $signalements->get($membre->id.'|'.$id))
                                     <tr wire:key="ligne-{{ $membre->id }}-{{ $id }}">
                                         <td class="font-medium">{{ $ligne['inscription']->eleve->nomComplet() }}</td>
-                                        <td class="text-right tabular-nums">{{ $parMatiere($membre) ? ($sienne['moyenne'] ?? '—') : ($ligne['moyenne'] ?? '—') }}</td>
+                                        <td class="text-right tabular-nums">{{ \App\Domaine\Socle\Support\Nombre::virgule($parMatiere($membre) ? ($sienne['moyenne'] ?? null) : ($ligne['moyenne'] ?? null)) }}</td>
                                         <td class="text-right tabular-nums">{{ $parMatiere($membre) ? ($sienne['rang'] ?? '—') : ($ligne['rang'] ?? '—') }}</td>
                                         <td class="text-right tabular-nums">{{ \App\Domaine\VieScolaire\Services\Absences::heures($ligne['assiduite']['non_justifiees']) }}</td>
                                         <td class="text-sm">

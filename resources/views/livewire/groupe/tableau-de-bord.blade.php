@@ -1,15 +1,16 @@
 @php
     use App\Domaine\Socle\Services\TableauGroupe;
     use App\Domaine\Socle\Support\Montant;
+    use App\Domaine\Socle\Support\Nombre;
     $reussite = fn (?array $r) => $r ? TableauGroupe::taux($r['reussis'], $r['bulletins']) : null;
     $recouvrement = fn (?array $f) => $f ? TableauGroupe::taux($f['encaisse'], $f['attendu']) : null;
     $tuiles = [
         ['Élèves inscrits', number_format($total['eleves'], 0, ',', ' '), $total['filles'].' filles · '.$total['garcons'].' garçons'],
         ['Personnel en poste', number_format($total['personnel'], 0, ',', ' '), $total['enseignants'].' enseignants · '.$total['classes'].' classes'],
-        ['Moyenne du groupe', $total['resultats']['moyenne'] ?? '—', $total['resultats'] ? $reussite($total['resultats']).' % à 10 ou plus' : 'Aucun bulletin validé'],
+        ['Moyenne du groupe', Nombre::virgule($total['resultats']['moyenne'] ?? null), $total['resultats'] ? Nombre::pourcentage($reussite($total['resultats'])).' à 10 ou plus' : 'Aucun bulletin validé'],
     ];
     if ($finances && $total['finances']) {
-        $tuiles[] = ['Recouvrement', ($recouvrement($total['finances']) ?? '—').' %', Montant::formater($total['finances']['encaisse']).' sur '.Montant::formater($total['finances']['attendu'])];
+        $tuiles[] = ['Recouvrement', Nombre::pourcentage($recouvrement($total['finances'])), Montant::formater($total['finances']['encaisse']).' sur '.Montant::formater($total['finances']['attendu'])];
     }
 @endphp
 <div class="flex flex-col gap-6">
@@ -62,7 +63,7 @@
                     <div class="flex flex-col gap-1 text-sm">
                         <span><span class="text-texte-2">Résultats :</span>
                             @if ($ligne['resultats'])
-                                {{ $ligne['resultats']['moyenne'] }} de moyenne, {{ $reussite($ligne['resultats']) }} % à 10 ou plus <span class="text-texte-2">({{ $ligne['resultats']['periode'] }})</span>
+                                {{ Nombre::virgule($ligne['resultats']['moyenne']) }} de moyenne, {{ Nombre::pourcentage($reussite($ligne['resultats'])) }} à 10 ou plus <span class="text-texte-2">({{ $ligne['resultats']['periode'] }})</span>
                             @else<span class="text-texte-2">aucun bulletin validé</span>@endif
                         </span>
                         <span><span class="text-texte-2">Ce mois :</span> {{ $ligne['absences_mois'] }} absence(s), {{ $ligne['retards_mois'] }} retard(s)</span>
@@ -75,7 +76,7 @@
                         <div class="flex flex-col gap-1.5 border-t border-trait pt-3">
                             <div class="flex items-baseline justify-between text-sm">
                                 <span class="text-texte-2">Recouvrement</span>
-                                <span class="font-semibold tabular-nums">{{ $taux !== null ? $taux.' %' : '—' }}</span>
+                                <span class="font-semibold tabular-nums">{{ Nombre::pourcentage($taux) }}</span>
                             </div>
                             <progress max="100" value="{{ min(100, (float) ($taux ?? 0)) }}" aria-label="Recouvrement de {{ $ligne['entite']->nom }}"
                                 class="h-2 w-full appearance-none overflow-hidden rounded-full [&::-moz-progress-bar]:rounded-full [&::-moz-progress-bar]:bg-encre-600 [&::-webkit-progress-bar]:rounded-full [&::-webkit-progress-bar]:bg-fond [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-encre-600 bg-fond"></progress>
@@ -106,12 +107,12 @@
                                 <td class="text-right tabular-nums">{{ $ligne['classes'] }}</td>
                                 <td class="text-right tabular-nums">{{ $ligne['enseignants'] }}</td>
                                 <td class="text-right tabular-nums">{{ $ligne['absences_mois'] }}</td>
-                                <td class="text-right tabular-nums">{{ $ligne['resultats']['moyenne'] ?? '—' }}</td>
-                                <td class="text-right tabular-nums">{{ $ligne['resultats'] ? $reussite($ligne['resultats']).' %' : '—' }}</td>
+                                <td class="text-right tabular-nums">{{ Nombre::virgule($ligne['resultats']['moyenne'] ?? null) }}</td>
+                                <td class="text-right tabular-nums">{{ Nombre::pourcentage($reussite($ligne['resultats'])) }}</td>
                                 @if ($finances)
                                     <td class="text-right tabular-nums">{{ $ligne['finances'] ? Montant::formater($ligne['finances']['mois']) : '—' }}</td>
                                     <td class="text-right tabular-nums">{{ $ligne['finances'] ? Montant::formater($ligne['finances']['depenses_mois']) : '—' }}</td>
-                                    <td class="text-right tabular-nums">{{ $ligne['finances'] && $recouvrement($ligne['finances']) !== null ? $recouvrement($ligne['finances']).' %' : '—' }}</td>
+                                    <td class="text-right tabular-nums">{{ Nombre::pourcentage($recouvrement($ligne['finances'])) }}</td>
                                 @endif
                             </tr>
                         @endforeach

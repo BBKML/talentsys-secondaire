@@ -45,7 +45,7 @@
             @endforeach
             <div class="flex flex-col gap-1 rounded-panneau border border-trait bg-white px-4 py-3">
                 <span class="text-sm text-texte-2">Moyenne des classes · réussite</span>
-                <span class="text-chiffre font-semibold tabular-nums">{{ $global['moyenne'] ?? '—' }}<span class="text-courant font-normal text-texte-2"> · {{ $global['taux'] !== null ? $global['taux'].' %' : '—' }}</span></span>
+                <span class="text-chiffre font-semibold tabular-nums">{{ \App\Domaine\Socle\Support\Nombre::virgule($global['moyenne']) }}<span class="text-courant font-normal text-texte-2"> · {{ \App\Domaine\Socle\Support\Nombre::pourcentage($global['taux']) }}</span></span>
             </div>
         </section>
 
@@ -80,7 +80,7 @@
                                     </td>
                                     <td class="text-right text-sm tabular-nums">
                                         @php($r = $conseil ? $resultats->get($conseil->id) : null)
-                                        {{ $r ? ($r['moyenne'] ?? '—').' · '.($r['taux'] !== null ? $r['taux'].' %' : '—') : '—' }}
+                                        {{ $r ? \App\Domaine\Socle\Support\Nombre::virgule($r['moyenne']).' · '.\App\Domaine\Socle\Support\Nombre::pourcentage($r['taux']) : '—' }}
                                     </td>
                                     <td class="whitespace-nowrap text-right">
                                         @if ($peutProgrammer && ($conseil === null || $conseil->statut->estModifiable()))

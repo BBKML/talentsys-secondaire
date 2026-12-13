@@ -1,5 +1,5 @@
 @php
-    use App\Domaine\Socle\Support\Montant;
+    use App\Domaine\Finances\Services\RapportsFinanciers;
 @endphp
 <div class="flex flex-col gap-6">
     <x-ui.en-tete titre="Rapports financiers">
@@ -44,16 +44,16 @@
         <x-ui.panneau :titre="$tableau['titre']" wire:key="tableau-{{ $rapport }}-{{ $loop->index }}">
             <div class="overflow-x-auto">
                 <table class="tableau">
-                    <thead><tr>@foreach ($tableau['colonnes'] as $colonne)<th @class(['text-right' => $colonne['montant'] ?? false])>{{ $colonne['libelle'] }}</th>@endforeach</tr></thead>
+                    <thead><tr>@foreach ($tableau['colonnes'] as $colonne)<th @class(['text-right' => ($colonne['montant'] ?? false) || ($colonne['decimal'] ?? false)])>{{ $colonne['libelle'] }}</th>@endforeach</tr></thead>
                     <tbody>
                         @forelse ($tableau['lignes'] as $ligne)
-                            <tr>@foreach ($ligne as $i => $valeur)<td @class(['text-right tabular-nums' => $tableau['colonnes'][$i]['montant'] ?? false])>{{ ($tableau['colonnes'][$i]['montant'] ?? false) && $valeur !== null ? Montant::formater((int) $valeur, false) : $valeur }}</td>@endforeach</tr>
+                            <tr>@foreach ($ligne as $i => $valeur)<td @class(['text-right tabular-nums' => ($tableau['colonnes'][$i]['montant'] ?? false) || ($tableau['colonnes'][$i]['decimal'] ?? false)])>{{ RapportsFinanciers::afficher($tableau['colonnes'][$i], $valeur) }}</td>@endforeach</tr>
                         @empty
                             <tr><td colspan="{{ count($tableau['colonnes']) }}" class="text-texte-2">Aucune ligne sur cette période.</td></tr>
                         @endforelse
                     </tbody>
                     @if ($tableau['total'])
-                        <tfoot><tr>@foreach ($tableau['total'] as $i => $valeur)<th @class(['text-right tabular-nums' => $tableau['colonnes'][$i]['montant'] ?? false, 'text-left' => ! ($tableau['colonnes'][$i]['montant'] ?? false)])>{{ ($tableau['colonnes'][$i]['montant'] ?? false) && $valeur !== null ? Montant::formater((int) $valeur, false) : $valeur }}</th>@endforeach</tr></tfoot>
+                        <tfoot><tr>@foreach ($tableau['total'] as $i => $valeur)<th @class(['text-right tabular-nums' => ($tableau['colonnes'][$i]['montant'] ?? false) || ($tableau['colonnes'][$i]['decimal'] ?? false), 'text-left' => ! (($tableau['colonnes'][$i]['montant'] ?? false) || ($tableau['colonnes'][$i]['decimal'] ?? false))])>{{ RapportsFinanciers::afficher($tableau['colonnes'][$i], $valeur) }}</th>@endforeach</tr></tfoot>
                     @endif
                 </table>
             </div>

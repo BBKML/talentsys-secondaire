@@ -64,7 +64,7 @@
                                             @else
                                                 <div class="flex items-center gap-2">
                                                     <progress max="100" value="{{ $cellule['taux'] }}" aria-label="Notes saisies en {{ $cellule['matiere']->libelle }}" class="h-2 flex-1 {{ $cellule['taux'] >= 100 ? 'accent-succes' : 'accent-attention' }}"></progress>
-                                                    <span class="w-12 text-right text-sm tabular-nums">{{ $cellule['taux'] }} %</span>
+                                                    <span class="w-12 text-right text-sm tabular-nums">{{ \App\Domaine\Socle\Support\Nombre::pourcentage($cellule['taux']) }}</span>
                                                 </div>
                                             @endif
                                         </td>

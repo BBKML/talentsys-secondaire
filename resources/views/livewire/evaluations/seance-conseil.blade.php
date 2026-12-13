@@ -80,7 +80,7 @@
     @if ($etape === 2 && $synthese)
         @php($g = $synthese['general'])
         <section aria-label="Chiffres clés" class="grid grid-cols-2 gap-3 md:grid-cols-4">
-            @foreach ([['Effectif · classés', $synthese['effectif'].' · '.$synthese['classes']], ['Moyenne de la classe', $g['moyenne'] ?? '—'], ['Réussite (≥ 10)', $g['taux'] !== null ? $g['taux'].' %' : '—'], ['Plus forte · plus faible', ($g['plus_forte'] ?? '—').' · '.($g['plus_faible'] ?? '—')]] as [$libelle, $valeur])
+            @foreach ([['Effectif · classés', $synthese['effectif'].' · '.$synthese['classes']], ['Moyenne de la classe', \App\Domaine\Socle\Support\Nombre::virgule($g['moyenne'])], ['Réussite (≥ 10)', \App\Domaine\Socle\Support\Nombre::pourcentage($g['taux'])], ['Plus forte · plus faible', \App\Domaine\Socle\Support\Nombre::virgule($g['plus_forte']).' · '.\App\Domaine\Socle\Support\Nombre::virgule($g['plus_faible'])]] as [$libelle, $valeur])
                 <div class="flex flex-col gap-1 rounded-panneau border border-trait bg-white px-4 py-3 shadow-pose">
                     <span class="text-sm text-texte-2">{{ $libelle }}</span>
                     <span class="text-valeur font-semibold tabular-nums">{{ $valeur }}</span>
@@ -95,8 +95,8 @@
                         <tbody>
                             @foreach ($synthese['matieres'] as $m)
                                 <tr><td>{{ $m['matiere'] }} @if ($m['faible'])<x-ui.etiquette ton="attention">difficile</x-ui.etiquette>@endif</td>
-                                    <td class="text-right tabular-nums">{{ $m['statistiques']['moyenne'] ?? '—' }}</td>
-                                    <td class="text-right tabular-nums">{{ $m['taux'] !== null ? $m['taux'].' %' : '—' }}</td></tr>
+                                    <td class="text-right tabular-nums">{{ \App\Domaine\Socle\Support\Nombre::virgule($m['statistiques']['moyenne'] ?? null) }}</td>
+                                    <td class="text-right tabular-nums">{{ \App\Domaine\Socle\Support\Nombre::pourcentage($m['taux']) }}</td></tr>
                             @endforeach
                         </tbody>
                     </table>
@@ -157,7 +157,7 @@
                             @php($d = $decisions->get($id))
                             <tr wire:key="examen-{{ $id }}">
                                 <td><button type="button" wire:click="choisirEleve({{ $id }})" class="text-left font-medium text-encre-700 hover:underline">{{ $ligne['inscription']->eleve->nomComplet() }}</button></td>
-                                <td class="text-right tabular-nums">{{ $ligne['moyenne'] ?? '—' }}</td>
+                                <td class="text-right tabular-nums">{{ \App\Domaine\Socle\Support\Nombre::virgule($ligne['moyenne']) }}</td>
                                 <td class="text-right tabular-nums">{{ $ligne['classe'] ? $ligne['rang'] : 'NC' }}</td>
                                 <td class="text-sm text-texte-2">{{ $ligne['distinction_proposee']->court() }} · {{ $ligne['sanction_travail_proposee']->court() }}</td>
                                 <td class="text-sm">
@@ -234,8 +234,8 @@
         @php($modifiable = $enCours && $peutTenir)
         <x-ui.panneau-lateral :titre="$l['inscription']->eleve->nomComplet()">
             <dl class="grid grid-cols-2 gap-3 text-courant">
-                <div><dt class="text-sm text-texte-2">Moyenne · rang</dt><dd class="font-semibold tabular-nums">{{ $l['moyenne'] ?? '—' }} · {{ $l['classe'] ? $l['rang'].' / '.$fiche['effectif_classe'] : 'non classé' }}</dd></div>
-                <div><dt class="text-sm text-texte-2">Évolution</dt><dd class="tabular-nums">{{ $fiche['precedente'] ?? '—' }}@if ($fiche['ecart'] !== null) ({{ str_starts_with($fiche['ecart'], '-') ? '' : '+' }}{{ $fiche['ecart'] }})@endif</dd></div>
+                <div><dt class="text-sm text-texte-2">Moyenne · rang</dt><dd class="font-semibold tabular-nums">{{ \App\Domaine\Socle\Support\Nombre::virgule($l['moyenne']) }} · {{ $l['classe'] ? $l['rang'].' / '.$fiche['effectif_classe'] : 'non classé' }}</dd></div>
+                <div><dt class="text-sm text-texte-2">Évolution</dt><dd class="tabular-nums">{{ \App\Domaine\Socle\Support\Nombre::virgule($fiche['precedente']) }}@if ($fiche['ecart'] !== null) ({{ \App\Domaine\Socle\Support\Nombre::ecart($fiche['ecart']) }})@endif</dd></div>
                 <div class="col-span-2"><dt class="text-sm text-texte-2">Assiduité · discipline</dt><dd>{{ $fiche['heures_non_justifiees'] }} non just. · {{ $l['assiduite']['retards'] }} retard(s) · {{ $fiche['sanctions']->count() }} sanction(s)</dd></div>
             </dl>
             @foreach ($fiche['signalements'] as $signalement)

@@ -110,7 +110,7 @@
             <td>Moyenne de la classe : <strong>{{ $virgule($s['general']['moyenne']) }}</strong>
                 @if ($s['moyenne_precedente'] !== null)<span class="discret"> ({{ $s['periode_precedente'] }} : {{ $virgule($s['moyenne_precedente']) }})</span>@endif
             </td>
-            <td>Moyennes d’au moins 10 : <strong>{{ $s['general']['au_moins_10'] }}</strong>{{ $s['general']['taux'] !== null ? ' ('.$s['general']['taux'].' %)' : '' }}</td>
+            <td>Moyennes d’au moins 10 : <strong>{{ $s['general']['au_moins_10'] }}</strong>{{ $s['general']['taux'] !== null ? ' ('.\App\Domaine\Socle\Support\Nombre::pourcentage($s['general']['taux']).')' : '' }}</td>
         </tr>
         <tr>
             <td>Plus forte moyenne : <strong>{{ $virgule($s['general']['plus_forte']) }}</strong></td>
@@ -140,7 +140,7 @@
                     <td class="centre">{{ $virgule($m['statistiques']['moyenne']) }}</td>
                     <td class="centre">{{ $virgule($m['statistiques']['plus_forte']) }}</td>
                     <td class="centre">{{ $virgule($m['statistiques']['plus_faible']) }}</td>
-                    <td class="centre">{{ $m['taux'] !== null ? $m['taux'].' %' : '—' }}</td>
+                    <td class="centre">{{ \App\Domaine\Socle\Support\Nombre::pourcentage($m['taux']) }}</td>
                 </tr>
             @endforeach
         </tbody>

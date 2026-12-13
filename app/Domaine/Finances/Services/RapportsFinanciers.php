@@ -17,6 +17,8 @@ use App\Domaine\Finances\Modeles\Obligation;
 use App\Domaine\Finances\Modeles\SessionCaisse;
 use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
+use App\Domaine\Socle\Support\Montant;
+use App\Domaine\Socle\Support\Nombre;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -48,6 +50,25 @@ final class RapportsFinanciers
             ->where('annee_scolaire_id', $classe->annee_scolaire_id)
             ->get()
             ->sum(fn (Inscription $inscription) => $this->comptes->situation($inscription)['regle']);
+    }
+
+    /**
+     * Valeur d'une cellule telle qu'on l'affiche : montant avec séparateur de milliers, décimal à
+     * virgule (D-30). Les lignes gardent la valeur brute pour l'export Excel.
+     *
+     * @param  array{libelle: string, montant?: bool, decimal?: bool}  $colonne
+     */
+    public static function afficher(array $colonne, int|string|null $valeur): int|string|null
+    {
+        if ($valeur === null) {
+            return null;
+        }
+
+        return match (true) {
+            $colonne['montant'] ?? false => Montant::formater((int) $valeur, false),
+            $colonne['decimal'] ?? false => Nombre::virgule($valeur),
+            default => $valeur,
+        };
     }
 
     /**
@@ -238,7 +259,7 @@ final class RapportsFinanciers
         ];
     }
 
-    /** @return array{titre: string, colonnes: list<array{libelle: string, montant?: bool}>, lignes: list<list<int|string|null>>, total: list<int|string|null>} */
+    /** @return array{titre: string, colonnes: list<array{libelle: string, montant?: bool, decimal?: bool}>, lignes: list<list<int|string|null>>, total: list<int|string|null>} */
     private function tableauRecouvrement(AnneeScolaire $annee): array
     {
         $classes = collect($this->recouvrement($annee));
@@ -247,7 +268,7 @@ final class RapportsFinanciers
 
         return [
             'titre' => 'Par classe',
-            'colonnes' => [['libelle' => 'Classe'], ['libelle' => 'Élèves'], ['libelle' => 'Attendu', 'montant' => true], ['libelle' => 'Encaissé', 'montant' => true], ['libelle' => 'Reste', 'montant' => true], ['libelle' => 'Taux (%)']],
+            'colonnes' => [['libelle' => 'Classe'], ['libelle' => 'Élèves'], ['libelle' => 'Attendu', 'montant' => true], ['libelle' => 'Encaissé', 'montant' => true], ['libelle' => 'Reste', 'montant' => true], ['libelle' => 'Taux (%)', 'decimal' => true]],
             'lignes' => $classes->map(fn (array $l) => [$l['classe']->nom, $l['eleves'], $l['attendu'], $l['encaisse'], $l['reste'], $l['taux'] ?? '—'])->all(),
             'total' => ['Établissement', (int) $classes->sum('eleves'), $attendu, $encaisse, (int) $classes->sum('reste'),
                 $attendu > 0 ? bcdiv(bcmul((string) $encaisse, '100', 2), (string) $attendu, 1) : '—'],

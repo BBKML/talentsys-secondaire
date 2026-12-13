@@ -72,7 +72,7 @@
                             <span class="flex flex-col gap-1.5">
                                 <span class="flex items-baseline justify-between text-sm">
                                     <span class="text-texte-2">Recouvrement</span>
-                                    <span class="font-semibold text-texte tabular-nums">{{ $tauxCampus !== null ? $tauxCampus.' %' : '—' }}</span>
+                                    <span class="font-semibold text-texte tabular-nums">{{ \App\Domaine\Socle\Support\Nombre::pourcentage($tauxCampus) }}</span>
                                 </span>
                                 <progress max="100" value="{{ min(100, (float) ($tauxCampus ?? 0)) }}" aria-label="Recouvrement de {{ $ligne['entite']->nom }}" class="h-2 w-full appearance-none overflow-hidden rounded-full bg-fond [&::-moz-progress-bar]:rounded-full [&::-moz-progress-bar]:bg-encre-600 [&::-webkit-progress-bar]:rounded-full [&::-webkit-progress-bar]:bg-fond [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-encre-600"></progress>
                                 <span class="text-sm text-texte-2 tabular-nums">{{ \App\Domaine\Socle\Support\Montant::formater($ligne['finances']['encaisse']) }} encaissés · reste {{ \App\Domaine\Socle\Support\Montant::formater($ligne['finances']['reste']) }}</span>

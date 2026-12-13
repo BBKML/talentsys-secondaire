@@ -67,14 +67,14 @@ Gravité :
 
 | N° | Gravité | Écran | Constat | Où | Fiche |
 |---|---|---|---|---|---|
-| D-30 | Mineure | Conseils de classe (tableau de bord), Préparation du conseil, Séance (étapes 2 et 3), Mes conseils | Les moyennes s'affichent avec un point (« 11.03 », « 15.58 · 7.85 », « 75.7 % ») alors que les autres écrans et les bulletins utilisent la virgule (« 10,99 »). Le même écran mélange parfois les deux (Préparation : chiffres clés avec un point, « Filles et garçons » avec une virgule). | `preparation-conseil.blade.php` (l. 24, 26, 78-79, 161, 179, 196), `seance-conseil.blade.php` (l. 83, 98, tableau de l'étape 3), `conseils.blade.php` (l. 48, 83), `mes-conseils.blade.php` (l. 52) | 5-01, 5-04 |
+| D-30 | Mineure | Conseils de classe (tableau de bord), Préparation du conseil, Séance (étapes 2 et 3), Mes conseils | **Corrigé le 13/12/2026** (`Nombre::virgule`, `pourcentage` et `ecart` dans tous les écrans, y compris accueil, résultats, suivi des notes, tableau du groupe et procès-verbal). Les moyennes s'affichent avec un point (« 11.03 », « 15.58 · 7.85 », « 75.7 % ») alors que les autres écrans et les bulletins utilisent la virgule (« 10,99 »). Le même écran mélange parfois les deux (Préparation : chiffres clés avec un point, « Filles et garçons » avec une virgule). | `preparation-conseil.blade.php` (l. 24, 26, 78-79, 161, 179, 196), `seance-conseil.blade.php` (l. 83, 98, tableau de l'étape 3), `conseils.blade.php` (l. 48, 83), `mes-conseils.blade.php` (l. 52) | 5-01, 5-04 |
 | D-31 | Mineure | Séance du conseil, étape 3 **Examen individuel** | Sur le dernier élève, un second clic sur **Examiné · élève suivant** (double clic, ou clic pendant la fermeture du panneau) ouvre une fenêtre « Erreur 404 · Page introuvable ». Cause : le premier clic remet `eleveId` à vide ; le second appelle `eleve()`, dont `findOrFail(0)` répond 404. Rien n'est perdu : recharger la page suffit. | `app/Livewire/Evaluations/SeanceConseil.php` (`examineSuivant` l. 179-187, `eleve()` l. 335-338) | 5-04 |
 
 ## Partie 6 — La fin d'année
 
 | N° | Gravité | Écran | Constat | Où | Fiche |
 |---|---|---|---|---|---|
-| D-32 | Mineure | Rapports > **Recouvrement par classe** (écran et page imprimée) | La colonne **Taux (%)** s'affiche avec un point (« 53.3 », « 51.2 ») alors que l'aperçu du rapport de clôture écrit « 51,2 % ». Le taux est passé tel quel, sans mise en forme, à la ligne du rapport. | `app/Domaine/Finances/Services/RapportsFinanciers.php` (l. 84, 138, 251) | 6-04 |
+| D-32 | Mineure | Rapports > **Recouvrement par classe** (écran et page imprimée) | **Corrigé le 13/12/2026** (colonne marquée `decimal`, mise en forme par `RapportsFinanciers::afficher` ; l'export Excel garde le nombre). La colonne **Taux (%)** s'affiche avec un point (« 53.3 », « 51.2 ») alors que l'aperçu du rapport de clôture écrit « 51,2 % ». Le taux est passé tel quel, sans mise en forme, à la ligne du rapport. | `app/Domaine/Finances/Services/RapportsFinanciers.php` (l. 84, 138, 251) | 6-04 |
 
 ## Partie 7 — Le portail des familles
 
