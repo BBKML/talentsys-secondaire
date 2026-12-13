@@ -6,7 +6,7 @@
 > et `npm audit`, puis **requêtes forgées** sur une base `*_test` : pages affichées par un
 > utilisateur connecté, puis requêtes `/livewire/update` modifiées comme le ferait un attaquant
 > avec les outils de son navigateur. Deux campus, A et B, dans le même groupe.
-> **Lot A réalisé le 13/12/2026** : voir « Suivi » en fin de document.
+> **Lots A et B réalisés le 13/12/2026** : voir « Suivi » en fin de document.
 
 ## Verdict
 
@@ -23,11 +23,11 @@ rôles, injections SQL, XSS, fichiers envoyés, jetons. Aucune dépendance n'a d
 | S-01 | Élevée | **Fiche élève** : l'identifiant de l'élève affiché n'était pas verrouillé et les actions sur ses responsables filtraient sur cet identifiant sans revérifier que l'élève est visible. Un secrétaire du campus A modifiait, retirait ou fermait le portail du responsable d'un élève du campus B, et pouvait renommer le compte d'une autre famille. La page répondait ensuite « introuvable », mais l'écriture était faite. | Requête forgée : l'adresse e-mail d'un parent du campus B est devenue `pirate@exemple.test`. Enchaînement possible, non testé : mettre son propre numéro, puis recevoir le code du portail envoyé par le campus B. L'ouverture directe du portail, elle, était refusée par le service. | Corrigé (lot A) |
 | S-02 | Moyenne | **Personnel** : l'identifiant du « doublon » proposé au rattachement n'était pas verrouillé et `Personnels::rattacher` ne contrôlait rien. Un censeur rattachait à son campus n'importe quel agent du groupe, qui devenait visible et modifiable. | Requête forgée : réponse 200, l'agent du campus B appartient aux deux campus. | Corrigé (lot A) |
 | S-03 | Moyenne | **Cahier de textes** : `CahierTextes::enregistrer` vérifiait la nouvelle classe et la nouvelle matière, pas la page existante. Un enseignant réécrivait la page d'un collègue (et effaçait son visa) en donnant son identifiant ; il pouvait aussi l'ouvrir et la copier. | Service : la page de M. Bamba (6e 2) passée en 6e 1 avec le titre de Mme Kouassi. | Corrigé (lot A) |
-| S-04 | Moyenne | **Connexion** : la limite porte sur le couple identifiant + adresse IP, jamais sur l'adresse IP seule. On peut essayer un mot de passe courant sur des milliers de comptes, dont les identifiants se devinent (téléphones, matricules). Le code de double authentification est limité à 10 essais par minute **par adresse IP**, sans plafond par compte. | Lecture du code (`Connexion`, `DeuxFacteurs`). | Lot B |
-| S-05 | Faible | Cinq mauvais mots de passe verrouillent n'importe quel compte 15 minutes, celui du directeur compris. Le message « Trop de tentatives » et un temps de réponse plus court pour un identifiant inconnu révèlent qu'un compte existe. | Lecture du code. | Lot B |
+| S-04 | Moyenne | **Connexion** : la limite porte sur le couple identifiant + adresse IP, jamais sur l'adresse IP seule. On peut essayer un mot de passe courant sur des milliers de comptes, dont les identifiants se devinent (téléphones, matricules). Le code de double authentification est limité à 10 essais par minute **par adresse IP**, sans plafond par compte. | Lecture du code (`Connexion`, `DeuxFacteurs`). | Corrigé (lot B) |
+| S-05 | Faible | Cinq mauvais mots de passe verrouillent n'importe quel compte 15 minutes, celui du directeur compris. Le message « Trop de tentatives » et un temps de réponse plus court pour un identifiant inconnu révèlent qu'un compte existe. | Lecture du code. | Corrigé (lot B) |
 | S-06 | Faible | **Injection de formules** dans 7 exports Excel écrits par `fromArray` (listes de classe, finances, bourses, paie, contrats, stock, tableau du groupe) : un texte commençant par `=` devient une formule à l'ouverture. Les annuaires écrivent déjà du texte. | La cellule est bien typée « formule ». | Lot C |
 | S-07 | Faible | Configuration : `SESSION_SECURE_COOKIE=false` dans `.env.example` ; `serve => true` sur le disque privé ouvre `storage/{path}` en lecture et en écriture (URL signées), alors que l'application ne s'en sert pas. La CSP garde `unsafe-eval` (Alpine), concession déjà documentée. | Configuration et liste des routes. | Lot C |
-| S-08 | Faible | `/profil/photo/{utilisateur}` s'ouvre avec le seul mot de passe, avant la double authentification. | Liste des routes. | Lot B |
+| S-08 | Faible | `/profil/photo/{utilisateur}` s'ouvre avec le seul mot de passe, avant la double authentification. | Liste des routes. | Corrigé (lot B) |
 | S-09 | Systémique | 87 propriétés Livewire d'identifiant n'étaient pas verrouillées. La plupart sont des filtres que le cloisonnement rattrape, mais aucune règle n'empêchait une nouvelle faille du type S-01 à S-03 (la règle B-10 ne couvrait que les tables enfants). | Analyse de tous les écrans. | Corrigé (lot A) |
 
 ## Ce qui a résisté
@@ -90,3 +90,21 @@ rôles, injections SQL, XSS, fichiers envoyés, jetons. Aucune dépendance n'a d
 - À savoir pour écrire un tel test : en Livewire 4, l'action `$set` envoyée au serveur ne fait
   rien (seul le navigateur s'en sert) ; une propriété se force par `updates`. Une valeur
   verrouillée forcée est refusée (`CannotUpdateLockedPropertyException`, réponse 403 ou 500).
+
+### Lot B (13/12/2026)
+
+- **S-04** : au plus 30 échecs de connexion depuis une même adresse IP en 15 minutes, tous comptes
+  confondus (« Trop de tentatives depuis ce réseau ») ; seuls les échecs comptent, une école
+  derrière une seule adresse n'est pas gênée par ses connexions réussies. Double authentification :
+  au plus 5 codes faux par compte en 15 minutes, quelle que soit l'adresse (événement
+  `verrouillage_deux_facteurs`) ; un code temporel déjà utilisé est refusé (`CodeTemporel::pas`,
+  marque en cache le temps où le code reste valable), y compris celui de l'activation. Réglages
+  dans `config/talensys/general.php` (`connexion`).
+- **S-05** : un identifiant sans compte reçoit les mêmes réponses qu'un compte (« incorrect »,
+  puis le même verrouillage après 5 échecs, compté en cache) et un mot de passe est toujours
+  vérifié, compte verrouillé compris : même temps de réponse. Le verrouillage du compte est gardé
+  (il arrête un essai réparti sur plusieurs adresses) ; un utilisateur verrouillé à tort en sort
+  par « Mot de passe oublié » ou par la réinitialisation de l'administrateur, qui lèvent le verrou.
+- **S-08** : `/profil/photo/{utilisateur}` passe par `deuxfacteurs` ; un compte sans double
+  authentification (familles, personnel quand elle est facultative) n'est pas arrêté.
+- Tests : `tests/Feature/Securite/AuthentificationTest`.

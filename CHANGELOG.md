@@ -144,7 +144,7 @@ applique les migrations (additives) et resynchronise les droits.
   être modifié depuis le navigateur pour atteindre celle d'un autre établissement (B-10).
 
 ### Sécurité
-Audit de sécurité du 13/12/2026 (`docs/audits/AUDIT-SECURITE.md`), lot A.
+Audit de sécurité du 13/12/2026 (`docs/audits/AUDIT-SECURITE.md`), lots A et B.
 - **Fiche élève** : un secrétaire ne peut plus modifier, retirer ou fermer le portail d'un
   responsable d'un élève d'un autre campus en changeant ce que son navigateur envoie, ni renommer
   le compte d'une autre famille (S-01).
@@ -152,6 +152,12 @@ Audit de sécurité du 13/12/2026 (`docs/audits/AUDIT-SECURITE.md`), lot A.
   téléphone vient d'être saisi, jamais un agent choisi au hasard dans le groupe (S-02).
 - **Cahier de textes** : un enseignant n'ouvre, ne corrige ni ne copie la page d'un collègue ;
   seul l'enseignant de la classe et de la matière à la date de la séance le peut (S-03).
+- **Connexion** : au plus 30 échecs depuis un même réseau en 15 minutes, tous comptes confondus ;
+  la page ne dit plus si un compte existe (mêmes messages et même temps de réponse pour un
+  identifiant inconnu) (S-04, S-05).
+- **Double authentification** : au plus 5 codes faux par compte en 15 minutes, d'où qu'ils
+  viennent ; un code déjà utilisé est refusé ; la photo de profil n'est plus servie avant le
+  second facteur (S-04, S-08).
 - **Identifiants verrouillés dans 45 écrans** : 69 identifiants que l'utilisateur ne choisit pas
   lui-même (fiche ouverte, ligne éditée, étape du conseil de classe…) ne peuvent plus être changés
   depuis le navigateur ; un test bloque tout nouvel écran qui l'oublierait (S-09).

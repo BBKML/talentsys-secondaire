@@ -215,7 +215,8 @@ Route::middleware('auth')->group(function () {
         Route::livewire('/mot-de-passe', ChangerMotDePasse::class)->name('mot-de-passe');
         Route::livewire('/securite/deux-facteurs', DeuxFacteurs::class)->name('securite.deux-facteurs');
         // Photo de profil : servie à son seul titulaire (et au super administrateur), dans tous les espaces.
-        Route::get('/profil/photo/{utilisateur}', [ProfilController::class, 'photo'])->name('profil.photo')->whereNumber('utilisateur');
+        // Audit de sécurité S-08 : pas avant la double authentification (les familles, sans elle, passent).
+        Route::get('/profil/photo/{utilisateur}', [ProfilController::class, 'photo'])->name('profil.photo')->whereNumber('utilisateur')->middleware('deuxfacteurs');
 
         Route::middleware(['deuxfacteurs', 'entite', 'inactivite', 'module'])->group(function () {
             Route::post('/entite', ChoisirEntiteController::class)->name('entite.choisir');
