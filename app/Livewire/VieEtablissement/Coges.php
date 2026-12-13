@@ -13,6 +13,7 @@ use App\Domaine\VieEtablissement\Modeles\OperationCoges;
 use App\Domaine\VieEtablissement\Services\Coges as ComptesCoges;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -39,6 +40,7 @@ class Coges extends Component
 
     public ?TemporaryUploadedFile $piece = null;
 
+    #[Locked]
     public ?int $cible = null;
 
     public string $motif = '';

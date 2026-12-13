@@ -7,6 +7,7 @@ use App\Domaine\Comptes\Services\RolesEtPermissions;
 use App\Domaine\Comptes\Services\RolesPersonnalises;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Livewire\Concerns\GrilleDeDroits;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -21,6 +22,7 @@ class EditionRole extends Component
 {
     use GrilleDeDroits;
 
+    #[Locked]
     public ?int $roleId = null;
 
     /** Rôle copié à la création (nom technique), dans l'adresse. */

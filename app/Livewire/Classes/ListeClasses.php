@@ -12,6 +12,7 @@ use App\Domaine\Pedagogie\Services\RepriseStructure;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Livewire\Concerns\ChoisitUneAnnee;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -36,6 +37,7 @@ class ListeClasses extends Component
     public int $capaciteCreation = Classes::CAPACITE_PAR_DEFAUT;
 
     // Modification
+    #[Locked]
     public ?int $editeId = null;
 
     public string $nom = '';

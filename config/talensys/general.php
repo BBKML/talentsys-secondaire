@@ -32,6 +32,13 @@ return [
         'tentatives_max' => 5,
         'verrouillage_minutes' => 15,
         'longueur_min_mot_de_passe' => 8,
+        // Audit de sécurité S-04 : échecs tolérés depuis une même adresse IP, tous comptes
+        // confondus (un mot de passe courant essayé sur des milliers d'identifiants), sur 15 minutes.
+        'echecs_par_adresse' => 30,
+        'fenetre_adresse_minutes' => 15,
+        // Codes de double authentification faux tolérés pour un même compte, quelle que soit l'adresse.
+        'echecs_deux_facteurs' => 5,
+        'verrouillage_deux_facteurs_minutes' => 15,
     ],
 
     // CA-SOC-02 (proposé, à valider) : un e-mail abandonné après ses 5 tentatives (panne d'internet)

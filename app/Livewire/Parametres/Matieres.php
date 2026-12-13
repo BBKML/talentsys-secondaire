@@ -7,6 +7,7 @@ use App\Domaine\Pedagogie\Enums\NatureMatiere;
 use App\Domaine\Pedagogie\Modeles\Matiere;
 use App\Domaine\Pedagogie\Services\Referentiels;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -16,6 +17,7 @@ class Matieres extends Component
 {
     public bool $panneau = false;
 
+    #[Locked]
     public ?int $editeId = null;
 
     public string $code = '';

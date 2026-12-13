@@ -33,6 +33,7 @@
 | Réglage | À indiquer |
 |---|---|
 | `APP_URL` | L'adresse du site, par exemple `https://ecole.exemple.ci` |
+| `SESSION_SECURE_COOKIE` | **Ne pas l'indiquer** : le cookie de connexion est alors réservé au https dès que le site est ouvert en https. `true` seulement si le https est assuré par un appareil placé devant le serveur (proxy) ; jamais `false` sur un site en https (alerte orange dans l'état du système) |
 | `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | La base créée pour TalentSys et son compte |
 | `MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | Le serveur d'envoi des e-mails : `MAIL_MAILER=smtp`, port 465 = SSL, 587 = STARTTLS. Pour Gmail ou Outlook, un « mot de passe d'application » |
 | `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | L'adresse et le nom d'expéditeur : une adresse de l'établissement, autorisée par ce serveur |
@@ -235,7 +236,7 @@ Une version **d'une page, à imprimer et à cocher le jour de l'installation** :
 [checklist-serveur.md](checklist-serveur.md).
 
 - [ ] `.env` : `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` en `https://` si l'application est
-      ouverte hors de l'établissement.
+      ouverte hors de l'établissement, sans ligne `SESSION_SECURE_COOKIE=false`.
 - [ ] `TALENSYS_SAUVEGARDE_MOT_DE_PASSE` renseigné (12 caractères au moins) et **noté sur papier, au coffre**.
 - [ ] `TALENSYS_SAUVEGARDE_COPIE` pointe sur un disque externe ou un partage réseau ; une restauration
       a été essayée une fois sur un autre poste.

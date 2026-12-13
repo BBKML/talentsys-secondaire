@@ -8,6 +8,7 @@ use App\Domaine\Eleves\Services\DocumentsEleves;
 use App\Domaine\Eleves\Services\RechercheEleves;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Livewire\Concerns\Pagine;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -24,6 +25,7 @@ class RegistreDocuments extends Component
     #[Url(except: '')]
     public string $type = '';
 
+    #[Locked]
     public ?int $aAnnuler = null;
 
     public string $motif = '';

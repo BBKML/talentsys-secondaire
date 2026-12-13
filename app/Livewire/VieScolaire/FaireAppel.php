@@ -18,6 +18,7 @@ use App\Livewire\Concerns\ProposeAnnulation;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -43,6 +44,7 @@ class FaireAppel extends Component
     #[Url(except: '')]
     public string $date = '';
 
+    #[Locked]
     public ?int $appelId = null;
 
     /** Séance de l'emploi du temps choisie (L6). */

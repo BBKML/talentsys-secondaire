@@ -21,6 +21,7 @@ Logiciel de gestion des collèges et lycées, vendu avec son code source et inst
 - `EntiteCourante` non définie = aucune donnée visible. Commandes et tâches : `EntiteCourante::pour($id, fn …)` ou `sansCloisonnement(fn …)`, explicitement.
 - Les actions Livewire passent par `/livewire/update`, qui ne rejoue que les middlewares « persistants » : `compte`, `deuxfacteurs` et `entite` y sont déclarés (`AppServiceProvider`). Tout nouveau middleware qui prépare le contexte doit l'être aussi, et chaque écran sensible a un test par la vraie requête (`tests/Feature/Comptes/ActionsLivewireTest`) : `Livewire::test` ne rejoue pas les middlewares de la page.
 - Données de niveau groupe (comptes, élèves, tuteurs, personnel, référentiels, années) : pas d'`entite_id`.
+- Propriété Livewire qui porte un identifiant : `#[Locked]` dès que l'utilisateur ne la choisit pas dans la vue (`wire:model`, `$set`, `$wire.…`) ni par l'adresse (`#[Url]`) — testé (`ArchitectureTest`). Un identifiant choisi par l'utilisateur ou reçu en paramètre d'action est toujours revérifié : élève visible (`Eleve::visibles()`), personnel du campus (`deLEntiteCourante()`), page de l'auteur… Les élèves, tuteurs et membres du personnel n'ont pas d'`entite_id` : le cloisonnement ne les protège pas seul. Test d'une faille : requête `/livewire/update` forgée (`tests/Feature/Securite/FalsificationLivewireTest`), une seule par test.
 
 ## Base de données
 - Clés étrangères en `RESTRICT` ; `CASCADE` uniquement sur les tables pivots listées dans `tests/Architecture/ArchitectureTest.php`.

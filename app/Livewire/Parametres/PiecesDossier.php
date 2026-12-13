@@ -9,6 +9,7 @@ use App\Domaine\Eleves\Services\PiecesRequises;
 use App\Domaine\Pedagogie\Modeles\Cycle;
 use App\Domaine\Pedagogie\Modeles\Niveau;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -18,6 +19,7 @@ class PiecesDossier extends Component
 {
     public bool $panneau = false;
 
+    #[Locked]
     public ?int $editeId = null;
 
     public string $libelle = '';

@@ -19,6 +19,7 @@ use App\Domaine\Socle\Services\Parametres;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -50,11 +51,13 @@ class Grille extends Component
     /** @var array<string, mixed> */
     public array $cours = [];
 
+    #[Locked]
     public ?int $coursId = null;
 
     /** @var array<string, mixed> */
     public array $creneau = [];
 
+    #[Locked]
     public ?int $creneauId = null;
 
     public bool $nouvelleVersion = false;

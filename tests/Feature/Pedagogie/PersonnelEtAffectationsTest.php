@@ -105,7 +105,14 @@ class PersonnelEtAffectationsTest extends FeatureTestCase
             } catch (RegleMetierException $erreur) {
                 $this->assertStringContainsString('autre entité du groupe : rattachez sa fiche', $erreur->getMessage());
             }
-            $this->personnels->rattacher($personne);
+            // Audit de sécurité S-02 : seulement la fiche du numéro saisi.
+            try {
+                $this->personnels->rattacher($personne, '0707000000');
+                $this->fail('Rattachement d’une autre fiche attendu refusé.');
+            } catch (RegleMetierException $erreur) {
+                $this->assertStringContainsString('dont vous avez saisi le numéro', $erreur->getMessage());
+            }
+            $this->personnels->rattacher($personne, '07 07 12 34 56');
             $this->assertSame(1, Personnel::query()->deLEntiteCourante()->count());
         });
 

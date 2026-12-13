@@ -11,6 +11,7 @@ use App\Domaine\Socle\Modeles\Entite;
 use App\Livewire\Concerns\Pagine;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -25,6 +26,7 @@ class ListeUtilisateurs extends Component
 
     public bool $panneau = false;
 
+    #[Locked]
     public ?int $utilisateurEdite = null;
 
     public string $nom = '';

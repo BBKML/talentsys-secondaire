@@ -58,7 +58,7 @@ class AnnulationTest extends EvaluationsTestCase
         $appel = app(Appels::class)->ouvrir($this->sixieme1, CarbonImmutable::today(), 'matin', $this->professeur);
         $this->connecter($this->professeur, $this->entite);
 
-        $ecran = Livewire::test(FaireAppel::class)->set('appelId', $appel->id)
+        $ecran = Livewire::test(FaireAppel::class)->set('classe', $this->sixieme1->id)->set('creneau', 'matin')->call('ouvrir')->assertSet('appelId', $appel->id)
             ->call('valider', [$this->eleves[0]->id => ['statut' => 'absent']]);
         $this->assertSame(1, Absence::query()->count());
         Queue::assertPushed(PrevenirAbsents::class, fn (PrevenirAbsents $t) => $t->delay !== null);
@@ -82,7 +82,7 @@ class AnnulationTest extends EvaluationsTestCase
     {
         $appel = app(Appels::class)->ouvrir($this->sixieme1, CarbonImmutable::today(), 'matin', $this->professeur);
         $this->connecter($this->professeur, $this->entite);
-        $ecran = Livewire::test(FaireAppel::class)->set('appelId', $appel->id)
+        $ecran = Livewire::test(FaireAppel::class)->set('classe', $this->sixieme1->id)->set('creneau', 'matin')->call('ouvrir')->assertSet('appelId', $appel->id)
             ->call('valider', [$this->eleves[0]->id => ['statut' => 'absent']]);
         $jeton = $this->jeton($ecran);
 

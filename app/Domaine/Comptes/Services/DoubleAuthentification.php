@@ -5,6 +5,7 @@ namespace App\Domaine\Comptes\Services;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Services\Parametres;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use LogicException;
 
@@ -73,7 +74,7 @@ final class DoubleAuthentification
     {
         $active = $this->estActive($utilisateur);
         $secret = $utilisateur->deux_facteurs_secret;
-        if (! $secret || $active || ! $this->codes->verifier($secret, $code)) {
+        if (! $secret || $active || ! $this->premiereUtilisation($utilisateur, $this->codes->pas($secret, $code))) {
             throw new RegleMetierException('Le code est invalide ou expiré. Saisissez le code actuel de votre application, puis réessayez.');
         }
 
@@ -98,8 +99,9 @@ final class DoubleAuthentification
         if (! $this->estActive($utilisateur)) {
             return false;
         }
-        if ($this->codes->verifier((string) $utilisateur->deux_facteurs_secret, $code)) {
-            return true;
+        $pas = $this->codes->pas((string) $utilisateur->deux_facteurs_secret, $code);
+        if ($pas !== null) {
+            return $this->premiereUtilisation($utilisateur, $pas);
         }
 
         $code = strtoupper(trim($code));
@@ -114,6 +116,15 @@ final class DoubleAuthentification
         }
 
         return false;
+    }
+
+    /**
+     * Audit de sécurité S-04 : un code temporel ne sert qu'une fois (un code vu par-dessus l'épaule ou
+     * intercepté ne rouvre pas une session). La marque dure le temps où le code reste valable.
+     */
+    private function premiereUtilisation(User $utilisateur, ?int $pas): bool
+    {
+        return $pas !== null && Cache::add('deux-facteurs-utilise:'.$utilisateur->id.':'.$pas, true, now()->addMinutes(3));
     }
 
     public function desactiver(User $utilisateur, string $code): void

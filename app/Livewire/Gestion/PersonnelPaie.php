@@ -13,6 +13,7 @@ use App\Domaine\Gestion\Services\TauxPaie;
 use App\Domaine\Pedagogie\Modeles\Personnel;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -41,6 +42,7 @@ class PersonnelPaie extends Component
     /** contrat | cloture | fiche */
     public ?string $panneau = null;
 
+    #[Locked]
     public ?int $cible = null;
 
     /** @var array<string, string> */

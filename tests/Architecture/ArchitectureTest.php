@@ -307,4 +307,64 @@ class ArchitectureTest extends TestCase
 
         $this->assertSame([], $fautes);
     }
+
+    /**
+     * Audit de sécurité (S-09) : le navigateur peut renvoyer n'importe quelle valeur pour une propriété
+     * publique d'un écran Livewire. Un identifiant que l'utilisateur ne choisit pas lui-même (élève
+     * affiché, fiche éditée, page ouverte…) porte donc #[Locked]. Restent libres ceux qu'une vue lie à
+     * un champ (wire:model, $set, $wire.…) ou que l'adresse de la page porte (#[Url]) : le service
+     * qui les reçoit revérifie qu'ils sont permis.
+     */
+    public function test_un_identifiant_que_l_utilisateur_ne_choisit_pas_est_verrouille(): void
+    {
+        $fautes = [];
+        foreach (File::allFiles(app_path('Livewire')) as $fichier) {
+            $code = $fichier->getContents();
+            $vues = $this->vuesDe($code);
+            if (preg_match('/^trait (\w+)/m', $code, $trait) === 1) {
+                $vues = [];
+                foreach (File::allFiles(app_path('Livewire')) as $autre) {
+                    if (preg_match('/^\s+use [^;]*\b'.$trait[1].'\b[^;]*;/m', $autre->getContents()) === 1 && $autre->getPathname() !== $fichier->getPathname()) {
+                        $vues = array_merge($vues, $this->vuesDe($autre->getContents()));
+                    }
+                }
+            }
+            $texte = implode("\n", array_map(fn (string $vue) => (string) file_get_contents($vue), array_unique($vues)));
+
+            preg_match_all('/((?:#\[[^\]]*\]\s*|\/\*\*(?:(?!\*\/).)*\*\/\s*)*)public\s+(\??(?:int|string))\s+\$(\w+)/s', $code, $proprietes, PREG_SET_ORDER);
+            foreach ($proprietes as [, $attributs, $type, $nom]) {
+                if ((str_contains($type, 'string') && preg_match('/Ids?$/', $nom) !== 1) || preg_match('/#\[(Locked|Url)\b/', $attributs) === 1) {
+                    continue;
+                }
+                $n = preg_quote($nom, '/');
+                $lie = preg_match('/wire:model(?:\.[a-z0-9.]+)?\s*=\s*"'.$n.'[".]|\$set\(\s*\''.$n.'\'|\$toggle\(\s*\''.$n.'\'|\$wire\.'.$n.'\b|entangle\(\s*\''.$n.'\'/', $texte) === 1;
+                if (! $lie) {
+                    $fautes[] = $fichier->getRelativePathname().' : $'.$nom.' doit porter #[Locked] (aucun champ de la vue ne le choisit)';
+                }
+            }
+        }
+
+        $this->assertSame([], $fautes);
+    }
+
+    /**
+     * Vues d'un écran : celles qu'il rend, avec leurs @include et leurs composants Blade (hors x-ui).
+     *
+     * @return list<string>
+     */
+    private function vuesDe(string $code, array &$vues = []): array
+    {
+        preg_match_all("/view\(\s*'([a-z0-9_.\-]+)'|@include(?:If|When|Unless)?\(\s*'([a-z0-9_.\-]+)'|<x-([a-z0-9.\-]+)/", $code, $trouves, PREG_SET_ORDER);
+        foreach ($trouves as $trouve) {
+            $nom = ($trouve[3] ?? '') !== '' ? 'components.'.$trouve[3] : (($trouve[2] ?? '') !== '' ? $trouve[2] : $trouve[1]);
+            $chemin = resource_path('views/'.str_replace('.', '/', $nom).'.blade.php');
+            if (str_starts_with($nom, 'components.ui.') || ! is_file($chemin) || in_array($chemin, $vues, true)) {
+                continue;
+            }
+            $vues[] = $chemin;
+            $this->vuesDe((string) file_get_contents($chemin), $vues);
+        }
+
+        return $vues;
+    }
 }

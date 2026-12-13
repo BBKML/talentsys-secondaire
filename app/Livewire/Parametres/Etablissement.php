@@ -11,6 +11,7 @@ use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Services\Entites;
 use Illuminate\Validation\Rule;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -22,6 +23,7 @@ class Etablissement extends Component
 
     public bool $panneau = false;
 
+    #[Locked]
     public ?int $entiteEditee = null;
 
     /** @var array<string, ?string> */

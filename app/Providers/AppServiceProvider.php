@@ -94,6 +94,7 @@ use App\Domaine\Socle\Modeles\Sauvegarde;
 use App\Domaine\Socle\Services\Apparence;
 use App\Domaine\Socle\Services\EntiteCourante;
 use App\Domaine\Socle\Services\Modules;
+use App\Domaine\Socle\Support\CellulesSansFormule;
 use App\Domaine\Socle\Support\GardeBase;
 use App\Domaine\VieEtablissement\Modeles\Activite;
 use App\Domaine\VieEtablissement\Modeles\BudgetCoges;
@@ -135,6 +136,7 @@ use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Livewire\Livewire;
+use PhpOffice\PhpSpreadsheet\Cell\Cell;
 use RuntimeException;
 
 class AppServiceProvider extends ServiceProvider
@@ -169,6 +171,10 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(CommandStarting::class, [GardeBase::class, 'surCommande']);
         Event::listen(MigrationsStarted::class, [GardeBase::class, 'surMigrations']);
         GardeBase::interdireCommandesDestructrices();
+
+        // S-06 : dans un export Excel, un texte saisi qui commence par « = » reste du texte,
+        // jamais une formule exécutée à l'ouverture du fichier.
+        Cell::setValueBinder(new CellulesSansFormule);
 
         // Garde-fou repris du Supérieur : jamais de pile d'erreurs exposée en production.
         if ($this->app->environment('production') && config('app.debug')) {

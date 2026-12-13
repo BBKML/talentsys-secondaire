@@ -38,6 +38,14 @@ class Connexion extends Component
         ]);
 
         $cle = 'connexion:'.mb_strtolower(trim($this->identifiant)).'|'.request()->ip();
+        // Audit de sécurité S-04 : échecs depuis une même adresse, tous identifiants confondus.
+        $cleAdresse = 'connexion-adresse|'.request()->ip();
+        if (RateLimiter::tooManyAttempts($cleAdresse, (int) config('talensys.general.connexion.echecs_par_adresse'))) {
+            $minutes = max(1, (int) ceil(RateLimiter::availableIn($cleAdresse) / 60));
+            $this->addError('connexion', 'Trop de tentatives depuis ce réseau. Réessayez dans '.$minutes.' minute'.($minutes > 1 ? 's' : '').'.');
+
+            return null;
+        }
 
         if (RateLimiter::tooManyAttempts($cle, 10)) {
             $this->addError('connexion', 'Trop de tentatives depuis ce poste. Réessayez dans '.RateLimiter::availableIn($cle).' secondes.');
@@ -49,6 +57,7 @@ class Connexion extends Component
         $resultat = $connexion->tenter($this->identifiant, $this->motDePasse, request()->ip(), request()->userAgent(), $this->espace !== '' ? $this->espace : null);
 
         if (! $resultat['reussie']) {
+            RateLimiter::hit($cleAdresse, (int) config('talensys.general.connexion.fenetre_adresse_minutes') * 60);
             $this->motDePasse = '';
             $this->addError('connexion', $resultat['message']);
 

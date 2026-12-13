@@ -61,6 +61,7 @@ class Caisse extends Component
 
     public bool $clotureOuverte = false;
 
+    #[Locked]
     public ?int $recuCree = null;
 
     /** Répartition saisie par le caissier (D10) : echeance_id => montant ; vide = automatique. */
@@ -68,6 +69,7 @@ class Caisse extends Component
 
     public bool $repartitionManuelle = false;
 
+    #[Locked]
     public ?int $recuAAnnuler = null;
 
     public string $motifAnnulation = '';

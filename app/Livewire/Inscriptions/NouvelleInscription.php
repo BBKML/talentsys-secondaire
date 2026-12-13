@@ -22,6 +22,7 @@ use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Services\EntiteCourante;
 use App\Livewire\Concerns\ChoisitUneAnnee;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -35,6 +36,7 @@ class NouvelleInscription extends Component
     use ChoisitUneAnnee;
 
     /** Élève déjà connu choisi (réinscription, homonyme reconnu, passage dans le groupe). */
+    #[Locked]
     public ?int $eleveId = null;
 
     public string $nom = '';
@@ -86,12 +88,14 @@ class NouvelleInscription extends Component
 
     public bool $fraisModifies = false;
 
+    #[Locked]
     public ?int $inscriptionCreee = null;
 
     /** @var list<string> */
     public array $avertissements = [];
 
     /** Fiche d'inscription délivrée depuis la confirmation (P-SEC-1, étape 5). */
+    #[Locked]
     public ?int $ficheImprimee = null;
 
     public function mount(): void

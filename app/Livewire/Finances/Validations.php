@@ -7,6 +7,7 @@ use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\DemandeValidation;
 use App\Domaine\Socle\Services\DemandesValidation;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -17,6 +18,7 @@ use Livewire\Component;
 #[Title('À valider')]
 class Validations extends Component
 {
+    #[Locked]
     public ?int $refusee = null;
 
     public string $motif = '';
