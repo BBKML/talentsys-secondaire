@@ -10,14 +10,15 @@ use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\VieScolaire\Enums\StatutConseilDiscipline;
 use App\Domaine\VieScolaire\Modeles\ConseilDiscipline;
+use App\Domaine\VieScolaire\Modeles\MembreConseilDiscipline;
 use App\Domaine\VieScolaire\Modeles\MotifDisciplinaire;
 use App\Domaine\VieScolaire\Modeles\Sanction;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Conseil de discipline (VIE-07) : convocation (e-mail et lettre aux parents), membres,
- * décision et procès-verbal. La décision peut prononcer une sanction, dont l'exclusion
+ * Conseil de discipline (VIE-07) : convocation (e-mail et lettre aux parents), membres
+ * convoqués puis présents (table membres_conseil_discipline, audit B-07), décision et procès-verbal. La décision peut prononcer une sanction, dont l'exclusion
  * définitive, qui attend alors la validation du directeur (RG-VIE-05).
  */
 final class ConseilsDiscipline
@@ -50,18 +51,27 @@ final class ConseilsDiscipline
             throw new RegleMetierException('Un conseil de discipline est déjà convoqué pour cet élève : tenez-le ou annulez-le.');
         }
 
-        $conseil = ConseilDiscipline::query()->create([
-            'entite_id' => $inscription->entite_id, 'inscription_id' => $inscription->id, 'motif_disciplinaire_id' => $motif->id,
-            'faits' => mb_substr(trim($faits), 0, 4000), 'date_seance' => $seance, 'membres' => $liste,
-            'statut' => StatutConseilDiscipline::Convoque, 'convoque_par' => $auteur->id,
-        ]);
+        $conseil = DB::transaction(function () use ($inscription, $motif, $faits, $seance, $liste, $auteur) {
+            $conseil = ConseilDiscipline::query()->create([
+                'entite_id' => $inscription->entite_id, 'inscription_id' => $inscription->id, 'motif_disciplinaire_id' => $motif->id,
+                'faits' => mb_substr(trim($faits), 0, 4000), 'date_seance' => $seance,
+                'statut' => StatutConseilDiscipline::Convoque, 'convoque_par' => $auteur->id,
+            ]);
+            foreach ($liste as $i => $membre) {
+                $this->ajouterMembre($conseil, $i + 1, $membre, true);
+            }
+
+            return $conseil;
+        });
         $this->convoquerParent($conseil->setRelation('inscription', $inscription));
 
         return $conseil;
     }
 
     /**
-     * La séance a eu lieu : décision écrite et, le cas échéant, la sanction prononcée.
+     * La séance a eu lieu : décision écrite et, le cas échéant, la sanction prononcée. Les présents
+     * sont rapprochés des convoqués par le nom (casse et espaces ignorés) : un convoqué non retrouvé
+     * est noté absent, un présent de plus est ajouté. La liste des convoqués reste.
      *
      * @param  list<array{nom?: mixed, qualite?: mixed}>  $membres  membres présents
      * @param  array<string, mixed>|null  $sanction  type_sanction_id, date_debut, date_fin ; null : pas de sanction
@@ -91,9 +101,10 @@ final class ConseilsDiscipline
                     'description' => 'Décision du conseil de discipline du '.$conseil->date_seance->format('d/m/Y').' : '.trim($decision),
                 ], $auteur, $conseil);
             }
+            $this->noterPresents($conseil, $liste);
             $conseil->update([
                 'statut' => StatutConseilDiscipline::Tenu, 'tenu_le' => now(), 'decision' => mb_substr(trim($decision), 0, 4000),
-                'membres' => $liste, 'sanction_id' => $prononcee?->id,
+                'sanction_id' => $prononcee?->id,
             ]);
 
             return $conseil;
@@ -112,6 +123,17 @@ final class ConseilsDiscipline
             throw new RegleMetierException('Indiquez le motif de l’annulation.');
         }
         $conseil->update(['statut' => StatutConseilDiscipline::Annule, 'motif_annulation' => mb_substr(trim($raison), 0, 255)]);
+    }
+
+    /**
+     * Les membres convoqués, pour préremplir la liste des présents le jour de la séance.
+     *
+     * @return list<array{nom: string, qualite: string}>
+     */
+    public function convoques(ConseilDiscipline $conseil): array
+    {
+        return $conseil->composition()->where('convoque', true)->orderBy('ordre')->get()
+            ->map(fn (MembreConseilDiscipline $m) => ['nom' => $m->nom, 'qualite' => $m->qualite])->values()->all();
     }
 
     /** La sanction issue du conseil, s'il y en a une. */
@@ -138,6 +160,39 @@ final class ConseilsDiscipline
         }
 
         return $liste;
+    }
+
+    /** @param  list<array{nom: string, qualite: string}>  $presents */
+    private function noterPresents(ConseilDiscipline $conseil, array $presents): void
+    {
+        $cle = fn (string $nom) => mb_strtolower((string) preg_replace('/\s+/u', ' ', trim($nom)));
+        $membres = $conseil->composition()->orderBy('ordre')->get();
+        $retrouves = [];
+        $dernier = (int) $membres->max('ordre');
+        foreach ($presents as $present) {
+            $membre = $membres->first(fn (MembreConseilDiscipline $m) => $m->convoque && ! isset($retrouves[$m->id]) && $cle($m->nom) === $cle($present['nom']));
+            if ($membre === null) {
+                $this->ajouterMembre($conseil, ++$dernier, $present, false, true);
+
+                continue;
+            }
+            $retrouves[$membre->id] = true;
+            $membre->update(['nom' => $present['nom'], 'qualite' => $present['qualite'], 'present' => true]);
+        }
+        foreach ($membres as $membre) {
+            if (! isset($retrouves[$membre->id])) {
+                $membre->update(['present' => false]);
+            }
+        }
+    }
+
+    /** @param  array{nom: string, qualite: string}  $membre */
+    private function ajouterMembre(ConseilDiscipline $conseil, int $ordre, array $membre, bool $convoque, ?bool $present = null): void
+    {
+        MembreConseilDiscipline::query()->create([
+            'entite_id' => $conseil->entite_id, 'conseil_discipline_id' => $conseil->id, 'ordre' => $ordre,
+            'nom' => $membre['nom'], 'qualite' => $membre['qualite'], 'convoque' => $convoque, 'present' => $present,
+        ]);
     }
 
     private function convoquerParent(ConseilDiscipline $conseil): void

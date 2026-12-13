@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Domaine\Eleves\Modeles\DepotPiece;
-use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Eleves\Modeles\PieceFournie;
 use App\Domaine\Eleves\Services\PiecesEnLigne;
 use App\Http\Controllers\Concerns\SertUnFichierPrive;
@@ -27,9 +26,8 @@ class PieceDossierController extends Controller
 
     public function recue(int $piece, PiecesEnLigne $pieces): BinaryFileResponse
     {
-        $fournie = PieceFournie::query()->findOrFail($piece);
         // Cloisonnement par l'inscription : la pièce d'un élève d'un autre campus n'existe pas ici.
-        abort_unless(Inscription::query()->whereKey($fournie->inscription_id)->exists(), 404);
+        $fournie = PieceFournie::query()->whereHas('inscription')->findOrFail($piece);
         $chemin = $pieces->fichier($fournie) ?? abort(404);
         $extension = mb_strtolower(pathinfo($chemin, PATHINFO_EXTENSION));
         $type = ['pdf' => 'application/pdf', 'png' => 'image/png'][$extension] ?? 'image/jpeg';

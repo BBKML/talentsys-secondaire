@@ -26,6 +26,7 @@ class Journal extends Component
         'export' => 'Export',
         'annulation_appel' => 'Appel annulé',
         'annulation_justif' => 'Justification annulée',
+        'public_modifie' => 'Public modifié',
     ];
 
     public const OBJETS = [

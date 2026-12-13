@@ -16,6 +16,7 @@ use App\Domaine\VieEtablissement\Modeles\MembreClub;
 use App\Domaine\VieEtablissement\Services\AdhesionsClub;
 use App\Domaine\VieEtablissement\Services\ClubsEtActivites;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -23,6 +24,7 @@ use Livewire\Component;
 #[Title('Club')]
 class FicheClub extends Component
 {
+    #[Locked]
     public int $clubId;
 
     /** membre | modifier | refus */

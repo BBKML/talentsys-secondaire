@@ -14,6 +14,7 @@ use App\Domaine\VieScolaire\Enums\StatutAbsence;
 use App\Domaine\VieScolaire\Enums\StatutConseilDiscipline;
 use App\Domaine\VieScolaire\Enums\StatutSanction;
 use App\Domaine\VieScolaire\Modeles\Absence;
+use App\Domaine\VieScolaire\Modeles\MembreConseilDiscipline;
 use App\Domaine\VieScolaire\Modeles\MotifDisciplinaire;
 use App\Domaine\VieScolaire\Modeles\Sanction;
 use App\Domaine\VieScolaire\Modeles\TypeSanction;
@@ -27,6 +28,7 @@ use App\Livewire\VieScolaire\Discipline;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
+use ReflectionMethod;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\Feature\Evaluations\EvaluationsTestCase;
 
@@ -175,10 +177,26 @@ class DisciplineTest extends EvaluationsTestCase
         $this->refus(fn () => $conseils->tenir($conseil, 'Exclusion définitive prononcée.', $membres, null, $this->surveillant), 'pas encore eu lieu');
 
         $this->travelTo(CarbonImmutable::parse('2026-09-14 12:00'));
-        $conseils->tenir($conseil, 'Après avoir entendu l’élève et sa famille, le conseil prononce l’exclusion définitive.', $membres, ['type_sanction_id' => TypeSanction::query()->where('code', 'EXD')->value('id')], $this->surveillant);
+        $this->assertSame($membres, $conseils->convoques($conseil), 'La liste des présents se préremplit avec les convoqués.');
+        // M. Traoré est absent, Mme Yao est écrite autrement, un représentant des parents s'ajoute.
+        $presents = [['nom' => 'M. Koné', 'qualite' => 'Proviseur'], ['nom' => 'MME  YAO', 'qualite' => 'Censeure'], ['nom' => 'M. Diallo', 'qualite' => 'Représentant des parents']];
+        $conseils->tenir($conseil, 'Après avoir entendu l’élève et sa famille, le conseil prononce l’exclusion définitive.', $presents, ['type_sanction_id' => TypeSanction::query()->where('code', 'EXD')->value('id')], $this->surveillant);
 
         $conseil->refresh();
         $this->assertSame(StatutConseilDiscipline::Tenu, $conseil->statut);
+        // Audit B-07 : la liste des convoqués n'est plus écrasée par celle des présents.
+        $this->assertSame([
+            [1, 'M. Koné', 'Proviseur', true, true],
+            [2, 'MME  YAO', 'Censeure', true, true],
+            [3, 'M. Traoré', 'Professeur principal', true, false],
+            [4, 'M. Diallo', 'Représentant des parents', false, true],
+        ], $conseil->composition->map(fn (MembreConseilDiscipline $m) => [$m->ordre, $m->nom, $m->qualite, $m->convoque, $m->present])->all());
+        $inscription = $conseil->inscription->load(['eleve', 'classe', 'anneeScolaire']);
+        $pv = view('pdf.vie-scolaire.proces-verbal', ['conseil' => $conseil, 'inscription' => $inscription, 'responsable' => null,
+            'entite' => $this->entite, 'annee' => $inscription->anneeScolaire, 'police' => fn (string $fichier) => resource_path('fonts/'.$fichier)])->render();
+        $this->assertStringContainsString('M. Diallo', $pv);
+        $this->assertStringContainsString('Convoqués absents : M. Traoré (Professeur principal).', $pv);
+        $this->connecter($this->surveillant, $this->entite)->get(route('discipline.proces-verbal', $conseil->id))->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $sanction = Sanction::query()->findOrFail($conseil->sanction_id);
         $this->assertSame(StatutSanction::EnAttente, $sanction->statut);
         $this->assertSame(EtatInscription::Active, $this->eleves[0]->fresh()->etat, 'Pas de départ avant la validation du directeur.');
@@ -188,6 +206,34 @@ class DisciplineTest extends EvaluationsTestCase
         $this->assertSame(EtatInscription::Partie, $inscription->etat);
         $this->assertSame(TypeDepart::Exclusion, $inscription->type_depart);
         $this->refus(fn () => $sanctions->annuler($sanction->fresh(), 'Erreur', $this->surveillant), 'réintégrez-le');
+    }
+
+    /**
+     * Audit B-07 : la mise à jour reprend les membres écrits en JSON. Pour un conseil tenu, la
+     * colonne ne gardait que les présents : les convoqués sont relus dans le journal d'audit.
+     */
+    public function test_reprise_des_membres_ecrits_en_json(): void
+    {
+        $conseils = app(ConseilsDiscipline::class);
+        $motif = (int) MotifDisciplinaire::query()->value('id');
+        $convoques = [['nom' => 'M. Koné', 'qualite' => 'Proviseur'], ['nom' => 'Mme Yao', 'qualite' => 'Censeur'], ['nom' => 'M. Traoré', 'qualite' => 'Professeur principal']];
+        $presents = [['nom' => 'M. Koné', 'qualite' => 'Proviseur'], ['nom' => 'M. Traoré', 'qualite' => 'Professeur principal'], ['nom' => 'M. Diallo', 'qualite' => 'Parent']];
+        $tenu = $conseils->convoquer($this->eleves[0], $motif, 'Bagarre dans la cour avec un camarade blessé', CarbonImmutable::parse('2026-09-14 10:00'), $convoques, $this->surveillant);
+        $prevu = $conseils->convoquer($this->eleves[1], $motif, 'Insultes répétées envers un professeur', CarbonImmutable::parse('2026-09-15 10:00'), $convoques, $this->surveillant);
+        DB::table('membres_conseil_discipline')->delete();
+        DB::table('conseils_discipline')->where('id', $tenu->id)->update(['statut' => 'tenu', 'membres' => json_encode($presents)]);
+        DB::table('conseils_discipline')->where('id', $prevu->id)->update(['membres' => json_encode($convoques)]);
+        DB::table('journal_audit')->insert(['sujet_type' => 'conseil_discipline', 'sujet_id' => $tenu->id, 'action' => 'modification',
+            'avant' => json_encode(['membres' => $convoques, 'statut' => 'convoque']), 'apres' => json_encode(['membres' => $presents, 'statut' => 'tenu']), 'cree_le' => now()]);
+
+        $migration = require database_path('migrations/2027_01_12_000070_normalisation_json.php');
+        (new ReflectionMethod($migration, 'reprendreMembres'))->invoke($migration);
+
+        $lignes = fn (int $id) => MembreConseilDiscipline::query()->where('conseil_discipline_id', $id)->orderBy('ordre')->get()
+            ->map(fn (MembreConseilDiscipline $m) => [$m->nom, $m->convoque, $m->present])->all();
+        $this->assertSame([['M. Koné', true, true], ['Mme Yao', true, false], ['M. Traoré', true, true], ['M. Diallo', false, true]], $lignes($tenu->id));
+        $this->assertSame([['M. Koné', true, null], ['Mme Yao', true, null], ['M. Traoré', true, null]], $lignes($prevu->id));
+        $this->assertSame(0, DB::table('conseils_discipline')->whereNotNull('membres')->count(), 'Une seule source : la colonne JSON est vidée.');
     }
 
     public function test_eleves_a_risque_et_cumuls_du_bulletin(): void
@@ -220,6 +266,8 @@ class DisciplineTest extends EvaluationsTestCase
         $this->connecter($this->surveillant, $this->entite)->get(route('discipline'))->assertOk()->assertSee('Prononcer une sanction');
         $this->get(route('discipline.courrier', $sanction->id))->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->get(route('discipline.convocation', $conseil->id))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        Livewire::test(Discipline::class)->call('ouvrirDecision', $conseil->id)
+            ->assertSet('membres', [['nom' => 'A', 'qualite' => 'P'], ['nom' => 'B', 'qualite' => 'C'], ['nom' => 'C', 'qualite' => 'E']]);
         $this->get(route('eleves.fiche', ['eleve' => $this->eleves[0]->eleve_id, 'section' => 'discipline']))->assertOk()->assertSee('Avertissement');
 
         $this->connecter($this->professeur, $this->entite)->get(route('discipline'))->assertOk()->assertSee('Proposer une sanction')->assertDontSee('Élèves à risque');

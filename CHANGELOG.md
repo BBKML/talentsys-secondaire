@@ -129,6 +129,19 @@ applique les migrations (additives) et resynchronise les droits.
 - **Écrans du jour plus rapides sur plusieurs années** : appels et absences du jour, caisse,
   rapport « aujourd'hui », cahier de textes, infirmerie, calendrier et sanctions filtrent la date
   sans désactiver l'index ; ils ne relisent plus tout l'historique du campus (B-03).
+- **Anonymisation des anciens élèves** : elle efface aussi le texte des messages envoyés à la
+  famille (e-mails, SMS, WhatsApp, courriers) et, pour l'élève et les responsables anonymisés,
+  leur adresse ; un message encore en attente ne part plus. Les bulletins, les reçus, les autres
+  PDF et le journal d'audit restent tels quels, comme pièces officielles (décision du 13/12/2026,
+  B-06).
+- **Conseil de discipline** : la séance ne remplace plus la liste des membres convoqués par celle
+  des présents ; les deux sont gardées et le procès-verbal nomme les convoqués absents (B-07).
+- **Réunions, activités et budget du Coges** : classes et personnel convoqués, classes d'une
+  activité et lignes du budget sont enregistrés dans leurs propres tables, reliées aux classes et
+  au personnel ; une classe d'un autre établissement est refusée et un changement du public d'une
+  réunion ou d'une activité est noté au journal. La mise à jour reprend les données existantes (B-07).
+- **Fiches d'une activité, d'un club et d'une réunion** : l'identifiant de la fiche ne peut plus
+  être modifié depuis le navigateur pour atteindre celle d'un autre établissement (B-10).
 
 ## [1.0.0] — 2026-12-05
 

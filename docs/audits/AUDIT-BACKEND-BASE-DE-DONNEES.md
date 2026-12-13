@@ -28,12 +28,12 @@ fichiers (disque privé, inclus dans la sauvegarde), la clé `APP_KEY` (fichier 
 | B-03 | Moyenne | 27 `whereDate()` (`DATE(col) = ?`) : l'index ne sert plus au-delà du campus ; absences, appels, encaissements et cahier de textes parcourent tout l'historique. | Corrigé (lot B) |
 | B-04 | Moyenne | Aucun export n'était journalisé (listes d'élèves, de parents, paie…). | Corrigé (lot A) |
 | B-05 | Moyenne | Écritures en masse qui contournaient le journal : annulation d'un appel (absences effacées sans trace), annulation d'une justification, retrait d'une moyenne reportée. Les autres relevées sont techniques (compteurs, files, sessions) ou déjà tracées (auteur et date sur la ligne, `noter()` juste après). | Corrigé (lot A) |
-| B-06 | Décision | L'anonymisation des anciens élèves laisse l'identité dans le JSON des bulletins, l'historique du journal, `messages_sortants`, `encaissements.paye_par` et les PDF (loi n° 2013-450). Garder comme archives légales et le documenter, ou étendre l'anonymisation. | À décider |
-| B-07 | Basse | JSON à normaliser : `conseils_discipline.membres` (les autres conseils ont leur table de membres), `activites.cible` et `reunions.cible` (identifiants sans clé étrangère), `budgets_coges.lignes`. Les 13 autres colonnes JSON sont légitimes (documents gelés, réglages, journal). | Lot C |
-| B-08 | Basse | Table `sites` sans modèle, écran ni `entite_id` ; `classes.site_id` et `salles.site_id` toujours vides. | Lot C |
-| B-09 | Basse | `conseils_classe` compte 52 colonnes (séance, génération, bilans du PV, circuit du PV) : n'en plus ajouter, mettre toute nouveauté dans une table liée. | Lot C |
-| B-10 | Basse | Tables enfants sans `entite_id` (notes, décisions, mouvements de caisse…) : tous les accès partent d'un parent cloisonné (aucune fuite trouvée), mais rien ne l'impose. Un test d'architecture fermerait la porte. | Lot C |
-| B-11 | Basse | `historique_notes` sans clé étrangère sur l'évaluation et l'inscription, comme le journal : à documenter. | Lot C |
+| B-06 | Décision | L'anonymisation des anciens élèves laisse l'identité dans le JSON des bulletins, l'historique du journal, `messages_sortants`, `encaissements.paye_par` et les PDF (loi n° 2013-450). Garder comme archives légales et le documenter, ou étendre l'anonymisation. | Décidé et fait (lot C) |
+| B-07 | Basse | JSON à normaliser : `conseils_discipline.membres` (les autres conseils ont leur table de membres), `activites.cible` et `reunions.cible` (identifiants sans clé étrangère), `budgets_coges.lignes`. Les 13 autres colonnes JSON sont légitimes (documents gelés, réglages, journal). | Corrigé (lot C) |
+| B-08 | Basse | Table `sites` sans modèle, écran ni `entite_id` ; `classes.site_id` et `salles.site_id` toujours vides. | Documenté (lot C) |
+| B-09 | Basse | `conseils_classe` compte 52 colonnes (séance, génération, bilans du PV, circuit du PV) : n'en plus ajouter, mettre toute nouveauté dans une table liée. | Garde-fou (lot C) |
+| B-10 | Basse | Tables enfants sans `entite_id` (notes, décisions, mouvements de caisse…) : tous les accès partent d'un parent cloisonné (aucune fuite trouvée), mais rien ne l'impose. Un test d'architecture fermerait la porte. | Garde-fou et correction (lot C) |
+| B-11 | Basse | `historique_notes` sans clé étrangère sur l'évaluation et l'inscription, comme le journal : à documenter. | Documenté (lot C) |
 
 ## Suivi
 
@@ -66,3 +66,37 @@ fichiers (disque privé, inclus dans la sauvegarde), la clé `APP_KEY` (fichier 
   le programme de la classe ; test : la reprise redonne exactement les lignes de la génération).
   `StatistiquesResultats::parMatiere` et `parEnseignant` lisent cette table ; « Dispensé » et
   « NC » sont écartés par leur état.
+
+### Lot C — 13/12/2026
+
+- **B-06** (décision du client : garder les archives) : `DonneesPersonnelles::anonymiser` efface
+  aussi le texte et l'objet des messages envoyés à la famille. Les messages de l'élève et des
+  responsables anonymisés avec lui perdent leur adresse ; ceux d'un responsable qui reste
+  identifiable (autre enfant scolarisé, ou numéro partagé avec une autre famille) ne perdent que
+  les messages qui nomment l'élève. Un courrier, adressé par le nom, n'est effacé que s'il nomme
+  l'élève ou convoque ce responsable à une réunion (pas d'effacement chez un homonyme). Un message
+  en attente passe « abandonné ». Gardés : bulletins et leurs PDF, reçus (nom du payeur compris,
+  et le reçu joint à l'e-mail), autres PDF, journal d'audit. Écriture directe, sans journal.
+  Index sur `messages_sortants.destinataire`. Guide d'exploitation à jour.
+- **B-07** (migration 000070) : `membres_conseil_discipline` (ordre, nom, qualité, convoqué,
+  présent) ; la séance rapproche les présents des convoqués par le nom, sans plus écraser la liste,
+  et le procès-verbal nomme les convoqués absents. `reunion_classe`, `reunion_personnel` et
+  `activite_classe` (pivots, en CASCADE comme les autres) ; une classe ou une personne d'un autre
+  établissement est refusée ; un changement de public est noté au journal (`public_modifie`).
+  `lignes_budget_coges` (montant en `BIGINT`, une ligne par sens et catégorie, journalisée).
+  Reprise des données existantes, la liste des convoqués d'un conseil déjà tenu étant relue dans
+  le journal ; les quatre colonnes JSON restent (migration additive) mais sont vidées.
+  `ArchitectureTest::test_chaque_colonne_json_a_sa_raison` : toute nouvelle colonne JSON doit être
+  justifiée.
+- **B-08** : `sites`, `classes.site_id` et `salles.site_id` documentés comme réservés (écarts de
+  `docs/README.md`) ; ni modèle ni écran tant qu'aucun client n'a plusieurs sites dans une entité.
+- **B-09** : `ArchitectureTest::test_aucune_table_ne_grossit_sans_fin` : 40 colonnes au plus par
+  table, `conseils_classe` gelée à 52.
+- **B-10** : `ArchitectureTest::test_un_ecran_ne_lit_une_table_enfant_que_par_son_parent` : dans
+  les écrans et contrôleurs, une table enfant (notes, participants, mouvements de caisse…) ne se
+  lit qu'avec un filtre sur son parent, et un identifiant de parent gardé dans une propriété
+  Livewire porte `#[Locked]`. Le test a trouvé trois fiches (activité, club, réunion) dont
+  l'identifiant pouvait être changé depuis le navigateur : verrouillées. La pièce reçue du dossier
+  se lit par `whereHas('inscription')`.
+- **B-11** : choix documenté dans le modèle `HistoriqueNote` et la migration 000061 (ajout seul,
+  comme le journal ; lu à partir d'une évaluation cloisonnée).

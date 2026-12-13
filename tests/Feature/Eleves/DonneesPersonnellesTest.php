@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Eleves;
 
+use App\Domaine\Communication\Modeles\MessageSortant;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Eleves\Modeles\Eleve;
 use App\Domaine\Eleves\Modeles\Inscription;
@@ -84,6 +85,54 @@ class DonneesPersonnellesTest extends ElevesTestCase
         app(PermissionRegistrar::class)->setPermissionsTeamId($this->entite->id);
         $this->expectException(RegleMetierException::class);
         app(DonneesPersonnelles::class)->dossier(Eleve::query()->findOrFail($ancien->id), $this->secretaire);
+    }
+
+    public function test_l_anonymisation_efface_le_texte_des_messages_de_la_famille_et_garde_les_pieces(): void
+    {
+        app(Parametres::class)->definir('donnees.anonymisation_annees', 10);
+        $ancien = $this->inscrire(['identite' => ['nom' => 'Bamba', 'prenoms' => 'Ali', 'date_naissance' => '2002-06-15'],
+            'responsables' => [['telephone' => '0709000001', 'email' => 'bamba@example.test', 'nom' => 'Bamba', 'prenoms' => 'Issa']]])->eleve;
+        // Awa est partie aussi, mais son parent a encore un enfant scolarisé : il reste identifiable.
+        $awa = $this->inscrire(['identite' => ['nom' => 'Koné', 'prenoms' => 'Awa', 'date_naissance' => '2003-02-02'], 'responsables' => [['telephone' => '0709000002', 'nom' => 'Koné', 'prenoms' => 'Moussa']]])->eleve;
+        $this->inscrire(['identite' => ['nom' => 'Koné', 'prenoms' => 'Ibrahim'], 'responsables' => [['telephone' => '0709000002', 'nom' => 'Koné', 'prenoms' => 'Moussa']]]);
+        $vieille = $this->ancienneAnnee($ancien);
+        DB::table('inscriptions')->where('eleve_id', $awa->id)->update(['annee_scolaire_id' => $vieille->id]);
+        $tuteur = $ancien->tuteurs()->firstOrFail();
+        // Une autre famille partage le numéro de M. Bamba (S2-11) : ce numéro reste le sien.
+        Tuteur::query()->create(['nom' => 'Bamba', 'prenoms' => 'Fatou', 'telephone' => '+2250709000001']);
+
+        $message = fn (string $canal, string $destinataire, string $contenu, string $statut, array $plus = []) => MessageSortant::query()->create($plus + [
+            'entite_id' => $this->entite->id, 'canal' => $canal, 'destinataire' => $destinataire, 'sujet' => 'Message de l’établissement',
+            'contenu' => $contenu, 'statut' => $statut, 'tentatives' => 1, 'envoye_le' => $statut === MessageSortant::ENVOYE ? now() : null,
+        ]);
+        $recu = $message('email', 'bamba@example.test', 'Paiement reçu pour Ali BAMBA.', MessageSortant::ENVOYE,
+            ['piece_jointe' => 'recus/1/recu-R-0001.pdf', 'piece_jointe_nom' => 'recu-R-0001.pdf', 'sujet' => 'Reçu de paiement : Ali BAMBA']);
+        $sms = $message('sms', '+2250709000001', 'Ali BAMBA est absent ce matin.', MessageSortant::ECHEC, ['nb_sms' => 1, 'derniere_erreur' => 'Numéro +2250709000001 injoignable']);
+        $courrier = $message(MessageSortant::CANAL_COURRIER, $tuteur->nomComplet(), 'Convocation : Ali BAMBA est convoqué en conseil de discipline.', MessageSortant::A_IMPRIMER);
+        $homonyme = $message(MessageSortant::CANAL_COURRIER, $tuteur->nomComplet(), 'Réunion des parents de la 3e 2 samedi.', MessageSortant::IMPRIME);
+        $deAwa = $message('sms', '+2250709000002', 'Awa KONÉ est absente ce matin.', MessageSortant::ENVOYE);
+        $dIbrahim = $message('sms', '+2250709000002', 'Ibrahim KONÉ est absent ce matin.', MessageSortant::ENVOYE);
+        $autreFamille = $message('email', 'autre@example.test', 'Ali BAMBA a rendu son livre.', MessageSortant::ENVOYE);
+
+        $this->artisan('talensys:anonymiser-anciens')->expectsOutputToContain('2 ancien(s) élève(s) anonymisé(s).')->assertSuccessful();
+
+        // Le parent anonymisé : ni texte ni adresse ; la trace (canal, date, statut, SMS) reste.
+        $recu->refresh();
+        $this->assertSame([DonneesPersonnelles::DESTINATAIRE_EFFACE, null, DonneesPersonnelles::CONTENU_EFFACE, MessageSortant::ENVOYE],
+            [$recu->destinataire, $recu->sujet, $recu->contenu, $recu->statut]);
+        $this->assertNotNull($recu->envoye_le);
+        $this->assertSame('recus/1/recu-R-0001.pdf', $recu->piece_jointe, 'Le reçu joint est une pièce comptable : il reste.');
+        $sms->refresh();
+        $this->assertSame(['+2250709000001', DonneesPersonnelles::CONTENU_EFFACE, MessageSortant::ABANDONNE, 1],
+            [$sms->destinataire, $sms->contenu, $sms->statut, $sms->nb_sms], 'Numéro partagé : il reste, le texte qui nomme Ali part ; le message en attente ne part plus.');
+        $courrier->refresh();
+        $this->assertSame([DonneesPersonnelles::DESTINATAIRE_EFFACE, MessageSortant::ABANDONNE], [$courrier->destinataire, $courrier->statut]);
+        $this->assertSame('Réunion des parents de la 3e 2 samedi.', $homonyme->fresh()->contenu, 'Un courrier au même nom qui ne concerne pas cette famille reste.');
+
+        // Le parent encore identifiable : seul le message qui nomme Awa perd son texte, pas son adresse.
+        $this->assertSame(['+2250709000002', DonneesPersonnelles::CONTENU_EFFACE], [$deAwa->fresh()->destinataire, $deAwa->fresh()->contenu]);
+        $this->assertSame('Ibrahim KONÉ est absent ce matin.', $dIbrahim->fresh()->contenu);
+        $this->assertSame('Ali BAMBA a rendu son livre.', $autreFamille->fresh()->contenu, 'Hors de la famille, rien n’est touché.');
     }
 
     /** Déplace l'inscription de l'élève dans une année 2014-2015 clôturée. */

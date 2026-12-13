@@ -13,11 +13,14 @@
     <table class="liste">
         <thead><tr><th>Nom</th><th>Qualité</th><th style="width: 30%;">Signature</th></tr></thead>
         <tbody>
-            @foreach ($conseil->membres as $membre)
-                <tr><td>{{ $membre['nom'] }}</td><td>{{ $membre['qualite'] }}</td><td style="height: 18pt;"></td></tr>
+            @foreach ($conseil->composition->where('present', true) as $membre)
+                <tr><td>{{ $membre->nom }}</td><td>{{ $membre->qualite }}</td><td style="height: 18pt;"></td></tr>
             @endforeach
         </tbody>
     </table>
+    @if ($conseil->composition->where('convoque', true)->where('present', false)->isNotEmpty())
+        <p>Convoqués absents : {{ $conseil->composition->where('convoque', true)->where('present', false)->map(fn ($m) => $m->nom.' ('.$m->qualite.')')->implode(', ') }}.</p>
+    @endif
     <p style="margin-top: 10pt;"><strong>Décision</strong></p>
     <p>{{ $conseil->decision }}</p>
     @if ($conseil->sanction)

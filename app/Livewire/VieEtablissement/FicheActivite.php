@@ -8,6 +8,7 @@ use App\Domaine\VieEtablissement\Modeles\Activite;
 use App\Domaine\VieEtablissement\Modeles\ParticipantActivite;
 use App\Domaine\VieEtablissement\Services\ClubsEtActivites;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -18,6 +19,7 @@ use Livewire\Component;
 #[Title('Activité')]
 class FicheActivite extends Component
 {
+    #[Locked]
     public int $activiteId;
 
     /** participants | annulation */

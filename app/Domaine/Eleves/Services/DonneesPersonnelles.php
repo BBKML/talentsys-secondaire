@@ -2,7 +2,9 @@
 
 namespace App\Domaine\Eleves\Services;
 
+use App\Domaine\Communication\Modeles\MessageSortant;
 use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Comptes\Support\Telephone;
 use App\Domaine\Eleves\Modeles\Eleve;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Eleves\Modeles\Tuteur;
@@ -13,11 +15,14 @@ use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Services\EntiteCourante;
 use App\Domaine\Socle\Services\Parametres;
+use App\Domaine\VieEtablissement\Modeles\ParticipantReunion;
+use App\Domaine\VieEtablissement\Modeles\Reunion;
 use App\Domaine\VieScolaire\Enums\StatutSanction;
 use App\Domaine\VieScolaire\Enums\TypeAbsence;
 use App\Domaine\VieScolaire\Modeles\Absence;
 use App\Domaine\VieScolaire\Modeles\Sanction;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -30,6 +35,11 @@ use Illuminate\Support\Facades\Storage;
  */
 final class DonneesPersonnelles
 {
+    /** Audit B-06 : ce qui remplace l'adresse et le texte d'un message effacé. */
+    public const DESTINATAIRE_EFFACE = 'Anonymisé';
+
+    public const CONTENU_EFFACE = 'Texte effacé : ce message concernait un ancien élève anonymisé.';
+
     public function __construct(
         private readonly Parametres $parametres,
         private readonly EntiteCourante $entite,
@@ -128,6 +138,9 @@ final class DonneesPersonnelles
 
     private function anonymiser(Eleve $eleve): void
     {
+        $eleve->loadMissing('responsabilites.tuteur');
+        $this->effacerMessages($eleve);
+
         if ($eleve->photo_chemin !== null) {
             Storage::disk('local')->delete($eleve->photo_chemin);
         }
@@ -159,5 +172,96 @@ final class DonneesPersonnelles
             ]);
             User::query()->where('tuteur_id', $tuteurId)->update(['actif' => false]);
         }
+    }
+
+    /**
+     * Audit B-06 (décision du 13/12/2026) : les messages envoyés à la famille gardent leur trace
+     * (canal, dates, statut, nombre de SMS) mais perdent leur texte. Ceux de l'élève et des
+     * responsables anonymisés avec lui perdent aussi l'adresse ; ceux d'un responsable qui reste
+     * identifiable (un autre enfant scolarisé) ne perdent que les messages qui nomment l'élève. Un
+     * message encore en attente ne part plus. La pièce jointe (le reçu) est une pièce comptable
+     * gardée, comme les bulletins, les autres PDF et le journal. À appeler avant d'effacer les
+     * coordonnées : c'est par elles qu'on retrouve les messages.
+     */
+    private function effacerMessages(Eleve $eleve): void
+    {
+        $noms = array_map(fn (string $nom) => '%'.addcslashes($nom, '%_\\').'%', [$eleve->prenoms.' '.$eleve->nom, $eleve->nom.' '.$eleve->prenoms]);
+        $nommant = function (Builder $requete) use ($noms): Builder {
+            foreach ($noms as $nom) {
+                $requete->orWhere('contenu', 'like', $nom)->orWhere('sujet', 'like', $nom);
+            }
+
+            return $requete;
+        };
+
+        $adressesEffacees = User::query()->where('eleve_id', $eleve->id)->pluck('email')->filter()->map(fn ($email) => mb_strtolower((string) $email))->all();
+        $courriersEffaces = ['Aux parents de '.$eleve->prenoms.' '.$eleve->nom];
+        $adressesGardees = [];
+        $anonymises = [];
+        foreach ($eleve->responsabilites as $responsabilite) {
+            $tuteur = $responsabilite->tuteur;
+            $identifiable = Eleve::query()->whereNull('anonymise_le')->whereKeyNot($eleve->id)
+                ->whereHas('responsabilites', fn ($q) => $q->where('tuteur_id', $tuteur->id))->exists();
+            if ($identifiable) {
+                array_push($adressesGardees, ...$this->adresses($tuteur), ...$this->nomsSurCourrier($tuteur));
+            } else {
+                array_push($adressesEffacees, ...$this->adresses($tuteur));
+                array_push($courriersEffaces, ...$this->nomsSurCourrier($tuteur));
+                $anonymises[] = $tuteur->id;
+            }
+        }
+
+        // Numéro ou adresse partagé avec un responsable qui reste identifiable (S2-11) : l'adresse est aussi la sienne.
+        $partagees = Tuteur::query()->whereNull('anonymise_le')->whereNotIn('id', $anonymises)
+            ->where(fn ($q) => $q->whereIn('telephone', $adressesEffacees)->orWhereIn('telephone_2', $adressesEffacees)->orWhereIn('email', $adressesEffacees))
+            ->get()->flatMap(fn (Tuteur $autre) => $this->adresses($autre))->all();
+        $adressesGardees = array_merge($adressesGardees, array_intersect($adressesEffacees, $partagees));
+        $adressesEffacees = array_diff($adressesEffacees, $partagees);
+
+        $this->effacer(MessageSortant::query()->whereIn('destinataire', array_values(array_unique($adressesEffacees))), true);
+        // Courrier : adressé par le nom, qu'un autre parent peut porter ; il doit aussi nommer l'élève
+        // ou convoquer ce responsable à une réunion.
+        $this->effacer(MessageSortant::query()->where('canal', MessageSortant::CANAL_COURRIER)->whereIn('destinataire', array_values(array_unique($courriersEffaces)))
+            ->where(fn (Builder $q) => $nommant($q)->orWhere(fn (Builder $r) => $r->where('origine_type', (new Reunion)->getMorphClass())
+                ->whereIn('origine_id', ParticipantReunion::query()->whereIn('tuteur_id', $anonymises)->select('reunion_id')))), true);
+        $this->effacer(MessageSortant::query()->whereIn('destinataire', array_values(array_unique($adressesGardees)))->where($nommant), false);
+    }
+
+    /** @param  Builder<MessageSortant>  $messages */
+    private function effacer(Builder $messages, bool $avecAdresse): void
+    {
+        (clone $messages)->whereIn('statut', [MessageSortant::EN_ATTENTE, MessageSortant::ECHEC, MessageSortant::PLAFOND, MessageSortant::A_IMPRIMER])
+            ->update(['statut' => MessageSortant::ABANDONNE]);
+        $messages->update(['sujet' => null, 'contenu' => self::CONTENU_EFFACE]
+            + ($avecAdresse ? ['destinataire' => self::DESTINATAIRE_EFFACE, 'derniere_erreur' => null] : []));
+    }
+
+    /**
+     * Les adresses sous lesquelles un message à ce responsable a pu être noté : téléphones (format
+     * enregistré et format international), e-mails (fiche et compte du portail).
+     *
+     * @return list<string>
+     */
+    private function adresses(Tuteur $tuteur): array
+    {
+        $adresses = [];
+        foreach ([$tuteur->telephone, $tuteur->telephone_2] as $numero) {
+            if ($numero !== null && trim($numero) !== '') {
+                $adresses[] = trim($numero);
+                $adresses[] = (string) Telephone::normaliser($numero);
+            }
+        }
+        $emails = User::query()->where('tuteur_id', $tuteur->id)->pluck('email')->push($tuteur->email);
+        foreach ($emails->filter() as $email) {
+            $adresses[] = mb_strtolower(trim((string) $email));
+        }
+
+        return array_values(array_filter($adresses, fn (string $a) => $a !== ''));
+    }
+
+    /** @return list<string> le nom porté sur un courrier papier, avec ou sans civilité */
+    private function nomsSurCourrier(Tuteur $tuteur): array
+    {
+        return array_values(array_unique([$tuteur->nomComplet(), trim($tuteur->nom.' '.$tuteur->prenoms)]));
     }
 }

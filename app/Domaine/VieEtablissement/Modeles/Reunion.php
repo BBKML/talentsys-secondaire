@@ -3,6 +3,8 @@
 namespace App\Domaine\VieEtablissement\Modeles;
 
 use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Pedagogie\Modeles\Classe;
+use App\Domaine\Pedagogie\Modeles\Personnel;
 use App\Domaine\Socle\Concerns\AppartientAUneEntite;
 use App\Domaine\Socle\Concerns\Journalise;
 use App\Domaine\VieEtablissement\Enums\StatutReunion;
@@ -10,6 +12,7 @@ use App\Domaine\VieEtablissement\Enums\TypeReunion;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -22,7 +25,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonImmutable $debut_le
  * @property string|null $lieu
  * @property string|null $ordre_du_jour
- * @property array{classes?: list<int>, personnels?: list<int>}|null $cible
  * @property StatutReunion $statut
  * @property CarbonImmutable|null $convoquee_le
  * @property string|null $pv_contenu
@@ -40,7 +42,7 @@ class Reunion extends Model
     use Journalise;
 
     protected $fillable = [
-        'entite_id', 'type', 'titre', 'debut_le', 'lieu', 'ordre_du_jour', 'cible', 'statut', 'convoquee_le',
+        'entite_id', 'type', 'titre', 'debut_le', 'lieu', 'ordre_du_jour', 'statut', 'convoquee_le',
         'pv_contenu', 'pv_chemin', 'pv_version', 'pv_valide_le', 'pv_valide_par', 'pv_motif_correction', 'motif_annulation', 'creee_par',
     ];
 
@@ -49,7 +51,6 @@ class Reunion extends Model
         return [
             'type' => TypeReunion::class,
             'statut' => StatutReunion::class,
-            'cible' => 'array',
             'debut_le' => 'immutable_datetime',
             'convoquee_le' => 'immutable_datetime',
             'pv_valide_le' => 'immutable_datetime',
@@ -61,6 +62,18 @@ class Reunion extends Model
     public function participants(): HasMany
     {
         return $this->hasMany(ParticipantReunion::class);
+    }
+
+    /** @return BelongsToMany<Classe, $this> classes dont les parents sont convoqués (audit B-07) */
+    public function classes(): BelongsToMany
+    {
+        return $this->belongsToMany(Classe::class, 'reunion_classe');
+    }
+
+    /** @return BelongsToMany<Personnel, $this> personnel convoqué ; aucun = tout le personnel selon le type */
+    public function personnels(): BelongsToMany
+    {
+        return $this->belongsToMany(Personnel::class, 'reunion_personnel');
     }
 
     /** @return BelongsTo<User, $this> */

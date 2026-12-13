@@ -8,12 +8,14 @@ use App\Domaine\Communication\Services\MessagesFamilles;
 use App\Domaine\Communication\Services\ModelesMessages;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Eleves\Modeles\Inscription;
+use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Pedagogie\Modeles\Personnel;
 use App\Domaine\Socle\Documents\Pdf;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Services\EntiteCourante;
+use App\Domaine\Socle\Services\JournalAudit;
 use App\Domaine\VieEtablissement\Enums\StatutReunion;
 use App\Domaine\VieEtablissement\Enums\TypeReunion;
 use App\Domaine\VieEtablissement\Modeles\MembreCoges;
@@ -40,18 +42,26 @@ final class Reunions
         private readonly Messagerie $messagerie,
         private readonly ModelesMessages $modeles,
         private readonly Pdf $pdf,
+        private readonly JournalAudit $journal,
     ) {}
 
     /** @param  array<string, mixed>  $donnees  type, titre, debut_le (Y-m-d\TH:i), lieu, ordre_du_jour, classes, personnels */
     public function programmer(array $donnees, User $auteur): Reunion
     {
         $this->exigerDroit($auteur, 'reunions.gerer');
+        [$valeurs, $classes, $personnels] = $this->valeurs($donnees);
 
-        return Reunion::query()->create($this->valeurs($donnees) + [
-            'entite_id' => $this->entiteCourante->pourSaisie(),
-            'statut' => StatutReunion::Prevue,
-            'creee_par' => $auteur->id,
-        ]);
+        return DB::transaction(function () use ($valeurs, $classes, $personnels, $auteur) {
+            $reunion = Reunion::query()->create($valeurs + [
+                'entite_id' => $this->entiteCourante->pourSaisie(),
+                'statut' => StatutReunion::Prevue,
+                'creee_par' => $auteur->id,
+            ]);
+            $reunion->classes()->sync($classes);
+            $reunion->personnels()->sync($personnels);
+
+            return $reunion;
+        });
     }
 
     /** @param  array<string, mixed>  $donnees */
@@ -61,7 +71,17 @@ final class Reunions
         if ($reunion->statut !== StatutReunion::Prevue) {
             throw new RegleMetierException('Cette réunion est '.mb_strtolower($reunion->statut->libelle()).' : sa programmation ne change plus.');
         }
-        $reunion->update($this->valeurs($donnees));
+        [$valeurs, $classes, $personnels] = $this->valeurs($donnees);
+        DB::transaction(function () use ($reunion, $valeurs, $classes, $personnels) {
+            $reunion->update($valeurs);
+            $avant = $this->public($reunion);
+            $reunion->classes()->sync($classes);
+            $reunion->personnels()->sync($personnels);
+            $apres = $this->public($reunion);
+            if ($avant !== $apres) {
+                $this->journal->noter($reunion, 'public_modifie', null, ['avant' => $avant, 'apres' => $apres]);
+            }
+        });
 
         return $reunion->refresh();
     }
@@ -292,7 +312,7 @@ final class Reunions
 
     /**
      * @param  array<string, mixed>  $donnees
-     * @return array<string, mixed>
+     * @return array{0: array<string, mixed>, 1: list<int>, 2: list<int>} colonnes de la réunion, classes et personnel convoqués
      */
     private function valeurs(array $donnees): array
     {
@@ -303,24 +323,56 @@ final class Reunions
         if ($debut === false) {
             throw new RegleMetierException('Indiquez la date et l’heure de la réunion.');
         }
-        $classes = array_values(array_unique(array_map('intval', array_filter((array) ($donnees['classes'] ?? [])))));
-        $personnels = array_values(array_unique(array_map('intval', array_filter((array) ($donnees['personnels'] ?? [])))));
+        $classes = $type->convoqueParents() ? $this->classesDeLEtablissement($donnees['classes'] ?? []) : [];
+        $personnels = $type->convoquePersonnel() ? $this->personnelDeLEtablissement($donnees['personnels'] ?? []) : [];
         if ($type === TypeReunion::Parents && $classes === []) {
             throw new RegleMetierException('Choisissez au moins une classe dont les parents sont convoqués.');
         }
 
-        return [
+        return [[
             'type' => $type, 'titre' => mb_substr($titre, 0, 150), 'debut_le' => $debut,
             'lieu' => mb_substr(trim((string) ($donnees['lieu'] ?? '')), 0, 120) ?: null,
             'ordre_du_jour' => trim((string) ($donnees['ordre_du_jour'] ?? '')) ?: null,
-            'cible' => ['classes' => $type->convoqueParents() ? $classes : [], 'personnels' => $type->convoquePersonnel() ? $personnels : []],
+        ], $classes, $personnels];
+    }
+
+    /** @return list<int> */
+    private function classesDeLEtablissement(mixed $saisie): array
+    {
+        $ids = array_values(array_unique(array_map('intval', array_filter((array) $saisie))));
+        $connues = Classe::query()->whereIn('id', $ids)->pluck('id')->map(fn ($id) => (int) $id)->all();
+        if (count($connues) !== count($ids)) {
+            throw new RegleMetierException('Une des classes choisies n’existe pas dans cet établissement : rechargez la page.');
+        }
+
+        return $ids;
+    }
+
+    /** @return list<int> */
+    private function personnelDeLEtablissement(mixed $saisie): array
+    {
+        $ids = array_values(array_unique(array_map('intval', array_filter((array) $saisie))));
+        $connus = Personnel::query()->deLEntiteCourante()->whereIn('id', $ids)->pluck('id')->map(fn ($id) => (int) $id)->all();
+        if (count($connus) !== count($ids)) {
+            throw new RegleMetierException('Une des personnes choisies ne fait pas partie du personnel de cet établissement : rechargez la page.');
+        }
+
+        return $ids;
+    }
+
+    /** @return array{classes: list<int>, personnels: list<int>} */
+    private function public(Reunion $reunion): array
+    {
+        return [
+            'classes' => $reunion->classes()->allRelatedIds()->map(fn ($id) => (int) $id)->sort()->values()->all(),
+            'personnels' => $reunion->personnels()->allRelatedIds()->map(fn ($id) => (int) $id)->sort()->values()->all(),
         ];
     }
 
     /** @return Collection<int, Inscription> */
     private function inscriptionsCiblees(Reunion $reunion): Collection
     {
-        $classes = $reunion->cible['classes'] ?? [];
+        $classes = $reunion->classes()->allRelatedIds()->all();
         if ($classes === []) {
             return collect();
         }
@@ -332,7 +384,7 @@ final class Reunions
     /** @return Collection<int, Personnel> */
     private function personnelCible(Reunion $reunion): Collection
     {
-        $choisis = $reunion->cible['personnels'] ?? [];
+        $choisis = $reunion->personnels()->allRelatedIds()->all();
         // Réunion du personnel ou conseil d'enseignement sans choix : tout le personnel actif.
         if ($choisis === [] && $reunion->type === TypeReunion::Autre) {
             return collect();

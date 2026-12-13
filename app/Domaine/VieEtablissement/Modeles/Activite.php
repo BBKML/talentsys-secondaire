@@ -4,6 +4,7 @@ namespace App\Domaine\VieEtablissement\Modeles;
 
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Finances\Modeles\TypeFrais;
+use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Socle\Concerns\AppartientAUneEntite;
 use App\Domaine\Socle\Concerns\Journalise;
 use App\Domaine\VieEtablissement\Enums\StatutReunion;
@@ -11,6 +12,7 @@ use App\Domaine\VieEtablissement\Enums\TypeActivite;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -25,7 +27,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonImmutable|null $date_fin
  * @property string|null $lieu
  * @property int|null $club_id
- * @property array{classes?: list<int>}|null $cible
  * @property bool $autorisation_requise
  * @property int|null $type_frais_id
  * @property int|null $budget
@@ -42,7 +43,7 @@ class Activite extends Model
     use Journalise;
 
     protected $fillable = [
-        'entite_id', 'titre', 'type', 'date_debut', 'date_fin', 'lieu', 'club_id', 'cible', 'autorisation_requise', 'type_frais_id',
+        'entite_id', 'titre', 'type', 'date_debut', 'date_fin', 'lieu', 'club_id', 'autorisation_requise', 'type_frais_id',
         'budget', 'bilan', 'statut', 'validee_le', 'validee_par', 'motif_annulation', 'creee_par',
     ];
 
@@ -51,7 +52,6 @@ class Activite extends Model
         return [
             'type' => TypeActivite::class,
             'statut' => StatutReunion::class,
-            'cible' => 'array',
             'date_debut' => 'immutable_datetime',
             'date_fin' => 'immutable_datetime',
             'validee_le' => 'immutable_datetime',
@@ -76,6 +76,12 @@ class Activite extends Model
     public function participants(): HasMany
     {
         return $this->hasMany(ParticipantActivite::class);
+    }
+
+    /** @return BelongsToMany<Classe, $this> classes concernées (audit B-07) ; aucune : les membres du club */
+    public function classes(): BelongsToMany
+    {
+        return $this->belongsToMany(Classe::class, 'activite_classe');
     }
 
     /** @return BelongsTo<User, $this> */

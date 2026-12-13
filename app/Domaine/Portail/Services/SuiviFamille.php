@@ -24,6 +24,8 @@ use App\Domaine\VieScolaire\Modeles\Appel;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
 
 /**
@@ -173,12 +175,14 @@ final class SuiviFamille
             ->whereBetween('date_prevue', [$debut->toDateString(), $fin->endOfDay()->toDateTimeString()])->get() as $conseil) {
             $lignes[] = ['debut' => CarbonImmutable::parse($conseil->date_prevue), 'fin' => null, 'libelle' => 'Conseil de classe de la '.$inscription->classe->nom, 'nature' => 'Conseil de classe'];
         }
+        // Réunion de toutes les classes (aucune choisie) ou de la classe de l'élève.
         foreach (! $avecReunions ? [] : Reunion::query()->where('type', TypeReunion::Parents)->where('statut', StatutReunion::Prevue)
-            ->whereBetween('debut_le', [$debut->toDateTimeString(), $fin->endOfDay()->toDateTimeString()])->get() as $reunion) {
-            $classes = $reunion->cible['classes'] ?? [];
-            if ($classes === [] || in_array($inscription->classe_id, array_map('intval', $classes), true)) {
-                $lignes[] = ['debut' => $reunion->debut_le, 'fin' => null, 'libelle' => $reunion->titre.' · '.$reunion->debut_le->format('H\hi').($reunion->lieu ? ' · '.$reunion->lieu : ''), 'nature' => 'Réunion de parents'];
-            }
+            ->whereBetween('debut_le', [$debut->toDateTimeString(), $fin->endOfDay()->toDateTimeString()])
+            ->where(fn (Builder $q) => $q->whereNotExists(fn (QueryBuilder $c) => $c->from('reunion_classe')->whereColumn('reunion_classe.reunion_id', 'reunions.id'))
+                ->orWhereExists(fn (QueryBuilder $c) => $c->from('reunion_classe')->whereColumn('reunion_classe.reunion_id', 'reunions.id')
+                    ->where('reunion_classe.classe_id', $inscription->classe_id)))
+            ->get() as $reunion) {
+            $lignes[] = ['debut' => $reunion->debut_le, 'fin' => null, 'libelle' => $reunion->titre.' · '.$reunion->debut_le->format('H\hi').($reunion->lieu ? ' · '.$reunion->lieu : ''), 'nature' => 'Réunion de parents'];
         }
         usort($lignes, fn (array $a, array $b) => $a['debut'] <=> $b['debut']);
 
