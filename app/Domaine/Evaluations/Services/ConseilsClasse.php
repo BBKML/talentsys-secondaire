@@ -214,7 +214,8 @@ final class ConseilsClasse
         $etablissement = trim($etablissement);
         $valeur = trim($moyenne);
         if ($valeur === '') {
-            MoyenneReportee::query()->where('inscription_id', $inscription->id)->where('periode_id', $periode->id)->delete();
+            // Une à une : chaque retrait passe au journal d'audit (audit B-05).
+            MoyenneReportee::query()->where('inscription_id', $inscription->id)->where('periode_id', $periode->id)->get()->each->delete();
 
             return;
         }

@@ -22,7 +22,9 @@
    npm run build
    ```
 
-3. Copiez `.env.example` en `.env`, puis générez la clé : `php artisan key:generate`.
+3. Copiez `.env.example` en `.env`, puis générez la clé : `php artisan key:generate`. Recopiez la
+   ligne `APP_KEY` obtenue et rangez-la au coffre avec le mot de passe des sauvegardes : sans elle,
+   une sauvegarde restaurée sur un autre serveur perd la santé des élèves et l'infirmerie.
 4. Le site web doit pointer sur le dossier `public/`. Le compte du serveur web doit pouvoir écrire
    dans `storage/` et `bootstrap/cache/`.
 

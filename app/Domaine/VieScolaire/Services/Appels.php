@@ -11,6 +11,7 @@ use App\Domaine\Pedagogie\Modeles\Affectation;
 use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
+use App\Domaine\Socle\Services\JournalAudit;
 use App\Domaine\Socle\Services\Parametres;
 use App\Domaine\VieScolaire\Enums\DemiJournee;
 use App\Domaine\VieScolaire\Enums\StatutAbsence;
@@ -39,6 +40,7 @@ final class Appels
         private readonly Sanctions $sanctions,
         private readonly Infirmerie $infirmerie,
         private readonly EmploisDuTemps $emplois,
+        private readonly JournalAudit $journal,
     ) {}
 
     /** Jours pendant lesquels l'enseignant peut encore saisir un appel passé (0 = le jour même). */
@@ -242,7 +244,9 @@ final class Appels
 
     /**
      * UX-07 : « Annuler » juste après la validation : l'appel retrouve exactement son état d'avant.
-     * Les parents ne sont pas encore prévenus (l'avis part après le délai d'annulation).
+     * Les parents ne sont pas encore prévenus (l'avis part après le délai d'annulation). Écriture
+     * directe (lignes brutes remises à l'identique), notée au journal : qui a annulé, combien
+     * d'absences ont disparu (audit B-05).
      *
      * @param  array{valide_le: string|null, fait_par: int|null, absences: list<array<string, mixed>>}  $avant
      */
@@ -254,11 +258,16 @@ final class Appels
         }
 
         DB::transaction(function () use ($appel, $avant) {
-            DB::table('absences')->where('appel_id', $appel->id)->delete();
+            $annulees = DB::table('absences')->where('appel_id', $appel->id)->delete();
             if ($avant['absences'] !== []) {
                 DB::table('absences')->insert($avant['absences']);
             }
             DB::table('appels')->where('id', $appel->id)->update(['valide_le' => $avant['valide_le'], 'fait_par' => $avant['fait_par']]);
+            $this->journal->noter($appel, 'annulation_appel', null, [
+                'absences_retirees' => $annulees,
+                'absences_remises' => count($avant['absences']),
+                'valide_le' => $avant['valide_le'],
+            ]);
         });
     }
 

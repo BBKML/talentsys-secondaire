@@ -10,6 +10,7 @@ use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Services\EntiteCourante;
+use App\Domaine\Socle\Services\JournalAudit;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -41,7 +42,7 @@ class Ministere extends Component
         }
     }
 
-    public function exporter(string $format): ?StreamedResponse
+    public function exporter(string $format, JournalAudit $journal): ?StreamedResponse
     {
         $this->authorize('rapports.ministere');
         $annee = $this->annee();
@@ -59,6 +60,7 @@ class Ministere extends Component
 
             return null;
         }
+        $journal->noterExport('Rapport au ministère', ['modele' => $this->exporteur, 'format' => $format, 'mois' => $this->mois]);
 
         return response()->streamDownload(fn () => print ($fichier['contenu']), $fichier['nom'], ['Content-Type' => $fichier['type']]);
     }

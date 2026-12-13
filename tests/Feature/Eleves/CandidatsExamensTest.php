@@ -10,6 +10,7 @@ use App\Domaine\Pedagogie\Modeles\Serie;
 use App\Domaine\Pedagogie\Services\Classes;
 use App\Domaine\Socle\Services\EntiteCourante;
 use App\Livewire\Examens\Candidats;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
@@ -127,6 +128,8 @@ class CandidatsExamensTest extends ElevesTestCase
             ->assertSee('YAO Konan : matricule national manquant')
             ->assertSee('Aucun modèle officiel')
             ->call('exporterExcel')->assertFileDownloaded();
+        $this->assertEquals(['libelle' => 'Candidats aux examens (Excel)', 'filtres' => ['examen' => 'BEPC']],
+            json_decode((string) DB::table('journal_audit')->where('action', 'export')->value('apres'), true), 'Audit B-04 : export noté au journal.');
     }
 
     /** @return list<list<mixed>> */

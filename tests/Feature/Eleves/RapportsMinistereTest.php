@@ -10,6 +10,7 @@ use App\Domaine\Eleves\Services\Mouvements;
 use App\Domaine\VieScolaire\Modeles\Absence;
 use App\Livewire\Rapports\Ministere;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
@@ -110,5 +111,6 @@ class RapportsMinistereTest extends ElevesTestCase
             ->assertSee('ADOU Marc')
             ->assertSee('ÉcoleMédia', false)
             ->call('exporter', 'excel')->assertFileDownloaded();
+        $this->assertSame('Rapport au ministère', json_decode((string) DB::table('journal_audit')->where('action', 'export')->value('apres'), true)['libelle'] ?? null);
     }
 }

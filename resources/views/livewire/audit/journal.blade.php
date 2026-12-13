@@ -43,7 +43,7 @@
                                 <td class="text-sm whitespace-nowrap tabular-nums">{{ \Carbon\CarbonImmutable::parse($entree->cree_le)->format('d/m/Y H:i:s') }}</td>
                                 <td class="text-sm">{{ $entree->auteur_nom ? $entree->auteur_nom.' '.$entree->auteur_prenoms : 'Système' }}</td>
                                 <td class="text-sm">{{ $actions[$entree->action] ?? $entree->action }}</td>
-                                <td class="text-sm whitespace-nowrap">{{ $objets[$entree->sujet_type] ?? $entree->sujet_type }} <span class="text-texte-2">n° {{ $entree->sujet_id }}</span></td>
+                                <td class="text-sm whitespace-nowrap">{{ $objets[$entree->sujet_type] ?? $entree->sujet_type }} @if ($entree->sujet_id)<span class="text-texte-2">n° {{ $entree->sujet_id }}</span>@endif</td>
                                 <td class="max-w-[420px] text-sm text-texte-2">
                                     <span class="line-clamp-2 break-words">{{ $resume($entree) }}</span>
                                     @if ($entree->motif)<span class="block text-texte">Motif : {{ $entree->motif }}</span>@endif

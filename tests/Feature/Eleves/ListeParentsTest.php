@@ -216,6 +216,26 @@ class ListeParentsTest extends ElevesTestCase
         $this->assertStringStartsWith('%PDF', (string) $pdf->getContent());
     }
 
+    /** Audit B-04 : chaque export laisse au journal qui l'a fait, quand et avec quels filtres. */
+    public function test_chaque_export_est_note_au_journal(): void
+    {
+        $this->connecter($this->secretaire, $this->entite);
+        $this->get(route('parents.excel', ['classe' => $this->terminaleD->id, 'page' => 2]))->assertOk();
+        $this->get(route('parents.pdf'))->assertOk();
+
+        $exports = DB::table('journal_audit')->where('action', 'export')->orderBy('id')->get();
+        $this->assertCount(2, $exports);
+        $premier = $exports->first();
+        $this->assertSame([$this->secretaire->id, $this->entite->id, 'export', 0], [(int) $premier->user_id, (int) $premier->entite_id, $premier->sujet_type, (int) $premier->sujet_id]);
+        $this->assertEquals(['libelle' => 'Liste des parents (Excel)', 'filtres' => ['classe' => (string) $this->terminaleD->id]], json_decode((string) $premier->apres, true));
+        $this->assertSame(['libelle' => 'Liste des parents (PDF)'], json_decode((string) $exports[1]->apres, true), 'Sans filtre, pas de clé « filtres ».');
+
+        // Un export refusé n'est pas un export.
+        $this->connecter($this->creerUtilisateur($this->entite, 'comptable'), $this->entite);
+        $this->get(route('parents.excel'))->assertForbidden();
+        $this->assertSame(2, DB::table('journal_audit')->where('action', 'export')->count());
+    }
+
     public function test_l_ecran_par_la_vraie_requete(): void
     {
         $this->action($this->secretaire, $this->entite, route('parents'), 'ouvrir', [$this->kouassi->id])->assertOk();

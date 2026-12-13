@@ -6,6 +6,8 @@ use App\Domaine\Communication\Services\Alertes;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\Sauvegarde;
+use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use RecursiveDirectoryIterator;
@@ -19,11 +21,25 @@ use ZipArchive;
  * Sauvegarde et restauration (SOC-09, CA-SOC-03).
  *
  * Archive ZIP : base.sql (mysqldump), fichiers/ (copie de storage/app/private)
- * et manifeste.json (version, date, nombre de lignes de chaque table). Le
- * manifeste permet de contrôler qu'une restauration redonne les mêmes données.
+ * et manifeste.json (version, date, nombre de lignes de chaque table, empreinte
+ * de la clé de chiffrement). Le manifeste permet de contrôler qu'une restauration
+ * redonne les mêmes données, lisibles avec la clé du serveur (audit B-01).
  */
 final class Sauvegardes
 {
+    /**
+     * Colonnes chiffrées avec la clé de l'application (APP_KEY, cast « encrypted ») : avec une autre
+     * clé, elles sont illisibles. Tenue à jour par un test qui relit les casts des modèles.
+     */
+    public const COLONNES_CHIFFREES = [
+        'eleves' => ['sante'],
+        'passages_infirmerie' => ['motif', 'soins'],
+        'users' => ['deux_facteurs_secret', 'deux_facteurs_codes'],
+        'visites_medicales' => ['type', 'observations'],
+    ];
+
+    public const TEXTE_ILLISIBLE = 'Donnée illisible : la sauvegarde a été restaurée sans sa clé de chiffrement.';
+
     public function __construct(
         private readonly OutilsMysql $outils,
         private readonly Rotation $rotation,
@@ -92,9 +108,13 @@ final class Sauvegardes
     /**
      * Restaure une archive et compare le résultat au manifeste.
      *
-     * @return array{tables: array<string, array{attendu: int, obtenu: int}>, conforme: bool}
+     * Une archive faite avec une autre clé de chiffrement est refusée avant toute écriture : la santé,
+     * l'infirmerie et la double authentification y seraient illisibles. $malgreCle passe outre (clé
+     * perdue) : ces valeurs sont alors remplacées par une mention « illisible », tout le reste est restauré.
+     *
+     * @return array{tables: array<string, array{attendu: int, obtenu: int}>, conforme: bool, cle: 'identique'|'differente'|'inconnue', illisibles: array<string, int>, neutralisees: bool}
      */
-    public function restaurer(string $archive, ?string $motDePasse = null): array
+    public function restaurer(string $archive, ?string $motDePasse = null, bool $malgreCle = false): array
     {
         if (! is_file($archive)) {
             throw new RegleMetierException("Archive introuvable : $archive");
@@ -125,16 +145,46 @@ final class Sauvegardes
             $zip->close();
 
             $manifeste = json_decode((string) file_get_contents($extraction.'/manifeste.json'), true, flags: JSON_THROW_ON_ERROR);
+            $empreinte = $manifeste['cle_chiffrement'] ?? null;
+            $cle = match (true) {
+                ! is_string($empreinte) => 'inconnue',
+                $this->cleConnue($empreinte) => 'identique',
+                default => 'differente',
+            };
+            if ($cle === 'differente' && ! $malgreCle) {
+                throw new RegleMetierException('Cette sauvegarde a été faite avec une autre clé de chiffrement (APP_KEY) que celle de ce serveur : '
+                    .'la santé des élèves, l’infirmerie et la double authentification y seraient illisibles. Rien n’a été modifié. '
+                    .'Remettez l’ancienne clé dans APP_KEY du fichier .env (ou ajoutez-la à APP_PREVIOUS_KEYS), puis relancez. '
+                    .'Si cette clé est perdue, relancez avec --malgre-cle : ces données seront remplacées par une mention « illisible », tout le reste sera restauré.');
+            }
+
             $this->importerBase($extraction.'/base.sql');
 
             if (is_dir($extraction.'/fichiers')) {
                 File::copyDirectory($extraction.'/fichiers', storage_path('app/private'));
             }
 
-            return $this->comparer($manifeste['tables'] ?? []);
+            $illisibles = $this->donneesIllisibles($malgreCle);
+
+            return $this->comparer($manifeste['tables'] ?? []) + [
+                'cle' => $cle,
+                'illisibles' => $illisibles,
+                'neutralisees' => $malgreCle && array_sum($illisibles) > 0,
+            ];
         } finally {
             File::deleteDirectory($extraction);
         }
+    }
+
+    /**
+     * Empreinte de la clé de chiffrement : reconnaît la clé d'une archive sans jamais l'y écrire
+     * (HMAC à sens unique, la clé ne se déduit pas de l'empreinte).
+     */
+    public function empreinteCle(string $cle): string
+    {
+        $brute = str_starts_with($cle, 'base64:') ? (string) base64_decode(substr($cle, 7), true) : $cle;
+
+        return hash_hmac('sha256', 'TalentSys : clé de chiffrement des données', $brute);
     }
 
     /** @return array<string, int> */
@@ -211,6 +261,7 @@ final class Sauvegardes
             'version' => config('talensys.general.version'),
             'date' => now()->toIso8601String(),
             'base' => config('database.connections.'.config('database.default').'.database'),
+            'cle_chiffrement' => $this->empreinteCle((string) config('app.key')),
             'tables' => $this->compterLignes(),
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
 
@@ -290,6 +341,69 @@ final class Sauvegardes
         }
 
         return ['tables' => $tables, 'conforme' => $conforme];
+    }
+
+    /** La clé de l'archive est-elle celle du serveur, ou l'une de ses anciennes clés (APP_PREVIOUS_KEYS) ? */
+    private function cleConnue(string $empreinte): bool
+    {
+        $cles = [config('app.key'), ...(array) config('app.previous_keys', [])];
+        foreach ($cles as $cle) {
+            if (is_string($cle) && $cle !== '' && hash_equals($this->empreinteCle($cle), $empreinte)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Compte, colonne par colonne, les valeurs chiffrées que la clé du serveur ne sait pas lire. Avec
+     * $neutraliser, les remplace : mention « illisible » chiffrée avec la clé actuelle, double
+     * authentification désactivée (le compte la reconfigure à sa prochaine connexion).
+     *
+     * @return array<string, int> « table.colonne » => nombre de valeurs illisibles
+     */
+    private function donneesIllisibles(bool $neutraliser): array
+    {
+        $parColonne = [];
+        foreach (self::COLONNES_CHIFFREES as $table => $colonnes) {
+            foreach ($colonnes as $colonne) {
+                $ids = [];
+                DB::table($table)->whereNotNull($colonne)->orderBy('id')->select(['id', $colonne])
+                    ->chunk(500, function ($lignes) use ($colonne, &$ids) {
+                        foreach ($lignes as $ligne) {
+                            try {
+                                Crypt::decryptString((string) $ligne->{$colonne});
+                            } catch (DecryptException) {
+                                $ids[] = (int) $ligne->id;
+                            }
+                        }
+                    });
+                $parColonne[$table][$colonne] = $ids;
+            }
+        }
+
+        if ($neutraliser) {
+            foreach ($parColonne as $table => $colonnes) {
+                foreach ($colonnes as $colonne => $ids) {
+                    $valeurs = $table === 'users'
+                        ? ['deux_facteurs_secret' => null, 'deux_facteurs_codes' => null, 'deux_facteurs_active_le' => null]
+                        : [$colonne => Crypt::encryptString(self::TEXTE_ILLISIBLE)];
+                    foreach (array_chunk($ids, 500) as $paquet) {
+                        DB::table($table)->whereIn('id', $paquet)->update($valeurs);
+                    }
+                }
+            }
+        }
+
+        $illisibles = [];
+        foreach ($parColonne as $table => $colonnes) {
+            foreach ($colonnes as $colonne => $ids) {
+                $illisibles["$table.$colonne"] = count($ids);
+            }
+        }
+
+        return $illisibles;
     }
 
     private function motDePasse(): ?string

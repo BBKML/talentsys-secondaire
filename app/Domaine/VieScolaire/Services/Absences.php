@@ -7,6 +7,7 @@ use App\Domaine\Eleves\Enums\TypeDocument;
 use App\Domaine\Eleves\Modeles\DocumentDelivre;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
+use App\Domaine\Socle\Services\JournalAudit;
 use App\Domaine\Socle\Services\Parametres;
 use App\Domaine\VieScolaire\Enums\DemiJournee;
 use App\Domaine\VieScolaire\Enums\StatutAbsence;
@@ -24,7 +25,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class Absences
 {
-    public function __construct(private readonly Parametres $parametres) {}
+    public function __construct(private readonly Parametres $parametres, private readonly JournalAudit $journal) {}
 
     /** Heure de début (« 07:30 ») d'une demi-journée. */
     public function debut(DemiJournee $demiJournee, ?int $entiteId): string
@@ -147,7 +148,8 @@ final class Absences
     }
 
     /**
-     * UX-07 : « Annuler » une justification : les lignes retrouvent leur état d'avant.
+     * UX-07 : « Annuler » une justification : les lignes retrouvent leur état d'avant. Écriture
+     * directe, notée au journal pour chaque absence remise (audit B-05).
      *
      * @param  list<array<string, mixed>>  $avant
      */
@@ -159,6 +161,9 @@ final class Absences
         DB::transaction(function () use ($avant) {
             foreach ($avant as $ligne) {
                 DB::table('absences')->where('id', $ligne['id'])->update(collect($ligne)->except('id')->all());
+            }
+            foreach (Absence::query()->whereIn('id', array_column($avant, 'id'))->get() as $absence) {
+                $this->journal->noter($absence, 'annulation_justif', null, ['statut' => $absence->getRawOriginal('statut')]);
             }
         });
     }

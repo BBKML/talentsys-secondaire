@@ -109,6 +109,18 @@ applique les migrations (additives) et resynchronise les droits.
   et l'erreur du fond de caisse ne s'affiche plus deux fois.
 - **Notes sur téléphone** : « Nouvelle évaluation » en tête, sur toute la largeur ; chaque
   évaluation se lit en fiche (la colonne « Notes saisies » était coupée).
+- **Sauvegarde et clé de chiffrement** : chaque archive porte l'empreinte de la clé `APP_KEY` (jamais
+  la clé). Une archive faite avec une autre clé est refusée avant toute écriture, avec la marche à
+  suivre (remettre l'ancienne clé, ou `APP_PREVIOUS_KEYS`) ; si la clé est perdue,
+  `talensys:restaurer --malgre-cle` restaure tout le reste, remplace la santé et l'infirmerie
+  illisibles par une mention « illisible » et désactive la double authentification des comptes
+  concernés (au lieu d'écrans en erreur). L'écran « Sauvegardes » rappelle de garder la clé au
+  coffre (audit B-01).
+- **Exports au journal d'audit** : chaque export (listes d'élèves, de parents, du personnel,
+  boursiers, paie, CNPS, rapports financiers et au ministère, candidats aux examens, stock) note
+  qui l'a fait, quand et avec quels filtres ; objet « Export de données » dans le journal (B-04).
+- **Annulations au journal** : l'annulation de la validation d'un appel, d'une justification
+  d'absence et le retrait d'une moyenne reportée laissent une trace (B-05).
 
 ## [1.0.0] — 2026-12-05
 

@@ -251,33 +251,33 @@ Route::middleware('auth')->group(function () {
             Route::livewire('/parametres/vie-scolaire', ParametresVieScolaire::class)->name('parametres.vie-scolaire')->middleware('can:vie-scolaire.parametrer');
 
             Route::livewire('/eleves', ListeEleves::class)->name('eleves')->middleware('can:eleves.voir');
-            Route::get('/eleves/excel', [ElevesController::class, 'excel'])->name('eleves.excel')->middleware('can:eleves.exporter');
-            Route::get('/eleves/pdf', [ElevesController::class, 'pdf'])->name('eleves.pdf')->middleware('can:eleves.exporter');
+            Route::get('/eleves/excel', [ElevesController::class, 'excel'])->name('eleves.excel')->middleware(['can:eleves.exporter', 'journal-export']);
+            Route::get('/eleves/pdf', [ElevesController::class, 'pdf'])->name('eleves.pdf')->middleware(['can:eleves.exporter', 'journal-export']);
             // Phase 2, module 5 : tableau de bord consolidé du groupe.
             Route::livewire('/groupe', TableauDeBord::class)->name('groupe')->middleware('can:groupe.voir');
             // Choix du campus du super administrateur (décision du client du 09/12/2026).
             // Réservée au super administrateur (contrôle dans l'écran : aucun rôle métier ne l'ouvre).
             Route::livewire('/campus', Campus::class)->name('campus');
-            Route::get('/groupe/excel', [GroupeController::class, 'excel'])->name('groupe.excel')->middleware('can:groupe.exporter');
+            Route::get('/groupe/excel', [GroupeController::class, 'excel'])->name('groupe.excel')->middleware(['can:groupe.exporter', 'journal-export']);
             Route::livewire('/parents', ListeParents::class)->name('parents')->middleware('can:parents.voir');
-            Route::get('/parents/excel', [ParentsController::class, 'excel'])->name('parents.excel')->middleware('can:parents.exporter');
-            Route::get('/parents/pdf', [ParentsController::class, 'pdf'])->name('parents.pdf')->middleware('can:parents.exporter');
+            Route::get('/parents/excel', [ParentsController::class, 'excel'])->name('parents.excel')->middleware(['can:parents.exporter', 'journal-export']);
+            Route::get('/parents/pdf', [ParentsController::class, 'pdf'])->name('parents.pdf')->middleware(['can:parents.exporter', 'journal-export']);
             Route::livewire('/bourses', Bourses::class)->name('bourses')->middleware('can:bourses.voir');
-            Route::get('/bourses/export', [BoursesController::class, 'exporter'])->name('bourses.export')->middleware('can:bourses.exporter');
+            Route::get('/bourses/export', [BoursesController::class, 'exporter'])->name('bourses.export')->middleware(['can:bourses.exporter', 'journal-export']);
             Route::livewire('/coges', Coges::class)->name('coges')->middleware('can:coges.voir');
             Route::livewire('/stock', Stock::class)->name('stock')->middleware('can:stock.voir');
             Route::livewire('/stock/inventaires/{inventaire}', FicheInventaire::class)->whereNumber('inventaire')->name('stock.inventaire')->middleware('can:stock.voir');
             // GES-04 : prêts (magasinier : tous ; enseignant : les siens, droits vérifiés à l'écran).
             Route::livewire('/prets', Prets::class)->name('prets');
-            Route::get('/stock/export', [StockController::class, 'export'])->name('stock.export')->middleware('can:stock.exporter');
+            Route::get('/stock/export', [StockController::class, 'export'])->name('stock.export')->middleware(['can:stock.exporter', 'journal-export']);
             Route::get('/stock/mouvements/{mouvement}/piece', [StockController::class, 'piece'])->whereNumber('mouvement')->name('stock.piece')->middleware('can:stock.voir');
             // GES-06, GES-07 : contrats et paie (RG-GES-06 : comptable et directeur).
             Route::livewire('/personnel-paie', PersonnelPaie::class)->name('personnel-paie')->middleware('can:contrats.voir');
-            Route::get('/personnel-paie/cnps.xlsx', [PaieController::class, 'cnpsExcel'])->name('personnel-paie.cnps.excel')->middleware('can:contrats.exporter');
-            Route::get('/personnel-paie/cnps.pdf', [PaieController::class, 'cnpsPdf'])->name('personnel-paie.cnps.pdf')->middleware('can:contrats.exporter');
+            Route::get('/personnel-paie/cnps.xlsx', [PaieController::class, 'cnpsExcel'])->name('personnel-paie.cnps.excel')->middleware(['can:contrats.exporter', 'journal-export']);
+            Route::get('/personnel-paie/cnps.pdf', [PaieController::class, 'cnpsPdf'])->name('personnel-paie.cnps.pdf')->middleware(['can:contrats.exporter', 'journal-export']);
             Route::get('/personnel-paie/contrats/{contrat}/piece', [PaieController::class, 'piece'])->whereNumber('contrat')->name('personnel-paie.piece')->middleware('can:contrats.voir');
-            Route::get('/personnel-paie/livre/{mois}.xlsx', [PaieController::class, 'livreExcel'])->where('mois', '\d{4}-\d{2}')->name('personnel-paie.livre.excel')->middleware('can:paie.exporter');
-            Route::get('/personnel-paie/livre/{mois}/{etat}.pdf', [PaieController::class, 'livrePdf'])->where(['mois' => '\d{4}-\d{2}', 'etat' => 'livre|cnps|impot'])->name('personnel-paie.livre.pdf')->middleware('can:paie.exporter');
+            Route::get('/personnel-paie/livre/{mois}.xlsx', [PaieController::class, 'livreExcel'])->where('mois', '\d{4}-\d{2}')->name('personnel-paie.livre.excel')->middleware(['can:paie.exporter', 'journal-export']);
+            Route::get('/personnel-paie/livre/{mois}/{etat}.pdf', [PaieController::class, 'livrePdf'])->where(['mois' => '\d{4}-\d{2}', 'etat' => 'livre|cnps|impot'])->name('personnel-paie.livre.pdf')->middleware(['can:paie.exporter', 'journal-export']);
             Route::get('/personnel-paie/fiches/{fiche}/pdf', [PaieController::class, 'fiche'])->whereNumber('fiche')->name('personnel-paie.fiche')->middleware('can:paie.voir');
             Route::livewire('/reunions', Reunions::class)->name('reunions')->middleware('can:reunions.voir');
             Route::livewire('/clubs', Clubs::class)->name('clubs')->middleware('can:clubs.voir');
@@ -299,7 +299,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/cahiers-textes/imprimer/{personnel}/{matiere}/{periode}', [CahierTextesController::class, 'enseignant'])->name('cahiers-textes.pdf')
                 ->whereNumber(['personnel', 'matiere'])->where('periode', '[0-9]+|annee')->middleware('can:cahier-textes.voir');
             Route::livewire('/heures-enseignants', HeuresEnseignants::class)->name('heures-enseignants');
-            Route::get('/heures-enseignants/export', [HeuresEnseignantsController::class, 'exporter'])->name('heures-enseignants.export')->middleware('can:heures.exporter');
+            Route::get('/heures-enseignants/export', [HeuresEnseignantsController::class, 'exporter'])->name('heures-enseignants.export')->middleware(['can:heures.exporter', 'journal-export']);
             Route::get('/portail/apercu/{tuteur}', [PortailController::class, 'apercu'])->name('portail.apercu')->whereNumber('tuteur');
             Route::livewire('/eleves/{eleve}', FicheEleve::class)->name('eleves.fiche')->whereNumber('eleve')->middleware('can:eleves.voir');
             Route::get('/eleves/{eleve}/donnees-personnelles', DonneesPersonnellesController::class)->name('eleves.donnees-personnelles')->whereNumber('eleve')->middleware('can:eleves.donnees_personnelles');
@@ -309,7 +309,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/eleves/pieces-envoyees/{depot}', [PieceDossierController::class, 'envoyee'])->name('eleves.piece-envoyee')->whereNumber('depot')->middleware('can:inscriptions.modifier');
             Route::get('/eleves/pieces/{piece}', [PieceDossierController::class, 'recue'])->name('eleves.piece-recue')->whereNumber('piece')->middleware('can:inscriptions.modifier');
             Route::get('/classes/{classe}/liste/{modele}', [ListeClasseController::class, 'pdf'])->name('classes.liste')->whereNumber('classe')->middleware('can:eleves.voir');
-            Route::get('/classes/{classe}/export', [ListeClasseController::class, 'excel'])->name('classes.export')->whereNumber('classe')->middleware('can:eleves.exporter');
+            Route::get('/classes/{classe}/export', [ListeClasseController::class, 'excel'])->name('classes.export')->whereNumber('classe')->middleware(['can:eleves.exporter', 'journal-export']);
 
             Route::livewire('/inscriptions', ListeInscriptions::class)->name('inscriptions')->middleware('can:inscriptions.creer');
             Route::livewire('/inscriptions/nouvelle', NouvelleInscription::class)->name('inscriptions.nouvelle')->middleware('can:inscriptions.creer');
@@ -404,7 +404,7 @@ Route::middleware('auth')->group(function () {
             Route::livewire('/rapports', Rapports::class)->name('rapports')->middleware('can:rapports.finances');
             Route::livewire('/rapports/ministere', RapportsMinistere::class)->name('rapports.ministere')->middleware('can:rapports.ministere');
             Route::get('/rapports/imprimer', [RapportFinancierController::class, 'imprimer'])->name('rapports.imprimer')->middleware('can:rapports.finances');
-            Route::get('/rapports/export', [RapportFinancierController::class, 'exporter'])->name('rapports.export')->middleware('can:exports.finances');
+            Route::get('/rapports/export', [RapportFinancierController::class, 'exporter'])->name('rapports.export')->middleware(['can:exports.finances', 'journal-export']);
             Route::get('/inscriptions/{inscription}/releve', ReleveCompteController::class)->name('finances.releve')->whereNumber('inscription')->middleware('can:finances.voir');
             Route::get('/depenses/{depense}/piece', PieceDepenseController::class)->name('depenses.piece')
                 ->whereNumber('depense')->middleware('can:depenses.voir');
@@ -417,8 +417,8 @@ Route::middleware('auth')->group(function () {
             Route::livewire('/classes/programme', Programme::class)->name('classes.programme')->middleware('can:classes.voir');
             Route::livewire('/classes/affectations', Affectations::class)->name('classes.affectations')->middleware('can:classes.voir');
             Route::livewire('/classes/personnel', ListePersonnel::class)->name('classes.personnel')->middleware('can:personnel.voir');
-            Route::get('/classes/personnel/excel', [PersonnelController::class, 'excel'])->name('personnel.excel')->middleware('can:personnel.exporter');
-            Route::get('/classes/personnel/pdf', [PersonnelController::class, 'pdf'])->name('personnel.pdf')->middleware('can:personnel.exporter');
+            Route::get('/classes/personnel/excel', [PersonnelController::class, 'excel'])->name('personnel.excel')->middleware(['can:personnel.exporter', 'journal-export']);
+            Route::get('/classes/personnel/pdf', [PersonnelController::class, 'pdf'])->name('personnel.pdf')->middleware(['can:personnel.exporter', 'journal-export']);
 
             Route::livewire('/utilisateurs', ListeUtilisateurs::class)->name('utilisateurs')->middleware('can:utilisateurs.voir');
             Route::livewire('/utilisateurs/invitations', UtilisateursInvitations::class)->name('utilisateurs.invitations')->middleware('can:utilisateurs.creer');
