@@ -3,7 +3,7 @@
         <x-slot:actions>
             @if ($annees->isNotEmpty() && ! $resultat)
                 <label for="annee-import" class="sr-only">Année des inscriptions</label>
-                <select id="annee-import" wire:model.live="anneeId" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+                <select id="annee-import" wire:model.live="anneeId" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-courant tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                     @foreach ($annees as $choixAnnee)
                         <option value="{{ $choixAnnee->id }}">Inscriptions {{ $choixAnnee->libelle }}</option>
                     @endforeach
@@ -21,14 +21,14 @@
     @if (! $resultat)
         <x-ui.panneau titre="Importer une liste d'élèves">
             <form wire:submit="analyser" class="flex flex-col gap-4 px-5 pt-1 pb-5">
-                <ol class="flex list-decimal flex-col gap-1.5 pl-5 text-[15px] text-texte-2">
+                <ol class="flex list-decimal flex-col gap-1.5 pl-5 text-courant text-texte-2">
                     <li><a href="{{ route('inscriptions.import.modele') }}" class="font-semibold text-encre-700">Téléchargez le modèle Excel</a> et recopiez-y vos élèves, une ligne par élève.</li>
                     <li>Vérifiez que les classes de {{ $annee?->libelle }} existent (Classes) : la colonne « Classe » doit reprendre leur nom exact.</li>
                     <li>Déposez le fichier : un aperçu complet s'affiche, rien n'est enregistré avant votre confirmation.</li>
                 </ol>
                 @error('fichier')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
                 <div class="flex flex-wrap items-center gap-3">
-                    <label class="inline-flex h-10 cursor-pointer items-center rounded-[6px] border border-trait-fort bg-white px-4 text-[15px] font-semibold hover:bg-fond">
+                    <label class="inline-flex h-10 cursor-pointer items-center rounded-champ border border-trait-fort bg-white px-4 text-courant font-semibold hover:bg-fond">
                         {{ $fichier ? $fichier->getClientOriginalName() : 'Choisir le fichier Excel' }}
                         <input type="file" wire:model="fichier" accept=".xlsx" class="sr-only">
                     </label>
@@ -42,7 +42,7 @@
             @foreach ([['Lignes lues', $resultat['valides'] + $resultat['erreurs'], null], ['Prêtes à importer', $resultat['valides'], 'succes'], ['En erreur', $resultat['erreurs'], $resultat['erreurs'] > 0 ? 'attention' : null]] as [$libelle, $valeur, $ton])
                 <div class="flex min-w-45 flex-1 flex-col gap-1 rounded-panneau border border-trait bg-white px-5 py-4">
                     <span class="text-sm text-texte-2">{{ $libelle }}</span>
-                    <span class="text-[26px] leading-8 font-semibold tabular-nums {{ $ton === 'attention' ? 'text-attention' : ($ton === 'succes' ? 'text-succes' : '') }}">{{ number_format($valeur, 0, ',', ' ') }}</span>
+                    <span class="text-chiffre leading-8 font-semibold tabular-nums {{ $ton === 'attention' ? 'text-attention' : ($ton === 'succes' ? 'text-succes' : '') }}">{{ number_format($valeur, 0, ',', ' ') }}</span>
                 </div>
             @endforeach
         </div>
@@ -101,7 +101,7 @@
     @can('eleves.modifier')
         <x-ui.panneau titre="Photos par lot">
             <form wire:submit="importerPhotos" class="flex flex-col gap-4 px-5 pt-1 pb-5">
-                <p class="text-[15px] text-texte-2">Déposez une archive .zip de photos nommées par matricule, par exemple « 26-00012.jpg ». Chaque photo est recadrée au format de la carte scolaire.</p>
+                <p class="text-courant text-texte-2">Déposez une archive .zip de photos nommées par matricule, par exemple « 26-00012.jpg ». Chaque photo est recadrée au format de la carte scolaire.</p>
                 @error('archive')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
                 @if ($photos)
                     <x-ui.alerte :ton="$photos['inconnues'] ? 'attention' : 'succes'">
@@ -110,7 +110,7 @@
                     </x-ui.alerte>
                 @endif
                 <div class="flex flex-wrap items-center gap-3">
-                    <label class="inline-flex h-10 cursor-pointer items-center rounded-[6px] border border-trait-fort bg-white px-4 text-[15px] font-semibold hover:bg-fond">
+                    <label class="inline-flex h-10 cursor-pointer items-center rounded-champ border border-trait-fort bg-white px-4 text-courant font-semibold hover:bg-fond">
                         {{ $archive ? $archive->getClientOriginalName() : 'Choisir l’archive .zip' }}
                         <input type="file" wire:model="archive" accept=".zip" class="sr-only">
                     </label>

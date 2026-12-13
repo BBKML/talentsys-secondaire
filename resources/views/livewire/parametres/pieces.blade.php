@@ -58,7 +58,7 @@
                     @endforeach
                 </x-ui.selecteur>
                 @if ($editeId)
-                    <label class="flex items-center gap-2.5 text-[15px]">
+                    <label class="flex items-center gap-2.5 text-courant">
                         <input type="checkbox" wire:model="actif" class="size-[18px] accent-encre-600">
                         Toujours demandée
                     </label>

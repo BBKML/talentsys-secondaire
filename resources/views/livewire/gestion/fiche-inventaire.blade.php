@@ -36,7 +36,7 @@
                                 <td>
                                     @if ($peutCompter)
                                         <label class="sr-only" for="compte-{{ $ligne->id }}">Quantité comptée de {{ $ligne->article->designation() }}</label>
-                                        <input id="compte-{{ $ligne->id }}" type="text" inputmode="numeric" wire:model="comptes.{{ $ligne->id }}" class="h-9 w-28 rounded-[6px] border border-trait-fort px-3 text-right text-[15px] tabular-nums">
+                                        <input id="compte-{{ $ligne->id }}" type="text" inputmode="numeric" wire:model="comptes.{{ $ligne->id }}" class="h-9 w-28 rounded-champ border border-trait-fort px-3 text-right text-courant tabular-nums">
                                     @else
                                         <span class="tabular-nums">{{ $ligne->compte ?? '—' }}</span>
                                     @endif

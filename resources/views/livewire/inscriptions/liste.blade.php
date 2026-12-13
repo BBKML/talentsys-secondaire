@@ -3,7 +3,7 @@
         <x-slot:actions>
             @if ($annees->isNotEmpty())
                 <label for="annee-inscriptions" class="sr-only">Année scolaire</label>
-                <select id="annee-inscriptions" wire:model.live="anneeId" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+                <select id="annee-inscriptions" wire:model.live="anneeId" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-courant tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                     @foreach ($annees as $choix)
                         <option value="{{ $choix->id }}">{{ $choix->libelle }} · {{ mb_strtolower($choix->etat->libelle()) }}</option>
                     @endforeach
@@ -20,21 +20,21 @@
     @if ($annee)
         <div class="flex flex-wrap gap-4">
             @foreach ([['Élèves inscrits', $compteurs['inscrits'], null], ['Nouveaux élèves', $compteurs['nouveaux'], null], ['Dossiers incomplets', $compteurs['incomplets'], $compteurs['incomplets'] > 0 ? 'attention' : null]] as [$libelle, $valeur, $ton])
-                <div class="flex min-w-[180px] flex-1 flex-col gap-1 rounded-[10px] border border-trait bg-white px-5 py-4">
+                <div class="flex min-w-[180px] flex-1 flex-col gap-1 rounded-panneau border border-trait bg-white px-5 py-4">
                     <span class="text-sm text-texte-2">{{ $libelle }}</span>
-                    <span class="text-[26px] leading-8 font-semibold tabular-nums {{ $ton === 'attention' ? 'text-attention' : '' }}">{{ number_format($valeur, 0, ',', ' ') }}</span>
+                    <span class="text-chiffre leading-8 font-semibold tabular-nums {{ $ton === 'attention' ? 'text-attention' : '' }}">{{ number_format($valeur, 0, ',', ' ') }}</span>
                 </div>
             @endforeach
         </div>
 
         <div class="flex flex-wrap items-center gap-4">
-            <div class="flex max-w-md min-w-0 flex-[1_1_260px] items-center gap-2.5 rounded-[6px] border border-trait-fort bg-white px-3">
+            <div class="flex max-w-md min-w-0 flex-[1_1_260px] items-center gap-2.5 rounded-champ border border-trait-fort bg-white px-3">
                 <x-ui.icone nom="recherche" class="text-texte-2" />
                 <label for="recherche-inscriptions" class="sr-only">Rechercher</label>
-                <input id="recherche-inscriptions" type="search" wire:model.live.debounce.250ms="recherche" placeholder="Nom, matricule ou téléphone d'un parent" class="h-10 w-full border-0 bg-transparent text-[15px] outline-none">
+                <input id="recherche-inscriptions" type="search" wire:model.live.debounce.250ms="recherche" placeholder="Nom, matricule ou téléphone d'un parent" class="h-10 w-full border-0 bg-transparent text-courant outline-none">
             </div>
             <label for="filtre-classe" class="sr-only">Classe</label>
-            <select id="filtre-classe" wire:model.live="classe" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+            <select id="filtre-classe" wire:model.live="classe" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                 <option value="">Toutes les classes</option>
                 @foreach ($classes as $choixClasse)
                     <option value="{{ $choixClasse->id }}">{{ $choixClasse->nom }}</option>

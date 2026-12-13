@@ -67,9 +67,47 @@ class InterfaceMobileTest extends TestCase
         $this->assertStringContainsString('<div class="flex flex-wrap items-center gap-2">{{ $actions }}</div>', $panneau);
     }
 
+    /**
+     * Défaut D-23 : sur téléphone, la barre d'onglets du bas (z-40, placée après le contenu) passait
+     * devant le pied des panneaux latéraux (z-40 aussi) ; « Enregistrer » ne pouvait pas être touché.
+     * Tout ce qui recouvre la page (panneau latéral, aide, confirmation) passe devant la barre.
+     */
+    public function test_les_panneaux_passent_devant_la_barre_du_bas(): void
+    {
+        $barres = [];
+        foreach (['layouts/coquilles/mobile', 'layouts/portail'] as $gabarit) {
+            $source = (string) file_get_contents(self::racine()."/resources/views/$gabarit.blade.php");
+            $this->assertMatchesRegularExpression('/<nav aria-label="Menu principal" class="[^"]*\bfixed\b[^"]*\bbottom-0\b[^"]*\bz-(\d+)\b/', $source, "Barre du bas introuvable dans $gabarit.");
+            preg_match('/<nav aria-label="Menu principal" class="[^"]*\bfixed\b[^"]*\bbottom-0\b[^"]*\bz-(\d+)\b/', $source, $barre);
+            $barres[] = (int) $barre[1];
+        }
+        $barre = max($barres);
+
+        foreach (['panneau-lateral', 'aide', 'confirmation'] as $composant) {
+            $source = (string) file_get_contents(self::racine()."/resources/views/components/ui/$composant.blade.php");
+            $this->assertMatchesRegularExpression('/class="fixed inset-0 z-(\d+)\b/', $source, "Fond plein écran introuvable dans x-ui.$composant.");
+            preg_match('/class="fixed inset-0 z-(\d+)\b/', $source, $fond);
+            $this->assertGreaterThan($barre, (int) $fond[1], "x-ui.$composant doit passer devant la barre du bas (z-$barre).");
+        }
+
+        // Le pied du panneau, qui descend désormais jusqu'au bas de l'écran, laisse libre la barre de geste de l'iPhone.
+        $panneau = (string) file_get_contents(self::racine().'/resources/views/components/ui/panneau-lateral.blade.php');
+        $this->assertMatchesRegularExpression('/@isset\(\$pied\)\s*<div class="[^"]*env\(safe-area-inset-bottom\)/', $panneau);
+    }
+
     public function test_un_texte_pour_lecteur_d_ecran_ne_deborde_pas_d_un_tableau(): void
     {
         $css = (string) file_get_contents(self::racine().'/resources/css/app.css');
         $this->assertMatchesRegularExpression('/@layer utilities \{\s*:is\(th, td\) \.sr-only \{\s*position: static;/', $css);
+    }
+
+    /** Lot 3 du design : sur téléphone, les évaluations de l'enseignant se lisent en fiches, « Nouvelle évaluation » en tête. */
+    public function test_les_notes_de_l_enseignant_se_lisent_sur_telephone(): void
+    {
+        $vue = (string) file_get_contents(self::racine().'/resources/views/livewire/evaluations/mes-notes.blade.php');
+
+        $this->assertStringContainsString('<table class="tableau tableau-adaptatif">', $vue);
+        $this->assertStringContainsString('<td class="principale', $vue);
+        $this->assertMatchesRegularExpression('/<x-ui\.bouton icone="plus" wire:click="nouvelle" class="[^"]*max-sm:order-first max-sm:w-full/', $vue);
     }
 }

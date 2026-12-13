@@ -4,14 +4,14 @@
     <nav aria-label="Rubriques" class="flex flex-wrap gap-1 border-b border-trait">
         @foreach (['seances' => 'Mes séances', 'progression' => 'Ma progression', 'cahier' => 'Mon cahier'] as $cle => $libelle)
             <button type="button" wire:click="$set('onglet', '{{ $cle }}')" @if ($onglet === $cle) aria-current="page" @endif
-                class="-mb-px border-b-2 px-3 py-2.5 text-[15px] {{ $onglet === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
+                class="-mb-px border-b-2 px-3 py-2.5 text-courant {{ $onglet === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
         @endforeach
     </nav>
 
     @if ($onglet === 'seances')
         <div class="flex flex-wrap items-center gap-2">
             <x-ui.bouton variante="secondaire" class="h-9" wire:click="decaler(-1)" aria-label="Jour précédent">←</x-ui.bouton>
-            <span class="min-w-48 text-center text-[16px] font-semibold">{{ ucfirst($jourChoisi->translatedFormat('l j F')) }}</span>
+            <span class="min-w-48 text-center text-intertitre font-semibold">{{ ucfirst($jourChoisi->translatedFormat('l j F')) }}</span>
             @unless ($jourChoisi->isToday())
                 <x-ui.bouton variante="secondaire" class="h-9" wire:click="decaler(1)" aria-label="Jour suivant">→</x-ui.bouton>
                 <x-ui.bouton variante="discret" class="h-9" wire:click="$set('jour', '{{ now()->toDateString() }}')">Aujourd’hui</x-ui.bouton>
@@ -30,7 +30,7 @@
                     @foreach ($seances as $s)
                         <li wire:key="seance-{{ $s['classe']->id }}-{{ $s['matiere']->id }}-{{ $s['heure'] }}" class="flex flex-wrap items-center justify-between gap-3 border-t border-trait-doux py-3 first:border-t-0">
                             <div class="flex min-w-0 flex-col gap-0.5">
-                                <span class="text-[15px]"><span class="font-semibold tabular-nums">{{ $s['heure'] }}</span> · <span class="font-semibold">{{ $s['classe']->nom }}</span> · {{ $s['matiere']->libelle }}{{ $s['salle'] ? ' · '.$s['salle'] : '' }}</span>
+                                <span class="text-courant"><span class="font-semibold tabular-nums">{{ $s['heure'] }}</span> · <span class="font-semibold">{{ $s['classe']->nom }}</span> · {{ $s['matiere']->libelle }}{{ $s['salle'] ? ' · '.$s['salle'] : '' }}</span>
                                 @if ($s['page'])
                                     <span class="truncate text-sm text-texte-2">{{ $s['page']->titre }}{{ $s['page']->travail ? ' · travail pour le '.($s['page']->travail_pour?->format('d/m') ?? '—') : '' }}</span>
                                 @endif
@@ -55,7 +55,7 @@
         @else
             <div class="flex flex-wrap items-center gap-3">
                 <label for="choix-progression" class="text-sm font-semibold">Progression</label>
-                <select id="choix-progression" wire:model.live="progression" class="h-10 min-w-64 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+                <select id="choix-progression" wire:model.live="progression" class="h-10 min-w-64 rounded-champ border border-trait-fort bg-white px-3 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                     @foreach ($progressions as $p)<option value="{{ $p['niveau_id'] }}-{{ $p['matiere_id'] }}">{{ $p['libelle'] }}</option>@endforeach
                 </select>
                 <span class="text-sm text-texte-2">Partagée par tous les enseignants de ce niveau et de cette matière.</span>
@@ -72,11 +72,11 @@
                             @if (($c->competence || $c->theme || ! $loop->first) && ($loop->first || $precedent?->competence !== $c->competence || $precedent?->theme !== $c->theme))
                                 <li wire:key="rubrique-{{ $c->id }}" class="flex flex-col border-t border-trait pt-3 pb-1 first:border-t-0">
                                     @if ($c->competence)<span class="text-sm text-texte-2"><span class="font-semibold">Compétence :</span> {{ $c->competence }}</span>@endif
-                                    <span class="text-[15px] font-semibold">{{ $c->theme ? 'Thème : '.$c->theme : ($c->competence ? 'Thème à préciser' : 'Sans compétence ni thème') }}</span>
+                                    <span class="text-courant font-semibold">{{ $c->theme ? 'Thème : '.$c->theme : ($c->competence ? 'Thème à préciser' : 'Sans compétence ni thème') }}</span>
                                 </li>
                             @endif
                             <li wire:key="chapitre-{{ $c->id }}" class="flex items-center justify-between gap-3 border-t border-trait-doux py-2.5 first:border-t-0">
-                                <span class="text-[15px]"><span class="tabular-nums text-texte-2">{{ $loop->iteration }}.</span> {{ $c->titre }}@if ($c->seances_prevues) <span class="text-sm text-texte-2">· {{ $c->seances_prevues }} séance(s)</span>@endif</span>
+                                <span class="text-courant"><span class="tabular-nums text-texte-2">{{ $loop->iteration }}.</span> {{ $c->titre }}@if ($c->seances_prevues) <span class="text-sm text-texte-2">· {{ $c->seances_prevues }} séance(s)</span>@endif</span>
                                 <span class="flex items-center gap-1">
                                     <x-ui.bouton variante="discret" class="h-8 px-2" wire:click="deplacer({{ $c->id }}, -1)" :disabled="$loop->first" aria-label="Monter">↑</x-ui.bouton>
                                     <x-ui.bouton variante="discret" class="h-8 px-2" wire:click="deplacer({{ $c->id }}, 1)" :disabled="$loop->last" aria-label="Descendre">↓</x-ui.bouton>
@@ -122,7 +122,7 @@
                 @if ($page['libre'] ?? false)
                     <div class="flex flex-col gap-1.5">
                         <label for="champ-page-affectation" class="text-sm font-semibold">Classe et matière</label>
-                        <select id="champ-page-affectation" wire:model.live="page.affectation" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+                        <select id="champ-page-affectation" wire:model.live="page.affectation" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                             <option value="">Choisir…</option>
                             @foreach ($affectations as $a)<option value="{{ $a->classe_id }}-{{ $a->matiere_id }}">{{ $a->classe->nom }} · {{ $a->matiere->libelle }}</option>@endforeach
                         </select>
@@ -133,7 +133,7 @@
                     </div>
                 @else
                     @php($classeAffichee = \App\Domaine\Pedagogie\Modeles\Classe::query()->find($page['classe_id'] ?? 0))
-                    <p class="text-[15px]"><span class="font-semibold">{{ $classeAffichee?->nom }}</span> · {{ \App\Domaine\Pedagogie\Modeles\Matiere::query()->find($page['matiere_id'] ?? 0)?->libelle }} · {{ \Carbon\CarbonImmutable::parse($page['date_seance'])->format('d/m/Y') }} à {{ $page['heure_debut'] }}</p>
+                    <p class="text-courant"><span class="font-semibold">{{ $classeAffichee?->nom }}</span> · {{ \App\Domaine\Pedagogie\Modeles\Matiere::query()->find($page['matiere_id'] ?? 0)?->libelle }} · {{ \Carbon\CarbonImmutable::parse($page['date_seance'])->format('d/m/Y') }} à {{ $page['heure_debut'] }}</p>
                 @endif
                 @if ($pageOuverte?->vise_le)
                     <x-ui.alerte ton="info">Visée par le censeur le {{ $pageOuverte->vise_le->format('d/m/Y') }}. La corriger retire le visa.</x-ui.alerte>
@@ -142,7 +142,7 @@
                     @php($leconChoisie = $chapitresPage->firstWhere('id', (int) ($page['chapitre_id'] ?? 0)))
                     <div class="flex flex-col gap-1.5">
                         <label for="champ-page-chapitre" class="text-sm font-semibold">Leçon de la progression <span class="font-normal text-texte-2">(facultatif)</span></label>
-                        <select id="champ-page-chapitre" wire:model.live="page.chapitre_id" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+                        <select id="champ-page-chapitre" wire:model.live="page.chapitre_id" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                             <option value="">Hors progression</option>
                             @foreach ($chapitresPage as $ch)<option value="{{ $ch->id }}">{{ $loop->iteration }}. {{ $ch->titre }}</option>@endforeach
                         </select>
@@ -158,17 +158,17 @@
                 <x-ui.champ libelle="Titre de la leçon" nom="page.titre" wire:model="page.titre" maxlength="150" />
                 <div class="flex flex-col gap-1.5">
                     <label for="champ-page-objectifs" class="text-sm font-semibold">Objectif(s) d’apprentissage <span class="font-normal text-texte-2">(facultatif)</span></label>
-                    <textarea id="champ-page-objectifs" wire:model="page.objectifs" rows="3" maxlength="1000" aria-describedby="aide-page-objectifs" class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
+                    <textarea id="champ-page-objectifs" wire:model="page.objectifs" rows="3" maxlength="1000" aria-describedby="aide-page-objectifs" class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                     <p id="aide-page-objectifs" class="text-sm text-texte-2">Les habiletés visées, par exemple « Calculer la somme de deux nombres décimaux ».</p>
                 </div>
                 <x-ui.champ libelle="Support" nom="page.support" wire:model="page.support" maxlength="255" facultatif placeholder="Manuel page 12, carte, matériel de laboratoire" />
                 <div class="flex flex-col gap-1.5">
                     <label for="champ-page-contenu" class="text-sm font-semibold">Contenu <span class="font-normal text-texte-2">(facultatif)</span></label>
-                    <textarea id="champ-page-contenu" wire:model="page.contenu" rows="4" class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
+                    <textarea id="champ-page-contenu" wire:model="page.contenu" rows="4" class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                 </div>
                 <div class="flex flex-col gap-1.5">
                     <label for="champ-page-travail" class="text-sm font-semibold">Travail à faire <span class="font-normal text-texte-2">(facultatif, visible par les parents)</span></label>
-                    <textarea id="champ-page-travail" wire:model="page.travail" rows="3" class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
+                    <textarea id="champ-page-travail" wire:model="page.travail" rows="3" class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                 </div>
                 <x-ui.champ libelle="Pour le" nom="page.travail_pour" type="date" wire:model="page.travail_pour" facultatif />
 
@@ -176,7 +176,7 @@
                     <fieldset class="flex flex-col gap-2 border-t border-trait pt-4">
                         <legend class="mb-1.5 text-sm font-semibold">Même leçon dans mes autres classes de ce niveau <span class="font-normal text-texte-2">(facultatif)</span></legend>
                         @foreach ($autresClasses as $autre)
-                            <label class="flex items-center gap-2 text-[15px]"><input type="checkbox" wire:model="copierVers" value="{{ $autre->id }}" class="size-[18px] accent-encre-600"> {{ $autre->nom }}</label>
+                            <label class="flex items-center gap-2 text-courant"><input type="checkbox" wire:model="copierVers" value="{{ $autre->id }}" class="size-[18px] accent-encre-600"> {{ $autre->nom }}</label>
                         @endforeach
                         <p class="text-sm text-texte-2">« Enregistrer » l’écrit aussi à la prochaine séance de chaque classe cochée qui n’a pas encore de cahier (d’après l’emploi du temps). Sur le cahier imprimé, ces classes partagent une ligne.</p>
                     </fieldset>

@@ -4,14 +4,14 @@
     <nav aria-label="Rubriques" class="flex flex-wrap gap-1 border-b border-trait">
         @foreach (['cahiers' => 'Cahiers', 'manquants' => 'Séances sans cahier', 'avancement' => 'Avancement', 'enseignant' => 'Par enseignant'] as $cle => $libelle)
             <button type="button" wire:click="$set('onglet', '{{ $cle }}')" @if ($onglet === $cle) aria-current="page" @endif
-                class="-mb-px border-b-2 px-3 py-2.5 text-[15px] {{ $onglet === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
+                class="-mb-px border-b-2 px-3 py-2.5 text-courant {{ $onglet === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
         @endforeach
     </nav>
 
     @if ($onglet !== 'enseignant')
     <div class="flex flex-wrap items-center gap-3">
         <label for="choix-classe" class="text-sm font-semibold">Classe</label>
-        <select id="choix-classe" wire:model.live="classe" class="h-10 min-w-48 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+        <select id="choix-classe" wire:model.live="classe" class="h-10 min-w-48 rounded-champ border border-trait-fort bg-white px-3 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
             @if ($onglet === 'manquants')<option value="">Toutes les classes</option>@endif
             @foreach ($classes as $c)<option value="{{ $c->id }}">{{ $c->nom }}</option>@endforeach
         </select>
@@ -34,7 +34,7 @@
                         <li wire:key="page-{{ $p->id }}" class="flex flex-wrap items-start justify-between gap-3 border-t border-trait-doux py-3 first:border-t-0">
                             <div class="flex min-w-0 flex-1 flex-col gap-0.5">
                                 <span class="text-sm text-texte-2">{{ ucfirst($p->date_seance->translatedFormat('D j M')) }} · {{ $p->heure() }} · {{ $p->matiere->libelle }} · {{ $p->personnel->nomComplet() }}</span>
-                                <span class="text-[15px] font-semibold">@if ($p->activite)<span class="font-normal">{{ $p->activite }} :</span> @endif{{ $p->titre }}@if ($p->chapitre) <span class="font-normal text-texte-2">· {{ $p->chapitre->titre }}</span>@endif</span>
+                                <span class="text-courant font-semibold">@if ($p->activite)<span class="font-normal">{{ $p->activite }} :</span> @endif{{ $p->titre }}@if ($p->chapitre) <span class="font-normal text-texte-2">· {{ $p->chapitre->titre }}</span>@endif</span>
                                 @if ($p->objectifs)<span class="text-sm whitespace-pre-line"><span class="font-semibold">Objectif(s) d’apprentissage :</span> {{ $p->objectifs }}</span>@endif
                                 @if ($p->support)<span class="text-sm"><span class="font-semibold">Support :</span> {{ $p->support }}</span>@endif
                                 @if ($p->contenu)<span class="text-sm whitespace-pre-line">{{ $p->contenu }}</span>@endif
@@ -130,7 +130,7 @@
         <x-ui.panneau-lateral :titre="$observationId ? 'Modifier l’observation' : 'Observation sur le cahier de textes'">
             <form id="form-observation" wire:submit="enregistrerObservation" class="flex flex-col gap-5">
                 @error('observation')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
-                <p class="text-[15px]">Cahier de <span class="font-semibold">{{ $personnelCahier?->nomComplet() }}</span></p>
+                <p class="text-courant">Cahier de <span class="font-semibold">{{ $personnelCahier?->nomComplet() }}</span></p>
                 <x-ui.selecteur libelle="Observation de" nom="observation.nature" wire:model.live="observation.nature">
                     @foreach ($natures as $nature)<option value="{{ $nature->value }}">{{ $nature->value === 'inspection' ? 'l’inspecteur (en visite)' : 'la direction' }}</option>@endforeach
                 </x-ui.selecteur>
@@ -146,7 +146,7 @@
                     :placeholder="($observation['nature'] ?? '') === 'inspection' ? 'Inspecteur pédagogique de mathématiques' : 'Directeur des études'" />
                 <div class="flex flex-col gap-1.5">
                     <label for="champ-observation-texte" class="text-sm font-semibold">Observation</label>
-                    <textarea id="champ-observation-texte" wire:model="observation.texte" rows="6" maxlength="2000" class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
+                    <textarea id="champ-observation-texte" wire:model="observation.texte" rows="6" maxlength="2000" class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                 </div>
                 @if ($observationId)
                     <div class="flex items-center justify-between gap-3 border-t border-trait pt-4">

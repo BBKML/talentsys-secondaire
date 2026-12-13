@@ -80,6 +80,36 @@ applique les migrations (additives) et resynchronise les droits.
   pour les enseignants (menu plein).
 - Une adresse e-mail mal formée est refusée à l'enregistrement d'un compte.
 
+### Corrections
+- **Sur téléphone, les boutons du bas des panneaux se touchent de nouveau** : la barre d'onglets
+  du bas passait devant (« Enregistrer », « Proposer »… ne réagissaient pas) (D-23).
+- **Boutons d'en-tête qui n'apparaissaient pas** : « Nouvelle dépense » (le comptable ne pouvait
+  pas saisir de dépense), « Nouveau passage » et « Nouvelle visite médicale » à l'infirmerie,
+  « Fiche élève » dans le carnet de correspondance (D-25).
+- **Registre des documents** : le panneau « Annuler le document » ne s'ouvre plus tout seul à
+  l'arrivée sur l'écran (D-28).
+- **La virgule décimale partout** : moyennes, écarts et taux des conseils de classe, des
+  résultats, du suivi des notes, de l'accueil et du tableau du groupe ; taux de recouvrement
+  du rapport par classe (l'export Excel garde un nombre) ; procès-verbal du conseil ;
+  message des tranches de paiement (« 90 % » au lieu de « 90.00 % ») (D-30, D-32).
+- **Une icône par écran** : Résultats, Suivi des notes, Rapports au ministère, Discipline,
+  Emplois du temps, Cahier(s) de textes, Personnel et paie, Rôles, Journal d'audit, Appels
+  passés, Ma classe et Mes conseils ont désormais leur propre icône (plusieurs écrans
+  partageaient la même) ; les tuiles de l'accueil reprennent celle de l'écran qu'elles ouvrent.
+- **Initiales d'une seule couleur** : sans photo, les initiales d'un élève s'affichent en bleu
+  encre pour tous (elles étaient ocre pour les filles, la couleur des alertes), aussi dans le
+  portail des familles.
+- **Accueil sans doublon** : « Accès rapides » ne répète plus les écrans déjà proposés en tuile
+  (l'enseignant voyait Notes et Appel plusieurs fois) ; le bouton « Inscrire un élève » de
+  l'en-tête disparaît quand la tuile existe.
+- **Élèves absents aujourd'hui** : « — » et le nombre d'appels non faits tant qu'aucun appel n'est
+  validé, au lieu d'un « 0 » trompeur.
+- **Caisse fermée** : une seule étape, l'ouvrir. La recherche d'élève, les chiffres du jour et les
+  derniers reçus apparaissent à l'ouverture ; le bouton « Ouvrir la caisse » est aligné sur le champ
+  et l'erreur du fond de caisse ne s'affiche plus deux fois.
+- **Notes sur téléphone** : « Nouvelle évaluation » en tête, sur toute la largeur ; chaque
+  évaluation se lit en fiche (la colonne « Notes saisies » était coupée).
+
 ## [1.0.0] — 2026-12-05
 
 Première version commerciale, conforme au cahier des charges fonctionnel v1.1 (04/12/2026).

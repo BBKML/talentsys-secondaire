@@ -7,7 +7,7 @@
     <nav aria-label="Préparation" class="flex flex-wrap gap-2">
         @foreach ($sections as $cle => $libelle)
             <button type="button" wire:click="$set('section', '{{ $cle }}')" @if ($section === $cle) aria-current="page" @endif
-                class="h-9 rounded-full border px-3.5 text-[15px] {{ $section === $cle ? 'border-encre-600 bg-encre-50 font-semibold text-encre-700' : 'border-trait bg-white font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
+                class="h-9 rounded-full border px-3.5 text-courant {{ $section === $cle ? 'border-encre-600 bg-encre-50 font-semibold text-encre-700' : 'border-trait bg-white font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
         @endforeach
     </nav>
 
@@ -29,7 +29,7 @@
                         @else
                             <x-ui.etiquette ton="succes" class="shrink-0">✔ Prêt</x-ui.etiquette>
                         @endif
-                        <div class="min-w-0 flex-1 text-[15px]">
+                        <div class="min-w-0 flex-1 text-courant">
                             <span class="font-semibold">{{ $ligne['controle'] }}</span> · {{ $ligne['message'] }}
                         </div>
                         @if ($ligne['lien'] && $ligne['etat'] !== 'pret')
@@ -45,10 +45,10 @@
         </x-ui.panneau>
         @if ($resultat['classes_bloquees'] !== [])
             <x-ui.panneau titre="Classes bloquées">
-                <p class="px-5 text-[15px] text-texte-2">Ces classes ne peuvent pas être calculées en l’état. Elles pourront être écartées du calcul, et seront alors signalées.</p>
+                <p class="px-5 text-courant text-texte-2">Ces classes ne peuvent pas être calculées en l’état. Elles pourront être écartées du calcul, et seront alors signalées.</p>
                 <ul class="flex flex-col px-5 pt-2 pb-4">
                     @foreach ($resultat['classes_bloquees'] as $classeId => $raisons)
-                        <li class="border-t border-trait-doux py-2 text-[15px] first:border-t-0"><span class="font-semibold">{{ $nomsClasses[$classeId] ?? '' }}</span> : {{ implode(' ; ', $raisons) }}</li>
+                        <li class="border-t border-trait-doux py-2 text-courant first:border-t-0"><span class="font-semibold">{{ $nomsClasses[$classeId] ?? '' }}</span> : {{ implode(' ; ', $raisons) }}</li>
                     @endforeach
                 </ul>
             </x-ui.panneau>
@@ -56,10 +56,10 @@
     @elseif ($section === 'volumes')
         <x-ui.panneau titre="Volumes horaires à valider">
             <x-slot:actions>
-                <label class="flex items-center gap-2 text-[15px]"><input type="checkbox" wire:model.live="seulementAValider" class="size-[18px] accent-encre-600"> Seulement les volumes à valider</label>
+                <label class="flex items-center gap-2 text-courant"><input type="checkbox" wire:model.live="seulementAValider" class="size-[18px] accent-encre-600"> Seulement les volumes à valider</label>
             </x-slot:actions>
             <div class="flex flex-col gap-4 px-5 pb-5">
-                <p class="text-[15px] text-texte-2">L’administrateur saisit les volumes dans le programme ; vous les validez ici, avec leur source. Seuls les volumes validés seront placés par le calcul. Un volume modifié repasse « à valider ». Les volumes remplis avec la grille officielle (Classes › Programme) restent aussi à valider.</p>
+                <p class="text-courant text-texte-2">L’administrateur saisit les volumes dans le programme ; vous les validez ici, avec leur source. Seuls les volumes validés seront placés par le calcul. Un volume modifié repasse « à valider ». Les volumes remplis avec la grille officielle (Classes › Programme) restent aussi à valider.</p>
                 @error('volumes')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
                 @if ($lignes->isEmpty() && $propres->isEmpty())
                     <x-ui.etat-vide titre="Rien à valider" texte="Tous les volumes saisis sont validés." />
@@ -106,7 +106,7 @@
         </x-ui.panneau>
     @elseif ($section === 'matieres')
         <x-ui.panneau titre="Règles des matières">
-            <p class="px-5 text-[15px] text-texte-2">Ce sont des règles d’organisation, pas des volumes. Elles s’appliquent à toutes les lignes du programme de la matière sur ce campus.</p>
+            <p class="px-5 text-courant text-texte-2">Ce sont des règles d’organisation, pas des volumes. Elles s’appliquent à toutes les lignes du programme de la matière sur ce campus.</p>
             @if ($matieres->isEmpty())
                 <x-ui.etat-vide titre="Aucune matière au programme" texte="L’administrateur saisit le programme de l’année d’abord." />
             @else
@@ -135,7 +135,7 @@
         </x-ui.panneau>
     @elseif ($section === 'salles')
         <x-ui.panneau titre="Salles">
-            <p class="px-5 text-[15px] text-texte-2">L’administrateur crée les salles ; vous indiquez leur type et le nombre de classes qu’elles accueillent en même temps (un terrain d’EPS peut en accueillir plusieurs).</p>
+            <p class="px-5 text-courant text-texte-2">L’administrateur crée les salles ; vous indiquez leur type et le nombre de classes qu’elles accueillent en même temps (un terrain d’EPS peut en accueillir plusieurs).</p>
             @if ($salles->isEmpty())
                 <x-ui.etat-vide titre="Aucune salle" texte="L’administrateur enregistre les salles d’abord (Classes › Salles)." />
             @else
@@ -159,7 +159,7 @@
         </x-ui.panneau>
     @elseif ($section === 'classes')
         <x-ui.panneau titre="Rythme des classes">
-            <p class="px-5 text-[15px] text-texte-2">En double vacation, une classe a cours le matin seulement ou l’après-midi seulement. Le matin finit à la pause de midi.</p>
+            <p class="px-5 text-courant text-texte-2">En double vacation, une classe a cours le matin seulement ou l’après-midi seulement. Le matin finit à la pause de midi.</p>
             <div class="overflow-x-auto px-5 pb-4">
                 <table class="tableau">
                     <thead><tr><th>Classe</th><th>Salle habituelle</th><th>Rythme</th></tr></thead>
@@ -170,7 +170,7 @@
                                 <td class="text-sm">{{ $ligne->salle->nom ?? 'Aucune' }}</td>
                                 <td>
                                     <label for="rythme-{{ $ligne->id }}" class="sr-only">Rythme de {{ $ligne->nom }}</label>
-                                    <select id="rythme-{{ $ligne->id }}" wire:change="reglerRythme({{ $ligne->id }}, $event.target.value)" class="h-9 rounded-champ border border-trait-fort bg-white px-2.5 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+                                    <select id="rythme-{{ $ligne->id }}" wire:change="reglerRythme({{ $ligne->id }}, $event.target.value)" class="h-9 rounded-champ border border-trait-fort bg-white px-2.5 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                                         @foreach ($rythmes as $rythme)<option value="{{ $rythme->value }}" @selected($ligne->rythme === $rythme)>{{ $rythme->libelle() }}</option>@endforeach
                                     </select>
                                 </td>
@@ -185,14 +185,14 @@
             <x-slot:actions>
                 <x-ui.bouton variante="secondaire" icone="plus" class="h-9" wire:click="editerIndisponibilite">Ajouter</x-ui.bouton>
             </x-slot:actions>
-            <p class="px-5 text-[15px] text-texte-2">« Impossible » : le calcul n’y placera jamais de cours. « À éviter » : il l’évitera autant que possible. Au placement à la main, un avertissement s’affiche.</p>
+            <p class="px-5 text-courant text-texte-2">« Impossible » : le calcul n’y placera jamais de cours. « À éviter » : il l’évitera autant que possible. Au placement à la main, un avertissement s’affiche.</p>
             @if ($indisponibilites->isEmpty())
                 <x-ui.etat-vide titre="Aucune indisponibilité" texte="Saisissez celles des vacataires en priorité." />
             @else
                 <ul class="flex flex-col px-5 pb-3">
                     @foreach ($indisponibilites as $ligne)
                         <li wire:key="i-{{ $ligne->id }}" class="flex items-center justify-between gap-4 border-t border-trait-doux py-3 first:border-t-0">
-                            <span class="text-[15px]"><span class="font-semibold">{{ $ligne->personnel->nomComplet() }}</span> · {{ $ligne->libelle() }}
+                            <span class="text-courant"><span class="font-semibold">{{ $ligne->personnel->nomComplet() }}</span> · {{ $ligne->libelle() }}
                                 <x-ui.etiquette :ton="$ligne->niveau->value === 'impossible' ? 'erreur' : 'attention'">{{ $ligne->niveau->libelle() }}</x-ui.etiquette>
                                 @if ($ligne->motif)<span class="text-sm text-texte-2">· {{ $ligne->motif }}</span>@endif</span>
                             <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="editerIndisponibilite({{ $ligne->id }})">Modifier</x-ui.bouton>
@@ -273,7 +273,7 @@
                 <fieldset class="flex flex-col gap-2">
                     <legend class="mb-1.5 text-sm font-semibold">Niveau</legend>
                     @foreach ($niveaux as $niveau)
-                        <label class="flex items-center gap-2 text-[15px]"><input type="radio" wire:model="indisponibilite.niveau" value="{{ $niveau->value }}" class="size-[18px] accent-encre-600"> {{ $niveau->libelle() }}</label>
+                        <label class="flex items-center gap-2 text-courant"><input type="radio" wire:model="indisponibilite.niveau" value="{{ $niveau->value }}" class="size-[18px] accent-encre-600"> {{ $niveau->libelle() }}</label>
                     @endforeach
                 </fieldset>
                 <x-ui.champ libelle="Motif" nom="indisponibilite.motif" wire:model="indisponibilite.motif" maxlength="200" facultatif placeholder="Cours dans un autre établissement" />

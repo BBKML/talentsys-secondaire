@@ -10,7 +10,7 @@
             <x-ui.alerte ton="erreur">{{ $tarifManquant }}</x-ui.alerte>
         @else
             @foreach ($frais as $f)
-                <label wire:key="frais-{{ $cle }}-{{ $f['type']->id }}" class="flex items-center justify-between gap-3 text-[15px]">
+                <label wire:key="frais-{{ $cle }}-{{ $f['type']->id }}" class="flex items-center justify-between gap-3 text-courant">
                     <span class="flex items-center gap-2">
                         @if ($f['obligatoire'])
                             <input type="checkbox" checked disabled class="size-[18px] accent-encre-600" aria-label="{{ $f['type']->libelle }} (obligatoire)">
@@ -22,7 +22,7 @@
                     <span class="tabular-nums text-texte-2">{{ \App\Domaine\Socle\Support\Montant::formater((int) $f['montant']) }}{{ $f['type']->periodicite->value === 'mensuelle' ? ' / mois' : '' }}</span>
                 </label>
             @endforeach
-            <div class="flex justify-between gap-3 border-t border-trait pt-2 text-[15px] font-semibold">
+            <div class="flex justify-between gap-3 border-t border-trait pt-2 text-courant font-semibold">
                 <span>Total{{ $mensuels->isNotEmpty() ? ' hors mensualités' : '' }}</span>
                 <span class="tabular-nums">{{ \App\Domaine\Socle\Support\Montant::formater((int) $choisis->reject(fn ($f) => $f['type']->periodicite->value === 'mensuelle')->sum('montant')) }}</span>
             </div>

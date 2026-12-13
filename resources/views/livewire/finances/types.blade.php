@@ -68,15 +68,15 @@
                         @endforeach
                     </x-ui.selecteur>
                     <x-ui.champ libelle="Ordre d'imputation" nom="champs.ordre_imputation" type="number" min="1" max="99" wire:model="champs.ordre_imputation" aide="1 = payé en premier." />
-                    <label class="flex items-center gap-2.5 text-[15px]"><input type="checkbox" wire:model="champs.obligatoire" class="size-[18px] accent-encre-600"> Obligatoire pour tous les élèves</label>
+                    <label class="flex items-center gap-2.5 text-courant"><input type="checkbox" wire:model="champs.obligatoire" class="size-[18px] accent-encre-600"> Obligatoire pour tous les élèves</label>
                 @else
-                    <label class="flex items-center gap-2.5 text-[15px]"><input type="checkbox" wire:model.live="champs.est_especes" class="size-[18px] accent-encre-600"> Espèces (compté dans la caisse)</label>
+                    <label class="flex items-center gap-2.5 text-courant"><input type="checkbox" wire:model.live="champs.est_especes" class="size-[18px] accent-encre-600"> Espèces (compté dans la caisse)</label>
                     @if (! ($champs['est_especes'] ?? false))
-                        <label class="flex items-center gap-2.5 text-[15px]"><input type="checkbox" wire:model="champs.banque_obligatoire" class="size-[18px] accent-encre-600"> Demander la banque et la date de valeur</label>
+                        <label class="flex items-center gap-2.5 text-courant"><input type="checkbox" wire:model="champs.banque_obligatoire" class="size-[18px] accent-encre-600"> Demander la banque et la date de valeur</label>
                     @endif
                     <x-ui.champ libelle="Ordre d'affichage" nom="champs.ordre" type="number" min="1" max="99" wire:model="champs.ordre" />
                 @endif
-                <label class="flex items-center gap-2.5 text-[15px]"><input type="checkbox" wire:model="champs.actif" class="size-[18px] accent-encre-600"> Actif</label>
+                <label class="flex items-center gap-2.5 text-courant"><input type="checkbox" wire:model="champs.actif" class="size-[18px] accent-encre-600"> Actif</label>
             </form>
             <x-slot:pied>
                 <x-ui.bouton variante="secondaire" wire:click="fermerPanneau">Annuler</x-ui.bouton>

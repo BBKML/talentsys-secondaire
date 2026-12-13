@@ -26,7 +26,7 @@
      smartphone. Le panneau « Plus » s'ouvre par une ancre (:target), sans JavaScript. --}}
 <body class="coquille bg-fond" data-espace="famille">
 @if (session(\App\Domaine\Portail\Services\Portail::APERCU) && auth()->user()?->tuteur_id === null)
-    <div class="bg-encre-700 px-4 py-2 text-center text-[15px] text-white">
+    <div class="bg-encre-700 px-4 py-2 text-center text-courant text-white">
         Aperçu du super administrateur : le portail tel que ce parent le voit.
         <form method="POST" action="{{ route('portail.quitter-apercu') }}" class="inline">
             @csrf
@@ -39,12 +39,12 @@
         <div class="flex flex-col gap-4 px-4 pt-5 pb-4">
             <a href="{{ route('portail') }}" class="flex items-center gap-2.5 px-1">
                 @if ($apparenceLogo ?? null)
-                    <img src="{{ $apparenceLogo }}" alt="" class="size-9 rounded-[8px] object-contain">
+                    <img src="{{ $apparenceLogo }}" alt="" class="size-9 rounded-champ object-contain">
                 @else
-                    <span class="flex size-9 items-center justify-center rounded-[8px] bg-encre-600 text-white shadow-pose"><x-ui.icone nom="livre" taille="size-5" /></span>
+                    <span class="flex size-9 items-center justify-center rounded-champ bg-encre-600 text-white shadow-pose"><x-ui.icone nom="livre" taille="size-5" /></span>
                 @endif
                 <span class="flex flex-col leading-tight">
-                    <span class="text-[17px] font-bold tracking-[-0.01em] text-texte">TalentSys</span>
+                    <span class="text-intertitre font-bold tracking-[-0.01em] text-texte">TalentSys</span>
                     <span class="text-sm text-texte-3">{{ $espace }}</span>
                 </span>
             </a>
@@ -57,9 +57,9 @@
                     @foreach ($menu['enfants'] as $enfantMenu)
                         <li>
                             <a href="{{ $enfantMenu['href'] }}" @class(['flex min-h-11 items-center gap-2.5 rounded-champ px-2.5 py-1.5', 'bg-encre-50' => $enfantMenu['actif'], 'hover:bg-discret' => ! $enfantMenu['actif']])>
-                                @if ($enfantMenu['photo'] ?? null)<img src="{{ $enfantMenu['photo'] }}" alt="" class="size-8 shrink-0 rounded-full bg-discret object-cover">@else<span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-encre-600 text-sm font-bold text-white" aria-hidden="true">{{ $enfantMenu['initiales'] }}</span>@endif
+                                @if ($enfantMenu['photo'] ?? null)<img src="{{ $enfantMenu['photo'] }}" alt="" class="size-8 shrink-0 rounded-full bg-discret object-cover">@else<span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-encre-50 text-sm font-bold text-encre-700 ring-2 ring-white" aria-hidden="true">{{ $enfantMenu['initiales'] }}</span>@endif
                                 <span class="flex min-w-0 flex-col leading-5">
-                                    <span @class(['truncate text-[15px]', 'font-semibold text-encre-700' => $enfantMenu['actif'], 'font-medium text-texte' => ! $enfantMenu['actif']])>{{ $enfantMenu['nom'] }}</span>
+                                    <span @class(['truncate text-courant', 'font-semibold text-encre-700' => $enfantMenu['actif'], 'font-medium text-texte' => ! $enfantMenu['actif']])>{{ $enfantMenu['nom'] }}</span>
                                     <span class="truncate text-sm text-texte-2">{{ $enfantMenu['classe'] }}</span>
                                 </span>
                             </a>
@@ -71,7 +71,7 @@
                 @foreach ($menu['entrees'] as $entree)
                     <li>
                         <a href="{{ $entree['href'] }}" @if ($entree['actif']) aria-current="page" @endif
-                            @class(['relative flex h-10 items-center gap-3 rounded-champ px-3 text-[15px] transition-colors duration-100',
+                            @class(['relative flex h-10 items-center gap-3 rounded-champ px-3 text-courant transition-colors duration-100',
                                 'bg-encre-50 font-semibold text-encre-700 before:absolute before:inset-y-2 before:-left-3 before:w-[3px] before:rounded-r-full before:bg-encre-600' => $entree['actif'],
                                 'font-medium text-texte-2 hover:bg-discret hover:text-texte' => ! $entree['actif']])>
                             <x-ui.icone :nom="$entree['icone']" />
@@ -80,7 +80,7 @@
                     </li>
                 @endforeach
                 <li>
-                    <a href="{{ route('portail.guide') }}" target="_blank" rel="noopener" class="flex h-10 items-center gap-3 rounded-champ px-3 text-[15px] font-medium text-texte-2 transition-colors duration-100 hover:bg-discret hover:text-texte">
+                    <a href="{{ route('portail.guide') }}" target="_blank" rel="noopener" class="flex h-10 items-center gap-3 rounded-champ px-3 text-courant font-medium text-texte-2 transition-colors duration-100 hover:bg-discret hover:text-texte">
                         <x-ui.icone nom="aide" />
                         <span class="min-w-0 truncate">Aide (guide PDF)</span>
                     </a>
@@ -92,7 +92,7 @@
             <a href="{{ route('portail.profil') }}" class="flex min-w-0 flex-1 items-center gap-2.5 rounded-champ px-1 py-1 hover:bg-discret" title="Mon profil">
                 <x-ui.avatar :utilisateur="$compte" />
                 <span class="flex min-w-0 flex-1 flex-col leading-5">
-                    <span class="truncate text-[15px] font-semibold">{{ $compte?->nomAffiche() }}</span>
+                    <span class="truncate text-courant font-semibold">{{ $compte?->nomAffiche() }}</span>
                     <span class="truncate text-sm text-texte-2">{{ $eleveConnecte ? 'Élève' : 'Parent' }} · Mon profil</span>
                 </span>
             </a>
@@ -111,12 +111,12 @@
                 {{-- Smartphone : l'établissement et le compte ; le reste est dans les onglets du bas. --}}
                 <a href="{{ route('portail') }}" class="flex min-w-0 flex-1 items-center gap-2.5 md:hidden">
                     @if ($apparenceLogo ?? null)
-                        <img src="{{ $apparenceLogo }}" alt="" class="size-8 shrink-0 rounded-[7px] object-contain">
+                        <img src="{{ $apparenceLogo }}" alt="" class="size-8 shrink-0 rounded-champ object-contain">
                     @else
-                        <span class="flex size-8 shrink-0 items-center justify-center rounded-[7px] bg-encre-600 text-white"><x-ui.icone nom="livre" taille="size-[18px]" /></span>
+                        <span class="flex size-8 shrink-0 items-center justify-center rounded-champ bg-encre-600 text-white"><x-ui.icone nom="livre" taille="size-[18px]" /></span>
                     @endif
                     <span class="flex min-w-0 flex-col">
-                        <span class="truncate text-[15px] font-semibold text-texte">TalentSys · {{ $eleveConnecte ? 'Élèves' : 'Parents' }}</span>
+                        <span class="truncate text-courant font-semibold text-texte">TalentSys · {{ $eleveConnecte ? 'Élèves' : 'Parents' }}</span>
                         <span class="truncate text-sm text-texte-2">{{ $compte?->nomAffiche() }}</span>
                     </span>
                 </a>
@@ -128,13 +128,13 @@
 
         <main class="box-border flex w-full max-w-[1040px] flex-col gap-6 px-4 pt-6 pb-[calc(var(--barre-mobile,0px)+2.5rem)] md:px-8 md:pt-8 md:pb-14 xl:px-10">
             @if (session('erreur'))
-                <div role="alert" class="rounded-panneau border border-erreur/30 bg-erreur-fond px-4 py-3 text-[15px] text-erreur">{{ session('erreur') }}</div>
+                <div role="alert" class="rounded-panneau border border-erreur/30 bg-erreur-fond px-4 py-3 text-courant text-erreur">{{ session('erreur') }}</div>
             @endif
             @if ($errors->any())
-                <div role="alert" class="rounded-panneau border border-erreur/30 bg-erreur-fond px-4 py-3 text-[15px] text-erreur">{{ $errors->first() }}</div>
+                <div role="alert" class="rounded-panneau border border-erreur/30 bg-erreur-fond px-4 py-3 text-courant text-erreur">{{ $errors->first() }}</div>
             @endif
             @if (session('succes'))
-                <div role="status" class="flex items-center gap-2 rounded-panneau border border-succes/30 bg-succes-fond px-4 py-3 text-[15px] text-succes"><x-ui.icone nom="valider" taille="size-5" />{{ session('succes') }}</div>
+                <div role="status" class="flex items-center gap-2 rounded-panneau border border-succes/30 bg-succes-fond px-4 py-3 text-courant text-succes"><x-ui.icone nom="valider" taille="size-5" />{{ session('succes') }}</div>
             @endif
             @yield('contenu')
         </main>
@@ -168,7 +168,7 @@
     <div role="dialog" aria-modal="true" aria-labelledby="titre-plus" class="absolute inset-x-0 bottom-0 flex max-h-[88dvh] animate-apparition flex-col rounded-t-fenetre bg-white shadow-flottant">
         <div class="mx-auto mt-2 h-1 w-10 rounded-full bg-trait-fort" aria-hidden="true"></div>
         <div class="flex items-center justify-between px-4 pt-1 pb-2">
-            <h2 id="titre-plus" class="text-[17px] font-semibold">Menu</h2>
+            <h2 id="titre-plus" class="text-intertitre font-semibold">Menu</h2>
             <a href="#" class="flex size-11 items-center justify-center rounded-champ text-texte-2 hover:bg-discret" aria-label="Fermer"><x-ui.icone nom="fermer" /></a>
         </div>
         <div class="flex flex-col gap-5 overflow-y-auto px-3 pt-1 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
@@ -178,9 +178,9 @@
                     <ul class="grid gap-0.5 sm:grid-cols-2">
                         @foreach ($menu['enfants'] as $enfantMenu)
                             <li>
-                                <a href="{{ $enfantMenu['href'] }}" @class(['flex min-h-12 items-center gap-3 rounded-[8px] px-3', 'bg-encre-50 font-semibold text-encre-700' => $enfantMenu['actif'], 'font-medium text-texte hover:bg-discret' => ! $enfantMenu['actif']])>
-                                    @if ($enfantMenu['photo'] ?? null)<img src="{{ $enfantMenu['photo'] }}" alt="" class="size-8 shrink-0 rounded-full bg-discret object-cover">@else<span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-encre-600 text-sm font-bold text-white" aria-hidden="true">{{ $enfantMenu['initiales'] }}</span>@endif
-                                    <span class="min-w-0 truncate text-[15px]">{{ $enfantMenu['nom'] }} <span class="font-normal text-texte-2">· {{ $enfantMenu['classe'] }}</span></span>
+                                <a href="{{ $enfantMenu['href'] }}" @class(['flex min-h-12 items-center gap-3 rounded-champ px-3', 'bg-encre-50 font-semibold text-encre-700' => $enfantMenu['actif'], 'font-medium text-texte hover:bg-discret' => ! $enfantMenu['actif']])>
+                                    @if ($enfantMenu['photo'] ?? null)<img src="{{ $enfantMenu['photo'] }}" alt="" class="size-8 shrink-0 rounded-full bg-discret object-cover">@else<span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-encre-50 text-sm font-bold text-encre-700 ring-2 ring-white" aria-hidden="true">{{ $enfantMenu['initiales'] }}</span>@endif
+                                    <span class="min-w-0 truncate text-courant">{{ $enfantMenu['nom'] }} <span class="font-normal text-texte-2">· {{ $enfantMenu['classe'] }}</span></span>
                                 </a>
                             </li>
                         @endforeach
@@ -192,27 +192,27 @@
                     @foreach ($menu['plus'] as $entree)
                         <li>
                             <a href="{{ $entree['href'] }}" @if ($entree['actif']) aria-current="page" @endif
-                                @class(['flex min-h-12 items-center gap-3 rounded-[8px] px-3 text-[15px]', 'bg-encre-50 font-semibold text-encre-700' => $entree['actif'], 'font-medium text-texte hover:bg-discret' => ! $entree['actif']])>
+                                @class(['flex min-h-12 items-center gap-3 rounded-champ px-3 text-courant', 'bg-encre-50 font-semibold text-encre-700' => $entree['actif'], 'font-medium text-texte hover:bg-discret' => ! $entree['actif']])>
                                 <x-ui.icone :nom="$entree['icone']" /><span class="min-w-0 truncate">{{ $entree['libelle'] }}</span>
                             </a>
                         </li>
                     @endforeach
                 </ul>
             @endif
-            <a href="{{ route('portail.guide') }}" target="_blank" rel="noopener" class="flex min-h-12 items-center gap-3 rounded-[8px] px-3 text-[15px] font-medium text-texte hover:bg-discret">
+            <a href="{{ route('portail.guide') }}" target="_blank" rel="noopener" class="flex min-h-12 items-center gap-3 rounded-champ px-3 text-courant font-medium text-texte hover:bg-discret">
                 <x-ui.icone nom="aide" /><span>Aide (guide PDF)</span>
             </a>
             <div class="flex items-center gap-3 border-t border-trait px-1 pt-4">
                 <a href="{{ route('portail.profil') }}" class="flex min-w-0 flex-1 items-center gap-3 rounded-champ py-1 hover:bg-discret">
                     <x-ui.avatar :utilisateur="$compte" taille="size-10" />
                     <span class="flex min-w-0 flex-1 flex-col leading-5">
-                        <span class="truncate text-[15px] font-semibold">{{ $compte?->nomAffiche() }}</span>
+                        <span class="truncate text-courant font-semibold">{{ $compte?->nomAffiche() }}</span>
                         <span class="text-sm text-texte-2">{{ $eleveConnecte ? 'Élève' : 'Parent' }} · Mon profil</span>
                     </span>
                 </a>
                 <form method="POST" action="{{ route('deconnexion') }}">
                     @csrf
-                    <button type="submit" class="flex min-h-11 items-center gap-2 rounded-champ border border-trait px-3 text-[15px] font-medium text-texte-2 hover:bg-discret hover:text-texte">
+                    <button type="submit" class="flex min-h-11 items-center gap-2 rounded-champ border border-trait px-3 text-courant font-medium text-texte-2 hover:bg-discret hover:text-texte">
                         <x-ui.icone nom="deconnexion" taille="size-5" />Se déconnecter
                     </button>
                 </form>

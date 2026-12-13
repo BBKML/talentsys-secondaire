@@ -2,6 +2,7 @@
 
 namespace Tests\Architecture;
 
+use App\Domaine\Portail\Support\MenuPortail;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -61,6 +62,50 @@ class DesignTest extends TestCase
         $this->assertSame([], $fautifs, "Texte de 14 px minimum (text-sm) :\n".implode("\n", $fautifs));
     }
 
+    /** Écrans, composants et gabarits (les PDF et pages imprimables ont leur propre CSS). */
+    private const DOSSIERS_ECRANS = ['livewire', 'components', 'layouts', 'portail', 'errors', 'bibliotheque', 'vitrine'];
+
+    /** @return array<string, string> */
+    private static function vuesEcrans(): array
+    {
+        return array_filter(self::vues(...self::DOSSIERS_ECRANS), fn (string $chemin) => ! str_contains($chemin, '/components/pdf/'), ARRAY_FILTER_USE_KEY)
+            + ['resources/views/verification.blade.php' => (string) file_get_contents(self::racine().'/resources/views/verification.blade.php')];
+    }
+
+    /** Lot 2 du design : six crans de taille au-dessus de text-sm, déclarés dans le thème (docs/design.md). */
+    public function test_les_tailles_de_texte_suivent_l_echelle(): void
+    {
+        // Page d'accueil publique : accroche et nom de l'établissement, mise en page éditoriale assumée.
+        $exceptions = ['resources/views/vitrine/bienvenue.blade.php' => ['text-[34px]', 'text-5xl', 'text-xl', 'text-2xl']];
+        $fautifs = [];
+        foreach (self::vuesEcrans() as $chemin => $contenu) {
+            preg_match_all('/(?<![\w-])text-(base|lg|[2-9]?xl|\[\d+(?:\.\d+)?(?:px|rem|em)\])(?![\w\]-])/', $contenu, $trouves, PREG_OFFSET_CAPTURE);
+            foreach ($trouves[0] as [$classe, $position]) {
+                if (! in_array($classe, $exceptions[$chemin] ?? [], true)) {
+                    $fautifs[] = $chemin.':'.self::ligne($contenu, $position).' '.$classe;
+                }
+            }
+        }
+
+        $this->assertSame([], $fautifs, "Taille hors échelle : text-sm, text-courant, text-intertitre, text-fenetre, text-valeur, text-chiffre ou text-titre.\n".implode("\n", $fautifs));
+    }
+
+    /** Lot 2 du design : trois arrondis (champ, panneau, fenêtre) et le cercle ; « rounded-bouton » n'existait pas. */
+    public function test_les_arrondis_suivent_les_trois_jetons(): void
+    {
+        $fautifs = [];
+        foreach (self::vuesEcrans() as $chemin => $contenu) {
+            preg_match_all('/(?<![\w-])rounded(?:-(?:[trblse]{1,2}|ss|se|ee|es))?(?:-([\w\[\].]+))?(?![\w\]-])/', $contenu, $trouves, PREG_OFFSET_CAPTURE | PREG_SET_ORDER);
+            foreach ($trouves as $trouve) {
+                if (! in_array($trouve[1][0] ?? '', ['champ', 'panneau', 'fenetre', 'full', 'none'], true)) {
+                    $fautifs[] = $chemin.':'.self::ligne($contenu, $trouve[0][1]).' '.$trouve[0][0];
+                }
+            }
+        }
+
+        $this->assertSame([], $fautifs, "Arrondi hors jetons : rounded-champ (dans un bloc), rounded-panneau (bloc), rounded-fenetre, rounded-full.\n".implode("\n", $fautifs));
+    }
+
     /** Un bouton sans texte visible n'est admis que pour fermer ou ouvrir un menu, avec un aria-label. */
     public function test_les_boutons_d_action_ont_un_libelle_visible(): void
     {
@@ -107,6 +152,85 @@ class DesignTest extends TestCase
         }
 
         $this->assertSame([], $faibles);
+    }
+
+    /** Initiales d'une seule couleur (encre) : aucune teinte n'est choisie selon le sexe de l'élève. */
+    public function test_aucune_couleur_selon_le_sexe(): void
+    {
+        $fautifs = [];
+        foreach (self::vuesEcrans() as $chemin => $contenu) {
+            if (preg_match_all('/(?:sexe\s*===?\s*\'[FM]\'|\$feminin)\s*\?\s*\'[^\']*\b(?:bg|text|ring|border)-/', $contenu, $trouves, PREG_OFFSET_CAPTURE)) {
+                foreach ($trouves[0] as [$texte, $position]) {
+                    $fautifs[] = $chemin.':'.self::ligne($contenu, $position).'  '.$texte;
+                }
+            }
+        }
+
+        $this->assertSame([], $fautifs, "Couleur choisie selon le sexe : les initiales s'écrivent en encre pour tous.\n".implode("\n", $fautifs));
+        $this->assertStringNotContainsString('couleurs', self::vues('components/ui')['resources/views/components/ui/photo-eleve.blade.php']);
+    }
+
+    /** Une icône par écran du menu, et une par rubrique du portail ; « livre » reste le logo de TalentSys. */
+    public function test_chaque_ecran_du_menu_a_son_icone(): void
+    {
+        $ecrans = [];
+        foreach (require self::racine().'/config/talensys/menus.php' as $entree) {
+            // Deux entrées vers le même écran (deux permissions) n'en font qu'une dans le menu.
+            $ecrans[$entree['icone']][$entree['route']] = $entree['libelle'];
+        }
+        $partagees = array_map(fn (array $libelles) => implode(', ', $libelles), array_filter($ecrans, fn (array $libelles) => count($libelles) > 1));
+
+        $this->assertSame([], $partagees, 'Icône partagée par plusieurs écrans du menu.');
+        $this->assertArrayNotHasKey('livre', $ecrans, '« livre » est le logo de TalentSys.');
+
+        // Une tuile de l'accueil qui reprend l'icône d'un écran du menu mène à cet écran.
+        $routes = array_map(fn (array $libelles) => array_key_first($libelles), $ecrans);
+        $fautives = [];
+        foreach (self::tuiles() as $tuile) {
+            $route = $routes[$tuile['icone']] ?? null;
+            if ($route !== null && $tuile['route'] !== $route && ! str_starts_with($tuile['route'], $route.'.')) {
+                $fautives[] = $tuile['libelle'].' : icône de l’écran « '.$ecrans[$tuile['icone']][$route].' »';
+            }
+        }
+        $this->assertSame([], $fautives, 'Tuile de l’accueil avec l’icône d’un autre écran.');
+
+        $portail = array_merge(['accueil', 'bibliotheque'], array_column(MenuPortail::RUBRIQUES, 1));
+        $this->assertSame($portail, array_values(array_unique($portail)), 'Icône partagée par deux rubriques du portail.');
+    }
+
+    /** Toute icône nommée par un menu, une tâche de l'accueil ou le portail est dessinée dans x-ui.icone. */
+    public function test_les_icones_des_menus_existent(): void
+    {
+        preg_match_all("/@case\('([a-z-]+)'\)/", (string) file_get_contents(self::racine().'/resources/views/components/ui/icone.blade.php'), $dessinees);
+        $nommees = array_merge(array_column(require self::racine().'/config/talensys/menus.php', 'icone'), array_column(MenuPortail::RUBRIQUES, 1),
+            array_column(self::tuiles(), 'icone'));
+
+        $this->assertSame([], array_values(array_diff(array_unique($nommees), $dessinees[1])));
+    }
+
+    /**
+     * Tuiles de l'accueil (config/talensys/taches.php), tous rôles confondus.
+     *
+     * @return list<array{libelle: string, route: string, icone: string}>
+     */
+    private static function tuiles(): array
+    {
+        $tuiles = [];
+        $parcourir = function (array $noeud) use (&$parcourir, &$tuiles): void {
+            if (isset($noeud['icone'], $noeud['route'])) {
+                $tuiles[] = $noeud;
+
+                return;
+            }
+            foreach ($noeud as $enfant) {
+                if (is_array($enfant)) {
+                    $parcourir($enfant);
+                }
+            }
+        };
+        $parcourir(require self::racine().'/config/talensys/taches.php');
+
+        return $tuiles;
     }
 
     private static function contraste(string $a, string $b): float

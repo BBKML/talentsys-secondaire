@@ -8,7 +8,7 @@
         <x-slot:actions>
             @if ($annees->count() > 1 && ! $inscription)
                 <label for="annee-inscription" class="sr-only">Année scolaire</label>
-                <select id="annee-inscription" wire:model.live="anneeId" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+                <select id="annee-inscription" wire:model.live="anneeId" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-courant tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                     @foreach ($annees as $choix)
                         <option value="{{ $choix->id }}">{{ $choix->libelle }} · {{ mb_strtolower($choix->etat->libelle()) }}</option>
                     @endforeach
@@ -28,8 +28,8 @@
                 <div class="flex items-start gap-4">
                     <span class="flex size-11 shrink-0 items-center justify-center rounded-full bg-succes-fond text-succes"><x-ui.icone nom="valider" /></span>
                     <div class="flex flex-col gap-1">
-                        <h2 class="text-xl font-semibold">{{ $inscription->eleve->prenoms }} {{ $inscription->eleve->nom }} est {{ $inscription->eleve->sexe === 'F' ? 'inscrite' : 'inscrit' }} en {{ $inscription->classe->nom }}</h2>
-                        <p class="text-[15px] text-texte-2 tabular-nums">Matricule {{ $inscription->eleve->matricule }} · inscription n° {{ $inscription->numero }}</p>
+                        <h2 class="text-fenetre font-semibold">{{ $inscription->eleve->prenoms }} {{ $inscription->eleve->nom }} est {{ $inscription->eleve->sexe === 'F' ? 'inscrite' : 'inscrit' }} en {{ $inscription->classe->nom }}</h2>
+                        <p class="text-courant text-texte-2 tabular-nums">Matricule {{ $inscription->eleve->matricule }} · inscription n° {{ $inscription->numero }}</p>
                     </div>
                 </div>
                 @foreach ($avertissements as $avertissement)
@@ -62,9 +62,9 @@
                 <x-ui.etape :numero="1" libelle="Élève" titre="Élève" :complete="$etapes[1]" suivante="2. Parents">
                     <div class="flex flex-col gap-4 px-5 pt-1 pb-5">
                         @if ($eleveChoisi)
-                            <div class="flex items-center justify-between gap-4 rounded-[8px] bg-fond px-4 py-3">
+                            <div class="flex items-center justify-between gap-4 rounded-champ bg-fond px-4 py-3">
                                 <div class="flex flex-col gap-0.5">
-                                    <span class="text-[15px] font-semibold">{{ $eleveChoisi->nom }} {{ $eleveChoisi->prenoms }}</span>
+                                    <span class="text-courant font-semibold">{{ $eleveChoisi->nom }} {{ $eleveChoisi->prenoms }}</span>
                                     <span class="text-sm text-texte-2 tabular-nums">Matricule {{ $eleveChoisi->matricule }} · né{{ $eleveChoisi->sexe === 'F' ? 'e' : '' }} le {{ $eleveChoisi->date_naissance->format('d/m/Y') }}@if ($derniereClasse($eleveChoisi)) · dernière classe : {{ $derniereClasse($eleveChoisi) }}@endif</span>
                                 </div>
                                 <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="changerEleve">Changer</x-ui.bouton>
@@ -76,7 +76,7 @@
                             </div>
 
                             @if ($ressemblants->isNotEmpty() && $homonymes->isEmpty())
-                                <div class="flex flex-col gap-2 rounded-[8px] bg-fond px-4 py-3">
+                                <div class="flex flex-col gap-2 rounded-champ bg-fond px-4 py-3">
                                     <span class="text-sm font-semibold">Déjà connus : est-ce l'un d'eux ?</span>
                                     @foreach ($ressemblants as $connu)
                                         <div wire:key="connu-{{ $connu->id }}" class="flex items-center justify-between gap-3">
@@ -91,16 +91,16 @@
                                 <fieldset class="flex flex-col gap-2">
                                     <legend class="mb-1 text-sm font-semibold">Sexe</legend>
                                     <div class="flex h-10 items-center gap-5">
-                                        <label class="flex items-center gap-2 text-[15px]"><input type="radio" value="F" wire:model="sexe" class="size-[18px] accent-encre-600"> Fille</label>
-                                        <label class="flex items-center gap-2 text-[15px]"><input type="radio" value="M" wire:model="sexe" class="size-[18px] accent-encre-600"> Garçon</label>
+                                        <label class="flex items-center gap-2 text-courant"><input type="radio" value="F" wire:model="sexe" class="size-[18px] accent-encre-600"> Fille</label>
+                                        <label class="flex items-center gap-2 text-courant"><input type="radio" value="M" wire:model="sexe" class="size-[18px] accent-encre-600"> Garçon</label>
                                     </div>
                                 </fieldset>
                                 <x-ui.champ libelle="Date de naissance" nom="dateNaissance" type="date" wire:model.live="dateNaissance" />
                             </div>
 
                             @if ($homonymes->isNotEmpty())
-                                <div class="flex flex-col gap-3 rounded-[8px] border border-attention bg-attention-fond px-4 py-3" role="alert">
-                                    <span class="text-[15px] font-semibold text-attention">Un élève porte déjà ce nom et cette date de naissance</span>
+                                <div class="flex flex-col gap-3 rounded-champ border border-attention bg-attention-fond px-4 py-3" role="alert">
+                                    <span class="text-courant font-semibold text-attention">Un élève porte déjà ce nom et cette date de naissance</span>
                                     @foreach ($homonymes as $homonyme)
                                         <div wire:key="homonyme-{{ $homonyme->id }}" class="flex items-center justify-between gap-3">
                                             <span class="text-sm tabular-nums">Matricule {{ $homonyme->matricule }} · {{ $homonyme->lieu_naissance ?? 'lieu de naissance non renseigné' }}</span>
@@ -114,7 +114,7 @@
                                 </div>
                             @endif
 
-                            <details class="group rounded-[8px] border border-trait px-4 py-3">
+                            <details class="group rounded-champ border border-trait px-4 py-3">
                                 <summary class="cursor-pointer text-sm font-semibold text-encre-700">Plus d'informations (facultatif)</summary>
                                 <div class="mt-4 grid grid-cols-2 gap-4 max-sm:grid-cols-1">
                                     <x-ui.champ libelle="Lieu de naissance" nom="lieuNaissance" wire:model="lieuNaissance" facultatif />
@@ -132,7 +132,7 @@
                     <div class="flex flex-col gap-4 px-5 pt-1 pb-5">
                         @if ($eleveChoisi)
                             @forelse ($eleveChoisi->tuteurs as $tuteur)
-                                <div wire:key="tuteur-{{ $tuteur->id }}" class="flex flex-col text-[15px]">
+                                <div wire:key="tuteur-{{ $tuteur->id }}" class="flex flex-col text-courant">
                                     <span class="font-semibold">{{ $tuteur->nomComplet() }} <span class="font-normal text-texte-2">· {{ $tuteur->pivot->lien->libelle() }}</span></span>
                                     <span class="text-sm text-texte-2 tabular-nums">{{ Telephone::formater($tuteur->telephone) }}</span>
                                 </div>
@@ -207,7 +207,7 @@
                             <legend class="mb-1 text-sm font-semibold">Type d'inscription</legend>
                             <div class="flex flex-wrap gap-5">
                                 @foreach ($types as $choixType)
-                                    <label class="flex items-center gap-2 text-[15px]"><input type="radio" value="{{ $choixType->value }}" wire:model="type" class="size-[18px] accent-encre-600"> {{ $choixType->libelle() }}</label>
+                                    <label class="flex items-center gap-2 text-courant"><input type="radio" value="{{ $choixType->value }}" wire:model="type" class="size-[18px] accent-encre-600"> {{ $choixType->libelle() }}</label>
                                 @endforeach
                             </div>
                         </fieldset>
@@ -240,7 +240,7 @@
                                             @php
                                                 $pleine = $choixClasse->effectif >= $choixClasse->capacite;
                                             @endphp
-                                            <label wire:key="classe-{{ $choixClasse->id }}" class="flex cursor-pointer items-center justify-between gap-3 rounded-[8px] border px-3 py-2.5 text-[15px] {{ $classeId === $choixClasse->id ? 'border-encre-600 bg-encre-50' : 'border-trait-fort' }}">
+                                            <label wire:key="classe-{{ $choixClasse->id }}" class="flex cursor-pointer items-center justify-between gap-3 rounded-champ border px-3 py-2.5 text-courant {{ $classeId === $choixClasse->id ? 'border-encre-600 bg-encre-50' : 'border-trait-fort' }}">
                                                 <span class="flex items-center gap-2.5">
                                                     <input type="radio" value="{{ $choixClasse->id }}" wire:model.live="classeId" class="size-[18px] accent-encre-600">
                                                     <span class="font-semibold">{{ $choixClasse->nom }}</span>
@@ -261,8 +261,8 @@
                             <fieldset class="flex flex-col gap-2">
                                 <legend class="mb-1 text-sm font-semibold">Statut</legend>
                                 <div class="flex h-10 items-center gap-5">
-                                    <label class="flex items-center gap-2 text-[15px]"><input type="radio" value="affecte" wire:model.live="statut" class="size-[18px] accent-encre-600"> Affecté</label>
-                                    <label class="flex items-center gap-2 text-[15px]"><input type="radio" value="non_affecte" wire:model.live="statut" class="size-[18px] accent-encre-600"> Non affecté</label>
+                                    <label class="flex items-center gap-2 text-courant"><input type="radio" value="affecte" wire:model.live="statut" class="size-[18px] accent-encre-600"> Affecté</label>
+                                    <label class="flex items-center gap-2 text-courant"><input type="radio" value="non_affecte" wire:model.live="statut" class="size-[18px] accent-encre-600"> Non affecté</label>
                                 </div>
                             </fieldset>
                             <x-ui.selecteur libelle="Régime" nom="regime" wire:model.live="regime">
@@ -282,15 +282,15 @@
                             <fieldset wire:key="options-{{ $cleGroupe }}" class="flex flex-col gap-2">
                                 <legend class="mb-1 text-sm font-semibold">{{ $groupe }}</legend>
                                 <div class="flex flex-wrap gap-5">
-                                    <label class="flex items-center gap-2 text-[15px]"><input type="radio" value="" wire:model="options.{{ $cleGroupe }}" class="size-[18px] accent-encre-600"> Aucune</label>
+                                    <label class="flex items-center gap-2 text-courant"><input type="radio" value="" wire:model="options.{{ $cleGroupe }}" class="size-[18px] accent-encre-600"> Aucune</label>
                                     @foreach ($choixOptions as $option)
-                                        <label class="flex items-center gap-2 text-[15px]"><input type="radio" value="{{ $option->id }}" wire:model="options.{{ $cleGroupe }}" class="size-[18px] accent-encre-600"> {{ $option->libelle }}</label>
+                                        <label class="flex items-center gap-2 text-courant"><input type="radio" value="{{ $option->id }}" wire:model="options.{{ $cleGroupe }}" class="size-[18px] accent-encre-600"> {{ $option->libelle }}</label>
                                     @endforeach
                                 </div>
                             </fieldset>
                         @endforeach
 
-                        <label class="flex items-center gap-2.5 text-[15px]">
+                        <label class="flex items-center gap-2.5 text-courant">
                             <input type="checkbox" wire:model="redoublant" class="size-[18px] accent-encre-600">
                             Redoublant
                         </label>
@@ -320,10 +320,10 @@
             </div>
 
             {{-- Récapitulatif : classe et frais de l'année (FIN-04). --}}
-            <aside data-etape="etape-4" class="sticky top-6 flex flex-col gap-4 rounded-[10px] border border-trait bg-white p-5 max-lg:static">
+            <aside data-etape="etape-4" class="sticky top-6 flex flex-col gap-4 rounded-panneau border border-trait bg-white p-5 max-lg:static">
                 <button type="button" class="flex min-h-11 w-full items-center justify-between gap-3 text-left lg:hidden"
                     x-on:click="etape = etape === 4 ? 0 : 4" x-bind:aria-expanded="etape === 4 ? 'true' : 'false'">
-                    <span class="text-[17px] leading-6 font-semibold">4. Vérifier et inscrire</span>
+                    <span class="text-intertitre leading-6 font-semibold">4. Vérifier et inscrire</span>
                     <span class="flex shrink-0 items-center gap-2">
                         @if ($etapes[4])
                             <x-ui.etiquette ton="succes">complète</x-ui.etiquette>
@@ -333,9 +333,9 @@
                         <x-ui.icone nom="chevron-bas" class="text-texte-2 transition-transform" x-bind:class="etape === 4 ? 'rotate-180' : ''" />
                     </span>
                 </button>
-                <h2 class="text-[17px] font-semibold max-lg:hidden">Récapitulatif</h2>
+                <h2 class="text-intertitre font-semibold max-lg:hidden">Récapitulatif</h2>
                 <div class="contents" x-bind:class="etape === 4 ? '' : 'max-lg:hidden'">
-                <dl class="flex flex-col gap-2 text-[15px]">
+                <dl class="flex flex-col gap-2 text-courant">
                     <div class="flex justify-between gap-3"><dt class="text-texte-2">Élève</dt><dd class="text-right font-medium">{{ $eleveChoisi ? $eleveChoisi->nom.' '.$eleveChoisi->prenoms : (trim($nom.' '.$prenoms) ?: '—') }}</dd></div>
                     {{-- Sur téléphone, le récapitulatif reprend aussi l'identité, le responsable et la scolarité (S3-07). --}}
                     @php

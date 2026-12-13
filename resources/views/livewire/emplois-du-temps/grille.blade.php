@@ -20,7 +20,7 @@
         <div class="flex flex-wrap items-center gap-3">
             @if ($versions->count() > 1)
                 <label for="choix-version" class="sr-only">Version</label>
-                <select id="choix-version" wire:model.live="emploiId" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+                <select id="choix-version" wire:model.live="emploiId" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                     @foreach ($versions as $version)
                         <option value="{{ $version->id }}">{{ $version->libelle }} ({{ $version->periode() }}){{ $version->estPublie() ? ' · '.mb_strtolower($version->etat()['libelle']) : ' · brouillon créé le '.$version->created_at?->format('d/m à H \h i') }}</option>
                     @endforeach
@@ -60,7 +60,7 @@
         <nav aria-label="Vues" class="flex flex-wrap gap-1 border-b border-trait">
             @foreach (['classe' => 'Par classe', 'enseignant' => 'Par enseignant', 'salle' => 'Par salle'] + ($gestion ? ['creneaux' => 'Créneaux', 'generation' => 'Génération automatique'] : []) as $cle => $libelle)
                 <button type="button" wire:click="$set('vue', '{{ $cle }}')" @if ($vue === $cle) aria-current="page" @endif
-                    class="-mb-px border-b-2 px-3 py-2.5 text-[15px] {{ $vue === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
+                    class="-mb-px border-b-2 px-3 py-2.5 text-courant {{ $vue === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
             @endforeach
         </nav>
     @endif
@@ -81,7 +81,7 @@
                 <ul class="flex flex-col px-5 pb-3">
                     @foreach ($creneaux as $ligne)
                         <li wire:key="creneau-{{ $ligne->id }}" class="flex items-center justify-between gap-4 border-t border-trait-doux py-3 first:border-t-0">
-                            <span class="text-[15px]"><span class="font-semibold">{{ $ligne->libelle }}</span> · {{ $ligne->horaire() }} <span class="text-sm text-texte-2">({{ $ligne->minutes() }} min)</span></span>
+                            <span class="text-courant"><span class="font-semibold">{{ $ligne->libelle }}</span> · {{ $ligne->horaire() }} <span class="text-sm text-texte-2">({{ $ligne->minutes() }} min)</span></span>
                             <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="editerCreneau({{ $ligne->id }})">Modifier</x-ui.bouton>
                         </li>
                     @endforeach
@@ -92,7 +92,7 @@
         @if ($lectureGlobale)
             <div class="flex flex-wrap items-center gap-3">
                 <label for="choix-cible" class="text-sm font-semibold">{{ ['classe' => 'Classe', 'enseignant' => 'Enseignant', 'salle' => 'Salle'][$vue] }}</label>
-                <select id="choix-cible" wire:model.live="cible" class="h-10 min-w-56 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+                <select id="choix-cible" wire:model.live="cible" class="h-10 min-w-56 rounded-champ border border-trait-fort bg-white px-3 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                     @forelse ($choix as $id => $nom)
                         <option value="{{ $id }}">{{ $nom }}</option>
                     @empty
@@ -142,13 +142,13 @@
                                                     @php($texte = $vue === 'classe' ? $c->personnel->nomComplet() : $c->classe->nom)
                                                     @if ($modifiable)
                                                         <button type="button" wire:click="case({{ $numero }}, {{ $ligne->id }}, {{ $c->id }})" wire:key="cours-{{ $c->id }}"
-                                                            class="rounded-[6px] bg-encre-50 px-2 py-1 text-left hover:bg-encre-100 {{ $finBloc ? 'grow' : '' }}">
+                                                            class="rounded-champ bg-encre-50 px-2 py-1 text-left hover:bg-encre-100 {{ $finBloc ? 'grow' : '' }}">
                                                             <span class="block font-semibold text-encre-700">{{ $c->matiere->libelle_court }}@if ($c->semaine) <span class="font-normal">· sem. {{ $c->semaine }}</span>@endif @if ($c->epingle)<span class="font-normal text-texte-2">· épinglé</span>@endif</span>
                                                             <span class="block truncate text-texte-2">{{ $texte }}@if ($c->salle && $vue !== 'salle') · {{ $c->salle->nom }}@endif</span>
                                                             @if ($finBloc)<span class="block tabular-nums text-texte-2">{{ $ligne->debut() }} – {{ $finBloc }}</span>@endif
                                                         </button>
                                                     @else
-                                                        <div wire:key="cours-{{ $c->id }}" class="rounded-[6px] bg-encre-50 px-2 py-1 {{ $finBloc ? 'grow' : '' }}">
+                                                        <div wire:key="cours-{{ $c->id }}" class="rounded-champ bg-encre-50 px-2 py-1 {{ $finBloc ? 'grow' : '' }}">
                                                             <span class="block font-semibold text-encre-700">{{ $c->matiere->libelle_court }}@if ($c->semaine) <span class="font-normal">· sem. {{ $c->semaine }}</span>@endif</span>
                                                             <span class="block truncate text-texte-2">{{ $texte }}@if ($c->salle && $vue !== 'salle') · {{ $c->salle->nom }}@endif</span>
                                                             @if ($finBloc)<span class="block tabular-nums text-texte-2">{{ $ligne->debut() }} – {{ $finBloc }}</span>@endif
@@ -157,7 +157,7 @@
                                                 @endforeach
                                                 @if ($modifiable && $vue === 'classe')
                                                     <button type="button" wire:click="case({{ $numero }}, {{ $ligne->id }})" aria-label="Placer un cours le {{ mb_strtolower($libelleJour) }} à {{ $ligne->debut() }}"
-                                                        class="rounded-[6px] border border-dashed border-trait-fort px-2 py-1 text-texte-3 hover:border-encre-600 hover:text-encre-700 {{ empty($cases[$numero][$ligne->id]) ? 'min-h-12' : '' }}">+</button>
+                                                        class="rounded-champ border border-dashed border-trait-fort px-2 py-1 text-texte-3 hover:border-encre-600 hover:text-encre-700 {{ empty($cases[$numero][$ligne->id]) ? 'min-h-12' : '' }}">+</button>
                                                 @endif
                                             </div>
                                         </td>
@@ -206,7 +206,7 @@
                     <x-ui.champ libelle="En vigueur à partir du" nom="emploi.valide_du" type="date" wire:model="emploi.valide_du" :disabled="isset($emploi['id']) && $emploiCourant?->estPublie()" />
                     <x-ui.champ libelle="Jusqu’au" nom="emploi.valide_au" type="date" wire:model="emploi.valide_au" facultatif aide="Vide : jusqu’à la fin de l’année." />
                 </div>
-                <label class="flex items-center gap-2.5 text-[15px]"><input type="checkbox" wire:model.live="emploi.alternance" @disabled(isset($emploi['id']) && $emploiCourant?->estPublie()) class="size-[18px] accent-encre-600"> Semaines A et B (certains cours une semaine sur deux)</label>
+                <label class="flex items-center gap-2.5 text-courant"><input type="checkbox" wire:model.live="emploi.alternance" @disabled(isset($emploi['id']) && $emploiCourant?->estPublie()) class="size-[18px] accent-encre-600"> Semaines A et B (certains cours une semaine sur deux)</label>
                 @if ($emploi['alternance'] ?? false)
                     <x-ui.champ libelle="Une semaine A commence le" nom="emploi.lundi_semaine_a" type="date" wire:model="emploi.lundi_semaine_a" facultatif aide="Vide : la semaine d’entrée en vigueur est une semaine A." />
                 @endif
@@ -222,7 +222,7 @@
                 @error('cours')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
                 <div class="flex flex-col gap-1.5">
                     <label for="champ-cours-matiere" class="text-sm font-semibold">Matière</label>
-                    <select id="champ-cours-matiere" wire:model.live="cours.matiere_id" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+                    <select id="champ-cours-matiere" wire:model.live="cours.matiere_id" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                         <option value="">Choisir…</option>
                         @foreach ($placables as $affectation)
                             <option value="{{ $affectation->matiere_id }}">{{ $affectation->matiere->libelle }} — {{ $affectation->personnel->nomComplet() }}</option>
@@ -235,19 +235,19 @@
                     <div class="grid grid-cols-3 gap-4 max-sm:grid-cols-1">
                         <div class="flex flex-col gap-1.5">
                             <label for="champ-cours-jour" class="text-sm font-semibold">Jour</label>
-                            <select id="champ-cours-jour" wire:model.live="cours.jour" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+                            <select id="champ-cours-jour" wire:model.live="cours.jour" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                                 @foreach ($jours as $numero => $libelleJour)<option value="{{ $numero }}">{{ $libelleJour }}</option>@endforeach
                             </select>
                         </div>
                         <div class="flex flex-col gap-1.5">
                             <label for="champ-cours-creneau" class="text-sm font-semibold">Début du cours</label>
-                            <select id="champ-cours-creneau" wire:model.live="cours.creneau_id" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+                            <select id="champ-cours-creneau" wire:model.live="cours.creneau_id" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-courant tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                                 @foreach ($creneaux as $ligne)<option value="{{ $ligne->id }}">{{ $ligne->debut() }}</option>@endforeach
                             </select>
                         </div>
                         <div class="flex flex-col gap-1.5">
                             <label for="champ-cours-fin" class="text-sm font-semibold">Fin du cours</label>
-                            <select id="champ-cours-fin" wire:model.live="cours.creneau_fin_id" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+                            <select id="champ-cours-fin" wire:model.live="cours.creneau_fin_id" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-courant tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                                 @foreach ($fins as $ligne)<option value="{{ $ligne->id }}">{{ $ligne->fin() }}</option>@endforeach
                             </select>
                         </div>
@@ -256,7 +256,7 @@
                 </fieldset>
                 <div class="flex flex-col gap-1.5">
                     <label for="champ-cours-salle" class="text-sm font-semibold">Salle <span class="font-normal text-texte-2">(facultatif)</span></label>
-                    <select id="champ-cours-salle" wire:model.live="cours.salle_id" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+                    <select id="champ-cours-salle" wire:model.live="cours.salle_id" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                         <option value="">Sans salle</option>
                         @foreach ($salles as $salle)<option value="{{ $salle->id }}">{{ $salle->nom }}</option>@endforeach
                     </select>
@@ -264,9 +264,9 @@
                 @if ($emploiCourant?->alternance)
                     <fieldset class="flex flex-col gap-2">
                         <legend class="mb-1.5 text-sm font-semibold">Semaines</legend>
-                        <label class="flex items-center gap-2 text-[15px]"><input type="radio" wire:model.live="cours.semaine" value="" class="size-[18px] accent-encre-600"> Chaque semaine</label>
-                        <label class="flex items-center gap-2 text-[15px]"><input type="radio" wire:model.live="cours.semaine" value="A" class="size-[18px] accent-encre-600"> Semaine A seulement</label>
-                        <label class="flex items-center gap-2 text-[15px]"><input type="radio" wire:model.live="cours.semaine" value="B" class="size-[18px] accent-encre-600"> Semaine B seulement</label>
+                        <label class="flex items-center gap-2 text-courant"><input type="radio" wire:model.live="cours.semaine" value="" class="size-[18px] accent-encre-600"> Chaque semaine</label>
+                        <label class="flex items-center gap-2 text-courant"><input type="radio" wire:model.live="cours.semaine" value="A" class="size-[18px] accent-encre-600"> Semaine A seulement</label>
+                        <label class="flex items-center gap-2 text-courant"><input type="radio" wire:model.live="cours.semaine" value="B" class="size-[18px] accent-encre-600"> Semaine B seulement</label>
                     </fieldset>
                 @endif
                 @if ($conflits !== [])

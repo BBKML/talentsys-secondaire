@@ -22,14 +22,14 @@
                 @endforeach
             </x-ui.selecteur>
         @endif
-        <p class="pb-2 text-[15px] text-texte-2">{{ count($candidats) }} candidat(s)@if ($classes) · {{ implode(', ', $classes) }}@endif</p>
+        <p class="pb-2 text-courant text-texte-2">{{ count($candidats) }} candidat(s)@if ($classes) · {{ implode(', ', $classes) }}@endif</p>
     </div>
 
     <x-ui.panneau :titre="count($anomalies) === 0 ? 'Contrôle avant l’export : aucune anomalie' : 'Contrôle avant l’export : '.count($anomalies).' point(s) à corriger'">
         @if (count($anomalies) === 0)
-            <p class="px-5 pt-1 pb-5 text-[15px] text-texte-2">Matricules, naissances, noms, photos, séries et doublons : tout est en ordre.</p>
+            <p class="px-5 pt-1 pb-5 text-courant text-texte-2">Matricules, naissances, noms, photos, séries et doublons : tout est en ordre.</p>
         @else
-            <ul class="flex flex-col px-5 pt-1 pb-4 text-[15px]">
+            <ul class="flex flex-col px-5 pt-1 pb-4 text-courant">
                 @foreach ($anomalies as $anomalie)
                     <li class="border-t border-trait-doux py-2 first:border-t-0">
                         <a href="{{ $anomalie['lien'] }}" wire:navigate class="text-encre-700 hover:underline">{{ $anomalie['message'] }}</a>
@@ -56,10 +56,10 @@
 
     @if ($panneau)
         <x-ui.panneau-lateral titre="Colonnes de l’export">
-            <p class="text-[15px] text-texte-2">Cochez les colonnes à exporter et mettez-les dans l’ordre du fichier demandé. Le réglage vaut pour l’Excel et le PDF de cet établissement.</p>
+            <p class="text-courant text-texte-2">Cochez les colonnes à exporter et mettez-les dans l’ordre du fichier demandé. Le réglage vaut pour l’Excel et le PDF de cet établissement.</p>
             <ol class="flex flex-col gap-1.5">
                 @foreach ($colonnes as $cle)
-                    <li class="flex items-center justify-between gap-2 rounded-champ border border-trait px-3 py-1.5 text-[15px]">
+                    <li class="flex items-center justify-between gap-2 rounded-champ border border-trait px-3 py-1.5 text-courant">
                         <label class="flex items-center gap-2"><input type="checkbox" checked wire:click="basculer('{{ $cle }}')"> {{ $toutes[$cle] }}</label>
                         <span class="flex gap-1">
                             <x-ui.bouton variante="discret" class="h-8 px-2" wire:click="deplacer('{{ $cle }}', -1)" aria-label="Monter {{ $toutes[$cle] }}">Monter</x-ui.bouton>
@@ -68,7 +68,7 @@
                     </li>
                 @endforeach
                 @foreach (array_diff(array_keys($toutes), $colonnes) as $cle)
-                    <li class="flex items-center gap-2 rounded-champ border border-dashed border-trait px-3 py-1.5 text-[15px] text-texte-2">
+                    <li class="flex items-center gap-2 rounded-champ border border-dashed border-trait px-3 py-1.5 text-courant text-texte-2">
                         <label class="flex items-center gap-2"><input type="checkbox" wire:click="basculer('{{ $cle }}')"> {{ $toutes[$cle] }}</label>
                     </li>
                 @endforeach

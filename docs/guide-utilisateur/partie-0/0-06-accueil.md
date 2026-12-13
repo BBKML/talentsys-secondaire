@@ -13,7 +13,7 @@ Connectez-vous (fiche [0-01](0-01-se-connecter.md)). L'accueil s'ouvre tout seul
 
 ## Étapes
 
-1. En haut, TalentSys vous salue et rappelle la date du jour. À droite se trouve le bouton de votre tâche principale (pour le secrétariat : **Inscrire un élève**).
+1. En haut, TalentSys vous salue et rappelle la date du jour.
 2. Sous **Que voulez-vous faire ?**, cliquez sur une grande tuile pour lancer une tâche courante en un clic. Pour le secrétariat : **Inscrire un élève**, **Réinscrire**, **Chercher un élève**, **Imprimer un certificat**.
 
    ![Accueil du secrétariat](../images/partie-0/0-06-1.png)
@@ -22,7 +22,9 @@ Connectez-vous (fiche [0-01](0-01-se-connecter.md)). L'accueil s'ouvre tout seul
 
    ![À traiter](../images/partie-0/0-06-2.png)
 
-4. Plus bas, **Accès rapides** reprend les écrans de votre menu que vous utilisez le plus.
+4. Plus bas, **Accès rapides** reprend les écrans de votre menu que vous utilisez le plus, sauf ceux qu'une tuile propose déjà.
+
+   Les chiffres du jour suivent. Tant qu'aucun appel n'est validé, **Élèves absents aujourd'hui** affiche « — » et le nombre d'appels non faits, plutôt qu'un 0 trompeur.
 
    ![Accès rapides](../images/partie-0/0-06-3.png)
 

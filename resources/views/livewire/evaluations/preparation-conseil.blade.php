@@ -12,7 +12,7 @@
     <nav aria-label="Préparation" class="flex flex-wrap gap-1 border-b border-trait">
         @foreach (['statistiques' => 'Statistiques', 'contributions' => 'Contributions ('.collect($suivi)->whereNotNull('observation')->count().'/'.count($suivi).')', 'eleves' => 'Élèves'] as $cle => $libelle)
             <button type="button" wire:click="$set('onglet', '{{ $cle }}')" @if ($onglet === $cle) aria-current="page" @endif
-                class="-mb-px border-b-2 px-3 py-2.5 text-[15px] {{ $onglet === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
+                class="-mb-px border-b-2 px-3 py-2.5 text-courant {{ $onglet === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
         @endforeach
     </nav>
 
@@ -21,15 +21,15 @@
         <section aria-label="Chiffres clés" class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
             @foreach ([
                 ['Effectif · classés', $synthese['effectif'].' · '.$synthese['classes']],
-                ['Moyenne de la classe', $g['moyenne'] ?? '—'],
-                ['Taux de réussite (≥ 10)', $g['taux'] !== null ? $g['taux'].' %' : '—'],
-                ['Plus forte · plus faible', ($g['plus_forte'] ?? '—').' · '.($g['plus_faible'] ?? '—')],
-                [$synthese['periode_precedente'] ? 'Moyenne au '.$synthese['periode_precedente'] : 'Période précédente', $synthese['moyenne_precedente'] ?? '—'],
+                ['Moyenne de la classe', \App\Domaine\Socle\Support\Nombre::virgule($g['moyenne'])],
+                ['Taux de réussite (≥ 10)', \App\Domaine\Socle\Support\Nombre::pourcentage($g['taux'])],
+                ['Plus forte · plus faible', \App\Domaine\Socle\Support\Nombre::virgule($g['plus_forte']).' · '.\App\Domaine\Socle\Support\Nombre::virgule($g['plus_faible'])],
+                [$synthese['periode_precedente'] ? 'Moyenne au '.$synthese['periode_precedente'] : 'Période précédente', \App\Domaine\Socle\Support\Nombre::virgule($synthese['moyenne_precedente'])],
                 ['Absences non justifiées', $synthese['assiduite']['heures_non_justifiees']],
             ] as [$libelle, $valeur])
-                <div class="flex flex-col gap-1 rounded-[10px] border border-trait bg-white px-4 py-3">
+                <div class="flex flex-col gap-1 rounded-panneau border border-trait bg-white px-4 py-3">
                     <span class="text-sm text-texte-2">{{ $libelle }}</span>
-                    <span class="text-[22px] font-semibold tabular-nums">{{ $valeur }}</span>
+                    <span class="text-valeur font-semibold tabular-nums">{{ $valeur }}</span>
                 </div>
             @endforeach
         </section>
@@ -55,7 +55,7 @@
                         <tbody>
                             @foreach ($synthese['par_sexe'] as $groupe)
                                 <tr><td>{{ $groupe['libelle'] }}</td><td class="text-right tabular-nums">{{ $groupe['effectif'] }}</td>
-                                    <td class="text-right tabular-nums">{{ $groupe['moyenne'] !== null ? number_format((float) $groupe['moyenne'], 2, ',', ' ') : '—' }}</td>
+                                    <td class="text-right tabular-nums">{{ \App\Domaine\Socle\Support\Nombre::virgule($groupe['moyenne']) }}</td>
                                     <td class="text-right tabular-nums">{{ $groupe['au_moins_10'] }} / {{ $groupe['classes'] }}</td></tr>
                             @endforeach
                         </tbody>
@@ -75,10 +75,10 @@
                                 <td class="font-medium">{{ $m['matiere'] }} @if ($m['faible'])<x-ui.etiquette ton="attention">Moins de la moitié à 10</x-ui.etiquette>@endif</td>
                                 <td class="text-sm">{{ $m['enseignant'] ?? '—' }}</td>
                                 <td class="text-right tabular-nums">{{ rtrim(rtrim($m['coefficient'], '0'), '.') }}</td>
-                                <td class="text-right tabular-nums">{{ $m['statistiques']['moyenne'] ?? '—' }}</td>
-                                <td class="text-right tabular-nums">{{ $m['statistiques']['plus_forte'] ?? '—' }}</td>
-                                <td class="text-right tabular-nums">{{ $m['statistiques']['plus_faible'] ?? '—' }}</td>
-                                <td class="text-right tabular-nums">{{ $m['taux'] !== null ? $m['taux'].' %' : '—' }}</td>
+                                <td class="text-right tabular-nums">{{ \App\Domaine\Socle\Support\Nombre::virgule($m['statistiques']['moyenne'] ?? null) }}</td>
+                                <td class="text-right tabular-nums">{{ \App\Domaine\Socle\Support\Nombre::virgule($m['statistiques']['plus_forte'] ?? null) }}</td>
+                                <td class="text-right tabular-nums">{{ \App\Domaine\Socle\Support\Nombre::virgule($m['statistiques']['plus_faible'] ?? null) }}</td>
+                                <td class="text-right tabular-nums">{{ \App\Domaine\Socle\Support\Nombre::pourcentage($m['taux']) }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -102,7 +102,7 @@
                                 <li class="flex items-center justify-between gap-3 py-2">
                                     <button type="button" class="text-left font-medium text-encre-700 hover:underline" wire:click="ouvrirFiche({{ $s['ligne']['inscription']->id }})">{{ $s['ligne']['inscription']->eleve->nomComplet() }}</button>
                                     <span class="text-sm tabular-nums text-texte-2">
-                                        {{ $s['ligne']['moyenne'] ?? 'non classé' }}@if ($s['ecart'] !== null) ({{ str_starts_with($s['ecart'], '-') ? '' : '+' }}{{ $s['ecart'] }})@endif
+                                        {{ \App\Domaine\Socle\Support\Nombre::virgule($s['ligne']['moyenne'], 'non classé') }}@if ($s['ecart'] !== null) ({{ \App\Domaine\Socle\Support\Nombre::ecart($s['ecart']) }})@endif
                                         @if (isset($s['raisons'])) · {{ implode(', ', $s['raisons']) }}@endif
                                     </span>
                                 </li>
@@ -140,7 +140,7 @@
                                 </span>
                             </div>
                             @if ($s['observation'])
-                                <p class="whitespace-pre-line text-[15px]">{{ $s['observation']->texte }}</p>
+                                <p class="whitespace-pre-line text-courant">{{ $s['observation']->texte }}</p>
                             @endif
                         </li>
                     @endforeach
@@ -158,9 +158,9 @@
                             @php($avant = $synthese['precedentes'][$id] ?? null)
                             <tr wire:key="eleve-{{ $id }}">
                                 <td><button type="button" class="text-left font-medium text-encre-700 hover:underline" wire:click="ouvrirFiche({{ $id }})">{{ $ligne['inscription']->eleve->nomComplet() }}</button></td>
-                                <td class="text-right tabular-nums">{{ $ligne['moyenne'] ?? '—' }}</td>
+                                <td class="text-right tabular-nums">{{ \App\Domaine\Socle\Support\Nombre::virgule($ligne['moyenne']) }}</td>
                                 <td class="text-right tabular-nums">{{ $ligne['classe'] ? $ligne['rang'] : 'non classé' }}</td>
-                                <td class="text-right tabular-nums">{{ $avant !== null && $ligne['moyenne'] !== null ? (bccomp($ligne['moyenne'], $avant, 2) >= 0 ? '+' : '').bcsub($ligne['moyenne'], $avant, 2) : '—' }}</td>
+                                <td class="text-right tabular-nums">{{ $avant !== null && $ligne['moyenne'] !== null ? \App\Domaine\Socle\Support\Nombre::ecart(bcsub($ligne['moyenne'], $avant, 2)) : '—' }}</td>
                                 <td class="text-right tabular-nums">{{ \App\Domaine\VieScolaire\Services\Absences::heures($ligne['assiduite']['non_justifiees']) }}</td>
                                 <td class="text-right tabular-nums">{{ $ligne['assiduite']['sanctions'] ?? 0 }}</td>
                                 <td class="text-right tabular-nums">{{ $signalements[$id] ?? 0 }}</td>
@@ -175,10 +175,10 @@
     @if ($fiche)
         @php($l = $fiche['ligne'])
         <x-ui.panneau-lateral :titre="$l['inscription']->eleve->nomComplet()">
-            <dl class="grid grid-cols-2 gap-3 text-[15px]">
-                <div><dt class="text-sm text-texte-2">Moyenne</dt><dd class="text-[22px] font-semibold tabular-nums">{{ $l['moyenne'] ?? '—' }}</dd></div>
-                <div><dt class="text-sm text-texte-2">Rang</dt><dd class="text-[22px] font-semibold tabular-nums">{{ $l['classe'] ? $l['rang'].' / '.$fiche['effectif_classe'] : 'Non classé' }}</dd></div>
-                <div><dt class="text-sm text-texte-2">{{ $synthese['periode_precedente'] ?? 'Période précédente' }}</dt><dd class="tabular-nums">{{ $fiche['precedente'] ?? '—' }}@if ($fiche['ecart'] !== null) ({{ str_starts_with($fiche['ecart'], '-') ? '' : '+' }}{{ $fiche['ecart'] }})@endif</dd></div>
+            <dl class="grid grid-cols-2 gap-3 text-courant">
+                <div><dt class="text-sm text-texte-2">Moyenne</dt><dd class="text-valeur font-semibold tabular-nums">{{ \App\Domaine\Socle\Support\Nombre::virgule($l['moyenne']) }}</dd></div>
+                <div><dt class="text-sm text-texte-2">Rang</dt><dd class="text-valeur font-semibold tabular-nums">{{ $l['classe'] ? $l['rang'].' / '.$fiche['effectif_classe'] : 'Non classé' }}</dd></div>
+                <div><dt class="text-sm text-texte-2">{{ $synthese['periode_precedente'] ?? 'Période précédente' }}</dt><dd class="tabular-nums">{{ \App\Domaine\Socle\Support\Nombre::virgule($fiche['precedente']) }}@if ($fiche['ecart'] !== null) ({{ \App\Domaine\Socle\Support\Nombre::ecart($fiche['ecart']) }})@endif</dd></div>
                 <div><dt class="text-sm text-texte-2">Absences</dt><dd class="tabular-nums">{{ $fiche['heures_non_justifiees'] }} non just. · {{ $fiche['heures_justifiees'] }} just. · {{ $l['assiduite']['retards'] }} retard(s)</dd></div>
             </dl>
 
@@ -193,7 +193,7 @@
                                 @if ($m !== null)
                                     <tr>
                                         <td>{{ $colonne['matiere']->libelle }}@if ($m['appreciation'])<span class="block text-sm text-texte-2">{{ $m['appreciation'] }}</span>@endif</td>
-                                        <td class="text-right tabular-nums">{{ $m['moyenne'] ?? '—' }}</td>
+                                        <td class="text-right tabular-nums">{{ \App\Domaine\Socle\Support\Nombre::virgule($m['moyenne'] ?? null) }}</td>
                                         <td class="text-right tabular-nums">{{ $m['rang'] ?? '—' }}</td>
                                     </tr>
                                 @endif
@@ -206,7 +206,7 @@
             <section aria-label="Signalements">
                 <h3 class="mb-2 font-semibold">Signalements des membres du conseil</h3>
                 @forelse ($fiche['signalements'] as $signalement)
-                    <div class="mb-2 rounded-[8px] border border-trait px-3 py-2">
+                    <div class="mb-2 rounded-champ border border-trait px-3 py-2">
                         <div class="flex items-center justify-between gap-2 text-sm text-texte-2">
                             <span>{{ $signalement->membre->nom() }} · {{ $signalement->membre->libelleQualite() }}</span>
                             <x-ui.etiquette :ton="$signalement->rubrique?->ton() ?? 'neutre'">{{ $signalement->rubrique?->libelle() }}</x-ui.etiquette>
@@ -221,7 +221,7 @@
             <section aria-label="Discipline">
                 <h3 class="mb-2 font-semibold">Sanctions de la période</h3>
                 @forelse ($fiche['sanctions'] as $sanction)
-                    <p class="text-[15px]">{{ $sanction->date_faits->format('d/m/Y') }} · {{ $sanction->type->libelle }} <span class="text-texte-2">({{ $sanction->motifDisciplinaire->libelle }})</span></p>
+                    <p class="text-courant">{{ $sanction->date_faits->format('d/m/Y') }} · {{ $sanction->type->libelle }} <span class="text-texte-2">({{ $sanction->motifDisciplinaire->libelle }})</span></p>
                 @empty
                     <p class="text-sm text-texte-2">Aucune sanction.</p>
                 @endforelse

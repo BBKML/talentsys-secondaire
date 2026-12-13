@@ -10,16 +10,32 @@ règles marquées **(testé)** sont vérifiées par `tests/Architecture/DesignTe
 Police : Source Sans 3. **Aucun texte sous 14 px (testé)** : `text-xs` et `text-[10–13px]` sont
 interdits dans les écrans, composants et gabarits.
 
+**Sept crans, pas un de plus (testé)** : les jetons sont déclarés dans le thème (`--text-*` de
+`app.css`) ; `text-base`, `text-lg`, `text-xl`… et les tailles écrites à la main (`text-[16px]`)
+sont refusés. Seule exception : l'accroche et le nom de l'établissement de la page d'accueil
+publique (mise en page éditoriale).
+
 | Usage | Classe | Taille / interligne |
 | --- | --- | --- |
-| Titre de page (`x-ui.en-tete`) | `text-[28px] leading-9 font-semibold` | 28 / 36 px |
-| Chiffre clé d'indicateur | `text-[22px]` à `text-[28px]` `font-semibold tabular-nums` | 22–28 px |
-| Titre de panneau latéral | `text-[19px] font-semibold` | 19 px |
-| Titre de panneau (`x-ui.panneau`) | `text-[17px] leading-6 font-semibold` | 17 / 24 px |
-| Texte courant, champs, boutons | `text-[15px]` | 15 / 22 px |
-| Libellés, aides, textes secondaires | `text-sm` | 14 px |
+| Titre de page (`x-ui.en-tete`, portail) | `text-titre font-semibold` | 28 / 36 px |
+| Chiffre d'une tuile d'indicateur | `text-chiffre font-semibold tabular-nums` | 26 / 32 px |
+| Chiffre dans un panneau, montant d'une fiche | `text-valeur font-semibold tabular-nums` | 22 / 28 px |
+| Titre d'une fenêtre (panneau latéral, aide, confirmation) | `text-fenetre font-semibold` | 19 / 26 px |
+| Titre de panneau (`x-ui.panneau`), de section | `text-intertitre font-semibold` | 17 / 24 px |
+| Texte courant, champs, boutons ; titre d'une carte (en gras) | `text-courant` | 15 px, interligne du parent (22 px) |
+| Libellés, aides, textes secondaires | `text-sm` | 14 / 20 px |
+
+## Arrondis
+
+**Trois arrondis et le cercle (testé)** : `rounded-champ` (6 px) pour tout ce qui est **dans** un
+bloc (champ, bouton, encart, vignette, logo), `rounded-panneau` (10 px) pour un bloc posé sur la
+page, `rounded-fenetre` (14 px) pour ce qui flotte (fenêtre, feuille du bas sur téléphone),
+`rounded-full` pour les pastilles et les photos.
 
 Nombres alignés : `tabular-nums` ; montants « 150 000 F CFA » (`Montant::formater`), dates jj/mm/aaaa.
+Décimaux toujours avec la virgule, jamais affichés bruts : moyenne « 11,30 » (`Nombre::virgule`), taux
+« 51,2 % » avec espace fine insécable (`Nombre::pourcentage`), écart « +1,25 » (`Nombre::ecart`) ; les
+données exportées vers Excel gardent le point (un nombre, pas un texte).
 
 ## Espacements
 
@@ -42,16 +58,40 @@ Pas de 4 px. Entre panneaux d'une page : `gap-6` (24 px). Dans un panneau : marg
 - **Un état n'est jamais porté par la seule couleur** : toujours un mot. `x-ui.etiquette`
   ton `succes` « Complet », `attention` « Incomplet » / « à compléter », `erreur` « Refusé »…
   Une jauge (`x-ui.jauge`) est toujours accompagnée de sa valeur écrite (« 12 sur 30 », « 85 % »).
+- **Initiales d'une seule couleur** : sans photo, `x-ui.avatar` et `x-ui.photo-eleve` affichent les
+  initiales (prénom puis nom) en `encre-700` sur `encre-50`, pour tout le monde. Pas de couleur
+  selon le sexe : l'ocre est réservé à ce qui demande attention. Dans le menu coloré, ces deux
+  teintes deviennent blanc sur blanc translucide d'elles-mêmes.
+
+## Icônes
+
+Jeu unique `x-ui.icone` : grille de 24, trait de 1,6, bouts arrondis, sans remplissage. **Une
+icône par écran du menu, une par rubrique du portail (testé)** : deux écrans différents ne
+partagent pas la même (« Rapports » en barres, « Résultats » en podium, « Suivi des notes » en
+disque d'avancement, « Rapports au ministère » en édifice). `livre` est réservé au logo
+TalentSys et aux livres de la bibliothèque ; toute icône nommée dans un menu doit exister
+(testé). Une tuile de l'accueil (« Que voulez-vous faire ? ») qui reprend l'icône d'un écran du
+menu mène à cet écran (testé) ; une action propre (chercher, imprimer, clôturer) a la sienne.
 
 ## Modèle de page
 
 1. `x-ui.en-tete` : surtitre facultatif, titre, sous-titre d'une phrase, lien « Comment faire ? »
-   (`aide="…"`, S3-09) et, à droite, les actions (`<x-slot:actions>`).
+   (`aide="…"`, S3-09) et, à droite, les actions (`<x-slot:actions>`). Un bouton écrit directement
+   entre les balises s'affiche au même endroit (défaut D-25, testé).
 2. Alertes (`x-ui.alerte`) sous l'en-tête.
 3. Contenu en `x-ui.panneau`, empilés avec `gap-6`.
 4. **Un seul bouton principal** par écran (`x-ui.bouton` variante `principal`) ; les autres en
    `secondaire` ou `discret`.
 5. Édition dans `x-ui.panneau-lateral` ; fenêtre modale réservée aux confirmations (`x-ui.confirmation`).
+6. **Une seule étape quand l'écran n'en permet qu'une** : caisse fermée, l'écran ne montre que
+   « Ouvrir votre caisse » (la recherche, les chiffres du jour et les reçus viennent à l'ouverture,
+   testé). Sur téléphone, le bouton principal passe en tête, sur toute la largeur
+   (`max-sm:order-first max-sm:w-full`).
+7. **Pas de zéro trompeur** : un chiffre qu'on ne connaît pas encore s'écrit « — » avec la raison
+   (« Élèves absents aujourd'hui : — · aucun appel validé, 8 non faits », testé).
+8. **Accueil sans doublon (testé)** : « Accès rapides » (demande du client du 11/12/2026) ne reprend
+   pas un écran déjà proposé par une tuile « Que voulez-vous faire ? », et l'en-tête n'ajoute pas un
+   bouton qu'une tuile offre déjà.
 
 Exceptions assumées : écrans de connexion (mise en page centrée sans en-tête), fiche élève (en-tête
 avec photo) et lecteur de la bibliothèque.
@@ -81,6 +121,20 @@ avec photo) et lecteur de la bibliothèque.
 - **44 px minimum sur téléphone (testé)** : règle commune de `app.css` (sous 48 rem) pour
   boutons, sélecteurs, champs, liens d'action en bloc ; cases à cocher et boutons radio par leur
   libellé (S3-08).
+
+## Superpositions
+
+Ordre d'empilement, du plus bas au plus haut :
+
+| Niveau | Éléments |
+| --- | --- |
+| `z-30` | en-tête collant (ordinateur), menus déroulants (`x-ui.menu`) |
+| `z-40` | barre d'onglets du bas (téléphone, administration et portail) |
+| `z-50` | tout ce qui recouvre la page : panneau latéral, aide « Comment faire ? », confirmation, panneau « Plus », notifications |
+
+**Tout fond plein écran passe devant la barre du bas (testé)** : à égalité, la barre, placée après
+le contenu, recouvrait le pied des panneaux sur téléphone (défaut D-23). Le pied d'un panneau
+laisse libre la barre de geste de l'iPhone (`env(safe-area-inset-bottom)`).
 
 ## Styles
 

@@ -14,7 +14,7 @@
     <nav aria-label="Sections" class="flex flex-wrap gap-1 border-b border-trait">
         @foreach (['clubs' => 'Clubs', 'activites' => 'Activités'] as $cle => $libelle)
             <button type="button" wire:click="$set('onglet', '{{ $cle }}')" @if ($onglet === $cle) aria-current="page" @endif
-                class="-mb-px border-b-2 px-3 py-2.5 text-[15px] {{ $onglet === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
+                class="-mb-px border-b-2 px-3 py-2.5 text-courant {{ $onglet === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
         @endforeach
     </nav>
 
@@ -95,7 +95,7 @@
                 <p class="text-sm text-texte-2">La cotisation est un type de frais « Activités » créé par la comptabilité, avec son montant dans la grille tarifaire.</p>
                 <div class="flex flex-col gap-1.5">
                     <label for="description-club" class="text-sm font-semibold">Description <span class="font-normal text-texte-2">(facultatif)</span></label>
-                    <textarea id="description-club" wire:model="saisie.description" rows="3" class="rounded-champ border border-trait-fort px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
+                    <textarea id="description-club" wire:model="saisie.description" rows="3" class="rounded-champ border border-trait-fort px-3 py-2 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                 </div>
             </form>
             <x-slot:pied>
@@ -131,11 +131,11 @@
                     <p class="mb-2 text-sm text-texte-2">Sans classe, les élèves proposés sont les membres du club.</p>
                     <div class="grid grid-cols-3 gap-2 max-sm:grid-cols-2">
                         @foreach ($classes as $classe)
-                            <label class="flex items-center gap-2 text-[15px]"><input type="checkbox" value="{{ $classe->id }}" wire:model="saisie.classes" class="size-[18px] accent-encre-600"> {{ $classe->nom }}</label>
+                            <label class="flex items-center gap-2 text-courant"><input type="checkbox" value="{{ $classe->id }}" wire:model="saisie.classes" class="size-[18px] accent-encre-600"> {{ $classe->nom }}</label>
                         @endforeach
                     </div>
                 </fieldset>
-                <label class="flex items-center gap-2.5 text-[15px]"><input type="checkbox" wire:model="saisie.autorisation_requise" class="size-[18px] accent-encre-600"> Autorisation des parents requise</label>
+                <label class="flex items-center gap-2.5 text-courant"><input type="checkbox" wire:model="saisie.autorisation_requise" class="size-[18px] accent-encre-600"> Autorisation des parents requise</label>
                 <x-ui.selecteur libelle="Frais demandés (facultatif)" nom="saisie.type_frais_id" wire:model="saisie.type_frais_id">
                     <option value="">Sans frais</option>
                     @foreach ($typesFrais as $type)

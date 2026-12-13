@@ -32,16 +32,16 @@
     <nav aria-label="Sections du COGES" class="flex flex-wrap gap-1 border-b border-trait">
         @foreach ($onglets as $cle => $libelle)
             <button type="button" wire:click="$set('onglet', '{{ $cle }}')" @if ($onglet === $cle) aria-current="page" @endif
-                class="-mb-px border-b-2 px-3 py-2.5 text-[15px] {{ $onglet === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
+                class="-mb-px border-b-2 px-3 py-2.5 text-courant {{ $onglet === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
         @endforeach
     </nav>
 
     @if ($onglet === 'operations')
         @if ($rapport)
             <div class="grid grid-cols-3 gap-4 max-sm:grid-cols-1">
-                <x-ui.panneau class="p-5"><p class="text-sm text-texte-2">Recettes</p><p class="text-xl font-semibold tabular-nums">{{ $montant($rapport['total_recettes']) }}</p></x-ui.panneau>
-                <x-ui.panneau class="p-5"><p class="text-sm text-texte-2">Dépenses</p><p class="text-xl font-semibold tabular-nums">{{ $montant($rapport['total_depenses']) }}</p></x-ui.panneau>
-                <x-ui.panneau class="p-5"><p class="text-sm text-texte-2">Solde</p><p class="text-xl font-semibold tabular-nums">{{ $montant($rapport['solde']) }}</p></x-ui.panneau>
+                <x-ui.panneau class="p-5"><p class="text-sm text-texte-2">Recettes</p><p class="text-valeur font-semibold tabular-nums">{{ $montant($rapport['total_recettes']) }}</p></x-ui.panneau>
+                <x-ui.panneau class="p-5"><p class="text-sm text-texte-2">Dépenses</p><p class="text-valeur font-semibold tabular-nums">{{ $montant($rapport['total_depenses']) }}</p></x-ui.panneau>
+                <x-ui.panneau class="p-5"><p class="text-sm text-texte-2">Solde</p><p class="text-valeur font-semibold tabular-nums">{{ $montant($rapport['solde']) }}</p></x-ui.panneau>
             </div>
         @endif
         <x-ui.panneau class="overflow-hidden">
@@ -156,11 +156,11 @@
         <div class="grid grid-cols-2 gap-6 max-lg:grid-cols-1">
             <x-ui.panneau titre="Quote-part des inscriptions" class="p-5">
                 @if ($quotePart)
-                    <p class="text-[15px]">
+                    <p class="text-courant">
                         Règle : {{ $quotePart['mode'] === 'montant' ? $montant((int) $quotePart['valeur']).' par élève' : str_replace('.', ',', $quotePart['valeur']).' % des frais d’inscription encaissés' }}.<br>
                         {{ $quotePart['eleves'] }} élève(s) ont payé {{ $montant($quotePart['encaisse']) }} de frais d’inscription.
                     </p>
-                    <dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-[15px]">
+                    <dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-courant">
                         <dt class="text-texte-2">Quote-part calculée</dt><dd class="tabular-nums">{{ $montant($quotePart['calculee']) }}</dd>
                         <dt class="text-texte-2">Déjà versée au COGES</dt><dd class="tabular-nums">{{ $montant($quotePart['versee']) }}</dd>
                         <dt class="text-texte-2">Reste à verser</dt><dd class="font-semibold tabular-nums">{{ $montant($quotePart['due']) }}</dd>
@@ -169,7 +169,7 @@
                         <div class="mt-4"><x-ui.bouton wire:click="ouvrirVersement">Enregistrer un versement</x-ui.bouton></div>
                     @endif
                 @else
-                    <p class="text-[15px] text-texte-2">Disponible quand le COGES est activé.</p>
+                    <p class="text-courant text-texte-2">Disponible quand le COGES est activé.</p>
                 @endif
                 @can('coges.parametrer')
                     <form wire:submit="enregistrerQuotePart" class="mt-5 flex flex-wrap items-end gap-3 border-t border-trait pt-4">
@@ -190,7 +190,7 @@
 
             <x-ui.panneau titre="Rapport financier annuel" class="p-5">
                 @if ($rapport)
-                    <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-[15px]">
+                    <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-courant">
                         <dt class="text-texte-2">Recettes</dt><dd class="tabular-nums">{{ $montant($rapport['total_recettes']) }}</dd>
                         <dt class="text-texte-2">Dépenses</dt><dd class="tabular-nums">{{ $montant($rapport['total_depenses']) }}</dd>
                         <dt class="text-texte-2">Solde</dt><dd class="font-semibold tabular-nums">{{ $montant($rapport['solde']) }}</dd>
@@ -248,7 +248,7 @@
                 <x-ui.champ libelle="Date" nom="operation.date_operation" type="date" wire:model="operation.date_operation" />
                 <div>
                     <label for="piece-coges" class="mb-1.5 block text-sm font-medium text-texte">Pièce justificative{{ $sens === 'recette' ? ' (facultatif)' : '' }}</label>
-                    <input id="piece-coges" type="file" accept=".jpg,.jpeg,.png,.pdf" wire:model="piece" class="block w-full text-sm text-texte-2 file:mr-3 file:rounded-bouton file:border file:border-trait file:bg-fond file:px-3 file:py-2 file:text-sm file:font-semibold file:text-texte">
+                    <input id="piece-coges" type="file" accept=".jpg,.jpeg,.png,.pdf" wire:model="piece" class="block w-full text-sm text-texte-2 file:mr-3 file:rounded-champ file:border file:border-trait file:bg-fond file:px-3 file:py-2 file:text-sm file:font-semibold file:text-texte">
                     <p class="mt-1 text-sm text-texte-2">Photo JPG ou PNG, ou PDF — 5 Mo maximum.</p>
                     @error('piece')<p class="mt-1 text-sm text-erreur">{{ $message }}</p>@enderror
                 </div>
@@ -267,10 +267,10 @@
         <x-ui.panneau-lateral :titre="'Annuler l’opération '.$cibleOperation->numero">
             <form id="form-annulation" wire:submit="annulerOperation" class="flex flex-col gap-5">
                 @error('panneau')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
-                <p class="text-[15px]">{{ $cibleOperation->libelle }} · {{ $montant($cibleOperation->montant) }}</p>
+                <p class="text-courant">{{ $cibleOperation->libelle }} · {{ $montant($cibleOperation->montant) }}</p>
                 <div class="flex flex-col gap-1.5">
                     <label for="motif-coges" class="text-sm font-semibold">Motif de l’annulation</label>
-                    <textarea id="motif-coges" wire:model="motif" rows="3" class="rounded-champ border border-trait-fort px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
+                    <textarea id="motif-coges" wire:model="motif" rows="3" class="rounded-champ border border-trait-fort px-3 py-2 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                 </div>
                 <p class="text-sm text-texte-2">L’opération reste visible, barrée, avec son numéro ; elle sort du rapport.</p>
             </form>
@@ -346,7 +346,7 @@
         <x-ui.panneau-lateral titre="Versement de la quote-part">
             <form id="form-versement" wire:submit="verserQuotePart" class="flex flex-col gap-5">
                 @error('panneau')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
-                <p class="text-[15px]">Reste à verser : {{ $montant($quotePart['due'] ?? 0) }}.</p>
+                <p class="text-courant">Reste à verser : {{ $montant($quotePart['due'] ?? 0) }}.</p>
                 <x-ui.champ libelle="Montant versé (F CFA)" nom="versement.montant" wire:model="versement.montant" inputmode="numeric" />
                 <x-ui.champ libelle="Date du versement" nom="versement.le" type="date" wire:model="versement.le" />
             </form>

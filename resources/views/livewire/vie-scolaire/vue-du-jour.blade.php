@@ -18,11 +18,11 @@
                                 <x-ui.bouton variante="secondaire" x-on:click="actif ? arreter() : demarrer()"><span x-text="actif ? 'Arrêter la caméra' : 'Lire la carte scolaire'"></span></x-ui.bouton>
                             </template>
                         </div>
-                        <video x-ref="video" x-show="actif" x-cloak playsinline muted class="w-full max-w-sm rounded-lg border border-trait"></video>
+                        <video x-ref="video" x-show="actif" x-cloak playsinline muted class="w-full max-w-sm rounded-champ border border-trait"></video>
                     </div>
                     @foreach ($trouves as $trouve)
-                        <div wire:key="trouve-{{ $trouve->id }}" class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-trait px-4 py-2">
-                            <span class="text-[15px]"><span class="font-semibold">{{ $trouve->eleve->nom }} {{ $trouve->eleve->prenoms }}</span> · {{ $trouve->classe->nom }} · {{ $trouve->eleve->matricule }}</span>
+                        <div wire:key="trouve-{{ $trouve->id }}" class="flex flex-wrap items-center justify-between gap-3 rounded-champ border border-trait px-4 py-2">
+                            <span class="text-courant"><span class="font-semibold">{{ $trouve->eleve->nom }} {{ $trouve->eleve->prenoms }}</span> · {{ $trouve->classe->nom }} · {{ $trouve->eleve->matricule }}</span>
                             <x-ui.bouton variante="secondaire" wire:click="retard({{ $trouve->id }})">En retard maintenant</x-ui.bouton>
                         </div>
                     @endforeach
@@ -55,11 +55,11 @@
                 <div class="flex flex-col gap-4 px-5 pb-5">
                     @foreach ($vue['absents'] as $groupe)
                         <div wire:key="absents-{{ $groupe['classe']->id }}">
-                            <h3 class="mb-1 text-[15px] font-semibold">{{ $groupe['classe']->nom }}</h3>
-                            <ul class="flex flex-col divide-y divide-trait rounded-lg border border-trait">
+                            <h3 class="mb-1 text-courant font-semibold">{{ $groupe['classe']->nom }}</h3>
+                            <ul class="flex flex-col divide-y divide-trait rounded-champ border border-trait">
                                 @foreach ($groupe['eleves'] as $eleve)
                                     <li wire:key="absent-{{ $eleve['inscription']->id }}" class="flex flex-wrap items-center justify-between gap-3 px-4 py-2">
-                                        <span class="text-[15px]">
+                                        <span class="text-courant">
                                             <span class="font-semibold">{{ $eleve['inscription']->eleve->nom }} {{ $eleve['inscription']->eleve->prenoms }}</span>
                                             <span class="block text-sm text-texte-2">
                                                 @foreach ($eleve['absences'] as $absence){{ $loop->first ? '' : ' · ' }}{{ $absence->type->value === 'retard' ? 'retard de '.$absence->minutes.' min' : 'absent '.($absence->appel?->heure_debut ? 'à la séance de '.substr($absence->appel->heure_debut, 0, 5) : mb_strtolower($absence->demi_journee->libelle())) }}{{ $absence->statut->value === 'justifiee' ? ' (justifié)' : '' }}@endforeach
@@ -95,7 +95,7 @@
             <x-ui.panneau titre="Justifications envoyées par les familles ({{ $demandesEnLigne->count() }})">
                 <ul class="flex flex-col divide-y divide-trait-doux">
                     @foreach ($demandesEnLigne as $demande)
-                        <li wire:key="demande-{{ $demande->id }}" class="flex flex-wrap items-center justify-between gap-3 py-3 text-[15px]">
+                        <li wire:key="demande-{{ $demande->id }}" class="flex flex-wrap items-center justify-between gap-3 py-3 text-courant">
                             <span class="flex min-w-0 flex-col gap-0.5">
                                 <span class="font-medium">{{ $demande->inscription->eleve->nom }} {{ $demande->inscription->eleve->prenoms }} <span class="font-normal text-texte-2">· {{ $demande->inscription->classe->nom }}</span></span>
                                 <span class="text-sm text-texte-2">Absence du {{ $demande->date_absence->format('d/m/Y') }} · {{ $demande->motif->libelle }} · envoyée par {{ $demande->tuteur->prenoms }} {{ $demande->tuteur->nom }} le {{ $demande->deposee_le->format('d/m à H:i') }}</span>
@@ -147,7 +147,7 @@
     @if ($panneau === 'refuser')
         <x-ui.panneau-lateral titre="Refuser la justification">
             <form id="form-refuser" wire:submit="refuserDemande" class="flex flex-col gap-5">
-                <p class="text-[15px] text-texte-2">L’absence reste non justifiée. La famille lit votre réponse sur le portail.</p>
+                <p class="text-courant text-texte-2">L’absence reste non justifiée. La famille lit votre réponse sur le portail.</p>
                 <x-ui.champ libelle="Réponse à la famille" nom="motifRefus" wire:model="motifRefus" aide="Par exemple : « Merci d’apporter le certificat médical original. »" />
             </form>
             <x-slot:pied>
@@ -160,7 +160,7 @@
     @if ($panneau === 'justifier')
         <x-ui.panneau-lateral titre="Justifier l’absence">
             <form id="form-justifier" wire:submit="justifier" class="flex flex-col gap-5">
-                <p class="text-[15px] text-texte-2">Toutes les absences et tous les retards de la journée sont justifiés ensemble.</p>
+                <p class="text-courant text-texte-2">Toutes les absences et tous les retards de la journée sont justifiés ensemble.</p>
                 @error('justification')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
                 <x-ui.selecteur libelle="Motif" nom="justification.motif" wire:model="justification.motif">
                     @foreach ($motifs as $motif)
@@ -168,7 +168,7 @@
                     @endforeach
                 </x-ui.selecteur>
                 <x-ui.champ libelle="Précision" nom="justification.commentaire" wire:model="justification.commentaire" facultatif />
-                <label class="flex flex-col gap-1.5 text-[15px]">
+                <label class="flex flex-col gap-1.5 text-courant">
                     <span class="font-medium">Photo du justificatif <span class="font-normal text-texte-2">(facultatif)</span></span>
                     <input type="file" wire:model="justificatif" accept="image/*,application/pdf" capture="environment" class="text-sm">
                     @error('justificatif')<span class="text-sm text-erreur">{{ $message }}</span>@enderror

@@ -2,7 +2,7 @@
     <nav aria-label="Étapes de la génération" class="flex flex-wrap gap-2">
         @foreach ($etapes as $cle => $libelle)
             <button type="button" wire:click="$set('etape', '{{ $cle }}')" @if ($etape === $cle) aria-current="step" @endif
-                class="h-9 rounded-full border px-3.5 text-[15px] {{ $etape === $cle ? 'border-encre-600 bg-encre-600 font-semibold text-white' : 'border-trait bg-white font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
+                class="h-9 rounded-full border px-3.5 text-courant {{ $etape === $cle ? 'border-encre-600 bg-encre-600 font-semibold text-white' : 'border-trait bg-white font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
         @endforeach
     </nav>
 
@@ -22,10 +22,10 @@
                         <div class="h-3 w-full overflow-hidden rounded-full bg-encre-50" role="progressbar" aria-valuetext="En attente de démarrage">
                             <div class="h-full w-2/5 animate-defilement rounded-full bg-encre-600 motion-reduce:animate-none"></div>
                         </div>
-                        <p class="text-[15px]"><span class="font-semibold">En attente de démarrage</span> · demandé il y a {{ (int) $generation->created_at->diffInSeconds(now()) }} s. Le serveur reprend les calculs en attente chaque minute : le calcul commence dans moins d’une minute.</p>
+                        <p class="text-courant"><span class="font-semibold">En attente de démarrage</span> · demandé il y a {{ (int) $generation->created_at->diffInSeconds(now()) }} s. Le serveur reprend les calculs en attente chaque minute : le calcul commence dans moins d’une minute.</p>
                     @else
                         <x-ui.jauge :valeur="$generation->progression" :minimum="4" fond="encre" hauteur="h-3" libelle="Avancement du calcul" />
-                        <p class="text-[15px]">
+                        <p class="text-courant">
                             <span class="font-semibold">{{ $generation->progression }} %</span> · {{ $generation->tranche }} tranche(s) de calcul · {{ $generation->secondes_calcul }} s de calcul
                             @if ($estimation) · fin estimée vers {{ $estimation }} @endif
                         </p>
@@ -71,18 +71,18 @@
                             @endif
                             <div class="flex flex-wrap gap-x-5 gap-y-2">
                                 @foreach ($classes as $classe)
-                                    <label class="flex items-center gap-2 text-[15px]"><input type="checkbox" value="{{ $classe->id }}" wire:model="classesCochees" class="size-[18px] accent-encre-600"> {{ $classe->nom }}</label>
+                                    <label class="flex items-center gap-2 text-courant"><input type="checkbox" value="{{ $classe->id }}" wire:model="classesCochees" class="size-[18px] accent-encre-600"> {{ $classe->nom }}</label>
                                 @endforeach
                             </div>
                         </fieldset>
                     @else
-                        <label class="flex items-center gap-2 text-[15px] sm:col-span-2"><input type="checkbox" wire:model="reglages.ecarter_bloquees" class="size-[18px] accent-encre-600"> Écarter du calcul les classes bloquées par la préparation (elles seront signalées)</label>
+                        <label class="flex items-center gap-2 text-courant sm:col-span-2"><input type="checkbox" wire:model="reglages.ecarter_bloquees" class="size-[18px] accent-encre-600"> Écarter du calcul les classes bloquées par la préparation (elles seront signalées)</label>
                     @endif
-                    <label class="flex items-center gap-2 text-[15px] sm:col-span-2"><input type="checkbox" wire:model="reglages.garder_epingles" class="size-[18px] accent-encre-600"> Garder les cours épinglés à leur place</label>
+                    <label class="flex items-center gap-2 text-courant sm:col-span-2"><input type="checkbox" wire:model="reglages.garder_epingles" class="size-[18px] accent-encre-600"> Garder les cours épinglés à leur place</label>
                     <x-ui.champ libelle="Durée de calcul au plus (minutes)" nom="reglages.duree_minutes" type="number" min="1" max="30" wire:model="reglages.duree_minutes" />
                 </div>
                 <details class="border-t border-trait-doux px-5 py-4">
-                    <summary class="cursor-pointer text-[15px] font-semibold">Importance des règles de confort</summary>
+                    <summary class="cursor-pointer text-courant font-semibold">Importance des règles de confort</summary>
                     <div class="mt-3 grid gap-3 sm:grid-cols-2">
                         @foreach ($regles as $code => $libelle)
                             <x-ui.selecteur :libelle="$code.' · '.$libelle" :nom="'reglages.poids.'.$code" wire:model="reglages.poids.{{ $code }}">
@@ -109,7 +109,7 @@
                 $rapport = $generation->rapport;
             @endphp
             <x-ui.panneau titre="Rapport · {{ $generation->libelleStatut() }}">
-                <div class="flex flex-col gap-3 px-5 pb-5 text-[15px]">
+                <div class="flex flex-col gap-3 px-5 pb-5 text-courant">
                     @if ($generation->statut === 'echouee')
                         <x-ui.alerte ton="erreur">{{ $generation->erreur }}</x-ui.alerte>
                     @endif
@@ -143,7 +143,7 @@
                 <x-ui.panneau titre="Séances non placées">
                     <ul class="flex flex-col px-5 pb-4">
                         @foreach ($rapport['non_placees'] as $seance)
-                            <li class="flex flex-col gap-1 border-t border-trait-doux py-3 text-[15px] first:border-t-0">
+                            <li class="flex flex-col gap-1 border-t border-trait-doux py-3 text-courant first:border-t-0">
                                 <span class="font-semibold">{{ $seance['seance'] }}</span>
                                 @if ($seance['raisons'] !== [])<span>Raisons : {{ implode(' ; ', $seance['raisons']) }}.</span>@endif
                                 @if ($seance['bloquants'] !== [])<span>Ce qui bloque : {{ implode(' ; ', $seance['bloquants']) }}.</span>@endif
@@ -155,7 +155,7 @@
             @endif
             @if ($generation->statut === 'terminee' && $generation->emploi_produit_id)
                 <x-ui.panneau titre="Et maintenant ?">
-                    <p class="px-5 pb-3 text-[15px] text-texte-2">
+                    <p class="px-5 pb-3 text-courant text-texte-2">
                         Le brouillon n’est visible que par l’administration tant qu’il n’est pas publié. Regardez-le
                         <a class="font-semibold text-encre-700 hover:underline" href="{{ route('emplois-du-temps', ['edt' => $generation->emploi_produit_id]) }}" wire:navigate>par classe</a>,
                         <a class="font-semibold text-encre-700 hover:underline" href="{{ route('emplois-du-temps', ['edt' => $generation->emploi_produit_id, 'vue' => 'enseignant']) }}" wire:navigate>par enseignant</a>
@@ -205,7 +205,7 @@
                         @if ($dateEffet && ! $dateEffet->equalTo($brouillon->valide_du))
                             <x-ui.alerte ton="info">La date prévue ({{ $brouillon->valide_du->format('d/m/Y') }}) est passée et un emploi du temps est déjà en vigueur : celui-ci s’appliquera à partir de demain, {{ $dateEffet->format('d/m/Y') }}. Les jours écoulés gardent leurs appels et leur cahier de textes.</x-ui.alerte>
                         @endif
-                        <p class="text-[15px] text-texte-2">« {{ $brouillon->libelle }} » sera publié à partir du {{ ($dateEffet ?? $brouillon->valide_du)->format('d/m/Y') }} ; la version en vigueur s’arrêtera la veille. Les enseignants concernés seront prévenus.</p>
+                        <p class="text-courant text-texte-2">« {{ $brouillon->libelle }} » sera publié à partir du {{ ($dateEffet ?? $brouillon->valide_du)->format('d/m/Y') }} ; la version en vigueur s’arrêtera la veille. Les enseignants concernés seront prévenus.</p>
                         <div>
                             <x-ui.confirmation titre="Publier cet emploi du temps ?" confirmer="Publier" :action="$dateEffet && ! $dateEffet->equalTo($brouillon->valide_du) ? 'publier(true)' : 'publier'">
                                 <x-slot:declencheur><x-ui.bouton>Publier à partir du {{ ($dateEffet ?? $brouillon->valide_du)->format('d/m/Y') }}</x-ui.bouton></x-slot:declencheur>
@@ -223,7 +223,7 @@
             @else
                 <ul class="flex flex-col px-5 pb-4">
                     @foreach ($historique as $ligne)
-                        <li class="flex flex-wrap items-center gap-3 border-t border-trait-doux py-3 text-[15px] first:border-t-0">
+                        <li class="flex flex-wrap items-center gap-3 border-t border-trait-doux py-3 text-courant first:border-t-0">
                             <span class="font-semibold">{{ $ligne->created_at->format('d/m/Y H:i') }}</span>
                             <span>{{ $ligne->type === 'globale' ? 'Globale' : 'Modification ('.mb_strtolower($motifs[$ligne->motif] ?? '').')' }}</span>
                             <span class="text-texte-2">par {{ $ligne->auteur->nom ?? '?' }}, effet le {{ $ligne->valide_du->format('d/m/Y') }}</span>
@@ -241,7 +241,7 @@
                         @php
                             $apres = json_decode($entree->apres ?? '[]', true) ?: [];
                         @endphp
-                        <li class="border-t border-trait-doux py-2 text-[15px] first:border-t-0">
+                        <li class="border-t border-trait-doux py-2 text-courant first:border-t-0">
                             {{ \Carbon\CarbonImmutable::parse($entree->cree_le)->format('d/m/Y H:i') }} ·
                             @if ($entree->action === 'edt_publication') Publication (empreinte {{ mb_substr($apres['empreinte'] ?? '', 0, 12) }}…)
                             @elseif ($entree->action === 'edt_cloture') Version arrêtée au {{ isset($apres['valide_au']) ? \Carbon\CarbonImmutable::parse($apres['valide_au'])->format('d/m/Y') : '' }}

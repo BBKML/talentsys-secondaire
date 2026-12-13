@@ -139,6 +139,13 @@ class PreparationConseilsTest extends EvaluationsTestCase
         $this->assertSame('3.00', $s['suivi']['progres'][0]['ecart']);
         $this->assertSame([$this->eleves[0]->id], array_map(fn ($r) => $r['ligne']['inscription']->id, $s['suivi']['baisse']));
         $this->assertSame('-3.33', $this->preparation->fiche($conseil, $this->eleves[0]->id, $s)['ecart']);
+
+        // D-30 : l'écran écrit les moyennes et les écarts avec la virgule, comme les bulletins.
+        $this->connecter($this->censeur, $this->entite);
+        Livewire::test(PreparationConseil::class, ['conseil' => $conseil->id])
+            ->assertSee('10,99')->assertSee('(+3,00)')->assertDontSee('10.99')
+            ->set('onglet', 'eleves')->assertSee('+3,00')->assertSee('-3,33')->assertDontSee('-3.33')
+            ->call('ouvrirFiche', $this->eleves[0]->id)->assertSee('(-3,33)');
     }
 
     public function test_contributions_des_membres(): void

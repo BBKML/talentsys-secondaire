@@ -27,7 +27,7 @@
         <x-ui.alerte ton="info">Validée le {{ $activite->validee_le->format('d/m/Y') }} par {{ $activite->valideur?->nomComplet() }}.@if ($activite->autorisation_requise) {{ $attendues }} autorisation(s) de parent attendue(s).@endif</x-ui.alerte>
     @endif
 
-    <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-[15px]">
+    <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-courant">
         <dt class="text-texte-2">Club</dt><dd>{{ $activite->club?->nom ?? 'Activité de l’établissement' }}</dd>
         <dt class="text-texte-2">Autorisation des parents</dt><dd>{{ $activite->autorisation_requise ? 'Requise avant le départ' : 'Non requise' }}</dd>
         <dt class="text-texte-2">Frais demandés</dt><dd>{{ $activite->typeFrais?->libelle ?? 'Aucun' }}</dd>
@@ -80,11 +80,11 @@
             @if ($gerer && $validee && $activite->statut->value !== 'annulee')
                 <form wire:submit="enregistrerBilan" class="flex flex-col gap-3">
                     <label for="bilan-activite" class="sr-only">Bilan</label>
-                    <textarea id="bilan-activite" wire:model="bilan" rows="5" class="rounded-champ border border-trait-fort px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none" placeholder="Déroulement, résultats, dépenses réelles…"></textarea>
+                    <textarea id="bilan-activite" wire:model="bilan" rows="5" class="rounded-champ border border-trait-fort px-3 py-2 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none" placeholder="Déroulement, résultats, dépenses réelles…"></textarea>
                     <div><x-ui.bouton type="submit" variante="secondaire" chargement="enregistrerBilan">Enregistrer le bilan</x-ui.bouton></div>
                 </form>
             @else
-                <p class="text-[15px] whitespace-pre-line {{ $activite->bilan ? '' : 'text-texte-2' }}">{{ $activite->bilan ?: 'Pas encore de bilan.' }}</p>
+                <p class="text-courant whitespace-pre-line {{ $activite->bilan ? '' : 'text-texte-2' }}">{{ $activite->bilan ?: 'Pas encore de bilan.' }}</p>
             @endif
         </div>
     </x-ui.panneau>
@@ -94,14 +94,14 @@
             <form id="form-participants" wire:submit="ajouterParticipants" class="flex flex-col gap-4">
                 @error('panneau')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
                 @if ($proposes->isEmpty())
-                    <p class="text-[15px] text-texte-2">Aucun élève à proposer : choisissez des classes pour l’activité, ou ajoutez des membres au club.</p>
+                    <p class="text-courant text-texte-2">Aucun élève à proposer : choisissez des classes pour l’activité, ou ajoutez des membres au club.</p>
                 @else
                     @if ($activite->typeFrais)
                         <p class="text-sm text-texte-2">Les frais « {{ $activite->typeFrais->libelle }} » deviennent dus pour chaque élève inscrit.</p>
                     @endif
                     <div class="flex max-h-[60vh] flex-col gap-2 overflow-y-auto">
                         @foreach ($proposes as $inscription)
-                            <label class="flex items-center gap-2 text-[15px]" wire:key="propose-{{ $inscription->id }}"><input type="checkbox" value="{{ $inscription->id }}" wire:model="choisis" class="size-[18px] accent-encre-600"> {{ $inscription->eleve->nomComplet() }} <span class="text-texte-2">· {{ $inscription->classe->nom }}</span></label>
+                            <label class="flex items-center gap-2 text-courant" wire:key="propose-{{ $inscription->id }}"><input type="checkbox" value="{{ $inscription->id }}" wire:model="choisis" class="size-[18px] accent-encre-600"> {{ $inscription->eleve->nomComplet() }} <span class="text-texte-2">· {{ $inscription->classe->nom }}</span></label>
                         @endforeach
                     </div>
                 @endif
@@ -118,7 +118,7 @@
             <form id="form-annulation" wire:submit="annuler" class="flex flex-col gap-4">
                 @error('panneau')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
                 <label for="motif-activite" class="text-sm font-semibold">Motif de l’annulation</label>
-                <textarea id="motif-activite" wire:model="motif" rows="3" class="rounded-champ border border-trait-fort px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
+                <textarea id="motif-activite" wire:model="motif" rows="3" class="rounded-champ border border-trait-fort px-3 py-2 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                 <p class="text-sm text-texte-2">Les frais non payés sont annulés ; ceux déjà payés restent à rembourser par la comptabilité.</p>
             </form>
             <x-slot:pied>

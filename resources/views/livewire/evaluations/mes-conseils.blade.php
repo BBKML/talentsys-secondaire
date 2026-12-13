@@ -7,7 +7,7 @@
         <div class="flex flex-wrap gap-2" role="list" aria-label="Conseils">
             @foreach ($conseils as $choix)
                 <button type="button" role="listitem" wire:click="choisir({{ $choix->id }})" wire:key="choix-{{ $choix->id }}"
-                    class="flex flex-col items-start rounded-[10px] border px-4 py-2 text-left {{ $conseil?->id === $choix->id ? 'border-encre-600 bg-encre-50' : 'border-trait bg-white hover:border-trait-fort' }}">
+                    class="flex flex-col items-start rounded-panneau border px-4 py-2 text-left {{ $conseil?->id === $choix->id ? 'border-encre-600 bg-encre-50' : 'border-trait bg-white hover:border-trait-fort' }}">
                     <span class="font-semibold">{{ $choix->classe->nom }} · {{ $choix->periode->libelle }}</span>
                     <span class="text-sm text-texte-2">{{ $choix->date_prevue ? ucfirst($choix->date_prevue->translatedFormat('D j M')).' à '.$choix->date_prevue->format('H\hi') : 'Date à fixer' }} · {{ $choix->statut->libelle() }}</span>
                 </button>
@@ -25,7 +25,7 @@
                         <label for="observation-{{ $membre->id }}" class="text-sm font-semibold">Votre observation sur la classe</label>
                         <p class="text-sm text-texte-2">Niveau et travail de la classe, comportement, avancement du programme, points à soulever en séance.</p>
                         <textarea id="observation-{{ $membre->id }}" wire:model="observations.{{ $membre->id }}" rows="4" @disabled(! $ouvert)
-                            class="w-full rounded-[6px] border border-trait-fort bg-white px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none disabled:bg-discret"></textarea>
+                            class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none disabled:bg-discret"></textarea>
                         @error('observation.'.$membre->id)<p class="text-sm text-erreur">{{ $message }}</p>@enderror
                         @if ($ouvert)
                             <div><x-ui.bouton variante="secondaire" wire:click="enregistrerObservation({{ $membre->id }})">Enregistrer l’observation</x-ui.bouton></div>
@@ -49,7 +49,7 @@
                                     @php($fait = $signalements->get($membre->id.'|'.$id))
                                     <tr wire:key="ligne-{{ $membre->id }}-{{ $id }}">
                                         <td class="font-medium">{{ $ligne['inscription']->eleve->nomComplet() }}</td>
-                                        <td class="text-right tabular-nums">{{ $parMatiere($membre) ? ($sienne['moyenne'] ?? '—') : ($ligne['moyenne'] ?? '—') }}</td>
+                                        <td class="text-right tabular-nums">{{ \App\Domaine\Socle\Support\Nombre::virgule($parMatiere($membre) ? ($sienne['moyenne'] ?? null) : ($ligne['moyenne'] ?? null)) }}</td>
                                         <td class="text-right tabular-nums">{{ $parMatiere($membre) ? ($sienne['rang'] ?? '—') : ($ligne['rang'] ?? '—') }}</td>
                                         <td class="text-right tabular-nums">{{ \App\Domaine\VieScolaire\Services\Absences::heures($ligne['assiduite']['non_justifiees']) }}</td>
                                         <td class="text-sm">
@@ -84,7 +84,7 @@
             </x-ui.selecteur>
             <div class="flex flex-col gap-1.5">
                 <label for="champ-signalement-texte" class="text-sm font-semibold">Ce que le conseil doit savoir</label>
-                <textarea id="champ-signalement-texte" wire:model="signalement.texte" rows="5" class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
+                <textarea id="champ-signalement-texte" wire:model="signalement.texte" rows="5" class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
             </div>
             @error('signalement')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
             <x-slot:pied>

@@ -72,7 +72,7 @@
                     </div>
                 @else
                     <x-ui.champ libelle="Date" nom="jour.date_debut" type="date" wire:model="jour.date_debut" />
-                    <label class="flex items-center gap-2 text-[15px]"><input type="checkbox" wire:model="jour.mobile" class="size-[18px] accent-encre-600"> Fête religieuse dont la date change chaque année</label>
+                    <label class="flex items-center gap-2 text-courant"><input type="checkbox" wire:model="jour.mobile" class="size-[18px] accent-encre-600"> Fête religieuse dont la date change chaque année</label>
                 @endif
                 <x-ui.alerte ton="info">Ce jour-là, les séances sortent des « appels non faits » et des heures à confirmer. Un appel déjà validé est conservé.</x-ui.alerte>
             </form>
@@ -84,7 +84,7 @@
     @elseif ($panneau === 'retirer' && $ligneARetirer)
         <x-ui.panneau-lateral titre="Retirer du calendrier">
             <form id="form-retrait" wire:submit="retirer" class="flex flex-col gap-5">
-                <p class="text-[15px]">« {{ $ligneARetirer->libelle }} » sera retiré : ces jours redeviennent des jours de classe. La ligne reste visible, avec votre motif.</p>
+                <p class="text-courant">« {{ $ligneARetirer->libelle }} » sera retiré : ces jours redeviennent des jours de classe. La ligne reste visible, avec votre motif.</p>
                 @error('motif')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
                 <x-ui.champ libelle="Motif" nom="motif" wire:model="motif" maxlength="255" placeholder="Date annoncée par erreur" />
             </form>

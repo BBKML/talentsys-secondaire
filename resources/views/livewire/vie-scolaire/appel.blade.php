@@ -15,7 +15,7 @@
                     @foreach ($seances as $s)
                         <li wire:key="seance-{{ $s->id }}">
                             <button type="button" wire:click="choisirSeance({{ $s->id }})"
-                                class="flex min-h-12 w-full items-center justify-between gap-3 rounded-lg border px-4 py-2 text-left text-[15px] {{ $seance === $s->id ? 'border-encre-600 bg-encre-50' : 'border-trait bg-white' }}">
+                                class="flex min-h-12 w-full items-center justify-between gap-3 rounded-champ border px-4 py-2 text-left text-courant {{ $seance === $s->id ? 'border-encre-600 bg-encre-50' : 'border-trait bg-white' }}">
                                 <span><span class="font-semibold">{{ $s->creneau->debut() }} · {{ $s->classe->nom }}</span> <span class="text-texte-2">· {{ $s->matiere->libelle }}{{ $s->salle ? ' · '.$s->salle->nom : '' }}</span></span>
                                 @if ($seance === $s->id)<x-ui.etiquette ton="info">Choisie</x-ui.etiquette>@endif
                             </button>
@@ -58,7 +58,7 @@
         <div wire:key="appel-{{ $appel->id }}" x-data="appel(@js($etatsInitiaux))" class="flex flex-col gap-4">
             <div class="flex flex-wrap items-center justify-between gap-3 rounded-panneau border border-trait bg-white px-5 py-4 shadow-pose">
                 <div class="flex min-w-0 flex-col">
-                    <h2 class="text-[19px] font-semibold">{{ $appel->classe->nom }} · {{ $appel->libelleCreneau() }}</h2>
+                    <h2 class="text-fenetre font-semibold">{{ $appel->classe->nom }} · {{ $appel->libelleCreneau() }}</h2>
                     <p class="text-sm text-texte-2">{{ ucfirst($appel->date_appel->translatedFormat('l j F Y')) }}{{ $appel->valide_le ? ' · validé à '.$appel->valide_le->format('H:i').', modifiable' : '' }}</p>
                 </div>
                 @if ($feuille !== [])
@@ -74,13 +74,13 @@
             @if ($feuille === [])
                 <x-ui.panneau><x-ui.etat-vide titre="Aucun élève" texte="Aucun élève n’est inscrit dans cette classe ce jour-là." /></x-ui.panneau>
             @else
-                <p class="text-[15px] text-texte-2">Touchez un nom : présent, puis absent, puis en retard.</p>
+                <p class="text-courant text-texte-2">Touchez un nom : présent, puis absent, puis en retard.</p>
                 <ul class="grid gap-2 lg:grid-cols-2">
                     @foreach ($feuille as $ligne)
                         @php($id = $ligne['inscription']->id)
                         <li wire:key="eleve-appel-{{ $id }}" class="flex items-center gap-2">
                             <button type="button" x-on:click="basculer({{ $id }})"
-                                class="flex min-h-14 flex-1 items-center gap-3 rounded-panneau border px-3 py-2 text-left text-[15px] transition-colors duration-100 active:scale-[0.995]"
+                                class="flex min-h-14 flex-1 items-center gap-3 rounded-panneau border px-3 py-2 text-left text-courant transition-colors duration-100 active:scale-[0.995]"
                                 x-bind:class="{
                                     'border-trait bg-white hover:border-trait-fort': etats[{{ $id }}] === 'present',
                                     'border-erreur/50 bg-erreur-fond text-erreur': etats[{{ $id }}] === 'absent',
@@ -92,7 +92,7 @@
                                 @else
                                     <span class="flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-bold"
                                         x-bind:class="{ 'bg-discret text-texte-2': etats[{{ $id }}] === 'present', 'bg-erreur text-white': etats[{{ $id }}] === 'absent', 'bg-attention text-white': etats[{{ $id }}] === 'retard' }"
-                                        aria-hidden="true">{{ mb_substr($ligne['inscription']->eleve->nom, 0, 1) }}{{ mb_substr($ligne['inscription']->eleve->prenoms, 0, 1) }}</span>
+                                        aria-hidden="true">{{ $ligne['inscription']->eleve->initiales() }}</span>
                                 @endif
                                 <span class="min-w-0 flex-1 font-semibold">{{ $ligne['inscription']->eleve->nom }} {{ $ligne['inscription']->eleve->prenoms }}@if ($ligne['exclu'])<span class="block text-sm font-normal">Exclu(e) aujourd’hui</span>@endif</span>
                                 <span class="shrink-0 text-sm font-semibold" x-text="{ present: 'Présent', absent: '{{ $ligne['exclu'] ? 'Exclu' : 'Absent' }}', retard: 'En retard' }[etats[{{ $id }}]]"></span>
@@ -111,7 +111,7 @@
                 </ul>
 
                 <div class="sticky bottom-[calc(var(--barre-mobile,0px)+0.75rem)] flex flex-wrap items-center justify-between gap-3 rounded-panneau border border-trait bg-white/95 px-4 py-3 shadow-flottant backdrop-blur">
-                    <span class="text-[15px]"><span class="font-semibold tabular-nums" x-text="compte('absent')"></span> absent(s) · <span class="font-semibold tabular-nums" x-text="compte('retard')"></span> retard(s)</span>
+                    <span class="text-courant"><span class="font-semibold tabular-nums" x-text="compte('absent')"></span> absent(s) · <span class="font-semibold tabular-nums" x-text="compte('retard')"></span> retard(s)</span>
                     <x-ui.bouton x-on:click="valider()" x-bind:disabled="envoi" icone="valider">Valider l’appel</x-ui.bouton>
                 </div>
             @endif

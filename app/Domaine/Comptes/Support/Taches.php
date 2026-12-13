@@ -16,7 +16,7 @@ final class Taches
 {
     public const MAXIMUM = 6;
 
-    /** @return list<array{libelle: string, icone: string, lien: string}> */
+    /** @return list<array{libelle: string, icone: string, lien: string, route: string}> */
     public static function pour(User $utilisateur): array
     {
         $entites = app(EntiteCourante::class)->ids();
@@ -34,7 +34,7 @@ final class Taches
                     continue;
                 }
                 $vues[$lien] = true;
-                $taches[] = ['libelle' => $tache['libelle'], 'icone' => $tache['icone'], 'lien' => $lien];
+                $taches[] = ['libelle' => $tache['libelle'], 'icone' => $tache['icone'], 'lien' => $lien, 'route' => $tache['route']];
             }
         }
 

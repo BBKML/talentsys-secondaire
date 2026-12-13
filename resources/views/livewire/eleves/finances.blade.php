@@ -17,7 +17,7 @@
         @foreach ($tuiles as [$libelle, $montant, $classe])
             <div class="flex flex-col gap-1 rounded-panneau border border-trait bg-white px-5 py-4">
                 <span class="text-sm text-texte-2">{{ $libelle }}</span>
-                <span class="text-[22px] leading-7 font-semibold tabular-nums {{ $classe }}">{{ Montant::formater($montant) }}</span>
+                <span class="text-valeur leading-7 font-semibold tabular-nums {{ $classe }}">{{ Montant::formater($montant) }}</span>
             </div>
         @endforeach
     </div>
@@ -25,7 +25,7 @@
         <x-ui.bouton variante="secondaire" :href="route('finances.releve', $inscription->id)" target="_blank">Imprimer le relevé de compte</x-ui.bouton>
     </div>
     @if ($situation['prochaine'])
-        <p class="text-[15px] text-texte-2">Prochaine échéance : <span class="font-semibold text-texte">{{ $situation['prochaine']->libelle }}</span>, {{ Montant::formater($situation['prochaine']->reste()) }} avant le {{ $situation['prochaine']->date_limite->format('d/m/Y') }}.</p>
+        <p class="text-courant text-texte-2">Prochaine échéance : <span class="font-semibold text-texte">{{ $situation['prochaine']->libelle }}</span>, {{ Montant::formater($situation['prochaine']->reste()) }} avant le {{ $situation['prochaine']->date_limite->format('d/m/Y') }}.</p>
     @endif
 
     <x-ui.panneau titre="Frais et échéances">
@@ -73,7 +73,7 @@
                                     $echue = ! $annulee && $echeance->estEchue();
                                 @endphp
                                 <tr wire:key="echeance-{{ $echeance->id }}" class="{{ $annulee || $echeance->etat->value === 'annulee' ? 'text-texte-3' : '' }}">
-                                    <td class="pl-8 text-[15px]">{{ $echeance->libelle }}</td>
+                                    <td class="pl-8 text-courant">{{ $echeance->libelle }}</td>
                                     <td class="tabular-nums {{ $echue ? 'font-semibold text-attention' : '' }}">{{ $echeance->date_limite->format('d/m/Y') }}</td>
                                     <td class="text-right tabular-nums">{{ Montant::formater($echeance->montant, false) }}</td>
                                     <td class="text-right tabular-nums">{{ $echeance->montant_regle ? Montant::formater($echeance->montant_regle, false) : '—' }}</td>
@@ -176,7 +176,7 @@
         <x-ui.panneau-lateral titre="Annuler le reçu {{ $paiementEdite->numero_recu }}">
             <form id="form-annulation-paiement" wire:submit="annulerPaiement" class="flex flex-col gap-5">
                 @error('finances')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
-                <p class="text-[15px] text-texte-2">{{ Montant::formater($paiementEdite->montant) }}. Le reçu garde son numéro et porte la mention ANNULÉ ; les échéances concernées redeviennent dues. Au-delà de 30 minutes ou caisse fermée, la direction décide.</p>
+                <p class="text-courant text-texte-2">{{ Montant::formater($paiementEdite->montant) }}. Le reçu garde son numéro et porte la mention ANNULÉ ; les échéances concernées redeviennent dues. Au-delà de 30 minutes ou caisse fermée, la direction décide.</p>
                 <x-ui.champ libelle="Motif" nom="motif" wire:model="motif" />
             </form>
             <x-slot:pied>
@@ -194,7 +194,7 @@
                         <option value="{{ $typeRemise->value }}">{{ $typeRemise->libelle() }}</option>
                     @endforeach
                 </x-ui.selecteur>
-                <div role="radiogroup" aria-label="Remise exprimée en" class="flex gap-4 text-[15px]">
+                <div role="radiogroup" aria-label="Remise exprimée en" class="flex gap-4 text-courant">
                     <label class="flex items-center gap-2"><input type="radio" wire:model.live="remise.mode" value="pourcentage" class="accent-encre-600"> En pourcentage</label>
                     <label class="flex items-center gap-2"><input type="radio" wire:model.live="remise.mode" value="montant" class="accent-encre-600"> En montant</label>
                 </div>
@@ -211,13 +211,13 @@
             <form id="form-ajout" wire:submit="ajouterFrais" class="flex flex-col gap-5">
                 @error('finances')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
                 @if ($ajoutables->isEmpty())
-                    <p class="text-[15px] text-texte-2">Aucun frais facultatif tarifé pour cet élève, ou tous sont déjà dus. Les tarifs se saisissent dans Frais scolaires.</p>
+                    <p class="text-courant text-texte-2">Aucun frais facultatif tarifé pour cet élève, ou tous sont déjà dus. Les tarifs se saisissent dans Frais scolaires.</p>
                 @else
                     <p class="text-sm text-texte-2">Par exemple le transport choisi en cours d'année : les échéances commencent aujourd'hui.</p>
                     <fieldset class="flex flex-col gap-2">
                         <legend class="mb-1 text-sm font-semibold">Frais</legend>
                         @foreach ($ajoutables as $typeFrais)
-                            <label class="flex items-center gap-2.5 text-[15px]"><input type="radio" value="{{ $typeFrais->id }}" wire:model="typeAjoute" class="size-[18px] accent-encre-600"> {{ $typeFrais->libelle }}</label>
+                            <label class="flex items-center gap-2.5 text-courant"><input type="radio" value="{{ $typeFrais->id }}" wire:model="typeAjoute" class="size-[18px] accent-encre-600"> {{ $typeFrais->libelle }}</label>
                         @endforeach
                     </fieldset>
                 @endif
@@ -231,7 +231,7 @@
         <x-ui.panneau-lateral titre="Annuler {{ $obligationEditee->libelle }}">
             <form id="form-annulation-frais" wire:submit="annulerFrais" class="flex flex-col gap-5">
                 @error('finances')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
-                <p class="text-[15px] text-texte-2">Pour un frais créé par erreur, tant que rien n'a été payé dessus. Il reste visible, barré, avec son motif.</p>
+                <p class="text-courant text-texte-2">Pour un frais créé par erreur, tant que rien n'a été payé dessus. Il reste visible, barré, avec son motif.</p>
                 <x-ui.champ libelle="Motif" nom="motif" wire:model="motif" />
             </form>
             <x-slot:pied>

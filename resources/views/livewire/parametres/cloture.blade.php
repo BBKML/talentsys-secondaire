@@ -31,7 +31,7 @@
 
         @foreach ($apercus as $nom => $donnees)
             <x-ui.panneau :titre="'Aperçu du rapport · '.$nom" wire:key="apercu-{{ $loop->index }}" class="overflow-hidden">
-                <p class="px-5 pb-3 text-[15px] text-texte-2">
+                <p class="px-5 pb-3 text-courant text-texte-2">
                     {{ $donnees['effectif'] }} élève(s) inscrit(s) ({{ $donnees['filles'] }} filles, {{ $donnees['garcons'] }} garçons), {{ $donnees['departs'] }} départ(s).
                     Recouvrement : {{ $montant($donnees['encaisse']) }} sur {{ $montant($donnees['attendu']) }}@if ($donnees['taux'] !== null) ({{ str_replace('.', ',', $donnees['taux']) }} %)@endif.
                     Arriérés reportés sur l’année suivante : {{ $montant($donnees['arrieres']) }}.
@@ -58,10 +58,10 @@
         <x-ui.panneau titre="Clôturer">
             <form wire:submit="cloturer" class="flex flex-col gap-4 px-5 pt-2 pb-5">
                 @error('cloture')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
-                <p class="text-[15px] text-texte-2">L’année passera en lecture seule pour tout le groupe. Seuls les encaissements d’arriérés et la délivrance de documents resteront possibles. Chaque établissement reçoit son rapport de fin d’année.</p>
+                <p class="text-courant text-texte-2">L’année passera en lecture seule pour tout le groupe. Seuls les encaissements d’arriérés et la délivrance de documents resteront possibles. Chaque établissement reçoit son rapport de fin d’année.</p>
                 <div class="flex flex-col gap-1.5">
                     <label for="motif" class="text-sm font-semibold">Commentaire (facultatif)</label>
-                    <textarea id="motif" wire:model="motif" rows="2" class="rounded-champ border border-trait-fort px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
+                    <textarea id="motif" wire:model="motif" rows="2" class="rounded-champ border border-trait-fort px-3 py-2 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                     @error('motif')<p class="text-sm text-erreur">{{ $message }}</p>@enderror
                 </div>
                 <div>
@@ -84,7 +84,7 @@
 
     <x-ui.panneau titre="Rapports de fin d’année" class="overflow-hidden">
         @if ($rapports->isEmpty())
-            <p class="px-5 pb-5 text-[15px] text-texte-2">Aucun rapport : il sera produit à la clôture.</p>
+            <p class="px-5 pb-5 text-courant text-texte-2">Aucun rapport : il sera produit à la clôture.</p>
         @else
             <div class="overflow-x-auto">
                 <table class="tableau">

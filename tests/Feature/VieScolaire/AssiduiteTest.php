@@ -362,4 +362,19 @@ class AssiduiteTest extends EvaluationsTestCase
         $this->artisan('talensys:absences-recapitulatif')->assertSuccessful();
         $this->assertSame(1, DB::table('messages_sortants')->count());
     }
+
+    /** Lot 3 du design : avant tout appel validé, l'accueil n'affiche pas « 0 » absent mais « — » et les appels non faits. */
+    public function test_l_accueil_n_annonce_pas_zero_absent_avant_les_appels(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-09-07 10:00'));
+        $this->connecter($this->surveillant, $this->entite);
+
+        $this->get(route('accueil'))->assertOk()->assertSeeInOrder(['Élèves absents aujourd’hui', '—', 'aucun appel validé,', 'non fait']);
+
+        $appels = app(Appels::class);
+        $appels->valider($appels->ouvrir($this->sixieme1, CarbonImmutable::today(), 'matin', $this->professeur),
+            [$this->eleves[0]->id => ['statut' => 'absent']], $this->professeur);
+        $this->get(route('accueil'))->assertOk()->assertSeeInOrder(['Élèves absents aujourd’hui', '1', '1 appel validé'])
+            ->assertDontSee('aucun appel validé');
+    }
 }

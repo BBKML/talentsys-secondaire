@@ -1,5 +1,5 @@
 @php
-    use App\Domaine\Socle\Support\Montant;
+    use App\Domaine\Finances\Services\RapportsFinanciers;
 @endphp
 <!DOCTYPE html>
 <html lang="fr">
@@ -20,16 +20,16 @@
         @forelse ($rapport['tableaux'] as $tableau)
             <h2>{{ $tableau['titre'] }}</h2>
             <table>
-                <thead><tr>@foreach ($tableau['colonnes'] as $colonne)<th @class(['nombre' => $colonne['montant'] ?? false])>{{ $colonne['libelle'] }}</th>@endforeach</tr></thead>
+                <thead><tr>@foreach ($tableau['colonnes'] as $colonne)<th @class(['nombre' => ($colonne['montant'] ?? false) || ($colonne['decimal'] ?? false)])>{{ $colonne['libelle'] }}</th>@endforeach</tr></thead>
                 <tbody>
                     @forelse ($tableau['lignes'] as $ligne)
-                        <tr>@foreach ($ligne as $i => $valeur)<td @class(['nombre' => $tableau['colonnes'][$i]['montant'] ?? false])>{{ ($tableau['colonnes'][$i]['montant'] ?? false) && $valeur !== null ? Montant::formater((int) $valeur, false) : $valeur }}</td>@endforeach</tr>
+                        <tr>@foreach ($ligne as $i => $valeur)<td @class(['nombre' => ($tableau['colonnes'][$i]['montant'] ?? false) || ($tableau['colonnes'][$i]['decimal'] ?? false)])>{{ RapportsFinanciers::afficher($tableau['colonnes'][$i], $valeur) }}</td>@endforeach</tr>
                     @empty
                         <tr><td colspan="{{ count($tableau['colonnes']) }}" class="muted">Aucune ligne.</td></tr>
                     @endforelse
                 </tbody>
                 @if ($tableau['total'])
-                    <tfoot><tr>@foreach ($tableau['total'] as $i => $valeur)<td @class(['nombre' => $tableau['colonnes'][$i]['montant'] ?? false])>{{ ($tableau['colonnes'][$i]['montant'] ?? false) && $valeur !== null ? Montant::formater((int) $valeur, false) : $valeur }}</td>@endforeach</tr></tfoot>
+                    <tfoot><tr>@foreach ($tableau['total'] as $i => $valeur)<td @class(['nombre' => ($tableau['colonnes'][$i]['montant'] ?? false) || ($tableau['colonnes'][$i]['decimal'] ?? false)])>{{ RapportsFinanciers::afficher($tableau['colonnes'][$i], $valeur) }}</td>@endforeach</tr></tfoot>
                 @endif
             </table>
         @empty

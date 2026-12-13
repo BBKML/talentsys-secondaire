@@ -18,12 +18,12 @@
         <x-ui.panneau titre="Envoi des messages" class="min-w-0 flex-[1_1_380px]">
             <div class="flex flex-col gap-4 px-5 pt-1 pb-5">
                 <div class="flex flex-col gap-3">
-                    <h3 class="text-[15px] font-semibold">E-mail</h3>
-                    <p class="text-[15px]">Les messages aux familles (absences, sanctions, convocations, accès au portail, annonces, confirmations de paiement) partent par e-mail, à l’adresse du responsable qui accepte les e-mails.</p>
+                    <h3 class="text-courant font-semibold">E-mail</h3>
+                    <p class="text-courant">Les messages aux familles (absences, sanctions, convocations, accès au portail, annonces, confirmations de paiement) partent par e-mail, à l’adresse du responsable qui accepte les e-mails.</p>
                     @foreach ($reglages['alertes'] as $alerte)
                         <x-ui.alerte ton="attention">{{ $alerte }}</x-ui.alerte>
                     @endforeach
-                    <dl class="grid grid-cols-[minmax(0,160px)_minmax(0,1fr)] gap-x-4 gap-y-1.5 rounded-lg bg-fond px-4 py-3 text-[15px]">
+                    <dl class="grid grid-cols-[minmax(0,160px)_minmax(0,1fr)] gap-x-4 gap-y-1.5 rounded-champ bg-fond px-4 py-3 text-courant">
                         <dt class="text-texte-2">Mode d’envoi</dt><dd>{{ $reglages['mailer'] === 'smtp' ? 'Serveur SMTP' : $reglages['mailer'] }}</dd>
                         @if ($reglages['mailer'] === 'smtp')
                             <dt class="text-texte-2">Serveur</dt><dd class="break-all">{{ $reglages['hote'] ?? '—' }}@if ($reglages['port']) : {{ $reglages['port'] }}@endif</dd>
@@ -46,7 +46,7 @@
                             <x-ui.alerte :ton="$verification['ok'] ? 'succes' : 'erreur'">{{ $verification['message'] }}</x-ui.alerte>
                         @endif
                     @endcan
-                    <p class="text-[15px]">Ce mois-ci : <strong class="tabular-nums">{{ $emailsDuMois }}</strong> e-mail(s) aux familles et au personnel.</p>
+                    <p class="text-courant">Ce mois-ci : <strong class="tabular-nums">{{ $emailsDuMois }}</strong> e-mail(s) aux familles et au personnel.</p>
                     @can('communication.tester')
                         <form wire:submit="envoyerTestEmail" class="flex flex-wrap items-end gap-3">
                             <div class="min-w-0 flex-[1_1_200px]">
@@ -61,16 +61,16 @@
                 @if ($smsActifs)
                     <fieldset class="flex flex-col gap-2 border-t border-trait pt-4">
                         <legend class="mb-1.5 text-sm font-semibold">Canal des messages aux familles (passerelle SMS réactivée)</legend>
-                        <label class="flex items-center gap-2 text-[15px]"><input type="radio" wire:model="canal" value="email" class="size-[18px] accent-encre-600" @cannot('communication.parametrer') disabled @endcannot> Par e-mail</label>
-                        <label class="flex items-center gap-2 text-[15px]"><input type="radio" wire:model="canal" value="sms" class="size-[18px] accent-encre-600" @cannot('communication.parametrer') disabled @endcannot> Par SMS, au numéro du responsable</label>
+                        <label class="flex items-center gap-2 text-courant"><input type="radio" wire:model="canal" value="email" class="size-[18px] accent-encre-600" @cannot('communication.parametrer') disabled @endcannot> Par e-mail</label>
+                        <label class="flex items-center gap-2 text-courant"><input type="radio" wire:model="canal" value="sms" class="size-[18px] accent-encre-600" @cannot('communication.parametrer') disabled @endcannot> Par SMS, au numéro du responsable</label>
                         @error('canal')<p class="text-sm text-erreur">{{ $message }}</p>@enderror
                         @can('communication.parametrer')
                             <div><x-ui.bouton variante="secondaire" wire:click="enregistrerCanal" chargement="enregistrerCanal">Enregistrer le choix</x-ui.bouton></div>
                         @endcan
                     </fieldset>
 
-                    <h3 class="border-t border-trait pt-4 text-[15px] font-semibold">SMS</h3>
-                    <p class="text-[15px]">{{ $passerelle }}</p>
+                    <h3 class="border-t border-trait pt-4 text-courant font-semibold">SMS</h3>
+                    <p class="text-courant">{{ $passerelle }}</p>
                     @can('communication.tester')
                         <form wire:submit="envoyerTest" class="flex flex-wrap items-end gap-3">
                             <div class="min-w-0 flex-[1_1_200px]">
@@ -79,7 +79,7 @@
                             <x-ui.bouton type="submit" variante="secondaire" chargement="envoyerTest">Envoyer le test</x-ui.bouton>
                         </form>
                     @endcan
-                    <p class="text-[15px]">Ce mois-ci : <strong class="tabular-nums">{{ $smsDuMois }}</strong> SMS facturé(s){{ $plafond !== '' ? ' sur '.$plafond.' autorisés' : '' }}.</p>
+                    <p class="text-courant">Ce mois-ci : <strong class="tabular-nums">{{ $smsDuMois }}</strong> SMS facturé(s){{ $plafond !== '' ? ' sur '.$plafond.' autorisés' : '' }}.</p>
                     @can('communication.parametrer')
                         <form wire:submit="enregistrerPlafond" class="flex flex-wrap items-end gap-3">
                             <div class="min-w-0 flex-[1_1_200px]">
@@ -98,7 +98,7 @@
                 @foreach ($definitions as $cle => $definition)
                     <li wire:key="modele-{{ $cle }}" class="flex items-start justify-between gap-4 border-t border-trait-doux py-3 first:border-t-0">
                         <div class="flex min-w-0 flex-col gap-1">
-                            <span class="text-[15px] font-semibold">{{ $definition['libelle'] }} </span>
+                            <span class="text-courant font-semibold">{{ $definition['libelle'] }} </span>
                             <span class="line-clamp-2 text-sm text-texte-2">{{ $textes[$cle] }}</span>
                         </div>
                         @can('communication.modifier')
@@ -141,7 +141,7 @@
             <form id="form-modele" wire:submit="enregistrer" class="flex flex-col gap-4">
                 <div class="flex flex-col gap-1.5">
                     <label for="contenu" class="text-sm font-semibold">Texte du message</label>
-                    <textarea id="contenu" wire:model.live.debounce.300ms="contenu" rows="7" class="rounded-champ border border-trait-fort px-3 py-2 text-[15px] leading-[22px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
+                    <textarea id="contenu" wire:model.live.debounce.300ms="contenu" rows="7" class="rounded-champ border border-trait-fort px-3 py-2 text-courant leading-[22px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                     @error('contenu')<p class="text-sm text-erreur">{{ $message }}</p>@enderror
                 </div>
                 <p class="text-sm text-texte-2">Marqueurs remplacés à l'envoi : <span class="font-mono">{{ '{'.implode('}, {', $definitions[$modeleEdite]['variables']).'}' }}</span></p>
@@ -152,7 +152,7 @@
                     <div class="rounded-panneau border border-trait bg-fond px-4 py-3">
                         <p class="text-sm text-texte-2">Aperçu avec des valeurs d’exemple</p>
                         @if ($canalEdite === 'email')<p class="mt-1 font-semibold">{{ $apercu['sujet'] }}</p>@endif
-                        <p class="mt-2 whitespace-pre-line text-[15px]">{{ $apercu['texte'] }}</p>
+                        <p class="mt-2 whitespace-pre-line text-courant">{{ $apercu['texte'] }}</p>
                     </div>
                 @endif
                 @if ($smsActifs && $canalEdite === 'sms' && $compte)

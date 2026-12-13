@@ -4,6 +4,7 @@ namespace Tests\Feature\Eleves;
 
 use App\Domaine\Eleves\Modeles\Eleve;
 use App\Domaine\Eleves\Services\RechercheEleves;
+use App\Domaine\Finances\Services\SessionsCaisse;
 use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Livewire\Eleves\ListeEleves;
@@ -93,7 +94,9 @@ class RecherchePhonetiqueTest extends ElevesTestCase
             ->assertSee('Aucun élève ne correspond')
             ->assertSee('Vous cherchiez peut-être :')->assertSee('OUATTARA Issa');
 
-        $this->connecter($this->creerUtilisateur($this->entite, 'caissier', ['doit_changer_mdp' => false]), $this->entite);
+        $caissier = $this->creerUtilisateur($this->entite, 'caissier', ['doit_changer_mdp' => false]);
+        $this->connecter($caissier, $this->entite);
+        app(SessionsCaisse::class)->ouvrir($caissier, 0);
         Livewire::test(Caisse::class)->set('recherche', 'Watara')
             ->assertSee('Vous cherchiez peut-être :')->assertSee('OUATTARA Issa')->assertSee('Encaisser');
     }

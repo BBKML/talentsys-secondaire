@@ -3,7 +3,7 @@
         <x-slot:actions>
             @if ($annees->isNotEmpty())
                 <label for="annee-reinscriptions" class="sr-only">Réinscrire pour l'année</label>
-                <select id="annee-reinscriptions" wire:model.live="anneeId" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+                <select id="annee-reinscriptions" wire:model.live="anneeId" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-courant tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                     @foreach ($annees as $choixAnnee)
                         <option value="{{ $choixAnnee->id }}">Pour {{ $choixAnnee->libelle }} · {{ mb_strtolower($choixAnnee->etat->libelle()) }}</option>
                     @endforeach
@@ -20,8 +20,8 @@
         </x-ui.panneau>
     @else
         <div class="flex flex-wrap items-center gap-4">
-            <label for="classe-source" class="text-[15px] text-texte-2">Élèves de {{ $source->libelle }} en</label>
-            <select id="classe-source" wire:model.live="classeSource" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+            <label for="classe-source" class="text-courant text-texte-2">Élèves de {{ $source->libelle }} en</label>
+            <select id="classe-source" wire:model.live="classeSource" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                 @foreach ($classesSource as $choixClasse)
                     <option value="{{ $choixClasse->id }}">{{ $choixClasse->nom }}</option>
                 @endforeach

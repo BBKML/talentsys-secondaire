@@ -36,7 +36,7 @@
                                     $inscription = $ligne['inscription'];
                                 @endphp
                                 <tr wire:key="impaye-{{ $inscription->id }}">
-                                    <td><input aria-label="Sélectionner {{ $inscription->eleve->nomComplet() }}" type="checkbox" value="{{ $inscription->id }}" wire:model="inscriptionsSelectionnees" class="rounded border-trait text-encre-700 focus:ring-encre-700"></td>
+                                    <td><input aria-label="Sélectionner {{ $inscription->eleve->nomComplet() }}" type="checkbox" value="{{ $inscription->id }}" wire:model="inscriptionsSelectionnees" class="rounded-champ border-trait text-encre-700 focus:ring-encre-700"></td>
                                     <td class="font-medium">{{ $inscription->eleve->nomComplet() }}<span class="block text-sm font-normal text-texte-2">{{ $inscription->eleve->matricule }}</span></td>
                                     <td>{{ $inscription->classe->nom }}</td>
                                     <td class="text-right font-semibold tabular-nums">{{ Montant::formater($ligne['total']) }}</td>
@@ -72,7 +72,7 @@
                 @if ($sansAdresse !== [])
                     <section class="rounded-panneau border border-attention bg-attention-fond px-4 py-4">
                         <p class="font-semibold">{{ count($sansAdresse) }} famille{{ count($sansAdresse) > 1 ? 's' : '' }} sans adresse e-mail : relance par lettre</p>
-                        <p class="mt-1 text-[15px]">{{ implode(', ', $sansAdresse) }}</p>
+                        <p class="mt-1 text-courant">{{ implode(', ', $sansAdresse) }}</p>
                         @can('impayes.relancer')
                             <div class="mt-3"><x-ui.bouton variante="secondaire" wire:click="lettresSansAdresse" chargement="lettresSansAdresse">Lettres PDF de ces familles</x-ui.bouton></div>
                         @endcan
@@ -82,7 +82,7 @@
                     <article wire:key="apercu-relance-{{ $id }}" class="rounded-panneau border border-trait bg-fond px-4 py-4">
                         <p class="font-semibold">{{ $apercu['nom'] }} · {{ Montant::formater($apercu['montant']) }}</p>
                         <p class="mt-1 text-sm text-texte-2">E-mail à {{ $apercu['destinataire'] }} · échéance la plus ancienne : {{ $apercu['date_limite'] }}</p>
-                        <p class="mt-3 whitespace-pre-line text-[15px]">{{ $apercu['message'] }}</p>
+                        <p class="mt-3 whitespace-pre-line text-courant">{{ $apercu['message'] }}</p>
                     </article>
                 @endforeach
             </div>

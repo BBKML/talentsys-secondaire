@@ -3,7 +3,7 @@
      Se ferme au clic à côté, par Échap, ou après le choix d'un élément. --}}
 <div x-data="{ ouvert: false }" x-on:click.outside="ouvert = false" x-on:keydown.escape.window="ouvert = false" {{ $attributes->merge(['class' => 'relative inline-flex']) }}>
     <button type="button" x-on:click="ouvert = ! ouvert" x-bind:aria-expanded="ouvert.toString()" aria-haspopup="true"
-        class="inline-flex h-10 items-center gap-2 rounded-champ border border-trait-fort bg-white px-3.5 text-[15px] font-semibold whitespace-nowrap text-texte shadow-pose transition-colors duration-150 hover:border-texte-3 hover:bg-survol">
+        class="inline-flex h-10 items-center gap-2 rounded-champ border border-trait-fort bg-white px-3.5 text-courant font-semibold whitespace-nowrap text-texte shadow-pose transition-colors duration-150 hover:border-texte-3 hover:bg-survol">
         @if ($icone)<x-ui.icone :nom="$icone" taille="size-[18px]" />@endif
         {{ $libelle }}
         <x-ui.icone nom="chevron-bas" taille="size-4" class="text-texte-2 transition-transform duration-150" x-bind:class="ouvert ? 'rotate-180' : ''" />

@@ -4,7 +4,7 @@
     <nav aria-label="Comptes" class="flex flex-wrap gap-1 border-b border-trait">
         @foreach (['parents' => 'Parents', 'eleves' => 'Élèves'] as $cle => $libelle)
             <button type="button" wire:click="$set('onglet', '{{ $cle }}')" @if ($onglet === $cle) aria-current="page" @endif
-                class="-mb-px border-b-2 px-3 py-2.5 text-[15px] {{ $onglet === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
+                class="-mb-px border-b-2 px-3 py-2.5 text-courant {{ $onglet === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
         @endforeach
     </nav>
 
@@ -22,7 +22,7 @@
                     </x-ui.selecteur>
                 </div>
 
-                <ul class="flex flex-col gap-1 text-[15px]">
+                <ul class="flex flex-col gap-1 text-courant">
                     <li><span class="font-semibold tabular-nums">{{ $apercu['a_ouvrir'] }}</span> responsable(s) avec une adresse e-mail recevront un lien d’activation.</li>
                     <li class="text-texte-2"><span class="tabular-nums">{{ $apercu['deja'] }}</span> ont déjà accès au portail.</li>
                     <li class="text-texte-2"><span class="tabular-nums">{{ $apercu['sans_adresse'] }}</span> n’ont pas d’adresse e-mail : ouvrez leur accès depuis la fiche de l’élève, le code s’y affichera pour être remis en main propre.</li>
@@ -59,7 +59,7 @@
 
         <x-ui.panneau titre="Familles non réinscrites">
             <div class="flex flex-col gap-4 px-5 pb-5">
-                <p class="text-[15px] text-texte-2">
+                <p class="text-courant text-texte-2">
                     La clôture de l’année ne ferme aucun accès : les familles consultent le bulletin annuel et la décision pendant les vacances.
                     Les accès des familles dont aucun enfant n’est inscrit en {{ $annee->libelle }} se ferment le lendemain de la date limite de réinscription @if ($limite)({{ $limite->format('d/m/Y') }})@endif, ou dès maintenant par le bouton ci-dessous. Rien n’est supprimé : un accès se rouvre depuis la fiche de l’élève.
                 </p>
@@ -78,7 +78,7 @@
                     </x-ui.alerte>
                 @endif
                 @if ($nonReinscrits === [])
-                    <p class="text-[15px]">Aucun compte concerné pour l’instant.</p>
+                    <p class="text-courant">Aucun compte concerné pour l’instant.</p>
                 @else
                     <div>
                         <x-ui.confirmation titre="Fermer les accès des familles non réinscrites ?" confirmer="Fermer les accès" action="fermerNonReinscrits" variante="danger">
@@ -91,7 +91,7 @@
                             </ul>
                         </x-ui.confirmation>
                     </div>
-                    <ul class="flex flex-col gap-1 text-[15px]">
+                    <ul class="flex flex-col gap-1 text-courant">
                         @foreach ($nonReinscrits as $ligne)
                             <li><span class="font-semibold">{{ $ligne['nom'] }}</span>@if ($ligne['identifiant']) · <span class="tabular-nums">{{ $ligne['identifiant'] }}</span>@endif <span class="text-texte-2">— {{ $ligne['enfants'] }}</span></li>
                         @endforeach
@@ -121,13 +121,13 @@
 
                 @if ($codeEleve)
                     <x-ui.alerte ton="attention">
-                        Remettez à {{ $codeEleve['nom'] }} son identifiant (matricule {{ $codeEleve['matricule'] }}) et son nouveau code : <strong class="font-mono text-[17px] tracking-wider">{{ $codeEleve['code'] }}</strong>. Il le changera à la première connexion.
+                        Remettez à {{ $codeEleve['nom'] }} son identifiant (matricule {{ $codeEleve['matricule'] }}) et son nouveau code : <strong class="font-mono text-intertitre tracking-wider">{{ $codeEleve['code'] }}</strong>. Il le changera à la première connexion.
                         <x-ui.bouton variante="discret" class="ml-2 h-8 px-2.5" wire:click="oublierCode">C’est fait</x-ui.bouton>
                     </x-ui.alerte>
                 @endif
 
                 @if (! $classe)
-                    <p class="text-[15px] text-texte-2">Choisissez une classe : l’élève se connecte avec son matricule et le code remis par l’établissement. Il voit ses notes, ses bulletins, son emploi du temps et ses devoirs.</p>
+                    <p class="text-courant text-texte-2">Choisissez une classe : l’élève se connecte avec son matricule et le code remis par l’établissement. Il voit ses notes, ses bulletins, son emploi du temps et ses devoirs.</p>
                 @elseif ($eleves->isEmpty())
                     <x-ui.etat-vide titre="Aucun élève inscrit" texte="Les élèves inscrits dans cette classe apparaîtront ici." />
                 @else

@@ -21,31 +21,31 @@ return [
     ['cle' => 'classes', 'libelle' => 'Classes', 'route' => 'classes', 'icone' => 'classes', 'section' => 'enseignement', 'permission' => 'classes.voir'],
     ['cle' => 'appel', 'libelle' => 'Appel', 'route' => 'appel', 'icone' => 'appel', 'section' => 'vie-scolaire', 'permission' => 'appels.faire'],
     // Appel papier recopié après coup (administrateur, censeur) : dans « Aussi ».
-    ['cle' => 'appels-passes', 'libelle' => 'Appels passés', 'route' => 'appel.rattrapage', 'icone' => 'appel', 'section' => 'vie-scolaire', 'permission' => 'appels.rattraper'],
+    ['cle' => 'appels-passes', 'libelle' => 'Appels passés', 'route' => 'appel.rattrapage', 'icone' => 'historique', 'section' => 'vie-scolaire', 'permission' => 'appels.rattraper'],
     ['cle' => 'vie-scolaire', 'libelle' => 'Vie scolaire', 'route' => 'vie-scolaire', 'icone' => 'soleil', 'section' => 'vie-scolaire', 'permission' => 'absences.voir'],
     ['cle' => 'infirmerie', 'libelle' => 'Infirmerie', 'route' => 'infirmerie', 'icone' => 'sante', 'section' => 'vie-scolaire', 'permission' => 'infirmerie.voir'],
     // Une seule entrée « Discipline » : la vie scolaire la consulte, l'enseignant y propose.
-    ['cle' => 'discipline', 'libelle' => 'Discipline', 'route' => 'discipline', 'icone' => 'alerte', 'section' => 'vie-scolaire', 'permission' => 'sanctions.voir'],
-    ['cle' => 'discipline-propositions', 'libelle' => 'Discipline', 'route' => 'discipline', 'icone' => 'alerte', 'section' => 'vie-scolaire', 'permission' => 'sanctions.proposer'],
+    ['cle' => 'discipline', 'libelle' => 'Discipline', 'route' => 'discipline', 'icone' => 'drapeau', 'section' => 'vie-scolaire', 'permission' => 'sanctions.voir'],
+    ['cle' => 'discipline-propositions', 'libelle' => 'Discipline', 'route' => 'discipline', 'icone' => 'drapeau', 'section' => 'vie-scolaire', 'permission' => 'sanctions.proposer'],
     ['cle' => 'notes', 'libelle' => 'Notes', 'route' => 'notes', 'icone' => 'crayon', 'section' => 'enseignement', 'permission' => 'notes.saisir'],
-    ['cle' => 'suivi-notes', 'libelle' => 'Suivi des notes', 'route' => 'suivi-notes', 'icone' => 'rapports', 'section' => 'enseignement', 'permission' => 'notes.suivre'],
+    ['cle' => 'suivi-notes', 'libelle' => 'Suivi des notes', 'route' => 'suivi-notes', 'icone' => 'progression', 'section' => 'enseignement', 'permission' => 'notes.suivre'],
     ['cle' => 'consulter-notes', 'libelle' => 'Consulter les notes', 'route' => 'notes.consulter', 'icone' => 'liste', 'section' => 'enseignement', 'permission' => 'notes.consulter'],
-    ['cle' => 'mes-conseils', 'libelle' => 'Mes conseils', 'route' => 'mes-conseils', 'icone' => 'conseil', 'section' => 'enseignement', 'permission' => 'conseils.contribuer'],
+    ['cle' => 'mes-conseils', 'libelle' => 'Mes conseils', 'route' => 'mes-conseils', 'icone' => 'message', 'section' => 'enseignement', 'permission' => 'conseils.contribuer'],
     // ELV-15 : chef de classe et sous-chef (censeur, professeur principal, éducateur).
     ['cle' => 'roles-classe', 'libelle' => 'Responsables de classe', 'route' => 'roles-classe', 'icone' => 'badge', 'section' => 'enseignement', 'permission' => 'roles-classe.gerer'],
-    ['cle' => 'ma-classe', 'libelle' => 'Ma classe', 'route' => 'ma-classe', 'icone' => 'classes', 'section' => 'enseignement', 'permission' => 'conseils.apprecier'],
+    ['cle' => 'ma-classe', 'libelle' => 'Ma classe', 'route' => 'ma-classe', 'icone' => 'ma-classe', 'section' => 'enseignement', 'permission' => 'conseils.apprecier'],
     // Une seule entrée « Emplois du temps » : la direction consulte, l'enseignant voit le sien.
-    ['cle' => 'emplois-du-temps', 'libelle' => 'Emplois du temps', 'route' => 'emplois-du-temps', 'icone' => 'calendrier', 'section' => 'enseignement', 'permission' => 'emplois-du-temps.voir'],
-    ['cle' => 'mon-emploi-du-temps', 'libelle' => 'Emploi du temps', 'route' => 'emplois-du-temps', 'icone' => 'calendrier', 'section' => 'enseignement', 'permission' => 'emplois-du-temps.mien'],
+    ['cle' => 'emplois-du-temps', 'libelle' => 'Emplois du temps', 'route' => 'emplois-du-temps', 'icone' => 'grille', 'section' => 'enseignement', 'permission' => 'emplois-du-temps.voir'],
+    ['cle' => 'mon-emploi-du-temps', 'libelle' => 'Emploi du temps', 'route' => 'emplois-du-temps', 'icone' => 'grille', 'section' => 'enseignement', 'permission' => 'emplois-du-temps.mien'],
     // Le cahier de l'enseignant : un super administrateur sans fiche du personnel n'en a pas et
     // garde le suivi « Cahiers de textes » ci-dessous (pas deux entrées presque homonymes).
-    ['cle' => 'cahier-textes', 'libelle' => 'Cahier de textes', 'route' => 'cahier-textes', 'icone' => 'livre', 'section' => 'enseignement', 'permission' => 'cahier-textes.remplir', 'personnel' => true],
+    ['cle' => 'cahier-textes', 'libelle' => 'Cahier de textes', 'route' => 'cahier-textes', 'icone' => 'cahier', 'section' => 'enseignement', 'permission' => 'cahier-textes.remplir', 'personnel' => true],
     ['cle' => 'heures-enseignants', 'libelle' => 'Heures des enseignants', 'route' => 'heures-enseignants', 'icone' => 'horloge', 'section' => 'enseignement', 'permission' => 'heures.voir'],
     ['cle' => 'absences-enseignants', 'libelle' => 'Absences des enseignants', 'route' => 'heures-enseignants', 'icone' => 'horloge', 'section' => 'enseignement', 'permission' => 'absences-personnel.gerer'],
-    ['cle' => 'cahiers-textes', 'libelle' => 'Cahiers de textes', 'route' => 'cahiers-textes', 'icone' => 'livre', 'section' => 'enseignement', 'permission' => 'cahier-textes.voir'],
+    ['cle' => 'cahiers-textes', 'libelle' => 'Cahiers de textes', 'route' => 'cahiers-textes', 'icone' => 'cahier-vise', 'section' => 'enseignement', 'permission' => 'cahier-textes.voir'],
     ['cle' => 'conseils', 'libelle' => 'Conseils de classe', 'route' => 'conseils', 'icone' => 'conseil', 'section' => 'enseignement', 'permission' => 'conseils.gerer'],
     ['cle' => 'conseils-classe', 'libelle' => 'Conseils de classe', 'route' => 'conseils', 'icone' => 'conseil', 'section' => 'enseignement', 'permission' => 'conseils.voir'],
-    ['cle' => 'resultats', 'libelle' => 'Résultats', 'route' => 'resultats', 'icone' => 'rapports', 'section' => 'enseignement', 'permission' => 'resultats.voir'],
+    ['cle' => 'resultats', 'libelle' => 'Résultats', 'route' => 'resultats', 'icone' => 'podium', 'section' => 'enseignement', 'permission' => 'resultats.voir'],
     ['cle' => 'documents', 'libelle' => 'Documents', 'route' => 'documents', 'icone' => 'document', 'section' => 'eleves', 'permission' => 'documents.delivrer'],
     ['cle' => 'annonces', 'libelle' => 'Annonces', 'route' => 'annonces', 'icone' => 'annonce', 'section' => 'etablissement', 'permission' => 'annonces.publier'],
     // D21 : familles sans adresse e-mail et courriers à imprimer (secrétariat).
@@ -67,7 +67,7 @@ return [
     // GES-04 : prêts de matériel.
     ['cle' => 'prets', 'libelle' => 'Prêts', 'route' => 'prets', 'icone' => 'echange', 'section' => 'gestion', 'permission' => 'prets.voir'],
     // GES-06, GES-07 : contrats et paie (comptable, directeur).
-    ['cle' => 'personnel-paie', 'libelle' => 'Personnel et paie', 'route' => 'personnel-paie', 'icone' => 'depenses', 'section' => 'gestion', 'permission' => 'contrats.voir'],
+    ['cle' => 'personnel-paie', 'libelle' => 'Personnel et paie', 'route' => 'personnel-paie', 'icone' => 'portefeuille', 'section' => 'gestion', 'permission' => 'contrats.voir'],
     ['cle' => 'mes-prets', 'libelle' => 'Mes prêts de matériel', 'route' => 'prets', 'icone' => 'echange', 'section' => 'gestion', 'permission' => 'prets.siens'],
     ['cle' => 'frais', 'libelle' => 'Frais scolaires', 'route' => 'frais', 'icone' => 'tarif', 'section' => 'finances', 'permission' => 'tarifs.modifier'],
     ['cle' => 'caisse', 'libelle' => 'Caisse', 'route' => 'caisse', 'icone' => 'caisse', 'section' => 'finances', 'permission' => 'caisse.gerer'],
@@ -76,11 +76,11 @@ return [
     ['cle' => 'depenses', 'libelle' => 'Dépenses', 'route' => 'depenses', 'icone' => 'depenses', 'section' => 'finances', 'permission' => 'depenses.creer'],
     ['cle' => 'rapports', 'libelle' => 'Rapports', 'route' => 'rapports', 'icone' => 'rapports', 'section' => 'finances', 'permission' => 'rapports.finances'],
     // S2-07 : état des élèves affectés et statistiques d'effectifs pour la DRENA.
-    ['cle' => 'rapports-ministere', 'libelle' => 'Rapports au ministère', 'route' => 'rapports.ministere', 'icone' => 'rapports', 'section' => 'eleves', 'permission' => 'rapports.ministere'],
+    ['cle' => 'rapports-ministere', 'libelle' => 'Rapports au ministère', 'route' => 'rapports.ministere', 'icone' => 'ministere', 'section' => 'eleves', 'permission' => 'rapports.ministere'],
     ['cle' => 'utilisateurs', 'libelle' => 'Utilisateurs', 'route' => 'utilisateurs', 'icone' => 'utilisateurs', 'section' => 'administration', 'permission' => 'utilisateurs.voir'],
-    ['cle' => 'roles', 'libelle' => 'Rôles', 'route' => 'utilisateurs.roles', 'icone' => 'utilisateurs', 'section' => 'administration', 'permission' => 'roles.gerer'],
+    ['cle' => 'roles', 'libelle' => 'Rôles', 'route' => 'utilisateurs.roles', 'icone' => 'role', 'section' => 'administration', 'permission' => 'roles.gerer'],
     ['cle' => 'sauvegardes', 'libelle' => 'Sauvegardes', 'route' => 'sauvegardes', 'icone' => 'sauvegarde', 'section' => 'administration', 'permission' => 'sauvegardes.voir'],
-    ['cle' => 'audit', 'libelle' => "Journal d'audit", 'route' => 'audit', 'icone' => 'liste', 'section' => 'administration', 'permission' => 'audit.voir'],
+    ['cle' => 'audit', 'libelle' => "Journal d'audit", 'route' => 'audit', 'icone' => 'journal', 'section' => 'administration', 'permission' => 'audit.voir'],
     // Bibliothèque (décision du client du 06/12/2026) : ouverte à tout compte connecté, dans tous les
     // espaces ; en dernier, pour que les rôles sans menu fixé gardent leurs écrans de travail en tête.
     ['cle' => 'bibliotheque', 'libelle' => 'Bibliothèque', 'route' => 'bibliotheque', 'icone' => 'bibliotheque', 'section' => 'etablissement', 'permission' => null],

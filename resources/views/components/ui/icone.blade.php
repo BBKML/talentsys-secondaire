@@ -63,6 +63,19 @@
         @case('appareil-photo')<path d="M4 8h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13.5" r="3.5"/>@break
         @case('bibliotheque')<path d="M4 4h4v16H4zM10 4h4v16h-4z"/><path d="m16 5.2 3.6-1 3 15.5-3.6 1z"/>@break
         @case('lecture')<path d="M8 5.5v13l10.5-6.5z"/>@break
+        @case('drapeau')<path d="M5.5 21V3.5"/><path d="M5.5 4.5h12l-2.5 4.5 2.5 4.5h-12"/>@break
+        @case('historique')<path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4.5v4h4"/><path d="M12 8v4.2l2.8 1.8"/>@break
+        @case('grille')<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M3.5 9.5h17M3.5 14.5h17M9 9.5v10M14.5 9.5v10"/>@break
+        @case('ma-classe')<rect x="3" y="4" width="18" height="12" rx="1.5"/><circle cx="12" cy="8.3" r="1.8"/><path d="M8.8 13c.6-1.4 1.8-2.2 3.2-2.2s2.6.8 3.2 2.2"/><path d="M8 20h8M12 16v4"/>@break
+        @case('portefeuille')<path d="M17 6.5V4.8a1 1 0 0 0-1.3-1L5 6.5"/><rect x="3.5" y="6.5" width="17" height="13" rx="1.5"/><path d="M20.5 11H17a2 2 0 0 0 0 4h3.5"/>@break
+        @case('cahier')<rect x="6" y="3.5" width="13.5" height="17" rx="1.5"/><path d="M4 7.5h4M4 12h4M4 16.5h4"/><path d="M11 8.5h5.5M11 12h5.5"/>@break
+        @case('cahier-vise')<rect x="6" y="3.5" width="13.5" height="17" rx="1.5"/><path d="M4 7.5h4M4 12h4M4 16.5h4"/><path d="m10.5 12 2.2 2.2 4-4.2"/>@break
+        @case('progression')<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V12h8.5"/>@break
+        @case('podium')<path d="M9 20V5.5h6V20"/><path d="M9 11H3.5v9M15 14h5.5v6"/><path d="M2.5 20h19"/>@break
+        @case('ministere')<path d="M3 9 12 4l9 5z"/><path d="M5.5 9v8M10 9v8M14 9v8M18.5 9v8"/><path d="M3.5 17h17M2.5 20.5h19"/>@break
+        @case('role')<rect x="3" y="5" width="18" height="14" rx="1.5"/><circle cx="8.5" cy="10.5" r="2"/><path d="M5.5 15.5c.5-1.4 1.6-2.2 3-2.2s2.5.8 3 2.2"/><path d="M14 10h4M14 13.5h4"/>@break
+        @case('renouveler')<path d="M19.5 10.5A7.8 7.8 0 0 0 5.6 7.2L4 9"/><path d="M4 4.5V9h4.5"/><path d="M4.5 13.5a7.8 7.8 0 0 0 13.9 3.3L20 15"/><path d="M20 19.5V15h-4.5"/>@break
+        @case('cadenas')<rect x="5" y="10.5" width="14" height="10" rx="1.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2"/>@break
         @case('moins')<path d="M5 12h14"/>@break
     @endswitch
 </svg>

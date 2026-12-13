@@ -16,26 +16,26 @@
 @endphp
 <div class="flex flex-col gap-6">
     {{-- En-tête (ELV-01) : retour à la liste, identité, situation et actions. --}}
-    <a href="{{ route('eleves') }}" wire:navigate class="-mb-2 inline-flex w-fit items-center gap-1 text-[15px] font-medium text-encre-700 hover:underline">
+    <a href="{{ route('eleves') }}" wire:navigate class="-mb-2 inline-flex w-fit items-center gap-1 text-courant font-medium text-encre-700 hover:underline">
         <x-ui.icone nom="chevron-droite" taille="size-4" class="rotate-180" />Élèves
     </a>
     <div class="flex flex-wrap items-start gap-5 rounded-panneau border border-trait bg-white p-5 shadow-pose">
         <button type="button" @can('eleves.modifier') wire:click="ouvrirPhoto" @endcan
-            class="group relative flex h-[112px] w-[90px] shrink-0 items-center justify-center overflow-hidden rounded-[10px] border border-trait {{ $feminin ? 'bg-ocre-50' : 'bg-encre-50' }}"
+            class="group relative flex h-[112px] w-[90px] shrink-0 items-center justify-center overflow-hidden rounded-panneau border border-trait bg-encre-50"
             aria-label="{{ $eleve->photo_chemin ? 'Photo de l’élève' : 'Ajouter une photo' }}">
             {{-- Photo officielle, sinon la photo de profil choisie par l'élève (jamais sur les documents). --}}
             @if ($eleve->adressePhoto())
                 <img src="{{ $eleve->adressePhoto() }}" alt="" class="size-full object-cover">
             @else
-                <span class="text-2xl font-semibold {{ $feminin ? 'text-ocre-700' : 'text-encre-700' }}">{{ mb_substr($eleve->prenoms, 0, 1) }}{{ mb_substr($eleve->nom, 0, 1) }}</span>
+                <span class="text-chiffre font-semibold text-encre-700">{{ $eleve->initiales() }}</span>
             @endif
             @can('eleves.modifier')
                 <span class="absolute inset-x-0 bottom-0 bg-texte/60 py-1 text-center text-sm text-white opacity-0 transition-opacity group-hover:opacity-100">Photo</span>
             @endcan
         </button>
         <div class="flex min-w-0 flex-[1_1_280px] flex-col gap-1.5">
-            <h1 class="text-[28px] leading-9 font-semibold tracking-[-0.01em]">{{ $eleve->nom }} {{ $eleve->prenoms }}</h1>
-            <p class="text-[15px] text-texte-2 tabular-nums">
+            <h1 class="text-titre leading-9 font-semibold tracking-[-0.01em]">{{ $eleve->nom }} {{ $eleve->prenoms }}</h1>
+            <p class="text-courant text-texte-2 tabular-nums">
                 Matricule {{ $eleve->matricule }}
                 @can('eleves.corriger_matricule')<button type="button" wire:click="editerMatricule" class="ml-1 text-sm font-semibold text-encre-700">Corriger</button>@endcan
                 · {{ $feminin ? 'Née' : 'Né' }} le {{ $eleve->date_naissance->format('d/m/Y') }} ({{ $eleve->age() }} ans)
@@ -78,7 +78,7 @@
     <nav aria-label="Sections de la fiche" class="-mx-4 flex gap-1 overflow-x-auto border-b border-trait px-4 [scrollbar-width:none] md:mx-0 md:px-0">
         @foreach ($sections as $cle => $libelle)
             <button type="button" wire:click="$set('section', '{{ $cle }}')" @if ($section === $cle) aria-current="page" @endif
-                class="-mb-px shrink-0 border-b-2 px-3 py-2.5 text-[15px] whitespace-nowrap transition-colors {{ $section === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
+                class="-mb-px shrink-0 border-b-2 px-3 py-2.5 text-courant whitespace-nowrap transition-colors {{ $section === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
         @endforeach
     </nav>
 
@@ -113,7 +113,7 @@
                     <x-ui.alerte ton="info" class="mx-5 mb-3">Changement de série demandé : {{ $serieEnAttente->destination->nom }} à partir du {{ $serieEnAttente->date_effet->format('d/m/Y') }}, en attente de la décision du directeur.</x-ui.alerte>
                 @endif
                 @if ($inscription)
-                    <dl class="grid grid-cols-[minmax(0,180px)_minmax(0,1fr)] gap-x-4 gap-y-2.5 px-5 pt-1 pb-5 text-[15px]">
+                    <dl class="grid grid-cols-[minmax(0,180px)_minmax(0,1fr)] gap-x-4 gap-y-2.5 px-5 pt-1 pb-5 text-courant">
                         <dt class="text-texte-2">Classe</dt><dd class="font-semibold">{{ $inscription->classe->nom }}@if ($rolesEleve) <span class="font-normal text-texte-2">· {{ implode(', ', $rolesEleve) }}</span>@endif</dd>
                         <dt class="text-texte-2">N° d'inscription</dt><dd class="tabular-nums">{{ $inscription->numero }} · le {{ $inscription->date_inscription->format('d/m/Y') }}</dd>
                         <dt class="text-texte-2">Type</dt><dd>{{ $inscription->type->libelle() }}</dd>
@@ -148,7 +148,7 @@
                     <ul class="flex flex-col px-5 pt-1 pb-4">
                         @foreach ($pieces as $ligne)
                             <li wire:key="piece-{{ $ligne['piece']->id }}" class="flex items-center justify-between gap-3 border-t border-trait-doux py-2.5 first:border-t-0">
-                                <label class="flex items-center gap-2.5 text-[15px]">
+                                <label class="flex items-center gap-2.5 text-courant">
                                     <input type="checkbox" @checked($ligne['fournie']) wire:change="marquerPiece({{ $ligne['piece']->id }}, $event.target.checked)"
                                         @disabled(! $modifiable || ! auth()->user()->can('inscriptions.modifier')) class="size-[18px] accent-encre-600">
                                     {{ $ligne['piece']->libelle }}
@@ -165,7 +165,7 @@
                                 @endif
                             </li>
                             @if ($piecesEnvoyees->has($ligne['piece']->id))
-                                <li wire:key="piece-envoyee-{{ $ligne['piece']->id }}" class="-mt-1 mb-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[6px] bg-attention-fond px-3 py-2.5 text-sm">
+                                <li wire:key="piece-envoyee-{{ $ligne['piece']->id }}" class="-mt-1 mb-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-champ bg-attention-fond px-3 py-2.5 text-sm">
                                     <span>Envoyée depuis le portail le {{ $piecesEnvoyees[$ligne['piece']->id]->deposee_le->format('d/m/Y à H:i') }} par {{ $piecesEnvoyees[$ligne['piece']->id]->deposant->nomComplet() }}</span>
                                     @can('inscriptions.modifier')
                                         <span class="flex items-center gap-4">
@@ -186,7 +186,7 @@
 
         <div class="flex flex-wrap items-start gap-6">
             <x-ui.panneau titre="Identité" class="min-w-0 flex-[1_1_380px]">
-                <dl class="grid grid-cols-[minmax(0,180px)_minmax(0,1fr)] gap-x-4 gap-y-2.5 px-5 pt-1 pb-5 text-[15px]">
+                <dl class="grid grid-cols-[minmax(0,180px)_minmax(0,1fr)] gap-x-4 gap-y-2.5 px-5 pt-1 pb-5 text-courant">
                     <dt class="text-texte-2">Lieu de naissance</dt><dd>{{ $eleve->lieu_naissance ?? '—' }}</dd>
                     <dt class="text-texte-2">Nationalité</dt><dd>{{ $eleve->nationalite }}</dd>
                     <dt class="text-texte-2">Matricule national</dt><dd class="tabular-nums">{{ $eleve->matricule_national ?? '—' }}</dd>
@@ -196,7 +196,7 @@
             </x-ui.panneau>
             @if ($voitSante)
                 <x-ui.panneau titre="Santé et urgence" class="min-w-0 flex-[1_1_320px]">
-                    <dl class="grid grid-cols-[minmax(0,140px)_minmax(0,1fr)] gap-x-4 gap-y-2.5 px-5 pt-1 pb-5 text-[15px]">
+                    <dl class="grid grid-cols-[minmax(0,140px)_minmax(0,1fr)] gap-x-4 gap-y-2.5 px-5 pt-1 pb-5 text-courant">
                         <dt class="text-texte-2">Santé</dt><dd class="whitespace-pre-line">{{ $eleve->sante ?? 'Rien de signalé' }}</dd>
                         <dt class="text-texte-2">En cas d'urgence</dt><dd>{{ $eleve->contact_urgence ?? '—' }}</dd>
                     </dl>
@@ -211,7 +211,7 @@
             @if ($codePortail)
                 <div class="px-5 pt-3">
                     <x-ui.alerte ton="attention">
-                        Aucun message n’a pu partir. Remettez à {{ $codePortail['nom'] }} son identifiant ({{ $codePortail['identifiant'] }}) et son code provisoire : <strong class="font-mono text-[17px] tracking-wider">{{ $codePortail['code'] }}</strong>. Il le changera à la première connexion.
+                        Aucun message n’a pu partir. Remettez à {{ $codePortail['nom'] }} son identifiant ({{ $codePortail['identifiant'] }}) et son code provisoire : <strong class="font-mono text-intertitre tracking-wider">{{ $codePortail['code'] }}</strong>. Il le changera à la première connexion.
                         <x-ui.bouton variante="discret" class="ml-2 h-8 px-2.5" wire:click="oublierCodePortail">C’est fait</x-ui.bouton>
                     </x-ui.alerte>
                 </div>
@@ -224,7 +224,7 @@
                     @endphp
                     <li wire:key="responsable-{{ $responsabilite->id }}" class="flex flex-wrap items-start justify-between gap-4 border-t border-trait-doux py-4 first:border-t-0">
                         <div class="flex min-w-0 flex-col gap-1">
-                            <span class="flex items-center gap-2.5 text-[15px] font-semibold"><x-ui.avatar :utilisateur="$fiche->compte" :personne="$fiche" /><span>{{ $fiche->nomComplet() }} <span class="font-normal text-texte-2">· {{ $responsabilite->lien->libelle() }}</span></span></span>
+                            <span class="flex items-center gap-2.5 text-courant font-semibold"><x-ui.avatar :utilisateur="$fiche->compte" :personne="$fiche" /><span>{{ $fiche->nomComplet() }} <span class="font-normal text-texte-2">· {{ $responsabilite->lien->libelle() }}</span></span></span>
                             <span class="text-sm tabular-nums">
                                 <a href="tel:{{ $fiche->telephone }}" class="text-encre-700 no-underline">{{ Telephone::formater($fiche->telephone) }}</a>
                                 @if ($fiche->telephone_2) · <a href="tel:{{ $fiche->telephone_2 }}" class="text-encre-700 no-underline">{{ Telephone::formater($fiche->telephone_2) }}</a>@endif
@@ -303,8 +303,8 @@
             $nouveau = $documentDelivre ? $documents->firstWhere('id', $documentDelivre) : null;
         @endphp
         @if ($nouveau)
-            <div class="flex flex-wrap items-center justify-between gap-4 rounded-[10px] border border-encre-100 bg-white px-5 py-4">
-                <span class="text-[15px]"><span class="font-semibold">{{ $nouveau->type->libelle() }} n° {{ $nouveau->numero }}</span> prêt à imprimer.</span>
+            <div class="flex flex-wrap items-center justify-between gap-4 rounded-panneau border border-encre-100 bg-white px-5 py-4">
+                <span class="text-courant"><span class="font-semibold">{{ $nouveau->type->libelle() }} n° {{ $nouveau->numero }}</span> prêt à imprimer.</span>
                 <x-ui.bouton :href="route('documents.pdf', $nouveau->id)" target="_blank">Ouvrir et imprimer</x-ui.bouton>
             </div>
         @endif
@@ -474,10 +474,10 @@
             @endphp
             <x-ui.panneau titre="Situation financière">
                 <dl class="grid grid-cols-4 gap-4 px-5 pt-1 pb-5 max-lg:grid-cols-2">
-                    <div class="flex flex-col gap-1"><dt class="text-sm text-texte-2">Solde restant</dt><dd class="text-[22px] leading-7 font-semibold tabular-nums">{{ Montant::formater($soldeTotal) }}</dd></div>
-                    <div class="flex flex-col gap-1"><dt class="text-sm text-texte-2">Échu à ce jour</dt><dd class="text-[22px] leading-7 font-semibold tabular-nums {{ $echuTotal > 0 ? 'text-attention' : '' }}">{{ Montant::formater($echuTotal) }}</dd></div>
-                    <div class="flex flex-col gap-1"><dt class="text-sm text-texte-2">Arriérés antérieurs</dt><dd class="text-[22px] leading-7 font-semibold tabular-nums {{ $soldeSansDetail['arrieres'] > 0 ? 'text-attention' : '' }}">{{ Montant::formater($soldeSansDetail['arrieres']) }}</dd></div>
-                    <div class="flex flex-col gap-1"><dt class="text-sm text-texte-2">Prochaine échéance</dt><dd class="text-[15px] font-semibold">{{ $soldeSansDetail['prochaine'] ? Montant::formater($soldeSansDetail['prochaine']->reste()).' · '.$soldeSansDetail['prochaine']->date_limite->format('d/m/Y') : 'Aucune échéance à venir' }}</dd></div>
+                    <div class="flex flex-col gap-1"><dt class="text-sm text-texte-2">Solde restant</dt><dd class="text-valeur leading-7 font-semibold tabular-nums">{{ Montant::formater($soldeTotal) }}</dd></div>
+                    <div class="flex flex-col gap-1"><dt class="text-sm text-texte-2">Échu à ce jour</dt><dd class="text-valeur leading-7 font-semibold tabular-nums {{ $echuTotal > 0 ? 'text-attention' : '' }}">{{ Montant::formater($echuTotal) }}</dd></div>
+                    <div class="flex flex-col gap-1"><dt class="text-sm text-texte-2">Arriérés antérieurs</dt><dd class="text-valeur leading-7 font-semibold tabular-nums {{ $soldeSansDetail['arrieres'] > 0 ? 'text-attention' : '' }}">{{ Montant::formater($soldeSansDetail['arrieres']) }}</dd></div>
+                    <div class="flex flex-col gap-1"><dt class="text-sm text-texte-2">Prochaine échéance</dt><dd class="text-courant font-semibold">{{ $soldeSansDetail['prochaine'] ? Montant::formater($soldeSansDetail['prochaine']->reste()).' · '.$soldeSansDetail['prochaine']->date_limite->format('d/m/Y') : 'Aucune échéance à venir' }}</dd></div>
                 </dl>
             </x-ui.panneau>
         @else
@@ -491,7 +491,7 @@
                 </x-slot:actions>
             @endcan
             @if ($parcours === [])
-                <p class="px-5 pb-5 text-[15px] text-texte-2">Aucune année pour l'instant.</p>
+                <p class="px-5 pb-5 text-courant text-texte-2">Aucune année pour l'instant.</p>
             @else
                 <div class="overflow-x-auto">
                     <table class="tableau">
@@ -559,8 +559,8 @@
                     <fieldset class="flex flex-col gap-2">
                         <legend class="mb-1 text-sm font-semibold">Sexe</legend>
                         <div class="flex h-10 items-center gap-5">
-                            <label class="flex items-center gap-2 text-[15px]"><input type="radio" value="F" wire:model="identite.sexe" class="size-[18px] accent-encre-600"> Fille</label>
-                            <label class="flex items-center gap-2 text-[15px]"><input type="radio" value="M" wire:model="identite.sexe" class="size-[18px] accent-encre-600"> Garçon</label>
+                            <label class="flex items-center gap-2 text-courant"><input type="radio" value="F" wire:model="identite.sexe" class="size-[18px] accent-encre-600"> Fille</label>
+                            <label class="flex items-center gap-2 text-courant"><input type="radio" value="M" wire:model="identite.sexe" class="size-[18px] accent-encre-600"> Garçon</label>
                         </div>
                     </fieldset>
                     <x-ui.champ libelle="Date de naissance" nom="identite.date_naissance" type="date" wire:model="identite.date_naissance" />
@@ -575,10 +575,10 @@
                 @if ($voitSante)
                     <div class="flex flex-col gap-1.5">
                         <label for="identite-sante" class="text-sm font-semibold">Santé <span class="font-normal text-texte-2">(facultatif, visible de la direction et de la vie scolaire)</span></label>
-                        <textarea id="identite-sante" wire:model="identite.sante" rows="3" class="rounded-champ border border-trait-fort px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
+                        <textarea id="identite-sante" wire:model="identite.sante" rows="3" class="rounded-champ border border-trait-fort px-3 py-2 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                     </div>
                 @endif
-                <label class="flex items-center gap-2.5 text-[15px]">
+                <label class="flex items-center gap-2.5 text-courant">
                     <input type="checkbox" wire:model="identite.droit_image" class="size-[18px] accent-encre-600">
                     Droit à l'image accordé
                 </label>
@@ -592,7 +592,7 @@
         <x-ui.panneau-lateral titre="Nom du compte du portail">
             <form id="form-renommer" wire:submit="renommerCompte" class="flex flex-col gap-5">
                 @error('fiche')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
-                <p class="text-[15px] text-texte-2">Ce compte est partagé par les responsables qui ont le même numéro. Par défaut, il porte leurs noms (« KOUASSI Jean et KOUASSI Ama »).</p>
+                <p class="text-courant text-texte-2">Ce compte est partagé par les responsables qui ont le même numéro. Par défaut, il porte leurs noms (« KOUASSI Jean et KOUASSI Ama »).</p>
                 <x-ui.champ libelle="Nom affiché" nom="nomCompte" wire:model="nomCompte" facultatif aide="Laissez vide pour revenir aux noms des responsables." />
             </form>
             <x-slot:pied>
@@ -631,9 +631,9 @@
                 </x-ui.selecteur>
                 <fieldset class="flex flex-col gap-2.5">
                     <legend class="mb-1 text-sm font-semibold">Rôle auprès de l'élève</legend>
-                    <label class="flex items-center gap-2.5 text-[15px]"><input type="checkbox" wire:model="lien.contact_prioritaire" class="size-[18px] accent-encre-600"> Contact prioritaire (un seul par élève)</label>
-                    <label class="flex items-center gap-2.5 text-[15px]"><input type="checkbox" wire:model="lien.responsable_financier" class="size-[18px] accent-encre-600"> Responsable financier</label>
-                    <label class="flex items-center gap-2.5 text-[15px]"><input type="checkbox" wire:model="lien.recoit_emails" class="size-[18px] accent-encre-600"> Reçoit les e-mails de l’établissement</label>
+                    <label class="flex items-center gap-2.5 text-courant"><input type="checkbox" wire:model="lien.contact_prioritaire" class="size-[18px] accent-encre-600"> Contact prioritaire (un seul par élève)</label>
+                    <label class="flex items-center gap-2.5 text-courant"><input type="checkbox" wire:model="lien.responsable_financier" class="size-[18px] accent-encre-600"> Responsable financier</label>
+                    <label class="flex items-center gap-2.5 text-courant"><input type="checkbox" wire:model="lien.recoit_emails" class="size-[18px] accent-encre-600"> Reçoit les e-mails de l’établissement</label>
                 </fieldset>
                 @if ($panneau === 'responsable')
                     <div class="flex items-center justify-between gap-3 border-t border-trait pt-4">
@@ -658,8 +658,8 @@
                 <fieldset class="flex flex-col gap-2">
                     <legend class="mb-1 text-sm font-semibold">Statut</legend>
                     <div class="flex gap-5">
-                        <label class="flex items-center gap-2 text-[15px]"><input type="radio" value="affecte" wire:model.live="correction.statut_affectation" class="size-[18px] accent-encre-600"> Affecté</label>
-                        <label class="flex items-center gap-2 text-[15px]"><input type="radio" value="non_affecte" wire:model.live="correction.statut_affectation" class="size-[18px] accent-encre-600"> Non affecté</label>
+                        <label class="flex items-center gap-2 text-courant"><input type="radio" value="affecte" wire:model.live="correction.statut_affectation" class="size-[18px] accent-encre-600"> Affecté</label>
+                        <label class="flex items-center gap-2 text-courant"><input type="radio" value="non_affecte" wire:model.live="correction.statut_affectation" class="size-[18px] accent-encre-600"> Non affecté</label>
                     </div>
                 </fieldset>
                 @if (($correction['statut_affectation'] ?? '') === 'affecte')
@@ -677,14 +677,14 @@
                     <fieldset wire:key="correction-{{ $cleGroupe }}" class="flex flex-col gap-2">
                         <legend class="mb-1 text-sm font-semibold">{{ $groupe }}</legend>
                         <div class="flex flex-wrap gap-5">
-                            <label class="flex items-center gap-2 text-[15px]"><input type="radio" value="" wire:model="correction.options.{{ $cleGroupe }}" class="size-[18px] accent-encre-600"> Aucune</label>
+                            <label class="flex items-center gap-2 text-courant"><input type="radio" value="" wire:model="correction.options.{{ $cleGroupe }}" class="size-[18px] accent-encre-600"> Aucune</label>
                             @foreach ($choixOptions as $option)
-                                <label class="flex items-center gap-2 text-[15px]"><input type="radio" value="{{ $option->id }}" wire:model="correction.options.{{ $cleGroupe }}" class="size-[18px] accent-encre-600"> {{ $option->libelle }}</label>
+                                <label class="flex items-center gap-2 text-courant"><input type="radio" value="{{ $option->id }}" wire:model="correction.options.{{ $cleGroupe }}" class="size-[18px] accent-encre-600"> {{ $option->libelle }}</label>
                             @endforeach
                         </div>
                     </fieldset>
                 @endforeach
-                <label class="flex items-center gap-2.5 text-[15px]">
+                <label class="flex items-center gap-2.5 text-courant">
                     <input type="checkbox" wire:model="correction.redoublant" class="size-[18px] accent-encre-600">
                     Redoublant{{ $feminin ? 'e' : '' }}
                 </label>
@@ -705,7 +705,7 @@
                     <fieldset class="flex flex-col gap-2">
                         <legend class="mb-1 text-sm font-semibold">Nouvelle classe</legend>
                         @foreach ($classesPossibles as $possible)
-                            <label wire:key="destination-{{ $possible->id }}" class="flex items-center justify-between gap-3 rounded-[8px] border border-trait-fort px-3 py-2.5 text-[15px]">
+                            <label wire:key="destination-{{ $possible->id }}" class="flex items-center justify-between gap-3 rounded-champ border border-trait-fort px-3 py-2.5 text-courant">
                                 <span class="flex items-center gap-2.5"><input type="radio" value="{{ $possible->id }}" wire:model="mouvement.classe" class="size-[18px] accent-encre-600"> <span class="font-semibold">{{ $possible->nom }}</span></span>
                                 <span class="text-sm tabular-nums {{ $possible->effectif >= $possible->capacite ? 'font-semibold text-attention' : 'text-texte-2' }}">{{ $possible->effectif }} / {{ $possible->capacite }}</span>
                             </label>
@@ -763,7 +763,7 @@
                     <fieldset class="flex flex-col gap-2">
                         <legend class="mb-1 text-sm font-semibold">Classe de la nouvelle série</legend>
                         @foreach ($classesPossibles as $possible)
-                            <label wire:key="serie-{{ $possible->id }}" class="flex items-center justify-between gap-3 rounded-[8px] border border-trait-fort px-3 py-2.5 text-[15px]">
+                            <label wire:key="serie-{{ $possible->id }}" class="flex items-center justify-between gap-3 rounded-champ border border-trait-fort px-3 py-2.5 text-courant">
                                 <span class="flex items-center gap-2.5"><input type="radio" value="{{ $possible->id }}" wire:model="mouvement.classe" class="size-[18px] accent-encre-600"> <span class="font-semibold">{{ $possible->nom }}</span></span>
                                 <span class="text-sm tabular-nums {{ $possible->effectif >= $possible->capacite ? 'font-semibold text-attention' : 'text-texte-2' }}">{{ $possible->effectif }} / {{ $possible->capacite }}</span>
                             </label>
@@ -785,7 +785,7 @@
                 <fieldset class="flex flex-col gap-2">
                     <legend class="mb-1 text-sm font-semibold">Type de départ</legend>
                     @foreach ($typesDepart as $typeDepart)
-                        <label class="flex items-center gap-2.5 text-[15px]"><input type="radio" value="{{ $typeDepart->value }}" wire:model.live="mouvement.type" class="size-[18px] accent-encre-600"> {{ $typeDepart->libelle() }}</label>
+                        <label class="flex items-center gap-2.5 text-courant"><input type="radio" value="{{ $typeDepart->value }}" wire:model.live="mouvement.type" class="size-[18px] accent-encre-600"> {{ $typeDepart->libelle() }}</label>
                     @endforeach
                 </fieldset>
                 <x-ui.champ libelle="Date du départ" nom="mouvement.date" type="date" wire:model="mouvement.date" />
@@ -854,16 +854,16 @@
                 @error('fiche')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
                 <p x-show="erreur" x-text="erreur" class="text-sm text-erreur"></p>
                 <div class="flex flex-wrap gap-3">
-                    <label class="inline-flex h-10 cursor-pointer items-center rounded-[6px] border border-trait-fort bg-white px-4 text-[15px] font-semibold hover:bg-fond">
+                    <label class="inline-flex h-10 cursor-pointer items-center rounded-champ border border-trait-fort bg-white px-4 text-courant font-semibold hover:bg-fond">
                         Choisir un fichier
                         <input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" x-on:change="charger($event.target.files[0])">
                     </label>
                     <x-ui.bouton variante="secondaire" x-show="! camera" x-on:click="demarrerCamera">Prendre avec la webcam</x-ui.bouton>
                     <x-ui.bouton x-show="camera" x-on:click="capturer">Prendre la photo</x-ui.bouton>
                 </div>
-                <video x-ref="video" x-show="camera" playsinline muted class="w-full rounded-[8px] bg-texte"></video>
+                <video x-ref="video" x-show="camera" playsinline muted class="w-full rounded-champ bg-texte"></video>
                 <div x-show="image && ! camera" class="flex flex-col items-center gap-3">
-                    <canvas x-ref="toile" width="480" height="600" class="h-[300px] w-[240px] cursor-move touch-none rounded-[8px] border border-trait"
+                    <canvas x-ref="toile" width="480" height="600" class="h-[300px] w-[240px] cursor-move touch-none rounded-champ border border-trait"
                         x-on:pointerdown="debut($event)" x-on:pointermove="deplacer($event)" x-on:pointerup="fin($event)" x-on:pointercancel="fin($event)"></canvas>
                     <label class="flex w-[240px] items-center gap-3 text-sm text-texte-2">
                         Zoom

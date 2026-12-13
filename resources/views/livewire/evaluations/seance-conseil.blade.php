@@ -49,7 +49,7 @@
                             @if ($peutRediger && ! $close)
                                 <span class="flex flex-wrap items-center gap-2">
                                     <input type="text" wire:model="motifs.{{ $membre->id }}" placeholder="Motif d’absence (facultatif)" aria-label="Motif d’absence de {{ $membre->nom() }}"
-                                        class="h-8 w-48 rounded-[6px] border border-trait-fort px-2 text-sm">
+                                        class="h-8 w-48 rounded-champ border border-trait-fort px-2 text-sm">
                                     <x-ui.bouton :variante="$membre->present === true ? 'principal' : 'secondaire'" class="h-8 px-2.5" wire:click="pointer({{ $membre->id }}, true)">Présent</x-ui.bouton>
                                     <x-ui.bouton :variante="$membre->present === false ? 'principal' : 'secondaire'" class="h-8 px-2.5" wire:click="pointer({{ $membre->id }}, false)">Absent</x-ui.bouton>
                                 </span>
@@ -61,7 +61,7 @@
                 </ul>
             </x-ui.panneau>
             <x-ui.panneau titre="Ordre du jour">
-                <p class="whitespace-pre-line px-5 pb-4 text-[15px]">{{ $conseil->ordre_du_jour }}</p>
+                <p class="whitespace-pre-line px-5 pb-4 text-courant">{{ $conseil->ordre_du_jour }}</p>
                 @if ($peutTenir && in_array($conseil->statut->value, ['programme', 'preparation'], true))
                     <div class="border-t border-trait px-5 py-4">
                         <x-ui.confirmation titre="Ouvrir la séance ?" confirmer="Ouvrir la séance" action="ouvrir">
@@ -80,10 +80,10 @@
     @if ($etape === 2 && $synthese)
         @php($g = $synthese['general'])
         <section aria-label="Chiffres clés" class="grid grid-cols-2 gap-3 md:grid-cols-4">
-            @foreach ([['Effectif · classés', $synthese['effectif'].' · '.$synthese['classes']], ['Moyenne de la classe', $g['moyenne'] ?? '—'], ['Réussite (≥ 10)', $g['taux'] !== null ? $g['taux'].' %' : '—'], ['Plus forte · plus faible', ($g['plus_forte'] ?? '—').' · '.($g['plus_faible'] ?? '—')]] as [$libelle, $valeur])
+            @foreach ([['Effectif · classés', $synthese['effectif'].' · '.$synthese['classes']], ['Moyenne de la classe', \App\Domaine\Socle\Support\Nombre::virgule($g['moyenne'])], ['Réussite (≥ 10)', \App\Domaine\Socle\Support\Nombre::pourcentage($g['taux'])], ['Plus forte · plus faible', \App\Domaine\Socle\Support\Nombre::virgule($g['plus_forte']).' · '.\App\Domaine\Socle\Support\Nombre::virgule($g['plus_faible'])]] as [$libelle, $valeur])
                 <div class="flex flex-col gap-1 rounded-panneau border border-trait bg-white px-4 py-3 shadow-pose">
                     <span class="text-sm text-texte-2">{{ $libelle }}</span>
-                    <span class="text-[22px] font-semibold tabular-nums">{{ $valeur }}</span>
+                    <span class="text-valeur font-semibold tabular-nums">{{ $valeur }}</span>
                 </div>
             @endforeach
         </section>
@@ -95,8 +95,8 @@
                         <tbody>
                             @foreach ($synthese['matieres'] as $m)
                                 <tr><td>{{ $m['matiere'] }} @if ($m['faible'])<x-ui.etiquette ton="attention">difficile</x-ui.etiquette>@endif</td>
-                                    <td class="text-right tabular-nums">{{ $m['statistiques']['moyenne'] ?? '—' }}</td>
-                                    <td class="text-right tabular-nums">{{ $m['taux'] !== null ? $m['taux'].' %' : '—' }}</td></tr>
+                                    <td class="text-right tabular-nums">{{ \App\Domaine\Socle\Support\Nombre::virgule($m['statistiques']['moyenne'] ?? null) }}</td>
+                                    <td class="text-right tabular-nums">{{ \App\Domaine\Socle\Support\Nombre::pourcentage($m['taux']) }}</td></tr>
                             @endforeach
                         </tbody>
                     </table>
@@ -107,7 +107,7 @@
                     @forelse ($suivi as $s)
                         @if ($s['observation'])
                             <li class="py-2.5"><span class="text-sm font-semibold">{{ $s['membre']->nom() }} · {{ $s['membre']->libelleQualite() }}</span>
-                                <p class="whitespace-pre-line text-[15px]">{{ $s['observation']->texte }}</p></li>
+                                <p class="whitespace-pre-line text-courant">{{ $s['observation']->texte }}</p></li>
                         @endif
                     @empty
                         <li class="py-2.5 text-sm text-texte-2">Aucune observation écrite.</li>
@@ -118,7 +118,7 @@
         <x-ui.panneau titre="Analyse des résultats et difficultés générales">
             <div class="flex flex-col gap-3 px-5 pb-4">
                 <textarea wire:model="textes.bilan_general" rows="5" aria-label="Analyse des résultats" @disabled(! $editable)
-                    class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-[15px] disabled:bg-discret focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
+                    class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-courant disabled:bg-discret focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                 @if ($editable)<div><x-ui.bouton variante="secondaire" wire:click="enregistrerTextes">Enregistrer</x-ui.bouton></div>@endif
             </div>
         </x-ui.panneau>
@@ -128,7 +128,7 @@
     @if ($etape === 3 && $synthese && $enCours && $peutTenir)
         <x-ui.panneau titre="Conseil tenu sur papier">
             <form wire:submit="analyserFiche" class="flex flex-col gap-3 px-5 pb-5 sm:flex-row sm:flex-wrap sm:items-end">
-                <p class="w-full text-[15px] text-texte-2">Sans connexion pendant la réunion : imprimez la « Fiche Excel du conseil » (en haut), notez-y les décisions, recopiez-les dans le fichier, puis déposez-le ici. Vous verrez chaque décision avant de l’enregistrer ; les élèves concernés sont notés « examinés ». Une case vide ne change rien.</p>
+                <p class="w-full text-courant text-texte-2">Sans connexion pendant la réunion : imprimez la « Fiche Excel du conseil » (en haut), notez-y les décisions, recopiez-les dans le fichier, puis déposez-le ici. Vous verrez chaque décision avant de l’enregistrer ; les élèves concernés sont notés « examinés ». Une case vide ne change rien.</p>
                 <div class="flex flex-col gap-1.5">
                     <label for="fichier-conseil" class="text-sm font-semibold">Fiche remplie (.xlsx)</label>
                     <input id="fichier-conseil" type="file" accept=".xlsx" wire:model="fichier" class="text-sm file:mr-3 file:min-h-10 file:rounded-champ file:border file:border-trait-fort file:bg-white file:px-3 file:font-medium">
@@ -157,7 +157,7 @@
                             @php($d = $decisions->get($id))
                             <tr wire:key="examen-{{ $id }}">
                                 <td><button type="button" wire:click="choisirEleve({{ $id }})" class="text-left font-medium text-encre-700 hover:underline">{{ $ligne['inscription']->eleve->nomComplet() }}</button></td>
-                                <td class="text-right tabular-nums">{{ $ligne['moyenne'] ?? '—' }}</td>
+                                <td class="text-right tabular-nums">{{ \App\Domaine\Socle\Support\Nombre::virgule($ligne['moyenne']) }}</td>
                                 <td class="text-right tabular-nums">{{ $ligne['classe'] ? $ligne['rang'] : 'NC' }}</td>
                                 <td class="text-sm text-texte-2">{{ $ligne['distinction_proposee']->court() }} · {{ $ligne['sanction_travail_proposee']->court() }}</td>
                                 <td class="text-sm">
@@ -180,7 +180,7 @@
                     <div class="flex flex-col gap-1.5">
                         <label for="texte-{{ $champ }}" class="text-sm font-semibold">{{ $libelle }}</label>
                         <textarea id="texte-{{ $champ }}" wire:model="textes.{{ $champ }}" rows="4" @disabled(! $editable)
-                            class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-[15px] disabled:bg-discret focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
+                            class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-courant disabled:bg-discret focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                     </div>
                 @endforeach
             </div>
@@ -192,7 +192,7 @@
     @if ($etape === 5 && $bilan)
         <div class="grid gap-6 lg:grid-cols-2">
             <x-ui.panneau titre="Synthèse des décisions">
-                <div class="flex flex-col gap-3 px-5 pb-4 text-[15px]">
+                <div class="flex flex-col gap-3 px-5 pb-4 text-courant">
                     <p>{{ $bilan['examines'] }} élève(s) examiné(s) sur {{ $bilan['eleves'] }}.</p>
                     @foreach (['Distinctions' => $bilan['distinctions'], 'Sanctions de travail et de conduite' => $bilan['sanctions'], 'Mesures' => $bilan['mesures']] as $titre => $liste)
                         <div><span class="text-sm font-semibold">{{ $titre }}</span>
@@ -209,7 +209,7 @@
             <x-ui.panneau titre="Observations finales">
                 <div class="flex flex-col gap-3 px-5 pb-4">
                     <textarea wire:model="textes.observations_finales" rows="5" aria-label="Observations finales" @disabled(! $editable)
-                        class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-[15px] disabled:bg-discret focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
+                        class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-courant disabled:bg-discret focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                     @if ($editable)<div><x-ui.bouton variante="secondaire" wire:click="enregistrerTextes">Enregistrer</x-ui.bouton></div>@endif
                     @if ($enCours && $peutTenir)
                         <div class="border-t border-trait pt-4">
@@ -233,13 +233,13 @@
         @php($d = $decisions->get($l['inscription']->id))
         @php($modifiable = $enCours && $peutTenir)
         <x-ui.panneau-lateral :titre="$l['inscription']->eleve->nomComplet()">
-            <dl class="grid grid-cols-2 gap-3 text-[15px]">
-                <div><dt class="text-sm text-texte-2">Moyenne · rang</dt><dd class="font-semibold tabular-nums">{{ $l['moyenne'] ?? '—' }} · {{ $l['classe'] ? $l['rang'].' / '.$fiche['effectif_classe'] : 'non classé' }}</dd></div>
-                <div><dt class="text-sm text-texte-2">Évolution</dt><dd class="tabular-nums">{{ $fiche['precedente'] ?? '—' }}@if ($fiche['ecart'] !== null) ({{ str_starts_with($fiche['ecart'], '-') ? '' : '+' }}{{ $fiche['ecart'] }})@endif</dd></div>
+            <dl class="grid grid-cols-2 gap-3 text-courant">
+                <div><dt class="text-sm text-texte-2">Moyenne · rang</dt><dd class="font-semibold tabular-nums">{{ \App\Domaine\Socle\Support\Nombre::virgule($l['moyenne']) }} · {{ $l['classe'] ? $l['rang'].' / '.$fiche['effectif_classe'] : 'non classé' }}</dd></div>
+                <div><dt class="text-sm text-texte-2">Évolution</dt><dd class="tabular-nums">{{ \App\Domaine\Socle\Support\Nombre::virgule($fiche['precedente']) }}@if ($fiche['ecart'] !== null) ({{ \App\Domaine\Socle\Support\Nombre::ecart($fiche['ecart']) }})@endif</dd></div>
                 <div class="col-span-2"><dt class="text-sm text-texte-2">Assiduité · discipline</dt><dd>{{ $fiche['heures_non_justifiees'] }} non just. · {{ $l['assiduite']['retards'] }} retard(s) · {{ $fiche['sanctions']->count() }} sanction(s)</dd></div>
             </dl>
             @foreach ($fiche['signalements'] as $signalement)
-                <p class="rounded-[8px] border border-trait px-3 py-2 text-[15px]"><span class="block text-sm text-texte-2">{{ $signalement->membre->nom() }} · {{ $signalement->rubrique?->libelle() }}</span>{{ $signalement->texte }}</p>
+                <p class="rounded-champ border border-trait px-3 py-2 text-courant"><span class="block text-sm text-texte-2">{{ $signalement->membre->nom() }} · {{ $signalement->rubrique?->libelle() }}</span>{{ $signalement->texte }}</p>
             @endforeach
 
             <section aria-label="Décisions" class="flex flex-col gap-3">
@@ -264,9 +264,9 @@
 
             <section aria-label="Appréciation générale" class="flex flex-col gap-2">
                 <h3 class="font-semibold">Appréciation générale (bulletin)</h3>
-                <p class="text-[15px]">{{ $l['appreciation'] ?? 'Aucune appréciation.' }}</p>
+                <p class="text-courant">{{ $l['appreciation'] ?? 'Aucune appréciation.' }}</p>
                 @if ($modifiable)
-                    <textarea wire:model="appreciation" rows="2" aria-label="Nouvelle appréciation générale" placeholder="Remplacer l’appréciation…" class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
+                    <textarea wire:model="appreciation" rows="2" aria-label="Nouvelle appréciation générale" placeholder="Remplacer l’appréciation…" class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                     <div><x-ui.bouton variante="secondaire" wire:click="enregistrerAppreciation">Enregistrer l’appréciation</x-ui.bouton></div>
                 @endif
             </section>
@@ -274,8 +274,8 @@
             <section aria-label="Mesures" class="flex flex-col gap-2">
                 <h3 class="font-semibold">Mesures et recommandations</h3>
                 @forelse ($mesuresEleve as $ligneMesure)
-                    <div class="flex items-start justify-between gap-2 rounded-[8px] border border-trait px-3 py-2" wire:key="mesure-{{ $ligneMesure->id }}">
-                        <span class="text-[15px]">
+                    <div class="flex items-start justify-between gap-2 rounded-champ border border-trait px-3 py-2" wire:key="mesure-{{ $ligneMesure->id }}">
+                        <span class="text-courant">
                             <x-ui.etiquette :ton="$ligneMesure->mesure->categorie->ton()">{{ $ligneMesure->mesure->libelle }}</x-ui.etiquette>
                             @if ($ligneMesure->motif)<span class="block">Motif : {{ $ligneMesure->motif }}</span>@endif
                             @if ($ligneMesure->recommandation)<span class="block">Recommandation : {{ $ligneMesure->recommandation }}</span>@endif
@@ -295,7 +295,7 @@
                     </x-ui.selecteur>
                     <x-ui.champ libelle="Motif" nom="mesure.motif" wire:model="mesure.motif" :facultatif="true" />
                     <x-ui.champ libelle="Recommandation" nom="mesure.recommandation" wire:model="mesure.recommandation" :facultatif="true" />
-                    <label class="flex items-center gap-2 text-[15px]"><input type="checkbox" wire:model="mesure.visible_parents" class="size-4"> Visible des parents sur le portail</label>
+                    <label class="flex items-center gap-2 text-courant"><input type="checkbox" wire:model="mesure.visible_parents" class="size-4"> Visible des parents sur le portail</label>
                     <div><x-ui.bouton variante="secondaire" wire:click="ajouterMesure">Ajouter la mesure</x-ui.bouton></div>
                 @endif
             </section>
@@ -303,7 +303,7 @@
             <section aria-label="Observation confidentielle" class="flex flex-col gap-2">
                 <h3 class="font-semibold">Observation du conseil (confidentielle)</h3>
                 <p class="text-sm text-texte-2">Situation personnelle, familiale ou sociale : jamais sur le bulletin ni sur le portail.</p>
-                <textarea wire:model="observation" rows="3" aria-label="Observation confidentielle" @disabled(! $modifiable) class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-[15px] disabled:bg-discret focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
+                <textarea wire:model="observation" rows="3" aria-label="Observation confidentielle" @disabled(! $modifiable) class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-courant disabled:bg-discret focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                 @if ($modifiable)<div><x-ui.bouton variante="secondaire" wire:click="enregistrerObservation">Enregistrer l’observation</x-ui.bouton></div>@endif
             </section>
 
@@ -320,10 +320,10 @@
         @php($aEnregistrer = collect($apercu)->filter(fn ($l) => $l['erreurs'] === [] && ($l['valeurs'] !== [] || ($l['examiner'] ?? false)))->count())
         @php($enErreur = collect($apercu)->filter(fn ($l) => $l['erreurs'] !== [])->count())
         <x-ui.panneau-lateral titre="Décisions de la fiche" fermer="annulerImport">
-            <p class="text-[15px]"><strong>{{ $aEnregistrer }}</strong> élève(s) à mettre à jour @if ($enErreur > 0) · <strong class="text-erreur">{{ $enErreur }}</strong> ligne(s) en erreur, ignorée(s) @endif</p>
+            <p class="text-courant"><strong>{{ $aEnregistrer }}</strong> élève(s) à mettre à jour @if ($enErreur > 0) · <strong class="text-erreur">{{ $enErreur }}</strong> ligne(s) en erreur, ignorée(s) @endif</p>
             <ul class="flex flex-col">
                 @foreach ($apercu as $ligne)
-                    <li class="flex flex-col gap-0.5 border-t border-trait-doux py-2 text-[15px] first:border-t-0">
+                    <li class="flex flex-col gap-0.5 border-t border-trait-doux py-2 text-courant first:border-t-0">
                         <span class="font-semibold">{{ $ligne['eleve'] }}</span>
                         @foreach ($ligne['erreurs'] as $erreur)<span class="text-sm text-erreur">Ligne {{ $ligne['ligne'] }} · {{ $erreur }}</span>@endforeach
                         @if ($ligne['erreurs'] === [] && $ligne['libelles'] === [])<span class="text-sm text-texte-2">Rien de nouveau.</span>@endif

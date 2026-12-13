@@ -105,6 +105,25 @@ class RapportsTest extends ElevesTestCase
         $this->get(route('rapports.export'))->assertForbidden();
     }
 
+    /** D-32 : le taux s'écrit avec la virgule à l'écran et sur la page imprimée ; Excel garde le nombre. */
+    public function test_le_taux_de_recouvrement_s_ecrit_avec_une_virgule(): void
+    {
+        [$a, $b] = $this->troisEleves();
+        $this->payer($a, 100000);
+        $this->payer($b, 25000, 'OM');
+
+        Livewire::test(Rapports::class)->set('rapport', 'recouvrement')->assertSee('23,8')->assertDontSee('23.8');
+        $this->get(route('rapports.imprimer', ['rapport' => 'recouvrement']))->assertOk()->assertSee('23,8')->assertDontSee('23.8');
+
+        $reponse = $this->get(route('rapports.export', ['rapport' => 'recouvrement']))->assertOk();
+        $fichier = tempnam(sys_get_temp_dir(), 'rap').'.xlsx';
+        file_put_contents($fichier, $reponse->getContent());
+        $feuille = IOFactory::load($fichier)->getSheet(0);
+        unlink($fichier);
+        $this->assertSame('Taux (%)', $feuille->getCell('F4')->getValue());
+        $this->assertSame('23.8', (string) $feuille->getCell('F5')->getValue(), 'Le taux reste un nombre dans Excel.');
+    }
+
     public function test_releve_de_compte_imprimable(): void
     {
         $inscription = $this->inscrire();
@@ -120,6 +139,6 @@ class RapportsTest extends ElevesTestCase
         $directeur = $this->creerUtilisateur($this->entite, 'directeur', ['doit_changer_mdp' => false]);
 
         $this->connecter($directeur, $this->entite)->get(route('accueil'))
-            ->assertOk()->assertSee('Encaissé aujourd’hui')->assertSee('Recouvrement de l’année')->assertSee('17.1 %');
+            ->assertOk()->assertSee('Encaissé aujourd’hui')->assertSee('Recouvrement de l’année')->assertSee("17,1\u{202F}%");
     }
 }

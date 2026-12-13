@@ -67,14 +67,14 @@
                 </div>
                 <div class="flex flex-col gap-1.5">
                     <label for="ordre-du-jour" class="text-sm font-semibold">Ordre du jour <span class="font-normal text-texte-2">(facultatif)</span></label>
-                    <textarea id="ordre-du-jour" wire:model="saisie.ordre_du_jour" rows="4" class="rounded-champ border border-trait-fort px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
+                    <textarea id="ordre-du-jour" wire:model="saisie.ordre_du_jour" rows="4" class="rounded-champ border border-trait-fort px-3 py-2 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                 </div>
                 @if ($typeSaisi?->convoqueParents())
                     <fieldset>
                         <legend class="mb-2 text-sm font-semibold">Classes dont les parents sont convoqués{{ $typeSaisi->value === 'autre' ? ' (facultatif)' : '' }}</legend>
                         <div class="grid grid-cols-3 gap-2 max-sm:grid-cols-2">
                             @foreach ($classes as $classe)
-                                <label class="flex items-center gap-2 text-[15px]"><input type="checkbox" value="{{ $classe->id }}" wire:model="saisie.classes" class="size-[18px] accent-encre-600"> {{ $classe->nom }}</label>
+                                <label class="flex items-center gap-2 text-courant"><input type="checkbox" value="{{ $classe->id }}" wire:model="saisie.classes" class="size-[18px] accent-encre-600"> {{ $classe->nom }}</label>
                             @endforeach
                         </div>
                     </fieldset>
@@ -85,7 +85,7 @@
                         <p class="mb-2 text-sm text-texte-2">{{ $typeSaisi->value === 'autre' ? 'Cochez les personnes à convoquer.' : 'Sans choix, tout le personnel actif est convoqué.' }}</p>
                         <div class="flex max-h-60 flex-col gap-2 overflow-y-auto">
                             @foreach ($personnels as $personnel)
-                                <label class="flex items-center gap-2 text-[15px]"><input type="checkbox" value="{{ $personnel->id }}" wire:model="saisie.personnels" class="size-[18px] accent-encre-600"> {{ $personnel->nomComplet() }}</label>
+                                <label class="flex items-center gap-2 text-courant"><input type="checkbox" value="{{ $personnel->id }}" wire:model="saisie.personnels" class="size-[18px] accent-encre-600"> {{ $personnel->nomComplet() }}</label>
                             @endforeach
                         </div>
                     </fieldset>

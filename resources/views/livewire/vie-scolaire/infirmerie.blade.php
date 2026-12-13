@@ -8,15 +8,15 @@
 
     <nav aria-label="Registre médical" class="flex gap-1 border-b border-trait">
         <button type="button" wire:click="$set('onglet', 'passages')" @if ($onglet === 'passages') aria-current="page" @endif
-            class="-mb-px border-b-2 px-3 py-2.5 text-[15px] {{ $onglet === 'passages' ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent text-texte-2' }}">Passages</button>
+            class="-mb-px border-b-2 px-3 py-2.5 text-courant {{ $onglet === 'passages' ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent text-texte-2' }}">Passages</button>
         <button type="button" wire:click="$set('onglet', 'visites')" @if ($onglet === 'visites') aria-current="page" @endif
-            class="-mb-px border-b-2 px-3 py-2.5 text-[15px] {{ $onglet === 'visites' ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent text-texte-2' }}">Visites médicales</button>
+            class="-mb-px border-b-2 px-3 py-2.5 text-courant {{ $onglet === 'visites' ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent text-texte-2' }}">Visites médicales</button>
     </nav>
 
     @if ($onglet === 'passages')
         <x-ui.panneau titre="Passages à l’infirmerie">
             @if ($passages->isEmpty())
-                <p class="px-5 py-5 text-[15px] text-texte-2">Aucun passage enregistré pour l’année scolaire en cours.</p>
+                <p class="px-5 py-5 text-courant text-texte-2">Aucun passage enregistré pour l’année scolaire en cours.</p>
             @else
                 <div class="overflow-x-auto">
                     <table class="tableau min-w-[760px] text-left">
@@ -27,15 +27,15 @@
                             @foreach ($passages as $passage)
                                 <tr wire:key="passage-{{ $passage->id }}" class="border-t border-trait align-top">
                                     <td class="whitespace-nowrap px-5 py-3 text-sm tabular-nums">{{ $passage->arrive_le->format('d/m/Y H:i') }}</td>
-                                    <td class="px-3 py-3 text-[15px]">
+                                    <td class="px-3 py-3 text-courant">
                                         <a href="{{ route('eleves.fiche', $passage->inscription->eleve_id) }}" wire:navigate class="font-semibold text-encre-700 no-underline">{{ $passage->inscription->eleve->nomComplet() }}</a>
                                         <span class="block text-sm text-texte-2">{{ $passage->inscription->classe->nom }}</span>
                                     </td>
-                                    <td class="max-w-sm px-3 py-3 text-[15px]">
+                                    <td class="max-w-sm px-3 py-3 text-courant">
                                         <span class="block">{{ $passage->motif }}</span>
                                         @if ($passage->soins)<span class="mt-1 block whitespace-pre-line text-sm text-texte-2">{{ $passage->soins }}</span>@endif
                                     </td>
-                                    <td class="px-3 py-3 text-[15px]">{{ ['retour_classe' => 'Retour en classe', 'renvoi_maison' => 'Renvoyé(e) à la maison', 'evacuation' => 'Évacuation'][$passage->suite] }}</td>
+                                    <td class="px-3 py-3 text-courant">{{ ['retour_classe' => 'Retour en classe', 'renvoi_maison' => 'Renvoyé(e) à la maison', 'evacuation' => 'Évacuation'][$passage->suite] }}</td>
                                     <td class="px-5 py-3 text-sm">
                                         @if ($passage->parent_prevenu_le)
                                             Prévenu par {{ $passage->parent_prevenu_par === 'email' ? 'e-mail' : 'téléphone' }}<span class="block text-texte-2">{{ $passage->parent_prevenu_le->format('d/m/Y H:i') }}</span>
@@ -58,7 +58,7 @@
     @else
         <x-ui.panneau titre="Visites médicales">
             @if ($visites->isEmpty())
-                <p class="px-5 py-5 text-[15px] text-texte-2">Aucune visite médicale enregistrée pour l’année scolaire en cours.</p>
+                <p class="px-5 py-5 text-courant text-texte-2">Aucune visite médicale enregistrée pour l’année scolaire en cours.</p>
             @else
                 <div class="overflow-x-auto">
                     <table class="tableau min-w-[640px] text-left">
@@ -69,9 +69,9 @@
                             @foreach ($visites as $visite)
                                 <tr wire:key="visite-{{ $visite->id }}" class="border-t border-trait align-top">
                                     <td class="whitespace-nowrap px-5 py-3 text-sm tabular-nums">{{ $visite->date_visite->format('d/m/Y') }}</td>
-                                    <td class="px-3 py-3 text-[15px]">{{ $visite->inscription->eleve->nomComplet() }}<span class="block text-sm text-texte-2">{{ $visite->inscription->classe->nom }}</span></td>
-                                    <td class="px-3 py-3 text-[15px]">{{ $visite->type }}</td>
-                                    <td class="whitespace-pre-line px-5 py-3 text-[15px]">{{ $visite->observations ?? '—' }}</td>
+                                    <td class="px-3 py-3 text-courant">{{ $visite->inscription->eleve->nomComplet() }}<span class="block text-sm text-texte-2">{{ $visite->inscription->classe->nom }}</span></td>
+                                    <td class="px-3 py-3 text-courant">{{ $visite->type }}</td>
+                                    <td class="whitespace-pre-line px-5 py-3 text-courant">{{ $visite->observations ?? '—' }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -97,7 +97,7 @@
                     <x-ui.champ libelle="Motif du passage" nom="motif" wire:model="motif" maxlength="255" />
                     <div class="flex flex-col gap-1.5">
                         <label for="soins" class="text-sm font-semibold">Soins apportés (facultatif)</label>
-                        <textarea id="soins" wire:model="soins" rows="3" maxlength="5000" class="rounded-[8px] border border-trait bg-white px-3 py-2 text-[15px]"></textarea>
+                        <textarea id="soins" wire:model="soins" rows="3" maxlength="5000" class="rounded-champ border border-trait bg-white px-3 py-2 text-courant"></textarea>
                         @error('soins')<p class="text-sm text-erreur">{{ $message }}</p>@enderror
                     </div>
                     <x-ui.selecteur libelle="Suite donnée" nom="suite" wire:model="suite">
@@ -111,7 +111,7 @@
                     <x-ui.champ libelle="Type de visite" nom="typeVisite" wire:model="typeVisite" maxlength="40" placeholder="Visite de rentrée, vaccination…" />
                     <div class="flex flex-col gap-1.5">
                         <label for="observations" class="text-sm font-semibold">Observations (facultatif)</label>
-                        <textarea id="observations" wire:model="observations" rows="3" maxlength="5000" class="rounded-[8px] border border-trait bg-white px-3 py-2 text-[15px]"></textarea>
+                        <textarea id="observations" wire:model="observations" rows="3" maxlength="5000" class="rounded-champ border border-trait bg-white px-3 py-2 text-courant"></textarea>
                         @error('observations')<p class="text-sm text-erreur">{{ $message }}</p>@enderror
                     </div>
                 @endif

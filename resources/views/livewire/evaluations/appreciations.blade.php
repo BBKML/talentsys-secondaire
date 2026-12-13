@@ -37,7 +37,7 @@
                                         aria-label="Appréciation de {{ $ligne['inscription']->eleve->prenoms }}"
                                         value="{{ $existantes->get($id) }}" placeholder="{{ $appreciations->suggestion('matiere', $ligne['moyenne']) }}"
                                         wire:change="enregistrer({{ $id }}, $event.target.value)"
-                                        class="h-9 w-full min-w-80 rounded-md border border-trait-fort px-2 text-[15px] disabled:bg-fond">
+                                        class="h-9 w-full min-w-80 rounded-champ border border-trait-fort px-2 text-courant disabled:bg-fond">
                                 </td>
                             </tr>
                         @endforeach

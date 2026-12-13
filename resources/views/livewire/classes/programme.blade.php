@@ -7,7 +7,7 @@
         <x-slot:actions>
             @if ($annees->isNotEmpty())
                 <label for="annee-programme" class="sr-only">Année scolaire</label>
-                <select id="annee-programme" wire:model.live="anneeId" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+                <select id="annee-programme" wire:model.live="anneeId" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-courant tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                     @foreach ($annees as $choix)
                         <option value="{{ $choix->id }}">{{ $choix->libelle }} · {{ mb_strtolower($choix->etat->libelle()) }}</option>
                     @endforeach
@@ -26,9 +26,9 @@
         @if ($annee->estCloturee())
             <x-ui.alerte ton="info">L'année {{ $annee->libelle }} est clôturée : son programme est consultable, plus modifiable.</x-ui.alerte>
         @elseif ($anneeSource && $modifiable)
-            <div class="flex flex-wrap items-center justify-between gap-4 rounded-[10px] border border-encre-100 bg-white px-5 py-4">
+            <div class="flex flex-wrap items-center justify-between gap-4 rounded-panneau border border-encre-100 bg-white px-5 py-4">
                 <div class="flex flex-col gap-1">
-                    <span class="text-[15px] font-semibold">Le programme de {{ $annee->libelle }} est vide</span>
+                    <span class="text-courant font-semibold">Le programme de {{ $annee->libelle }} est vide</span>
                     <span class="text-sm text-texte-2">Reprenez celui de {{ $anneeSource->libelle }} (coefficients, heures et options), puis ajustez ce qui change.</span>
                 </div>
                 <x-ui.bouton wire:click="reprendre" chargement="reprendre">Reprendre le programme de {{ $anneeSource->libelle }}</x-ui.bouton>
@@ -37,17 +37,17 @@
 
         <div class="flex flex-wrap items-center gap-3">
             @if ($mode !== 'options')
-                <div role="group" aria-label="Cycle" class="inline-flex rounded-[8px] border border-trait bg-white p-1">
+                <div role="group" aria-label="Cycle" class="inline-flex rounded-champ border border-trait bg-white p-1">
                     @foreach ($cycles as $choixCycle)
                         <button type="button" wire:click="$set('cycle', {{ $choixCycle->id }})" aria-pressed="{{ $cycle === $choixCycle->id ? 'true' : 'false' }}"
-                            class="h-8 rounded-[6px] px-3 text-sm font-semibold {{ $cycle === $choixCycle->id ? 'bg-encre-50 text-encre-700' : 'text-texte-2 hover:text-texte' }}">{{ $choixCycle->libelle }}</button>
+                            class="h-8 rounded-champ px-3 text-sm font-semibold {{ $cycle === $choixCycle->id ? 'bg-encre-50 text-encre-700' : 'text-texte-2 hover:text-texte' }}">{{ $choixCycle->libelle }}</button>
                     @endforeach
                 </div>
             @endif
-            <div role="group" aria-label="Valeurs affichées" class="inline-flex rounded-[8px] border border-trait bg-white p-1">
+            <div role="group" aria-label="Valeurs affichées" class="inline-flex rounded-champ border border-trait bg-white p-1">
                 @foreach ($modes as $cleMode => $libelleMode)
                     <button type="button" wire:click="$set('mode', '{{ $cleMode }}')" aria-pressed="{{ $mode === $cleMode ? 'true' : 'false' }}"
-                        class="h-8 rounded-[6px] px-3 text-sm font-semibold {{ $mode === $cleMode ? 'bg-encre-50 text-encre-700' : 'text-texte-2 hover:text-texte' }}">{{ $libelleMode }}</button>
+                        class="h-8 rounded-champ px-3 text-sm font-semibold {{ $mode === $cleMode ? 'bg-encre-50 text-encre-700' : 'text-texte-2 hover:text-texte' }}">{{ $libelleMode }}</button>
                 @endforeach
             </div>
             @if ($modifiable && $mode === 'heures' && $videsAuProgramme > 0)
@@ -85,7 +85,7 @@
                                         <td>
                                             <label for="option-{{ $matiere->id }}" class="sr-only">Élèves concernés par {{ $matiere->libelle }}</label>
                                             <select id="option-{{ $matiere->id }}" wire:change="choisirOption({{ $matiere->id }}, $event.target.value)" @disabled(! $modifiable)
-                                                class="h-9 w-full rounded-[6px] border border-trait-fort bg-white px-2.5 text-[15px] disabled:bg-discret">
+                                                class="h-9 w-full rounded-champ border border-trait-fort bg-white px-2.5 text-courant disabled:bg-discret">
                                                 <option value="">Tous les élèves</option>
                                                 @foreach ($options as $option)
                                                     <option value="{{ $option->id }}" @selected($lignesMatiere->first()?->option_id === $option->id)>{{ $option->libelle }}</option>
@@ -145,7 +145,7 @@
                                                 x-on:keydown.enter.prevent="suivante($event)" data-ligne="{{ $i }}" data-colonne="{{ $j }}"
                                                 aria-label="{{ $mode === 'heures' ? 'Heures par semaine' : 'Coefficient' }} de {{ $matiere->libelle_court }} en {{ $colonne['libelle'] }}"
                                                 @if ($erreur) aria-invalid="true" title="{{ $erreur }}" @endif
-                                                class="h-9 w-14 rounded-[6px] border bg-white text-center text-[15px] tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none disabled:border-trait disabled:bg-discret {{ $erreur ? 'border-erreur' : 'border-trait-fort' }}">
+                                                class="h-9 w-14 rounded-champ border bg-white text-center text-courant tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none disabled:border-trait disabled:bg-discret {{ $erreur ? 'border-erreur' : 'border-trait-fort' }}">
                                         </td>
                                     @endforeach
                                 </tr>

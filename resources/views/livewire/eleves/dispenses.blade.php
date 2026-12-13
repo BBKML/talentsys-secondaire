@@ -9,7 +9,7 @@
         @if ($dispenses->isEmpty())
             <p class="px-5 pt-1 pb-5 text-sm text-texte-2">Aucune dispense. Un élève dispensé n’est pas noté dans la matière, qui sort du calcul de sa moyenne.</p>
         @else
-            <ul class="flex flex-col px-5 pt-1 pb-4 text-[15px]">
+            <ul class="flex flex-col px-5 pt-1 pb-4 text-courant">
                 @foreach ($dispenses as $dispense)
                     <li class="flex flex-wrap items-start justify-between gap-2 border-t border-trait-doux py-2.5 first:border-t-0">
                         <div class="min-w-0">

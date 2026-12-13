@@ -7,7 +7,7 @@
             <fieldset class="flex flex-col gap-3">
                 <legend class="sr-only">Rôles soumis à la double authentification obligatoire</legend>
                 @foreach ($roles as $cle => $role)
-                    <label class="flex items-start gap-3 text-[15px]">
+                    <label class="flex items-start gap-3 text-courant">
                         <input type="checkbox" value="{{ $cle }}" wire:model="rolesObligatoires" class="mt-1 size-[18px] accent-encre-600">
                         <span><span class="font-semibold">{{ $role['libelle'] }}</span><span class="block text-sm text-texte-2">Code demandé à chaque nouvelle connexion</span></span>
                     </label>

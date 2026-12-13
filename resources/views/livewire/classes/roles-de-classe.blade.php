@@ -101,7 +101,7 @@
         <x-ui.panneau-lateral titre="Terminer un mandat">
             <form id="form-fin" wire:submit="terminer" class="flex flex-col gap-5">
                 @error('fin')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
-                <p class="text-[15px]">{{ $mandatATerminerModele->inscription->eleve->nomComplet() }}, {{ $mandatATerminerModele->role->libelle }} depuis le {{ $mandatATerminerModele->date_debut->format('d/m/Y') }}.</p>
+                <p class="text-courant">{{ $mandatATerminerModele->inscription->eleve->nomComplet() }}, {{ $mandatATerminerModele->role->libelle }} depuis le {{ $mandatATerminerModele->date_debut->format('d/m/Y') }}.</p>
                 <x-ui.champ libelle="Dernier jour" nom="dateFin" type="date" wire:model="dateFin" />
             </form>
             <x-slot:pied>

@@ -3,7 +3,7 @@
      Props : connus (list<array{tuteur: Tuteur, enfants: string}>), modele (préfixe wire:model, avec choix),
      choix (valeur actuelle), nomDifferent (bool), plusieurs (bool). --}}
 @props(['connus' => [], 'modele' => null, 'choix' => '', 'nomDifferent' => false])
-<div class="flex flex-col gap-3 rounded-[8px] border border-encre-100 bg-encre-50 px-4 py-3 text-[15px]">
+<div class="flex flex-col gap-3 rounded-champ border border-encre-100 bg-encre-50 px-4 py-3 text-courant">
     <p class="font-semibold">Ce numéro est déjà celui de :</p>
     <ul class="flex flex-col gap-1">
         @foreach ($connus as $connu)

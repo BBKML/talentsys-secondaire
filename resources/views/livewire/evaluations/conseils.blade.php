@@ -38,14 +38,14 @@
 
         <section aria-label="Tableau de bord" class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
             @foreach ([['À programmer', $compteurs['sans']], ['Programmés', $compteurs['programmes']], ['En préparation ou en cours', $compteurs['preparation']], ['En attente de validation', $compteurs['attente']], ['Validés', $compteurs['valides']]] as [$libelle, $nombre])
-                <div class="flex flex-col gap-1 rounded-[10px] border border-trait bg-white px-4 py-3">
+                <div class="flex flex-col gap-1 rounded-panneau border border-trait bg-white px-4 py-3">
                     <span class="text-sm text-texte-2">{{ $libelle }}</span>
-                    <span class="text-[24px] font-semibold tabular-nums">{{ $nombre }}</span>
+                    <span class="text-chiffre font-semibold tabular-nums">{{ $nombre }}</span>
                 </div>
             @endforeach
-            <div class="flex flex-col gap-1 rounded-[10px] border border-trait bg-white px-4 py-3">
+            <div class="flex flex-col gap-1 rounded-panneau border border-trait bg-white px-4 py-3">
                 <span class="text-sm text-texte-2">Moyenne des classes · réussite</span>
-                <span class="text-[24px] font-semibold tabular-nums">{{ $global['moyenne'] ?? '—' }}<span class="text-[15px] font-normal text-texte-2"> · {{ $global['taux'] !== null ? $global['taux'].' %' : '—' }}</span></span>
+                <span class="text-chiffre font-semibold tabular-nums">{{ \App\Domaine\Socle\Support\Nombre::virgule($global['moyenne']) }}<span class="text-courant font-normal text-texte-2"> · {{ \App\Domaine\Socle\Support\Nombre::pourcentage($global['taux']) }}</span></span>
             </div>
         </section>
 
@@ -80,7 +80,7 @@
                                     </td>
                                     <td class="text-right text-sm tabular-nums">
                                         @php($r = $conseil ? $resultats->get($conseil->id) : null)
-                                        {{ $r ? ($r['moyenne'] ?? '—').' · '.($r['taux'] !== null ? $r['taux'].' %' : '—') : '—' }}
+                                        {{ $r ? \App\Domaine\Socle\Support\Nombre::virgule($r['moyenne']).' · '.\App\Domaine\Socle\Support\Nombre::pourcentage($r['taux']) : '—' }}
                                     </td>
                                     <td class="whitespace-nowrap text-right">
                                         @if ($peutProgrammer && ($conseil === null || $conseil->statut->estModifiable()))
@@ -150,7 +150,7 @@
                 <x-ui.champ libelle="Lieu" nom="programme.lieu" wire:model="programme.lieu" maxlength="100" placeholder="Salle des professeurs" facultatif />
                 <div class="flex flex-col gap-1.5">
                     <label for="champ-programme-ordre" class="text-sm font-semibold">Ordre du jour</label>
-                    <textarea id="champ-programme-ordre" wire:model="programme.ordre_du_jour" rows="6" class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
+                    <textarea id="champ-programme-ordre" wire:model="programme.ordre_du_jour" rows="6" class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                 </div>
                 @unless ($conseilOuvert)
                     <p class="text-sm text-texte-2">À l’enregistrement, la composition habituelle est proposée : chef d’établissement, censeur, professeur principal, professeurs de la classe et éducateur de niveau. Vous l’ajustez ensuite.</p>
@@ -165,7 +165,7 @@
         <x-ui.panneau-lateral :titre="'Membres du conseil · '.$classeOuverte->nom">
             <div class="flex flex-col gap-5">
                 @if ($conseilOuvert)
-                    <p class="text-[15px]">
+                    <p class="text-courant">
                         <x-ui.etiquette :ton="$conseilOuvert->statut->ton()">{{ $conseilOuvert->statut->libelle() }}</x-ui.etiquette>
                         @if ($conseilOuvert->date_prevue) {{ ucfirst($conseilOuvert->date_prevue->translatedFormat('l j F')) }} à {{ $conseilOuvert->date_prevue->format('H\hi') }}{{ $conseilOuvert->lieu ? ' · '.$conseilOuvert->lieu : '' }}@endif
                         @if ($conseilOuvert->convoque_le)<span class="block text-sm text-texte-2">Convoqué le {{ $conseilOuvert->convoque_le->format('d/m/Y à H\hi') }}</span>@endif
@@ -177,7 +177,7 @@
                             @foreach ($membres as $m)
                                 <li wire:key="membre-{{ $m->id }}" class="flex items-center justify-between gap-3 border-t border-trait-doux py-2 first:border-t-0">
                                     <span class="flex flex-col">
-                                        <span class="text-[15px] font-semibold">{{ $m->nom() }}</span>
+                                        <span class="text-courant font-semibold">{{ $m->nom() }}</span>
                                         <span class="text-sm text-texte-2">{{ $m->libelleQualite() }}{{ $m->personnel && ! $m->personnel->compte ? ' · sans compte TalentSys' : '' }}</span>
                                     </span>
                                     @if ($peutProgrammer && $conseilOuvert->statut->estModifiable())

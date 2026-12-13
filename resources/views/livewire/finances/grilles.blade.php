@@ -3,7 +3,7 @@
         <x-slot:actions>
             @if ($annees->isNotEmpty())
                 <label for="annee-frais" class="sr-only">Année scolaire</label>
-                <select id="annee-frais" wire:model.live="anneeId" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-[15px] tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+                <select id="annee-frais" wire:model.live="anneeId" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-courant tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                     @foreach ($annees as $choix)
                         <option value="{{ $choix->id }}">{{ $choix->libelle }} · {{ mb_strtolower($choix->etat->libelle()) }}</option>
                     @endforeach
@@ -22,16 +22,16 @@
         @if ($annee->estCloturee())
             <x-ui.alerte ton="info">L'année {{ $annee->libelle }} est clôturée : ses tarifs sont consultables, plus modifiables.</x-ui.alerte>
         @elseif ($anneeSource)
-            <form wire:submit="reprendre" class="flex flex-wrap items-end justify-between gap-4 rounded-[10px] border border-encre-100 bg-white px-5 py-4">
+            <form wire:submit="reprendre" class="flex flex-wrap items-end justify-between gap-4 rounded-panneau border border-encre-100 bg-white px-5 py-4">
                 <div class="flex flex-col gap-1">
-                    <span class="text-[15px] font-semibold">Aucun tarif pour {{ $annee->libelle }}</span>
+                    <span class="text-courant font-semibold">Aucun tarif pour {{ $annee->libelle }}</span>
                     <span class="text-sm text-texte-2">Reprenez les grilles et les plans de paiement de {{ $anneeSource->libelle }}, avec une augmentation si besoin, puis ajustez ce qui change.</span>
                     @error('augmentation')<span class="text-sm text-erreur">{{ $message }}</span>@enderror
                 </div>
                 <div class="flex items-end gap-3">
                     <div class="flex flex-col gap-1.5">
                         <label for="augmentation" class="text-sm font-semibold">Augmentation (%)</label>
-                        <input id="augmentation" type="text" inputmode="decimal" wire:model="augmentation" class="h-10 w-24 rounded-champ border border-trait-fort bg-white px-3 text-[15px] tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+                        <input id="augmentation" type="text" inputmode="decimal" wire:model="augmentation" class="h-10 w-24 rounded-champ border border-trait-fort bg-white px-3 text-courant tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                     </div>
                     <x-ui.bouton type="submit" chargement="reprendre">Reprendre les tarifs de {{ $anneeSource->libelle }}</x-ui.bouton>
                 </div>
@@ -41,7 +41,7 @@
         @if ($sansFrais > 0)
             <div class="flex flex-wrap items-center justify-between gap-4 rounded-panneau border border-attention bg-attention-fond px-5 py-4">
                 <div class="flex flex-col gap-1">
-                    <span class="text-[15px] font-semibold text-attention">{{ $sansFrais }} élève{{ $sansFrais > 1 ? 's' : '' }} inscrit{{ $sansFrais > 1 ? 's' : '' }} n’{{ $sansFrais > 1 ? 'ont' : 'a' }} encore aucun frais</span>
+                    <span class="text-courant font-semibold text-attention">{{ $sansFrais }} élève{{ $sansFrais > 1 ? 's' : '' }} inscrit{{ $sansFrais > 1 ? 's' : '' }} n’{{ $sansFrais > 1 ? 'ont' : 'a' }} encore aucun frais</span>
                     <span class="text-sm text-texte-2">Une grille s’applique d’elle-même aux nouvelles inscriptions seulement. Pour les élèves déjà inscrits, réappliquez-la : un aperçu s’affiche avant toute modification.</span>
                 </div>
                 @can('obligations.modifier')
@@ -66,10 +66,10 @@
                     </button>
                 @endforeach
             </div>
-            <div role="group" aria-label="Régime" class="inline-flex w-fit rounded-[8px] border border-trait bg-white p-1">
+            <div role="group" aria-label="Régime" class="inline-flex w-fit rounded-champ border border-trait bg-white p-1">
                 @foreach ($regimes as $cleRegime => $libelleRegime)
                     <button type="button" wire:click="$set('regime', '{{ $cleRegime }}')" aria-pressed="{{ $regime === $cleRegime ? 'true' : 'false' }}"
-                        class="h-8 rounded-[6px] px-3 text-sm font-semibold {{ $regime === $cleRegime ? 'bg-encre-50 text-encre-700' : 'text-texte-2 hover:text-texte' }}">
+                        class="h-8 rounded-champ px-3 text-sm font-semibold {{ $regime === $cleRegime ? 'bg-encre-50 text-encre-700' : 'text-texte-2 hover:text-texte' }}">
                         {{ $libelleRegime }}@if ($parRegime->get($cleRegime))<span class="ml-1 tabular-nums text-texte-3">{{ $parRegime->get($cleRegime) }}</span>@endif
                     </button>
                 @endforeach
@@ -115,7 +115,7 @@
                                                 x-on:keydown.enter.prevent="suivante($event)" data-ligne="{{ $i }}" data-colonne="{{ $j }}"
                                                 aria-label="{{ $type->libelle }}, {{ $ligne['libelle'] }}, {{ $statuts[$cleStatut] }}, {{ $regimes[$regime] }}"
                                                 @if ($erreur) aria-invalid="true" title="{{ $erreur }}" @endif
-                                                class="h-9 w-32 rounded-[6px] border bg-white px-2 text-right text-[15px] tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none disabled:border-trait disabled:bg-discret {{ $erreur ? 'border-erreur' : 'border-trait-fort' }}">
+                                                class="h-9 w-32 rounded-champ border bg-white px-2 text-right text-courant tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none disabled:border-trait disabled:bg-discret {{ $erreur ? 'border-erreur' : 'border-trait-fort' }}">
                                         </td>
                                     @endforeach
                                 </tr>

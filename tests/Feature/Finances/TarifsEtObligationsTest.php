@@ -154,7 +154,7 @@ class TarifsEtObligationsTest extends ElevesTestCase
 
         $this->refus(fn () => $plans->enregistrer($this->annee, $sco, null, [
             ['date_limite' => '2026-10-01', 'pourcentage' => '50'], ['date_limite' => '2027-01-01', 'pourcentage' => '40'],
-        ]), 'totalisent 90.00 %');
+        ]), 'totalisent 90 %');
         $this->refus(fn () => $plans->enregistrer($this->annee, $sco, null, [
             ['date_limite' => '2026-10-01', 'pourcentage' => '50'], ['date_limite' => '2027-01-01', 'montant' => '50000'],
         ]), 'ou toutes en montant');

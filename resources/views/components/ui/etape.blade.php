@@ -9,7 +9,7 @@
     <button type="button" class="flex min-h-11 w-full items-center justify-between gap-3 px-5 py-3 text-left lg:hidden"
         x-on:click="etape = etape === {{ $numero }} ? 0 : {{ $numero }}"
         x-bind:aria-expanded="etape === {{ $numero }} ? 'true' : 'false'">
-        <span class="text-[17px] leading-6 font-semibold">{{ $numero }}. {{ $libelle }}</span>
+        <span class="text-intertitre leading-6 font-semibold">{{ $numero }}. {{ $libelle }}</span>
         <span class="flex shrink-0 items-center gap-2">
             @if ($complete)
                 <x-ui.etiquette ton="succes">complète</x-ui.etiquette>
@@ -22,7 +22,7 @@
     <div x-bind:class="etape === {{ $numero }} ? '' : 'max-lg:hidden'">
         @if ($titre)
             <div class="flex flex-wrap items-center justify-between gap-3 px-5 pt-4 pb-2 max-lg:hidden">
-                <h2 class="text-[17px] leading-6 font-semibold">{{ $titre }}</h2>
+                <h2 class="text-intertitre leading-6 font-semibold">{{ $titre }}</h2>
             </div>
         @endif
         {{ $slot }}

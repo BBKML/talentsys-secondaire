@@ -22,7 +22,7 @@ roles: caissier, comptable
 
    ![Ouvrir votre caisse](../images/partie-2/2-10-1.png)
 
-   Le message « Caisse ouverte. » s'affiche. Un bandeau « Caisse ouverte » donne le fond initial et les espèces attendues.
+   Le message « Caisse ouverte. » s'affiche. Un bandeau « Caisse ouverte » donne le fond initial et les espèces attendues. Le cadre **Encaisser un élève**, les chiffres du jour et les derniers reçus apparaissent alors : tant que la caisse est fermée, l'écran ne propose que de l'ouvrir.
 
 ### Fermer la caisse le soir
 

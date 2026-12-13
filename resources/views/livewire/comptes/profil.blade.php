@@ -4,12 +4,12 @@
     <div class="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
         <x-ui.panneau titre="Photo">
             <div class="flex flex-col items-center gap-4 p-5 text-center">
-                <x-ui.avatar :utilisateur="$compte" taille="size-32" texte="text-3xl" wire:key="avatar-{{ $compte->photo_chemin ?? 'aucune' }}" />
+                <x-ui.avatar :utilisateur="$compte" taille="size-32" texte="text-titre" wire:key="avatar-{{ $compte->photo_chemin ?? 'aucune' }}" />
                 <div class="flex flex-col gap-0.5">
-                    <span class="text-[17px] font-semibold">{{ $compte->nomComplet() }}</span>
+                    <span class="text-intertitre font-semibold">{{ $compte->nomComplet() }}</span>
                     <span class="text-sm text-texte-2">{{ $roles }}</span>
                 </div>
-                <label for="photo-profil" class="inline-flex h-10 cursor-pointer items-center gap-2 rounded-champ border border-trait-fort bg-white px-4 text-[15px] font-semibold shadow-pose hover:border-texte-3 hover:bg-survol focus-within:ring-3 focus-within:ring-encre-100">
+                <label for="photo-profil" class="inline-flex h-10 cursor-pointer items-center gap-2 rounded-champ border border-trait-fort bg-white px-4 text-courant font-semibold shadow-pose hover:border-texte-3 hover:bg-survol focus-within:ring-3 focus-within:ring-encre-100">
                     <x-ui.icone nom="appareil-photo" />{{ $compte->photo_chemin ? 'Changer la photo' : 'Ajouter une photo' }}
                     <input id="photo-profil" type="file" accept="image/jpeg,image/png,image/webp" wire:model="photo" class="sr-only">
                 </label>
@@ -46,7 +46,7 @@
     </div>
 
     <x-ui.panneau titre="Compte">
-        <dl class="grid gap-x-6 gap-y-3 p-5 text-[15px] md:grid-cols-2">
+        <dl class="grid gap-x-6 gap-y-3 p-5 text-courant md:grid-cols-2">
             <div><dt class="text-sm text-texte-2">Nom et prénoms</dt><dd class="font-medium">{{ $compte->nomComplet() }}</dd></div>
             <div><dt class="text-sm text-texte-2">Établissement{{ str_contains($etablissements, ',') ? 's' : '' }}</dt><dd class="font-medium">{{ $etablissements ?: '—' }}</dd></div>
             <div><dt class="text-sm text-texte-2">Dernière connexion</dt><dd class="font-medium">{{ $compte->derniere_connexion_le?->translatedFormat('d F Y à H:i') ?? '—' }}</dd></div>

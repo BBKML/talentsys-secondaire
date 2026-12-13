@@ -6,7 +6,7 @@
 @endphp
 <x-ui.panneau>
     <div class="flex items-center justify-between gap-3 px-5 pt-4 pb-2">
-        <h2 class="text-[17px] leading-6 font-semibold">Droits</h2>
+        <h2 class="text-intertitre leading-6 font-semibold">Droits</h2>
         <span class="text-sm text-texte-2 tabular-nums">{{ count($choisies) }} droit{{ count($choisies) > 1 ? 's' : '' }} coché{{ count($choisies) > 1 ? 's' : '' }}</span>
     </div>
     <div class="overflow-x-auto">

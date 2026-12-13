@@ -18,15 +18,15 @@
     <div class="flex w-full max-w-[420px] flex-col gap-8">
         <div class="flex items-center gap-2.5">
             @if ($apparenceLogo ?? null)
-                <img src="{{ $apparenceLogo }}" alt="" class="size-12 rounded-lg object-contain">
+                <img src="{{ $apparenceLogo }}" alt="" class="size-12 rounded-champ object-contain">
                 <div class="flex flex-col">
-                    <span class="text-lg leading-6 font-bold">{{ $apparenceNom }}</span>
+                    <span class="text-intertitre leading-6 font-bold">{{ $apparenceNom }}</span>
                     <span class="text-sm text-texte-2">TalentSys Secondaire</span>
                 </div>
             @else
-                <span class="flex size-9 items-center justify-center rounded-lg bg-encre-600 text-white"><x-ui.icone nom="livre" /></span>
-                <span class="text-lg font-bold">TalentSys</span>
-                <span class="text-lg text-texte-2">Secondaire</span>
+                <span class="flex size-9 items-center justify-center rounded-champ bg-encre-600 text-white"><x-ui.icone nom="livre" /></span>
+                <span class="text-intertitre font-bold">TalentSys</span>
+                <span class="text-intertitre text-texte-2">Secondaire</span>
             @endif
         </div>
         {{ $slot }}

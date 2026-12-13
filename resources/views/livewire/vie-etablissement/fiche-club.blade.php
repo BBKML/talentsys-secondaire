@@ -20,7 +20,7 @@
     </x-ui.en-tete>
 
     @if ($club->description)
-        <p class="text-[15px] whitespace-pre-line text-texte-2">{{ $club->description }}</p>
+        <p class="text-courant whitespace-pre-line text-texte-2">{{ $club->description }}</p>
     @endif
 
     @if ($demandes->isNotEmpty())
@@ -29,7 +29,7 @@
                 @foreach ($demandes as $demande)
                     <li wire:key="demande-{{ $demande->id }}" class="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
                         <span class="flex min-w-0 flex-col">
-                            <span class="text-[15px] font-semibold">{{ $demande->inscription->eleve->nomComplet() }} <span class="font-normal text-texte-2">· {{ $demande->inscription->classe->nom }} · le {{ $demande->demandee_le->format('d/m/Y') }}</span></span>
+                            <span class="text-courant font-semibold">{{ $demande->inscription->eleve->nomComplet() }} <span class="font-normal text-texte-2">· {{ $demande->inscription->classe->nom }} · le {{ $demande->demandee_le->format('d/m/Y') }}</span></span>
                             @if ($demande->message)<span class="text-sm whitespace-pre-line text-texte-2">« {{ $demande->message }} »</span>@endif
                         </span>
                         <span class="flex items-center gap-2">
@@ -81,7 +81,7 @@
         @else
             <ul class="divide-y divide-trait">
                 @foreach ($activites as $activite)
-                    <li class="px-5 py-3 text-[15px]" wire:key="activite-{{ $activite->id }}">
+                    <li class="px-5 py-3 text-courant" wire:key="activite-{{ $activite->id }}">
                         <a href="{{ route('activites.fiche', $activite->id) }}" wire:navigate class="font-semibold hover:text-encre-700">{{ $activite->titre }}</a>
                         <span class="text-texte-2"> · {{ $activite->date_debut->format('d/m/Y') }} · {{ $activite->statut->libelle() }}</span>
                     </li>
@@ -107,7 +107,7 @@
                     @endforeach
                 </x-ui.selecteur>
                 @if ($club->type_frais_id)
-                    <label class="flex items-center gap-2.5 text-[15px]"><input type="checkbox" wire:model="cotisation" class="size-[18px] accent-encre-600"> Demander la cotisation ({{ $club->typeFrais?->libelle }})</label>
+                    <label class="flex items-center gap-2.5 text-courant"><input type="checkbox" wire:model="cotisation" class="size-[18px] accent-encre-600"> Demander la cotisation ({{ $club->typeFrais?->libelle }})</label>
                 @endif
             </form>
             <x-slot:pied>
@@ -149,7 +149,7 @@
                 </x-ui.selecteur>
                 <div class="flex flex-col gap-1.5">
                     <label for="description-club" class="text-sm font-semibold">Description <span class="font-normal text-texte-2">(facultatif)</span></label>
-                    <textarea id="description-club" wire:model="saisie.description" rows="3" class="rounded-champ border border-trait-fort px-3 py-2 text-[15px] focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
+                    <textarea id="description-club" wire:model="saisie.description" rows="3" class="rounded-champ border border-trait-fort px-3 py-2 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                 </div>
             </form>
             <x-slot:pied>
