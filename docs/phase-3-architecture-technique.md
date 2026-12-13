@@ -82,7 +82,7 @@ app/
     Documents/      génération PDF, vérification par QR
   Livewire/<Domaine>/<Ecran>.php     un composant pleine page par écran
   Http/Controllers/                  PDF, exports, fichiers, vérification publique : uniquement
-  Console/Commands/                  talensys:installer, sauvegarder, restaurer, mettre-a-jour, verifier-soldes
+  Console/Commands/                  talensys:installer, sauvegarder, restaurer, mettre-a-jour, verifier-serveur, verifier-base…
 config/talensys/                     permissions.php, menus.php, referentiels/cote-divoire.php
 resources/views/components/ui/       design system « Encre & Craie »
 resources/views/pdf/                 gabarits de documents
@@ -161,7 +161,7 @@ Chaque dossier de domaine contient `Modeles/`, `Services/`, `Enums/`, `Politique
 4. Création des écritures `allocations` et `mouvements_caisse`, et mise à jour de `echeances.montant_regle`.
 5. E-mail de confirmation et PDF du reçu déclenchés **après validation** de la transaction (`afterCommit`).
 
-La commande `talensys:verifier-soldes` recalcule chaque semaine `montant_regle` à partir des allocations et signale toute différence.
+La commande `talensys:verifier-soldes`, prévue ici pour recalculer chaque semaine `montant_regle` à partir des allocations, n'a pas été développée (écart relevé le 13/12/2026). `montant_regle` n'est écrit que par `Encaissements`, dans la transaction qui crée ou annule les allocations.
 
 **Séquences.** `SequenceService::suivant($cle, $entite, $portee)` verrouille la ligne de la table `sequences`, l'incrémente et formate le numéro. Un numéro n'est jamais réutilisé, y compris après une annulation.
 
@@ -185,15 +185,16 @@ La commande `talensys:verifier-soldes` recalcule chaque semaine `montant_regle` 
 
 | Tâche | Fréquence |
 |---|---|
-| Ouvrier de la file d'attente (`queue:work --stop-when-empty --max-time=55`) | chaque minute |
-| Rappels d'échéances aux parents | 08:00 |
-| Récapitulatif des absences par e-mail (si ce mode est choisi, VIE-05) | heure paramétrée |
-| Prêts de matériel en retard, signalés au magasinier (v1.1) | 07:00 |
-| Contrats arrivant à échéance dans 30 jours (v1.1) | 08:00 |
-| Mots aux parents non lus depuis 3 jours (v1.1, RG-VIE-07) | 08:00 |
-| Sauvegarde | 22:00, et toutes les 6 h en option |
-| Vérification des soldes | dimanche 03:00 |
-| État du système (disque, file d'attente, licence, horloge) | toutes les heures |
+| Ouvrier de la file d'attente (`queue:work --stop-when-empty --max-time=55 --tries=3`), signal de vie du planificateur, reprise des générations d'emploi du temps interrompues (`talensys:edt-reprendre`) | chaque minute |
+| Récapitulatif des absences par e-mail (si ce mode est choisi, VIE-05), envoyé à l'heure fixée par chaque établissement (`talensys:absences-recapitulatif`) | contrôle toutes les 15 minutes |
+| Fermeture du portail des familles non réinscrites (`talensys:portail-non-reinscrits`) | 06:00 |
+| Contrats arrivant à échéance dans 30 jours (`talensys:contrats-echeance`) | 07:30 |
+| Mots aux parents non lus depuis 3 jours (`talensys:mots-parents-non-lus`, RG-VIE-07) | 08:00 |
+| E-mails abandonnés pendant une coupure d'internet, remis en file (`talensys:relancer-emails`) | toutes les heures |
+| Sauvegarde (`talensys:sauvegarder`) | 22:00 ; option « toutes les 6 h » : aussi à 04:00, 10:00 et 16:00 |
+| Anonymisation des anciens élèves, inactive tant que le délai vaut 0 (`talensys:anonymiser-anciens`) | le 1er du mois, 03:00 |
+
+La source de vérité est `routes/console.php`. Trois tâches prévues ici n'ont pas été développées (écart relevé le 13/12/2026) : les rappels automatiques d'échéances aux parents (les relances partent de l'écran Impayés), le signalement planifié des prêts de matériel en retard et la vérification hebdomadaire des soldes. L'état du système (disque, file d'attente, licence, horloge) se calcule à l'ouverture de l'écran, à partir du signal de vie du planificateur.
 
 - Sous Windows, une tâche du Planificateur de tâches lance `php artisan schedule:run` chaque minute. Sous Linux, c'est une ligne de cron. Les deux sont documentés dans le guide d'installation.
 - **E-mail (D18) :** l'envoi passe par le mailer de Laravel, avec un serveur SMTP paramétré dans Paramètres (celui de l'établissement ou un service d'envoi, D12) et le pilote `log` pour les essais. Chaque envoi est tracé dans `messages_sortants` (canal `email`), avec le reçu ou le bulletin en pièce jointe PDF quand il y en a un. Le guide d'installation documente SPF et DKIM pour éviter les indésirables.

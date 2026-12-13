@@ -233,7 +233,7 @@ Objectif : une installation autonome, sûre et paramétrable, que l'on installe 
 | SOC-01 | Installation guidée : vérification des prérequis (version de PHP, extensions, MySQL, droits d'écriture), puis création du groupe, de la ou des entités, de l'administrateur et de la première année ; chargement des référentiels (§9) |
 | SOC-02 | Licence : fichier signé, vérifié hors ligne, indiquant le titulaire, les entités couvertes et la fin de la période de support ; affichée dans les paramètres |
 | SOC-03 | Groupe et entités : nom, sigle, code, logo, adresse, contacts, numéro d'autorisation, en-tête et cachet des documents. Le sélecteur d'entité n'apparaît que pour un compte rattaché à plusieurs entités |
-| SOC-04 | Années scolaires : états Préparation → Active → Clôturée, une seule année active par entité |
+| SOC-04 | Années scolaires : états Préparation → Active → Clôturée. Les années sont communes à toutes les entités du groupe : une seule année active pour l'ensemble, qu'il faut clôturer avant d'en activer une autre |
 | SOC-05 | Périodes : trimestres ou semestres, avec dates, poids et état (ouverte ou verrouillée) |
 | SOC-06 | Paramètres : devise, format du matricule, règles de calcul (§6), seuils d'alerte, modèles d'e-mails, signataires des documents |
 | SOC-07 | Comptes : identifiant téléphone ou e-mail ; comptes parents créés en masse depuis les responsables qui ont une adresse e-mail, avec lien d'activation par e-mail ; changement de mot de passe imposé à la première connexion ; désactivation (jamais de suppression d'un compte qui a un historique) |
