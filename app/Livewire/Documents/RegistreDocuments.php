@@ -76,7 +76,9 @@ class RegistreDocuments extends Component
                 ->orderByDesc('delivre_le')->orderByDesc('id')
                 ->paginate(50),
             'types' => TypeDocument::cases(),
-            'document' => $this->aAnnuler ? DocumentDelivre::query()->with('eleve')->find($this->aAnnuler) : null,
+            // Nom distinct de la variable de la boucle du tableau ($document), qui l'écrasait : le panneau
+            // s'ouvrait tout seul sur le dernier document de la liste (défaut D-28).
+            'documentAAnnuler' => $this->aAnnuler ? DocumentDelivre::query()->with('eleve')->find($this->aAnnuler) : null,
         ]);
     }
 }

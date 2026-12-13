@@ -245,6 +245,24 @@ class DocumentsTest extends ElevesTestCase
         Livewire::test(FicheEleve::class, ['eleve' => $inscription->eleve_id])->call('delivrerDocument', 'certificat_scolarite')->assertForbidden();
     }
 
+    public function test_le_registre_n_ouvre_pas_tout_seul_le_panneau_d_annulation(): void
+    {
+        // Défaut D-28 : la boucle du tableau laissait sa variable remplie et le panneau « Annuler le
+        // document » s'ouvrait à l'arrivée, sur le dernier document de la liste.
+        $document = $this->delivrer(TypeDocument::CertificatScolarite);
+        $this->connecter($this->secretaire, $this->entite);
+
+        $this->get(route('documents'))->assertOk()->assertSee($document->numero)->assertDontSee('Annuler le document');
+
+        Livewire::test(RegistreDocuments::class)
+            ->assertDontSee('Annuler le document')
+            ->call('demanderAnnulation', $document->id)
+            ->assertSee('Annuler le document '.$document->numero)
+            ->call('fermerPanneau')
+            ->assertDontSee('Annuler le document');
+        $this->assertFalse($document->refresh()->estAnnule());
+    }
+
     public function test_imprimer_la_fiche_d_inscription_apres_l_inscription(): void
     {
         $this->connecter($this->secretaire, $this->entite);

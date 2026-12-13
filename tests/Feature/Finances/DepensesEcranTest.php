@@ -45,6 +45,14 @@ class DepensesEcranTest extends ElevesTestCase
         $this->get(route('depenses.piece', $depense->id))->assertForbidden();
     }
 
+    public function test_le_comptable_voit_le_bouton_nouvelle_depense(): void
+    {
+        // Défaut D-25 : le bouton était écrit dans l'en-tête hors de son emplacement et n'apparaissait pas.
+        $this->connecter($this->creerUtilisateur($this->entite, 'comptable', ['doit_changer_mdp' => false]), $this->entite);
+
+        $this->get(route('depenses'))->assertOk()->assertSee('wire:click="ouvrirCreation"', false)->assertSee('Nouvelle dépense');
+    }
+
     public function test_un_role_sans_droit_ne_peut_pas_creer_une_categorie_ni_une_depense(): void
     {
         $this->connecter($this->secretaire, $this->entite);

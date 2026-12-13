@@ -80,6 +80,15 @@ applique les migrations (additives) et resynchronise les droits.
   pour les enseignants (menu plein).
 - Une adresse e-mail mal formée est refusée à l'enregistrement d'un compte.
 
+### Corrections
+- **Sur téléphone, les boutons du bas des panneaux se touchent de nouveau** : la barre d'onglets
+  du bas passait devant (« Enregistrer », « Proposer »… ne réagissaient pas) (D-23).
+- **Boutons d'en-tête qui n'apparaissaient pas** : « Nouvelle dépense » (le comptable ne pouvait
+  pas saisir de dépense), « Nouveau passage » et « Nouvelle visite médicale » à l'infirmerie,
+  « Fiche élève » dans le carnet de correspondance (D-25).
+- **Registre des documents** : le panneau « Annuler le document » ne s'ouvre plus tout seul à
+  l'arrivée sur l'écran (D-28).
+
 ## [1.0.0] — 2026-12-05
 
 Première version commerciale, conforme au cahier des charges fonctionnel v1.1 (04/12/2026).

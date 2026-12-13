@@ -54,10 +54,10 @@
         @endif
     </x-ui.panneau>
 
-    @if ($document)
-        <x-ui.panneau-lateral :titre="'Annuler le document '.$document->numero">
+    @if ($documentAAnnuler)
+        <x-ui.panneau-lateral :titre="'Annuler le document '.$documentAAnnuler->numero">
             <form id="form-annulation" wire:submit="annuler" class="flex flex-col gap-5">
-                <p class="text-[15px]">{{ $document->type->libelle() }} de {{ $document->eleve->nom }} {{ $document->eleve->prenoms }}, délivré le {{ $document->delivre_le->format('d/m/Y') }}.</p>
+                <p class="text-[15px]">{{ $documentAAnnuler->type->libelle() }} de {{ $documentAAnnuler->eleve->nom }} {{ $documentAAnnuler->eleve->prenoms }}, délivré le {{ $documentAAnnuler->delivre_le->format('d/m/Y') }}.</p>
                 <x-ui.alerte ton="attention">Le document reste au registre ; scanné, son QR indiquera qu'il est annulé et n'est plus valable.</x-ui.alerte>
                 <x-ui.champ libelle="Motif de l'annulation" nom="motif" wire:model="motif" placeholder="Erreur sur le lieu de naissance" />
             </form>

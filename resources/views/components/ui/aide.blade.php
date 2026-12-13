@@ -9,7 +9,7 @@
             <x-ui.icone nom="aide" taille="size-4" />Comment faire ?
         </button>
         <template x-teleport="body">
-            <div x-show="aideOuverte" x-cloak class="fixed inset-0 z-40 flex justify-end bg-texte/25 backdrop-blur-[2px]"
+            <div x-show="aideOuverte" x-cloak class="fixed inset-0 z-50 flex justify-end bg-texte/25 backdrop-blur-[2px]"
                 x-on:click.self="aideOuverte = false" x-on:keydown.escape.window="aideOuverte = false">
                 <aside role="dialog" aria-modal="true" aria-label="Comment faire ? {{ $fiche['titre'] }}" class="flex h-full w-full max-w-[460px] animate-glissement flex-col bg-white shadow-flottant">
                     <div class="flex items-center justify-between border-b border-trait px-6 py-4">

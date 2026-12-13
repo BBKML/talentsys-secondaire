@@ -46,7 +46,8 @@ Pas de 4 px. Entre panneaux d'une page : `gap-6` (24 px). Dans un panneau : marg
 ## Modèle de page
 
 1. `x-ui.en-tete` : surtitre facultatif, titre, sous-titre d'une phrase, lien « Comment faire ? »
-   (`aide="…"`, S3-09) et, à droite, les actions (`<x-slot:actions>`).
+   (`aide="…"`, S3-09) et, à droite, les actions (`<x-slot:actions>`). Un bouton écrit directement
+   entre les balises s'affiche au même endroit (défaut D-25, testé).
 2. Alertes (`x-ui.alerte`) sous l'en-tête.
 3. Contenu en `x-ui.panneau`, empilés avec `gap-6`.
 4. **Un seul bouton principal** par écran (`x-ui.bouton` variante `principal`) ; les autres en
@@ -81,6 +82,20 @@ avec photo) et lecteur de la bibliothèque.
 - **44 px minimum sur téléphone (testé)** : règle commune de `app.css` (sous 48 rem) pour
   boutons, sélecteurs, champs, liens d'action en bloc ; cases à cocher et boutons radio par leur
   libellé (S3-08).
+
+## Superpositions
+
+Ordre d'empilement, du plus bas au plus haut :
+
+| Niveau | Éléments |
+| --- | --- |
+| `z-30` | en-tête collant (ordinateur), menus déroulants (`x-ui.menu`) |
+| `z-40` | barre d'onglets du bas (téléphone, administration et portail) |
+| `z-50` | tout ce qui recouvre la page : panneau latéral, aide « Comment faire ? », confirmation, panneau « Plus », notifications |
+
+**Tout fond plein écran passe devant la barre du bas (testé)** : à égalité, la barre, placée après
+le contenu, recouvrait le pied des panneaux sur téléphone (défaut D-23). Le pied d'un panneau
+laisse libre la barre de geste de l'iPhone (`env(safe-area-inset-bottom)`).
 
 ## Styles
 
