@@ -35,8 +35,8 @@ class MoteurMoyennesTest extends TestCase
     public function test_methode_directe(): void
     {
         $moteur = new MoteurMoyennes(MoteurMoyennes::DIRECTE);
-        // (12 + 16 + 9 × 2 + 15 × 2) / (1 + 1 + 2 + 2) = 76 / 6 = 12,666…
-        $this->assertSame('12.67', $moteur->arrondir($moteur->moyenneMatiere($this->trimestre())));
+        // (12 + 16 + 9 × 2 + 15 × 2) / (1 + 1 + 2 + 2) = 76 / 6 = 12,666…, arrondi par défaut.
+        $this->assertSame('12.66', $moteur->arrondir($moteur->moyenneMatiere($this->trimestre())));
     }
 
     public function test_note_ramenee_sur_20_et_coefficient_propre(): void
@@ -62,14 +62,30 @@ class MoteurMoyennesTest extends TestCase
         $this->assertNull($zero->moyenneMatiere([$this->note('DS', null, etat: EtatNote::Dispense)]), 'Dispensé toute la période : « NC ».');
     }
 
-    /** CA-EVA-04 : 12,456 et 12,454 affichées 12,46 et 12,45, rangs distincts ; égalité : « ex » et rang suivant sauté. */
-    public function test_arrondi_imprime_et_rangs(): void
+    /** D14 (bulletin ivoirien réel) : moyenne imprimée arrondie par défaut, réglage proposé par défaut. */
+    public function test_arrondi_par_defaut_comme_le_bulletin_officiel(): void
     {
         $moteur = new MoteurMoyennes;
+        $this->assertTrue($moteur->arrondiParDefaut());
+        $this->assertSame('10.93', $moteur->arrondir('10.938'));
+        $this->assertSame('12.45', $moteur->arrondir('12.456'));
+        $this->assertSame('8.29', $moteur->arrondir('8.2955'));
+        $this->assertSame('12.4', (new MoteurMoyennes(decimales: 1))->arrondir('12.45'));
+        $this->assertSame('12.50', $moteur->arrondir('12.5'), 'Une valeur déjà imprimée ne bouge pas.');
+
+        // 31/3 et 35/3 de même poids font 11 ; à 24 décimales le calcul rend 10,999…9, qui ne doit pas s'imprimer 10,99.
+        $onze = [$this->note('DS', '10'), $this->note('DS', '10'), $this->note('DS', '11'), $this->note('COMP', '11'), $this->note('COMP', '12'), $this->note('COMP', '12')];
+        $this->assertSame('11.00', $moteur->arrondir($moteur->moyenneMatiere($onze)));
+    }
+
+    /** CA-EVA-04, réglage « au plus proche » : 12,456 et 12,454 affichées 12,46 et 12,45, rangs distincts ; égalité : « ex » et rang suivant sauté. */
+    public function test_arrondi_au_plus_proche_et_rangs(): void
+    {
+        $moteur = new MoteurMoyennes(arrondi: MoteurMoyennes::PLUS_PROCHE);
         $this->assertSame('12.46', $moteur->arrondir('12.456'));
         $this->assertSame('12.45', $moteur->arrondir('12.454'));
         $this->assertSame('12.46', $moteur->arrondir('12.455'), 'Au demi supérieur.');
-        $this->assertSame('12.5', (new MoteurMoyennes(decimales: 1))->arrondir('12.45'));
+        $this->assertSame('12.5', (new MoteurMoyennes(decimales: 1, arrondi: MoteurMoyennes::PLUS_PROCHE))->arrondir('12.45'));
 
         $this->assertSame(['a' => '1er', 'b' => '2e'], $moteur->rangs(['a' => '12.46', 'b' => '12.45']));
         $this->assertSame(
@@ -83,17 +99,31 @@ class MoteurMoyennesTest extends TestCase
     public function test_statistiques_de_la_classe(): void
     {
         $moteur = new MoteurMoyennes;
+        // Sur les moyennes imprimées 12,40, 8,00 et 15,55 : 35,95 / 3 = 11,983…
         $this->assertSame(
-            ['moyenne' => '11.99', 'plus_forte' => '15.56', 'plus_faible' => '8.00', 'classes' => 3, 'au_moins_10' => 2],
+            ['moyenne' => '11.98', 'plus_forte' => '15.55', 'plus_faible' => '8.00', 'classes' => 3, 'au_moins_10' => 2],
             $moteur->statistiques(['12.4', '8', '15.555']),
         );
-        $this->assertSame(1, $moteur->statistiques(['9.996'])['au_moins_10'], 'Imprimée 10,00 : comptée au moins 10, comme sur le relevé.');
+        $this->assertSame(0, $moteur->statistiques(['9.996'])['au_moins_10'], 'Imprimée 9,99 : pas comptée au moins 10, comme sur le relevé.');
         $this->assertSame(0, $moteur->statistiques([])['classes']);
+
+        $exactes = new MoteurMoyennes(arrondi: MoteurMoyennes::PLUS_PROCHE, surImprimees: false);
+        $this->assertSame(
+            ['moyenne' => '11.99', 'plus_forte' => '15.56', 'plus_faible' => '8.00', 'classes' => 3, 'au_moins_10' => 2],
+            $exactes->statistiques(['12.4', '8', '15.555']),
+        );
+        $this->assertSame(1, $exactes->statistiques(['9.996'])['au_moins_10'], 'Imprimée 10,00 au plus proche : comptée au moins 10.');
     }
 
     public function test_un_reglage_inconnu_est_refuse(): void
     {
         $this->expectException(InvalidArgumentException::class);
         new MoteurMoyennes('mediane');
+    }
+
+    public function test_un_arrondi_inconnu_est_refuse(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        new MoteurMoyennes(arrondi: 'superieur');
     }
 }

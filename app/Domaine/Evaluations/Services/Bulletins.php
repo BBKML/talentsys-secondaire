@@ -411,7 +411,8 @@ final class Bulletins
                 'moyenne_classe' => $virgule($colonne['statistiques']['moyenne']),
             ];
             if ($saMatiere['exacte'] !== null && ! $colonne['facultative']) {
-                $groupes[$cle]['points'] = bcadd($groupes[$cle]['points'], bcmul($saMatiere['exacte'], $colonne['coefficient'], 24), 24);
+                // Bilan du groupe sur les moyennes retenues, comme la moyenne générale.
+                $groupes[$cle]['points'] = bcadd($groupes[$cle]['points'], bcmul($moteur->retenue($saMatiere['exacte']), $colonne['coefficient'], 24), 24);
                 $groupes[$cle]['coefficients'] = bcadd($groupes[$cle]['coefficients'], $colonne['coefficient'], 24);
             }
         }

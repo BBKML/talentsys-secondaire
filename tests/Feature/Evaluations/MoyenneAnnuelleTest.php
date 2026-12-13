@@ -71,9 +71,9 @@ class MoyenneAnnuelleTest extends EvaluationsTestCase
 
         // (10 + 24 + 28) / 5 = 12,40 (et non 12,00 en poids égaux).
         $this->assertSame('12.40', $annuels['eleves'][0]['moyenne']);
-        // 2e trimestre non classé : retiré avec son poids, (10 × 1 + 14 × 2) / 3 = 12,67.
+        // 2e trimestre non classé : retiré avec son poids, (10 × 1 + 14 × 2) / 3 = 12,666…, arrondi par défaut.
         $this->assertNull($annuels['eleves'][1]['periodes'][$this->trimestres[1]->id]['moyenne']);
-        $this->assertSame('12.67', $annuels['eleves'][1]['moyenne']);
+        $this->assertSame('12.66', $annuels['eleves'][1]['moyenne']);
         $this->assertSame('8.00', $annuels['eleves'][2]['moyenne']);
 
         $this->poidsEgaux();

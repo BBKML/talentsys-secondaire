@@ -31,6 +31,10 @@ class Evaluations extends Component
 
     public string $decimales = '2';
 
+    public string $arrondi = 'defaut';
+
+    public string $generale = 'imprimees';
+
     public string $seuil = '50';
 
     public string $facultative = 'bonus';
@@ -81,6 +85,7 @@ class Evaluations extends Component
         $valeurs = $reglages->lire($entite->pourSaisie());
         [$this->pas, $this->methode, $this->absence, $this->decimales, $this->seuil, $this->facultative] =
             [$valeurs['pas'], $valeurs['methode'], $valeurs['absence'], $valeurs['decimales'], $valeurs['seuil'], $valeurs['facultative']];
+        [$this->arrondi, $this->generale] = [$valeurs['arrondi'], $valeurs['generale']];
         [$this->tableauHonneur, $this->encouragements, $this->felicitations, $this->avertissement, $this->blame] =
             [$valeurs['tableau_honneur'], $valeurs['encouragements'], $valeurs['felicitations'], $valeurs['avertissement'], $valeurs['blame']];
         [$this->rangMatiere, $this->professeurs, $this->pied] = [$valeurs['rang_matiere'], $valeurs['professeurs'], $valeurs['pied']];
@@ -94,7 +99,7 @@ class Evaluations extends Component
         try {
             $reglages->enregistrer([
                 'pas' => $this->pas, 'methode' => $this->methode, 'absence' => $this->absence, 'decimales' => $this->decimales,
-                'seuil' => $this->seuil, 'facultative' => $this->facultative, 'tableau_honneur' => $this->tableauHonneur,
+                'arrondi' => $this->arrondi, 'generale' => $this->generale, 'seuil' => $this->seuil, 'facultative' => $this->facultative, 'tableau_honneur' => $this->tableauHonneur,
                 'encouragements' => $this->encouragements, 'felicitations' => $this->felicitations, 'avertissement' => $this->avertissement,
                 'blame' => $this->blame, 'rang_matiere' => $this->rangMatiere, 'professeurs' => $this->professeurs, 'pied' => $this->pied,
                 'annuelle' => $this->annuelle, 'admission' => $this->admission, 'exclusion' => $this->exclusion,

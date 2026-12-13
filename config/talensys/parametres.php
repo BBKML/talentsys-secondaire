@@ -29,8 +29,14 @@ return [
     'evaluations.moyenne.methode' => 'par_type',
     // Absence non justifiée à une évaluation : « zero » (compte 0) ou « exclue » du calcul.
     'evaluations.moyenne.absence' => 'zero',
-    // Décimales imprimées (arrondi au demi supérieur) : 1 ou 2.
+    // Décimales imprimées : 1 ou 2.
     'evaluations.moyenne.decimales' => 2,
+    // D14, relevé sur un bulletin ivoirien réel (13/12/2026) : moyenne imprimée arrondie « defaut »
+    // (tronquée : 10,938 → 10,93) ou au « plus_proche » (10,938 → 10,94) ;
+    'evaluations.moyenne.arrondi' => 'defaut',
+    // moyenne générale, points, bilans de groupe, moyenne annuelle et statistiques calculés sur les
+    // moyennes de matière « imprimees » (comme le bulletin officiel) ou « exactes ».
+    'evaluations.moyenne.generale' => 'imprimees',
     // §6, conseil de classe (L4-b), valeurs proposées ⚠ :
     // non classé si moins de ce pourcentage des coefficients est noté ;
     'evaluations.classement.seuil' => '50',

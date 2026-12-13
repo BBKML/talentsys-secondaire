@@ -9,8 +9,10 @@ use InvalidArgumentException;
  * Moteur de calcul des moyennes (cahier des charges §6), sans accès à la base :
  * il reçoit des notes et des réglages et rend un résultat. Les calculs
  * intermédiaires gardent 24 décimales ; seule la valeur affichée est arrondie.
- * Les réglages marqués ⚠ au §6 sont des paramètres de l'établissement, à confirmer
- * sur les bulletins réels (D14).
+ * Les réglages marqués ⚠ au §6 sont des paramètres de l'établissement. Réglages
+ * par défaut relevés sur un bulletin ivoirien réel (D14, 13/12/2026) : moyennes
+ * imprimées arrondies par défaut (tronquées), et moyenne générale, points et
+ * statistiques calculés à partir des moyennes de matière imprimées.
  *
  * Une note à calculer : array{etat: EtatNote, valeur: ?string, bareme: string,
  * type: int|string, poids: string, coefficient: string}.
@@ -23,15 +25,35 @@ final class MoteurMoyennes
     /** Méthode B (proposée par défaut) : moyenne de chaque type, puis moyenne pondérée des types présents. */
     public const PAR_TYPE = 'par_type';
 
+    /** Arrondi par défaut (proposé par défaut, comme le bulletin officiel) : 10,938 s'imprime 10,93. */
+    public const PAR_DEFAUT = 'defaut';
+
+    /** Arrondi au plus proche, le demi vers le haut : 10,935 s'imprime 10,94. */
+    public const PLUS_PROCHE = 'plus_proche';
+
     private const ECHELLE = 24;
 
+    /**
+     * Décimales gardées avant d'arrondir : une division à 24 décimales rend 10,999…9
+     * pour 11 ; sans ce palier, l'arrondi par défaut imprimerait 10,99.
+     */
+    private const PALIER = 12;
+
+    /**
+     * @param  bool  $surImprimees  moyenne générale, points et statistiques calculés à partir des moyennes imprimées
+     */
     public function __construct(
         private readonly string $methode = self::PAR_TYPE,
         private readonly bool $absenceCompteZero = true,
         private readonly int $decimales = 2,
+        private readonly string $arrondi = self::PAR_DEFAUT,
+        private readonly bool $surImprimees = true,
     ) {
         if (! in_array($methode, [self::DIRECTE, self::PAR_TYPE], true)) {
             throw new InvalidArgumentException("Méthode de calcul inconnue : $methode");
+        }
+        if (! in_array($arrondi, [self::PAR_DEFAUT, self::PLUS_PROCHE], true)) {
+            throw new InvalidArgumentException("Arrondi inconnu : $arrondi");
         }
         if ($decimales < 0 || $decimales > 4) {
             throw new InvalidArgumentException('Nombre de décimales hors limites.');
@@ -46,6 +68,21 @@ final class MoteurMoyennes
     public function absenceCompteZero(): bool
     {
         return $this->absenceCompteZero;
+    }
+
+    public function arrondiParDefaut(): bool
+    {
+        return $this->arrondi === self::PAR_DEFAUT;
+    }
+
+    public function surImprimees(): bool
+    {
+        return $this->surImprimees;
+    }
+
+    public function decimales(): int
+    {
+        return $this->decimales;
     }
 
     /**
@@ -94,13 +131,24 @@ final class MoteurMoyennes
         return $this->ponderee($moyennesDesTypes);
     }
 
-    /** Valeur imprimée : arrondie au demi supérieur (§6, « 2 décimales » par défaut). */
+    /** Valeur imprimée (§6, « 2 décimales » par défaut) : arrondie par défaut ou au plus proche, selon le réglage. */
     public function arrondir(string $valeur): string
     {
-        $demi = '0.'.str_repeat('0', $this->decimales).'5';
-
         // bcadd tronque à l'échelle demandée : ajouter le demi puis tronquer arrondit au demi supérieur.
-        return bcadd($valeur, $demi, $this->decimales);
+        $stable = bcadd($valeur, '0.'.str_repeat('0', self::PALIER).'5', self::PALIER);
+
+        return $this->arrondiParDefaut()
+            ? bcadd($stable, '0', $this->decimales)
+            : bcadd($stable, '0.'.str_repeat('0', $this->decimales).'5', $this->decimales);
+    }
+
+    /**
+     * Moyenne de matière qui entre dans la moyenne générale, les points et les
+     * statistiques : la valeur imprimée, ou la valeur exacte, selon le réglage.
+     */
+    public function retenue(string $exacte): string
+    {
+        return $this->surImprimees ? $this->arrondir($exacte) : $exacte;
     }
 
     /**
@@ -138,7 +186,8 @@ final class MoteurMoyennes
     }
 
     /**
-     * Statistiques (§6.6) sur les moyennes exactes des élèves classés ; valeurs rendues arrondies.
+     * Statistiques (§6.6) sur les moyennes retenues des élèves classés (imprimées ou
+     * exactes, selon le réglage) ; valeurs rendues arrondies.
      *
      * @param  list<string>  $moyennes
      * @return array{moyenne: ?string, plus_forte: ?string, plus_faible: ?string, classes: int, au_moins_10: int}
@@ -148,6 +197,7 @@ final class MoteurMoyennes
         if ($moyennes === []) {
             return ['moyenne' => null, 'plus_forte' => null, 'plus_faible' => null, 'classes' => 0, 'au_moins_10' => 0];
         }
+        $moyennes = array_map(fn (string $m) => $this->retenue($m), $moyennes);
         $somme = '0';
         $plusForte = $plusFaible = $moyennes[0];
         $auMoins10 = 0;

@@ -64,6 +64,11 @@ applique les migrations (additives) et resynchronise les droits.
   bulletin papier.
 
 ### Changements visibles
+- **Calcul des moyennes comme sur le bulletin** : les moyennes sont arrondies par défaut
+  (tronquées) à 2 décimales ; moyenne générale, points, bilans des groupes, moyenne annuelle et
+  statistiques se calculent sur les moyennes imprimées. Les deux règles se changent dans
+  Paramètres › Évaluations (« au plus proche », « sur les moyennes exactes »). Les bulletins déjà
+  validés restent tels quels.
 - Le menu de l'administrateur est fixé à ses 7 écrans ; la bibliothèque est dans « Aussi », comme
   pour les enseignants (menu plein).
 - Une adresse e-mail mal formée est refusée à l'enregistrement d'un compte.
