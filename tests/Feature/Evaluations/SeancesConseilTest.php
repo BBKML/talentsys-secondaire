@@ -320,4 +320,44 @@ class SeancesConseilTest extends EvaluationsTestCase
         $this->assertSame(Sanction::Avertissement, DecisionConseil::query()->where('conseil_classe_id', $this->conseil()->id)->where('inscription_id', $this->eleves[2]->id)->value('sanction_travail'));
         $this->assertSame([], $this->seances->bilan($this->conseil())['non_examines'], 'tous examinés : la clôture se fait à l’écran');
     }
+
+    /**
+     * Fiche reprenant les propositions retenues : les cases confirmées notent l'élève « examiné » ;
+     * une ligne en erreur ne montre que ses erreurs ; l'appréciation relue se compare sans tenir
+     * compte des retours à la ligne ni des espaces doublés.
+     */
+    public function test_fiche_qui_confirme_les_propositions_retenues(): void
+    {
+        $this->stockageIsole();
+        [$adou, $brou, $coulibaly] = array_map(fn ($i) => $i->eleve->matricule, $this->eleves);
+        $import = app(ImportConseil::class);
+        $this->ouvrir();
+        $this->seances->retenirPropositions($this->conseil(), null, $this->directeur);
+
+        $relu = IOFactory::load($this->ficheRemplie([]))->getSheet(0)->toArray();
+        $this->assertSame(['TH', 'aucune'], [$relu[4][5], $relu[6][5]], 'la distinction « aucune » s’écrit comme dans la liste déroulante');
+
+        $lignes = $import->analyser($this->conseil(), $this->ficheRemplie([
+            $adou => ['J' => "Bon   trimestre,\nà poursuivre."],
+            $coulibaly => ['F' => 'médaille', 'G' => 'avertissement'],
+        ]));
+        $this->assertSame(['Appréciation générale : Bon trimestre, à poursuivre.'], $lignes[0]['libelles']);
+        $this->assertSame([[], ['Cases inchangées : élève noté « examiné ».'], true], [$lignes[1]['valeurs'], $lignes[1]['libelles'], $lignes[1]['examiner']]);
+        $this->assertSame([], $lignes[2]['libelles'], 'ligne en erreur : rien ne laisse croire à un enregistrement partiel');
+        $this->assertNotSame([], $lignes[2]['erreurs']);
+
+        $this->assertSame(2, $import->importer($this->conseil(), $lignes, $this->censeur));
+        $this->assertSame([$this->eleves[2]->eleve->nomComplet()], $this->seances->bilan($this->conseil())['non_examines']);
+        $this->assertSame('Bon trimestre, à poursuivre.', app(Resultats::class)->classe($this->sixieme1, $this->trimestre, $this->conseil())['eleves'][0]['appreciation']);
+
+        // Fiche retéléchargée : même texte recopié avec un retour à la ligne, rien de nouveau pour Adou ;
+        // la ligne de Coulibaly reprend ses propositions retenues et le note « examiné ».
+        $relue = $import->analyser($this->conseil(), $this->ficheRemplie([$adou => ['J' => "Bon trimestre,\nà poursuivre."]]));
+        $this->assertSame([[], [], false], [$relue[0]['valeurs'], $relue[0]['libelles'], $relue[0]['examiner']]);
+        $this->assertFalse($relue[1]['examiner'], 'Brou est déjà examiné');
+        $this->assertTrue($relue[2]['examiner']);
+        $this->assertSame(1, $import->importer($this->conseil(), $relue, $this->censeur));
+        $this->assertSame([], $this->seances->bilan($this->conseil())['non_examines'], 'la clôture peut se faire');
+        $this->refus(fn () => $import->importer($this->conseil(), [$relue[0]], $this->censeur), 'Rien à enregistrer');
+    }
 }

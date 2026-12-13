@@ -16,6 +16,7 @@ use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Worksheet\PageSetup;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Throwable;
@@ -25,8 +26,9 @@ use Throwable;
  * rangs, propositions du barème, cases des décisions) s'imprime pour la réunion, puis se remplit
  * et se dépose pendant la séance ouverte dans le logiciel (étape « Examen individuel »). Chaque
  * case est contrôlée et montrée avant d'être enregistrée par SeancesConseil::decider (droits du
- * président, journal) ; un élève dont une case est remplie est noté « examiné ». La clôture se
- * fait ensuite à l'écran, comme pour une séance tenue en direct. Une case vide ne change rien.
+ * président, journal) ; un élève dont une case est remplie est noté « examiné », même si la case
+ * reprend la décision déjà enregistrée. La clôture se fait ensuite à l'écran, comme pour une
+ * séance tenue en direct. Une case vide ne change rien.
  */
 final class ImportConseil
 {
@@ -38,6 +40,9 @@ final class ImportConseil
     ];
 
     private const DECISIONS = ['distinction', 'sanction_travail', 'sanction_conduite', 'note_conduite', 'appreciation', 'observation_conseil'];
+
+    /** Longueur de l'observation confidentielle, la même que dans SeancesConseil::decider. */
+    private const LONGUEUR_MAX_OBSERVATION = 2000;
 
     public function __construct(
         private readonly Resultats $resultats,
@@ -60,22 +65,8 @@ final class ImportConseil
         $feuille->fromArray(array_values(self::COLONNES), null, 'A4');
         $ligneExcel = 5;
         foreach ($lignes as $ligne) {
-            $d = $decisions->get($ligne['inscription']->id);
-            $valeurs = [
-                $ligne['inscription']->eleve->matricule,
-                mb_strtoupper($ligne['inscription']->eleve->nom).' '.$ligne['inscription']->eleve->prenoms,
-                $ligne['moyenne'] === null ? '' : str_replace('.', ',', (string) $ligne['moyenne']),
-                $ligne['classe'] ? (string) $ligne['rang'] : 'NC',
-                $ligne['distinction_proposee']->court().' · '.$ligne['sanction_travail_proposee']->court(),
-                $d?->distinction?->court() ?? '',
-                $d?->sanction_travail?->court() ?? '',
-                $d !== null && $d->sanction_conduite !== Sanction::Aucune ? $d->sanction_conduite->court() : '',
-                $d?->note_conduite === null ? '' : str_replace('.', ',', (string) $d->note_conduite),
-                (string) ($ligne['appreciation'] ?? ''),
-                (string) ($d->observation_conseil ?? ''),
-            ];
-            foreach ($valeurs as $colonne => $valeur) {
-                $feuille->setCellValueExplicit([$colonne + 1, $ligneExcel], (string) $valeur, DataType::TYPE_STRING);
+            foreach ($this->ligneFiche($ligne, $decisions->get($ligne['inscription']->id)) as $colonne => $valeur) {
+                $feuille->setCellValueExplicit([$colonne + 1, $ligneExcel], $valeur, DataType::TYPE_STRING);
             }
             $ligneExcel++;
         }
@@ -88,7 +79,7 @@ final class ImportConseil
         }
         $feuille->getStyle('A1')->getFont()->setBold(true)->setSize(13);
         $feuille->getStyle('A4:K4')->getFont()->setBold(true);
-        $feuille->getStyle('A4:K'.$derniere)->getBorders()->getAllBorders()->setBorderStyle('thin');
+        $feuille->getStyle('A4:K'.$derniere)->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
         $feuille->getStyle('J5:K'.$derniere)->getAlignment()->setWrapText(true);
         foreach (['A' => 14, 'B' => 30, 'C' => 9, 'D' => 6, 'E' => 18, 'F' => 13, 'G' => 13, 'H' => 13, 'I' => 9, 'J' => 40, 'K' => 30] as $colonne => $largeur) {
             $feuille->getColumnDimension($colonne)->setWidth($largeur);
@@ -104,11 +95,122 @@ final class ImportConseil
     }
 
     /**
-     * Lit la fiche remplie et contrôle chaque case, sans rien enregistrer.
+     * Lit la fiche remplie et contrôle chaque case, sans rien enregistrer. Une ligne en erreur est
+     * ignorée en entier : elle ne montre alors que ses erreurs.
      *
-     * @return list<array{inscription_id: ?int, ligne: int, eleve: string, valeurs: array<string, string>, libelles: list<string>, erreurs: list<string>}>
+     * @return list<array{inscription_id: ?int, ligne: int, eleve: string, valeurs: array<string, string>, libelles: list<string>, erreurs: list<string>, examiner: bool}>
      */
     public function analyser(ConseilClasse $conseil, string $chemin): array
+    {
+        $tableau = $this->lireFiche($chemin);
+
+        $conseil->loadMissing(['classe', 'periode']);
+        $eleves = collect($this->resultats->classe($conseil->classe, $conseil->periode, $conseil)['eleves'])
+            ->keyBy(fn (array $l) => mb_strtoupper(trim($l['inscription']->eleve->matricule)));
+        $decisions = DecisionConseil::query()->where('conseil_classe_id', $conseil->id)->get()->keyBy('inscription_id');
+        $cles = array_keys(self::COLONNES);
+        $vus = [];
+        $resultat = [];
+        foreach (array_slice($tableau, 4, null, true) as $index => $cellules) {
+            $cases = array_combine($cles, array_map(fn ($v) => trim((string) $v), array_pad(array_slice($cellules, 0, count($cles)), count($cles), '')));
+            if (implode('', $cases) === '') {
+                continue;
+            }
+            $numero = $index + 1;
+            $ligne = $cases['matricule'] === '' ? null : $eleves->get(mb_strtoupper($cases['matricule']));
+            $controle = ['valeurs' => [], 'libelles' => [], 'erreurs' => [], 'examiner' => false];
+            if ($cases['matricule'] === '') {
+                $controle['erreurs'][] = 'Matricule manquant : recopiez celui de l’élève depuis la fiche du conseil.';
+            } elseif ($ligne === null) {
+                $controle['erreurs'][] = 'Matricule « '.$cases['matricule'].' » : élève absent de ce conseil.';
+            } elseif (isset($vus[$ligne['inscription']->id])) {
+                $controle['erreurs'][] = 'Même élève que la ligne '.$vus[$ligne['inscription']->id].'.';
+            } else {
+                $vus[$ligne['inscription']->id] = $numero;
+                $controle = $this->controler($cases, $ligne, $decisions->get($ligne['inscription']->id), $conseil->entite_id);
+            }
+            $resultat[] = [
+                'inscription_id' => $ligne === null ? null : $ligne['inscription']->id,
+                'ligne' => $numero,
+                'eleve' => $ligne === null ? $cases['eleve'] : $ligne['inscription']->eleve->nomComplet(),
+            ] + $controle;
+        }
+        if ($resultat === []) {
+            throw new RegleMetierException('La fiche ne contient aucune ligne d’élève.');
+        }
+
+        return $resultat;
+    }
+
+    /**
+     * Enregistre les décisions des lignes sans erreur, pendant la séance ouverte ; tout ou rien.
+     * Une ligne dont les cases reprennent l'enregistré note seulement l'élève « examiné ».
+     *
+     * @param  list<array{inscription_id: ?int, valeurs: array<string, string>, erreurs: list<string>, examiner?: bool}>  $lignes
+     * @return int élèves mis à jour
+     */
+    public function importer(ConseilClasse $conseil, array $lignes, User $auteur): int
+    {
+        if ($conseil->fresh()?->statut !== StatutConseil::EnCours) {
+            throw new RegleMetierException('Ouvrez d’abord la séance (étape « Ouverture » : présences pointées d’après la feuille d’émargement), puis déposez la fiche.');
+        }
+        $aEnregistrer = array_values(array_filter($lignes, fn (array $l) => $l['erreurs'] === [] && $l['inscription_id'] !== null
+            && ($l['valeurs'] !== [] || ($l['examiner'] ?? false))));
+        if ($aEnregistrer === []) {
+            throw new RegleMetierException('Rien à enregistrer dans la fiche : remplissez les cases des élèves examinés ou corrigez les lignes en erreur.');
+        }
+
+        return DB::transaction(function () use ($conseil, $aEnregistrer, $auteur) {
+            $inscriptions = Inscription::query()->whereIn('id', array_column($aEnregistrer, 'inscription_id'))->get()->keyBy('id');
+            foreach ($aEnregistrer as $ligne) {
+                $inscription = $inscriptions[$ligne['inscription_id']];
+                if ($ligne['valeurs'] === []) {
+                    $this->seances->examiner($conseil, $inscription, $auteur);
+
+                    continue;
+                }
+                foreach ($ligne['valeurs'] as $champ => $valeur) {
+                    $this->seances->decider($conseil, $inscription, $champ, $valeur, $auteur);
+                }
+            }
+
+            return count($aEnregistrer);
+        });
+    }
+
+    /**
+     * Cases d'un élève sur la fiche, dans l'ordre de COLONNES.
+     *
+     * @param  array<string, mixed>  $ligne
+     * @return list<string>
+     */
+    private function ligneFiche(array $ligne, ?DecisionConseil $d): array
+    {
+        $eleve = $ligne['inscription']->eleve;
+
+        return [
+            (string) $eleve->matricule,
+            mb_strtoupper($eleve->nom).' '.$eleve->prenoms,
+            $ligne['moyenne'] === null ? '' : str_replace('.', ',', (string) $ligne['moyenne']),
+            $ligne['classe'] ? (string) $ligne['rang'] : 'NC',
+            // Le barème ne propose rien pour un élève non classé (SeancesConseil::retenirPropositions).
+            $ligne['classe'] ? $ligne['distinction_proposee']->court().' · '.$ligne['sanction_travail_proposee']->court() : '',
+            // Même libellé que la liste déroulante de la colonne (« aucune », pas « — »).
+            $d?->distinction === Distinction::Aucune ? 'aucune' : ($d?->distinction?->court() ?? ''),
+            $d?->sanction_travail?->court() ?? '',
+            $d !== null && $d->sanction_conduite !== Sanction::Aucune ? $d->sanction_conduite->court() : '',
+            $d?->note_conduite === null ? '' : str_replace('.', ',', (string) $d->note_conduite),
+            (string) ($ligne['appreciation'] ?? ''),
+            (string) ($d->observation_conseil ?? ''),
+        ];
+    }
+
+    /**
+     * Tableau de la feuille, après contrôle du format et des en-têtes.
+     *
+     * @return array<int, array<int, mixed>>
+     */
+    private function lireFiche(string $chemin): array
     {
         try {
             $lecteur = IOFactory::createReader('Xlsx');
@@ -125,88 +227,50 @@ final class ImportConseil
             throw new RegleMetierException('Les colonnes ne sont pas celles de la fiche du conseil : téléchargez la fiche de ce conseil.');
         }
 
-        $conseil->loadMissing(['classe', 'periode']);
-        $eleves = collect($this->resultats->classe($conseil->classe, $conseil->periode, $conseil)['eleves'])
-            ->keyBy(fn (array $l) => mb_strtoupper(trim($l['inscription']->eleve->matricule)));
-        $decisions = DecisionConseil::query()->where('conseil_classe_id', $conseil->id)->get()->keyBy('inscription_id');
-        $cles = array_keys(self::COLONNES);
-        $vus = [];
-        $resultat = [];
-        foreach (array_slice($tableau, 4, null, true) as $index => $cellules) {
-            $cases = array_combine($cles, array_map(fn ($v) => trim((string) $v), array_pad(array_slice($cellules, 0, count($cles)), count($cles), '')));
-            if (implode('', $cases) === '') {
-                continue;
-            }
-            $ligne = $eleves->get(mb_strtoupper($cases['matricule']));
-            $erreurs = [];
-            $valeurs = [];
-            $libelles = [];
-            if ($ligne === null) {
-                $erreurs[] = 'Matricule « '.$cases['matricule'].' » : élève absent de ce conseil.';
-            } elseif (isset($vus[$ligne['inscription']->id])) {
-                $erreurs[] = 'Même élève que la ligne '.$vus[$ligne['inscription']->id].'.';
-            } else {
-                $vus[$ligne['inscription']->id] = $index + 1;
-                $avant = $this->valeursActuelles($decisions->get($ligne['inscription']->id), $ligne);
-                foreach (self::DECISIONS as $champ) {
-                    if ($cases[$champ] === '') {
-                        continue;
-                    }
-                    try {
-                        $valeur = $this->lire($champ, $cases[$champ], $conseil->entite_id);
-                    } catch (RegleMetierException $e) {
-                        $erreurs[] = self::COLONNES[$champ].' : '.$e->getMessage();
-
-                        continue;
-                    }
-                    if (($avant[$champ] ?? '') !== $valeur) {
-                        $valeurs[$champ] = $valeur;
-                        $libelles[] = self::COLONNES[$champ].' : '.$this->libelle($champ, $valeur);
-                    }
-                }
-            }
-            $resultat[] = [
-                'inscription_id' => $ligne === null ? null : $ligne['inscription']->id,
-                'ligne' => $index + 1,
-                'eleve' => $ligne === null ? $cases['eleve'] : $ligne['inscription']->eleve->nomComplet(),
-                'valeurs' => $erreurs === [] ? $valeurs : [],
-                'libelles' => $libelles,
-                'erreurs' => $erreurs,
-            ];
-        }
-        if ($resultat === []) {
-            throw new RegleMetierException('La fiche ne contient aucune ligne d’élève.');
-        }
-
-        return $resultat;
+        return $tableau;
     }
 
     /**
-     * Enregistre les décisions des lignes sans erreur, pendant la séance ouverte ; tout ou rien.
+     * Cases de décision d'un élève reconnu : ce qui change, ce qui est refusé, et s'il reste
+     * seulement à le noter « examiné » (cases remplies, identiques à l'enregistré).
      *
-     * @param  list<array{inscription_id: ?int, valeurs: array<string, string>, erreurs: list<string>}>  $lignes
-     * @return int élèves mis à jour
+     * @param  array<string, string>  $cases
+     * @param  array<string, mixed>  $ligne
+     * @return array{valeurs: array<string, string>, libelles: list<string>, erreurs: list<string>, examiner: bool}
      */
-    public function importer(ConseilClasse $conseil, array $lignes, User $auteur): int
+    private function controler(array $cases, array $ligne, ?DecisionConseil $decision, int $entiteId): array
     {
-        if ($conseil->fresh()?->statut !== StatutConseil::EnCours) {
-            throw new RegleMetierException('Ouvrez d’abord la séance (étape « Ouverture » : présences pointées d’après la feuille d’émargement), puis déposez la fiche.');
-        }
-        $aEnregistrer = array_values(array_filter($lignes, fn (array $l) => $l['erreurs'] === [] && $l['inscription_id'] !== null && $l['valeurs'] !== []));
-        if ($aEnregistrer === []) {
-            throw new RegleMetierException('Aucune décision nouvelle ou modifiée dans la fiche : corrigez les lignes en erreur ou remplissez les cases.');
-        }
-
-        return DB::transaction(function () use ($conseil, $aEnregistrer, $auteur) {
-            $inscriptions = Inscription::query()->whereIn('id', array_column($aEnregistrer, 'inscription_id'))->get()->keyBy('id');
-            foreach ($aEnregistrer as $ligne) {
-                foreach ($ligne['valeurs'] as $champ => $valeur) {
-                    $this->seances->decider($conseil, $inscriptions[$ligne['inscription_id']], $champ, $valeur, $auteur);
-                }
+        $avant = $this->valeursActuelles($decision, $ligne);
+        $valeurs = [];
+        $libelles = [];
+        $erreurs = [];
+        $remplie = false;
+        foreach (self::DECISIONS as $champ) {
+            if ($cases[$champ] === '') {
+                continue;
             }
+            $remplie = true;
+            try {
+                $valeur = $this->lire($champ, $cases[$champ], $entiteId);
+            } catch (RegleMetierException $e) {
+                $erreurs[] = self::COLONNES[$champ].' : '.$e->getMessage();
 
-            return count($aEnregistrer);
-        });
+                continue;
+            }
+            if ($avant[$champ] !== $valeur) {
+                $valeurs[$champ] = $valeur;
+                $libelles[] = self::COLONNES[$champ].' : '.$this->libelle($champ, $valeur);
+            }
+        }
+        if ($erreurs !== []) {
+            return ['valeurs' => [], 'libelles' => [], 'erreurs' => $erreurs, 'examiner' => false];
+        }
+        $examiner = $remplie && $valeurs === [] && $decision?->examine_le === null;
+        if ($examiner) {
+            $libelles[] = 'Cases inchangées : élève noté « examiné ».';
+        }
+
+        return ['valeurs' => $valeurs, 'libelles' => $libelles, 'erreurs' => [], 'examiner' => $examiner];
     }
 
     /** Valeur enregistrable d'une case (valeur d'énumération, note « 15.00 », texte). */
@@ -229,9 +293,23 @@ final class ImportConseil
                 default => throw new RegleMetierException('choisissez aucune, avertissement ou blâme.'),
             })->value,
             'note_conduite' => $this->noteConduite($saisie, $entiteId),
-            'appreciation' => mb_strlen($saisie) > Appreciations::LONGUEUR_MAX_GENERALE ? throw new RegleMetierException('l’appréciation tient en '.Appreciations::LONGUEUR_MAX_GENERALE.' caractères.') : $saisie,
-            default => mb_strlen($saisie) > 2000 ? throw new RegleMetierException('l’observation tient en 2 000 caractères.') : $saisie,
+            // Espaces et retours à la ligne réduits comme à l'enregistrement (Appreciations::saisir) :
+            // le texte relu se compare à l'enregistré et se mesure comme lui.
+            'appreciation' => $this->texteLimite(preg_replace('/\s+/u', ' ', $saisie) ?? $saisie, Appreciations::LONGUEUR_MAX_GENERALE,
+                'l’appréciation générale tient en '.Appreciations::LONGUEUR_MAX_GENERALE.' caractères : raccourcissez-la.'),
+            'observation_conseil' => $this->texteLimite(str_replace("\r\n", "\n", $saisie), self::LONGUEUR_MAX_OBSERVATION,
+                'l’observation tient en 2 000 caractères : raccourcissez-la.'),
+            default => throw new RegleMetierException('Case inconnue.'),
         };
+    }
+
+    private function texteLimite(string $texte, int $maximum, string $refus): string
+    {
+        if (mb_strlen($texte) > $maximum) {
+            throw new RegleMetierException($refus);
+        }
+
+        return $texte;
     }
 
     private function noteConduite(string $saisie, int $entiteId): string
@@ -261,9 +339,9 @@ final class ImportConseil
     private function valeursActuelles(?DecisionConseil $d, array $ligne): array
     {
         return [
-            'distinction' => $d?->distinction->value ?? '',
-            'sanction_travail' => $d?->sanction_travail->value ?? '',
-            'sanction_conduite' => $d?->sanction_conduite->value ?? 'aucune',
+            'distinction' => $d->distinction->value ?? '',
+            'sanction_travail' => $d->sanction_travail->value ?? '',
+            'sanction_conduite' => $d->sanction_conduite->value ?? Sanction::Aucune->value,
             'note_conduite' => $d?->note_conduite === null ? '' : (string) $d->note_conduite,
             'appreciation' => (string) ($ligne['appreciation'] ?? ''),
             'observation_conseil' => (string) ($d->observation_conseil ?? ''),
