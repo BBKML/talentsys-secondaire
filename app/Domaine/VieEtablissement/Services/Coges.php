@@ -17,6 +17,7 @@ use App\Domaine\VieEtablissement\Enums\CategorieCoges;
 use App\Domaine\VieEtablissement\Enums\FonctionCoges;
 use App\Domaine\VieEtablissement\Enums\SensOperationCoges;
 use App\Domaine\VieEtablissement\Modeles\BudgetCoges;
+use App\Domaine\VieEtablissement\Modeles\LigneBudgetCoges;
 use App\Domaine\VieEtablissement\Modeles\MembreCoges;
 use App\Domaine\VieEtablissement\Modeles\OperationCoges;
 use Brick\Math\BigDecimal;
@@ -155,7 +156,8 @@ final class Coges
     }
 
     /**
-     * Budget prévu par catégorie. Une ligne vide ou à zéro est ignorée.
+     * Budget prévu par catégorie. Une ligne vide ou à zéro est ignorée (retirée si elle existait).
+     * Chaque ligne est une ligne de lignes_budget_coges (audit B-07) : ses changements sont au journal.
      *
      * @param  array<string, mixed>  $prevus  [« recette » => [« don » => « 150 000 »], …]
      */
@@ -176,15 +178,31 @@ final class Coges
                 }
                 $montant = Montant::lire($saisie) ?? throw new RegleMetierException("Montant invalide pour « {$categorie->libelle()} » : un nombre entier de francs CFA.");
                 if ($montant > 0) {
-                    $lignes[] = ['sens' => $sens->value, 'categorie' => $categorie->value, 'montant' => $montant];
+                    $lignes[$sens->value.'.'.$categorie->value] = ['sens' => $sens, 'categorie' => $categorie, 'montant' => $montant];
                 }
             }
         }
 
-        return BudgetCoges::query()->updateOrCreate(
-            ['entite_id' => $this->entiteCourante->pourSaisie(), 'annee_scolaire_id' => $annee->id],
-            ['lignes' => $lignes, 'adopte_le' => $this->date($adopteLe)?->toDateString()],
-        );
+        return DB::transaction(function () use ($annee, $lignes, $adopteLe) {
+            $budget = BudgetCoges::query()->updateOrCreate(
+                ['entite_id' => $this->entiteCourante->pourSaisie(), 'annee_scolaire_id' => $annee->id],
+                ['adopte_le' => $this->date($adopteLe)?->toDateString()],
+            );
+            foreach ($budget->lignesBudget()->get() as $existante) {
+                $nouvelle = $lignes[$existante->sens->value.'.'.$existante->categorie->value] ?? null;
+                if ($nouvelle === null) {
+                    $existante->delete();
+                } else {
+                    $existante->update(['montant' => $nouvelle['montant']]);
+                }
+                unset($lignes[$existante->sens->value.'.'.$existante->categorie->value]);
+            }
+            foreach ($lignes as $ligne) {
+                LigneBudgetCoges::query()->create($ligne + ['entite_id' => $budget->entite_id, 'budget_coges_id' => $budget->id]);
+            }
+
+            return $budget->load('lignesBudget');
+        });
     }
 
     // --- Opérations -------------------------------------------------------------------------------
@@ -315,8 +333,8 @@ final class Coges
         $recettes = $parSens(SensOperationCoges::Recette);
         $depenses = $parSens(SensOperationCoges::Depense);
         $prevu = [];
-        foreach ($this->budget($annee)->lignes ?? [] as $ligne) {
-            $prevu[$ligne['sens'].'.'.$ligne['categorie']] = (int) $ligne['montant'];
+        foreach ($this->budget($annee)?->lignesBudget()->orderBy('id')->get() ?? [] as $ligne) {
+            $prevu[$ligne->sens->value.'.'.$ligne->categorie->value] = $ligne->montant;
         }
 
         return [
@@ -357,7 +375,7 @@ final class Coges
         return DB::transaction(function () use ($annee, $auteur) {
             $entiteId = $this->entiteCourante->pourSaisie();
             $budget = BudgetCoges::query()->lockForUpdate()->firstOrCreate(
-                ['entite_id' => $entiteId, 'annee_scolaire_id' => $annee->id], ['lignes' => []],
+                ['entite_id' => $entiteId, 'annee_scolaire_id' => $annee->id],
             );
             if ($budget->rapport_valide_le !== null) {
                 throw new RegleMetierException('Le rapport de '.$annee->libelle.' est déjà visé.');

@@ -7,6 +7,7 @@ use App\Domaine\Eleves\Enums\TypeDocument;
 use App\Domaine\Eleves\Modeles\DocumentDelivre;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
+use App\Domaine\Socle\Services\JournalAudit;
 use App\Domaine\Socle\Services\Parametres;
 use App\Domaine\VieScolaire\Enums\DemiJournee;
 use App\Domaine\VieScolaire\Enums\StatutAbsence;
@@ -24,7 +25,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class Absences
 {
-    public function __construct(private readonly Parametres $parametres) {}
+    public function __construct(private readonly Parametres $parametres, private readonly JournalAudit $journal) {}
 
     /** Heure de début (« 07:30 ») d'une demi-journée. */
     public function debut(DemiJournee $demiJournee, ?int $entiteId): string
@@ -63,7 +64,7 @@ final class Absences
         $minutes = (int) $debut->diffInMinutes($arrivee);
 
         return DB::transaction(function () use ($inscription, $arrivee, $demiJournee, $minutes, $auteur) {
-            $absente = Absence::query()->lockForUpdate()->where('inscription_id', $inscription->id)->whereDate('date_absence', $arrivee->toDateString())
+            $absente = Absence::query()->lockForUpdate()->where('inscription_id', $inscription->id)->where('date_absence', $arrivee->toDateString())
                 ->where('demi_journee', $demiJournee)->where('type', TypeAbsence::Absence)->where('statut', StatutAbsence::NonJustifiee)->first();
             if ($absente !== null) {
                 $absente->update(['type' => TypeAbsence::Retard, 'minutes' => min($minutes, $absente->minutes), 'heure_arrivee' => $arrivee->format('H:i:s')]);
@@ -113,7 +114,7 @@ final class Absences
             $total = 0;
             foreach ($choisies->groupBy(fn (Absence $a) => $a->inscription_id.'|'.$a->date_absence->toDateString()) as $jour) {
                 $premiere = $jour->first();
-                $total += Absence::query()->where('inscription_id', $premiere->inscription_id)->whereDate('date_absence', $premiere->date_absence->toDateString())
+                $total += Absence::query()->where('inscription_id', $premiere->inscription_id)->where('date_absence', $premiere->date_absence->toDateString())
                     ->where('statut', '!=', StatutAbsence::Exclusion)
                     ->update(array_filter([
                         'statut' => StatutAbsence::Justifiee, 'motif_absence_id' => $motif->id,
@@ -137,7 +138,7 @@ final class Absences
     {
         $lignes = [];
         foreach (Absence::query()->whereIn('id', $absenceIds)->get()->unique(fn (Absence $a) => $a->inscription_id.'|'.$a->date_absence->toDateString()) as $a) {
-            foreach (DB::table('absences')->where('inscription_id', $a->inscription_id)->whereDate('date_absence', $a->date_absence->toDateString())->get() as $l) {
+            foreach (DB::table('absences')->where('inscription_id', $a->inscription_id)->where('date_absence', $a->date_absence->toDateString())->get() as $l) {
                 $lignes[] = ['id' => $l->id, 'statut' => $l->statut, 'motif_absence_id' => $l->motif_absence_id, 'commentaire' => $l->commentaire,
                     'justificatif_chemin' => $l->justificatif_chemin, 'traitee_par' => $l->traitee_par, 'traitee_le' => $l->traitee_le];
             }
@@ -147,7 +148,8 @@ final class Absences
     }
 
     /**
-     * UX-07 : « Annuler » une justification : les lignes retrouvent leur état d'avant.
+     * UX-07 : « Annuler » une justification : les lignes retrouvent leur état d'avant. Écriture
+     * directe, notée au journal pour chaque absence remise (audit B-05).
      *
      * @param  list<array<string, mixed>>  $avant
      */
@@ -159,6 +161,9 @@ final class Absences
         DB::transaction(function () use ($avant) {
             foreach ($avant as $ligne) {
                 DB::table('absences')->where('id', $ligne['id'])->update(collect($ligne)->except('id')->all());
+            }
+            foreach (Absence::query()->whereIn('id', array_column($avant, 'id'))->get() as $absence) {
+                $this->journal->noter($absence, 'annulation_justif', null, ['statut' => $absence->getRawOriginal('statut')]);
             }
         });
     }

@@ -6,6 +6,7 @@ use App\Domaine\Eleves\Services\CandidatsExamens;
 use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Services\EntiteCourante;
+use App\Domaine\Socle\Services\JournalAudit;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -43,19 +44,21 @@ class Candidats extends Component
         $this->serie = '';
     }
 
-    public function exporterExcel(CandidatsExamens $candidats): StreamedResponse
+    public function exporterExcel(CandidatsExamens $candidats, JournalAudit $journal): StreamedResponse
     {
         $this->authorize('eleves.exporter');
         $contenu = $candidats->excel($this->examen, $this->serieId());
+        $journal->noterExport('Candidats aux examens (Excel)', ['examen' => $this->examen, 'serie' => $this->serieId()]);
 
         return response()->streamDownload(fn () => print ($contenu), 'candidats-'.strtolower($this->examen).'.xlsx',
             ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
     }
 
-    public function exporterPdf(CandidatsExamens $candidats): StreamedResponse
+    public function exporterPdf(CandidatsExamens $candidats, JournalAudit $journal): StreamedResponse
     {
         $this->authorize('eleves.exporter');
         $contenu = $candidats->pdf($this->examen, $this->serieId());
+        $journal->noterExport('Candidats aux examens (PDF)', ['examen' => $this->examen, 'serie' => $this->serieId()]);
 
         return response()->streamDownload(fn () => print ($contenu), 'candidats-'.strtolower($this->examen).'.pdf', ['Content-Type' => 'application/pdf']);
     }

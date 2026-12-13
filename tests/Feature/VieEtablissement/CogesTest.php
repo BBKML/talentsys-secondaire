@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
+use ReflectionMethod;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\Feature\Eleves\ElevesTestCase;
 
@@ -180,6 +181,12 @@ class CogesTest extends ElevesTestCase
         $coges->enregistrerOperation($this->annee, ['sens' => 'recette', 'categorie' => 'subvention_etat', 'libelle' => 'Subvention', 'montant' => '800000', 'date_operation' => '2026-10-10'], $this->tresorier);
         $rapport = $coges->rapport($this->annee);
         $this->assertSame(['recette.subvention_etat' => 1000000, 'depense.entretien' => 400000], $rapport['prevu']);
+
+        // Audit B-07 : une ligne par sens et catégorie (lignes_budget_coges) ; chaque changement est au journal.
+        $coges->enregistrerBudget($this->annee, ['recette' => ['subvention_etat' => '900 000', 'don' => '50 000'], 'depense' => ['entretien' => '']], '2026-10-05', $this->tresorier);
+        $this->assertSame(['recette.subvention_etat' => 900000, 'recette.don' => 50000], $coges->rapport($this->annee)['prevu']);
+        $this->assertSame(['creation' => 3, 'modification' => 1, 'suppression' => 1], DB::table('journal_audit')->where('sujet_type', 'ligne_budget_coges')
+            ->groupBy('action')->selectRaw('action, COUNT(*) AS n')->pluck('n', 'action')->map(fn ($n) => (int) $n)->sortKeys()->all());
         $this->assertStringStartsWith('%PDF', $coges->pdfRapport($this->annee), 'Projet de rapport avant le visa.');
 
         $this->refus(fn () => $coges->validerRapport($this->annee, $this->tresorier), 'directeur');
@@ -194,6 +201,26 @@ class CogesTest extends ElevesTestCase
 
         Storage::disk('local')->put($budget->rapport_chemin, '%PDF modifié');
         $this->refus(fn () => $coges->pdfRapport($this->annee), 'modifié');
+    }
+
+    /** Audit B-07 : la mise à jour reprend les lignes écrites en JSON (une ligne à zéro est ignorée, comme à la saisie). */
+    public function test_reprise_du_budget_ecrit_en_json(): void
+    {
+        $this->activer();
+        $coges = app(Coges::class);
+        $budget = $coges->enregistrerBudget($this->annee, ['recette' => ['don' => '1 000']], '', $this->tresorier);
+        DB::table('lignes_budget_coges')->delete();
+        DB::table('budgets_coges')->where('id', $budget->id)->update(['lignes' => json_encode([
+            ['sens' => 'recette', 'categorie' => 'subvention_etat', 'montant' => 1000000],
+            ['sens' => 'depense', 'categorie' => 'entretien', 'montant' => 400000],
+            ['sens' => 'recette', 'categorie' => 'don', 'montant' => 0],
+        ])]);
+
+        $migration = require database_path('migrations/2027_01_12_000070_normalisation_json.php');
+        (new ReflectionMethod($migration, 'reprendreBudgets'))->invoke($migration);
+
+        $this->assertSame(['recette.subvention_etat' => 1000000, 'depense.entretien' => 400000], $coges->rapport($this->annee)['prevu']);
+        $this->assertNull(DB::table('budgets_coges')->where('id', $budget->id)->value('lignes'));
     }
 
     public function test_etb_01_ecran_tresorier_comptable_et_directeur(): void
@@ -212,6 +239,10 @@ class CogesTest extends ElevesTestCase
             ->set('operation.categorie', 'entretien')->set('operation.libelle', 'Peinture')->set('operation.montant', '10000')
             ->call('enregistrerOperation')->assertHasErrors('panneau')
             ->set('onglet', 'rapport')->assertSee('Quote-part calculée')->assertDontSee('Viser le rapport');
+        // Le budget saisi se relit dans le panneau (lignes_budget_coges).
+        Livewire::test(EcranCoges::class)->set('onglet', 'budget')->call('ouvrirBudget')
+            ->set('prevus.recette.subvention_etat', '500 000')->set('adopteLe', '2026-10-05')->call('enregistrerBudget')->assertHasNoErrors()
+            ->call('ouvrirBudget')->assertSet('prevus.recette.subvention_etat', '500000')->assertSet('adopteLe', '2026-10-05');
         $operation = OperationCoges::query()->firstOrFail();
         $this->get(route('coges.recu', $operation->id))->assertOk()->assertHeader('Content-Type', 'application/pdf');
 

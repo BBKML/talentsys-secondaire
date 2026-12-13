@@ -52,7 +52,7 @@ final class CahierTextes
             return [];
         }
         $pages = PageCahier::query()->with(['classe', 'matiere', 'chapitre'])->where('personnel_id', $personnelId)
-            ->whereDate('date_seance', $jour->toDateString())->get();
+            ->where('date_seance', $jour->toDateString())->get();
         $seances = [];
         foreach ($this->emplois->seancesDuJour($personnelId, $jour) as $cours) {
             $page = $pages->first(fn (PageCahier $p) => $p->classe_id === $cours->classe_id && $p->matiere_id === $cours->matiere_id && $p->heure() === $cours->creneau->debut());
@@ -111,7 +111,7 @@ final class CahierTextes
             'contenu' => trim((string) ($donnees['contenu'] ?? '')) ?: null,
             'travail' => $travail, 'travail_pour' => $pour?->toDateString(), 'vise_par' => null, 'vise_le' => null,
         ];
-        $doublon = PageCahier::query()->where('classe_id', $classe->id)->where('matiere_id', $matiereId)->whereDate('date_seance', $jour->toDateString())
+        $doublon = PageCahier::query()->where('classe_id', $classe->id)->where('matiere_id', $matiereId)->where('date_seance', $jour->toDateString())
             ->where('heure_debut', $heure.':00')->when($page, fn ($q) => $q->whereKeyNot($page->id))->exists();
         if ($doublon) {
             throw new RegleMetierException('Cette séance a déjà sa page dans le cahier de textes : ouvrez-la pour la corriger.');
@@ -452,7 +452,7 @@ final class CahierTextes
             }
             foreach ($this->coursDuJour($emploi, $jour, $classe->id)->where('matiere_id', $matiereId) as $cours) {
                 $prise = PageCahier::query()->where('classe_id', $classe->id)->where('matiere_id', $matiereId)
-                    ->whereDate('date_seance', $jour->toDateString())->where('heure_debut', $cours->creneau->heure_debut)->exists();
+                    ->where('date_seance', $jour->toDateString())->where('heure_debut', $cours->creneau->heure_debut)->exists();
                 if (! $prise && ! $jour->isAfter(CarbonImmutable::today())) {
                     return ['date' => $jour, 'heure' => $cours->creneau->debut(), 'minutes' => $cours->creneau->minutes()];
                 }

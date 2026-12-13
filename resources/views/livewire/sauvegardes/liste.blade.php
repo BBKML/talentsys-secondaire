@@ -69,6 +69,7 @@
         <dt class="text-texte-2">Dossier des archives</dt><dd class="font-mono text-sm break-all">{{ $dossier }}</dd>
         <dt class="text-texte-2">Copie externe</dt><dd>{{ $copieExterne ?: 'Non configurée (TALENSYS_SAUVEGARDE_COPIE)' }}</dd>
         <dt class="text-texte-2">Chiffrement</dt><dd>{{ $chiffrement ? 'Archives chiffrées (AES-256)' : 'Non chiffrées' }}</dd>
+        <dt class="text-texte-2">Clé de chiffrement</dt><dd>Absente des archives : gardez au coffre une copie de la ligne <code class="font-mono">APP_KEY</code> du fichier .env, avec le mot de passe des sauvegardes. Sans elle, la santé des élèves, l'infirmerie et la double authentification restaurées seraient illisibles. Empreinte de la clé actuelle : <span class="font-mono">{{ $empreinteCle }}…</span></dd>
         <dt class="text-texte-2">Conservation</dt><dd>{{ $retention['quotidiennes'] }} quotidiennes, {{ $retention['hebdomadaires'] }} hebdomadaires, {{ $retention['mensuelles'] }} mensuelles</dd>
         <dt class="text-texte-2">Restauration</dt><dd>Par la commande <code class="font-mono">php artisan talensys:restaurer</code>, décrite dans le guide d'exploitation.</dd>
     </dl>

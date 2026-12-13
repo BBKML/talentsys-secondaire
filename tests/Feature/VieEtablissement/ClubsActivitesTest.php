@@ -21,7 +21,10 @@ use App\Livewire\VieEtablissement\Clubs as EcranClubs;
 use App\Livewire\VieEtablissement\FicheActivite;
 use App\Livewire\VieEtablissement\FicheClub;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
+use ReflectionMethod;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\Feature\Eleves\ElevesTestCase;
 
@@ -139,6 +142,10 @@ class ClubsActivitesTest extends ElevesTestCase
             'type_frais_id' => $this->fraisSortie->id, 'budget' => '150 000',
         ], $this->encadreur);
         $this->assertSame(150000, $activite->budget);
+        $this->assertSame([$this->sixieme1->id], $activite->classes()->allRelatedIds()->map(fn ($id) => (int) $id)->all(), 'Audit B-07 : les classes visées sont dans activite_classe.');
+        $this->assertSame([$this->awa->id, $this->paul->id], $service->elevesProposes($activite)->pluck('id')->sort()->values()->all());
+        $this->refus(fn () => $service->enregistrerActivite($activite, ['titre' => 'Sortie', 'type' => 'sortie', 'date_debut' => '2026-10-24T08:00', 'club_id' => $club->id, 'classes' => [999999]], $this->encadreur),
+            'n’existe pas dans cet établissement');
 
         $this->assertSame(2, $service->ajouterParticipants($activite, [$this->awa->id, $this->paul->id], $this->encadreur));
         $this->assertSame(3000, ParticipantActivite::query()->where('inscription_id', $this->awa->id)->sole()->obligation->montant_brut);
@@ -190,6 +197,19 @@ class ClubsActivitesTest extends ElevesTestCase
         $this->refus(fn () => $service->ajouterParticipants($activite->fresh(), [$this->paul->id], $this->surveillant), 'annulée');
     }
 
+    /** Audit B-07 : la mise à jour reprend les classes écrites en JSON ; une classe disparue est écartée. */
+    public function test_reprise_des_classes_ecrites_en_json(): void
+    {
+        $activite = app(ClubsEtActivites::class)->enregistrerActivite(null, ['titre' => 'Fête de fin de trimestre', 'type' => 'fete', 'date_debut' => '2026-12-18T14:00'], $this->surveillant);
+        DB::table('activites')->where('id', $activite->id)->update(['cible' => json_encode(['classes' => [$this->sixieme1->id, 999999]])]);
+
+        $migration = require database_path('migrations/2027_01_12_000070_normalisation_json.php');
+        (new ReflectionMethod($migration, 'reprendreCibles'))->invoke($migration);
+
+        $this->assertSame([$this->sixieme1->id], $activite->classes()->allRelatedIds()->map(fn ($id) => (int) $id)->all());
+        $this->assertNull(DB::table('activites')->where('id', $activite->id)->value('cible'));
+    }
+
     public function test_etb_03_04_ecrans_et_droits(): void
     {
         $this->connecter($this->surveillant, $this->entite);
@@ -214,6 +234,13 @@ class ClubsActivitesTest extends ElevesTestCase
             ->assertSee('Participants (1)');
         $this->connecter($this->directeur, $this->entite);
         Livewire::test(FicheActivite::class, ['activite' => $activite->id])->call('valider')->assertSee('Validée le');
+        // Audit B-10 : l'identifiant de la fiche ne se change pas depuis le navigateur.
+        try {
+            Livewire::test(FicheActivite::class, ['activite' => $activite->id])->set('activiteId', $activite->id + 1);
+            $this->fail('L’identifiant de l’activité doit être verrouillé.');
+        } catch (CannotUpdateLockedPropertyException) {
+            $this->addToAssertionCount(1);
+        }
 
         // Secrétaire en lecture ; comptable sans accès.
         $this->connecter($this->secretaire, $this->entite);

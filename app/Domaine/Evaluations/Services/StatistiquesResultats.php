@@ -4,6 +4,7 @@ namespace App\Domaine\Evaluations\Services;
 
 use App\Domaine\Evaluations\Enums\StatutBulletin;
 use App\Domaine\Evaluations\Modeles\Bulletin;
+use App\Domaine\Evaluations\Modeles\MoyenneBulletin;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Modeles\Periode;
 use App\Domaine\Socle\Services\Parametres;
@@ -12,7 +13,8 @@ use Illuminate\Support\Collection;
 /**
  * Résultats officiels (EVA-13, EVA-14) : tableau d'honneur, palmarès par niveau,
  * statistiques par classe, matière et enseignant. Ils se lisent sur les bulletins
- * validés, jamais sur des moyennes provisoires.
+ * validés, jamais sur des moyennes provisoires ; par matière, sur leurs moyennes en nombres
+ * (`moyennes_bulletin`, audit B-02), pas sur le texte imprimé.
  *
  * @phpstan-type Statistique array{effectif: int, moyenne: ?string, reussite: int, taux: ?int}
  */
@@ -30,7 +32,7 @@ final class StatistiquesResultats
      */
     public function bulletins(AnneeScolaire $annee, ?Periode $periode, ?int $niveauId = null): Collection
     {
-        return Bulletin::query()->with(['inscription.eleve', 'inscription.classe.niveau'])
+        return Bulletin::query()->with(['inscription.eleve', 'inscription.classe.niveau', 'moyennesMatieres.matiere'])
             ->where('statut', StatutBulletin::Valide)
             ->when($periode, fn ($q) => $q->where('periode_id', $periode->id), fn ($q) => $q->whereNull('periode_id'))
             ->whereHas('inscription', fn ($q) => $q->where('annee_scolaire_id', $annee->id)
@@ -78,11 +80,9 @@ final class StatistiquesResultats
     {
         $parMatiere = [];
         foreach ($bulletins as $bulletin) {
-            foreach ($bulletin->donnees['contenu']['groupes'] ?? [] as $groupe) {
-                foreach ($groupe['lignes'] as $ligne) {
-                    if ($ligne['moyenne'] !== 'NC') {
-                        $parMatiere[$ligne['matiere']][] = str_replace(',', '.', $ligne['moyenne']);
-                    }
+            foreach ($bulletin->moyennesMatieres as $moyenne) {
+                if ($moyenne->etat === MoyenneBulletin::NOTEE) {
+                    $parMatiere[$this->libelle($moyenne)][] = (string) $moyenne->moyenne;
                 }
             }
         }
@@ -106,15 +106,13 @@ final class StatistiquesResultats
     {
         $parCle = [];
         foreach ($bulletins as $bulletin) {
-            foreach ($bulletin->donnees['contenu']['groupes'] ?? [] as $groupe) {
-                foreach ($groupe['lignes'] as $ligne) {
-                    if (($ligne['enseignant'] ?? null) === null || $ligne['moyenne'] === 'NC') {
-                        continue;
-                    }
-                    $cle = $ligne['enseignant'].'|'.$ligne['matiere'];
-                    $parCle[$cle]['classes'][$bulletin->donnees['contenu']['classe']] = true;
-                    $parCle[$cle]['moyennes'][] = str_replace(',', '.', $ligne['moyenne']);
+            foreach ($bulletin->moyennesMatieres as $moyenne) {
+                if ($moyenne->enseignant === null || $moyenne->etat !== MoyenneBulletin::NOTEE) {
+                    continue;
                 }
+                $cle = $moyenne->enseignant.'|'.$this->libelle($moyenne);
+                $parCle[$cle]['classes'][$bulletin->donnees['contenu']['classe']] = true;
+                $parCle[$cle]['moyennes'][] = (string) $moyenne->moyenne;
             }
         }
         ksort($parCle);
@@ -163,6 +161,12 @@ final class StatistiquesResultats
         return array_values(array_filter($this->palmares($bulletins, $entiteId), fn (array $l) => $annuel
             ? bccomp(str_replace(',', '.', $l['moyenne']), $seuil, 2) >= 0
             : $l['distinction'] !== null));
+    }
+
+    /** Libellé de la matière comme sur le bulletin (« (facultative) » compris). */
+    private function libelle(MoyenneBulletin $moyenne): string
+    {
+        return $moyenne->matiere->libelle.($moyenne->facultative ? ' (facultative)' : '');
     }
 
     /**

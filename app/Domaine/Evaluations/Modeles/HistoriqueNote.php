@@ -15,8 +15,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * Une modification ou un effacement de note (S1-02), en ajout seul : jamais modifiée
  * ni supprimée, même par le super administrateur. La première saisie n'y figure pas.
- * Pas de clé étrangère vers la note ni l'évaluation : l'historique survit à
- * l'effacement de la note et à la suppression d'une évaluation vidée.
+ * Pas de clé étrangère vers la note, l'évaluation ni l'inscription (audit B-11, choix
+ * voulu, comme le journal d'audit) : l'historique survit à l'effacement de la note et à la
+ * suppression d'une évaluation vidée, et ne bloque aucune suppression déjà permise. Il se
+ * lit toujours à partir d'une évaluation cloisonnée (service HistoriqueNotes).
  *
  * @property int $id
  * @property int $entite_id

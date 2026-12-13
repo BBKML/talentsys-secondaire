@@ -8,6 +8,7 @@ use App\Domaine\VieEtablissement\Modeles\ParticipantReunion;
 use App\Domaine\VieEtablissement\Modeles\Reunion;
 use App\Domaine\VieEtablissement\Services\Reunions;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -15,6 +16,7 @@ use Livewire\Component;
 #[Title('Réunion')]
 class FicheReunion extends Component
 {
+    #[Locked]
     public int $reunionId;
 
     /** @var array<int, bool> */

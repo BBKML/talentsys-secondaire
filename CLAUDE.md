@@ -31,6 +31,12 @@ Logiciel de gestion des collèges et lycées, vendu avec son code source et inst
 - Nom d'une nouvelle migration : continuer la suite existante, date **et** numéro (`2026_12_25_000052_…` après `2026_12_24_000051_…`), jamais la date du jour donnée par `make:migration`. Les fichiers portent des dates en avance sur le calendrier : une migration datée d'aujourd'hui s'exécuterait avant celles dont elle dépend sur une base neuve.
 - Colonne JSON : MySQL réordonne les clés. Une empreinte de données JSON se calcule sur leur forme canonique (`Bulletins::empreinte`, clés triées), jamais sur `json_encode` brut.
 - `journal_audit.action` tient en 20 caractères.
+- Jamais `whereDate()`/`whereYear()`… (l'index ne sert plus) : colonne DATE, `where('col', $jour->toDateString())` ; DATETIME, plage `>= début du jour` et `< lendemain` (vérifié par `tests/Architecture`).
+- Statistiques sur les bulletins : lire les nombres de `moyennes_bulletin` (une ligne par matière, valeurs imprimées), jamais le texte du JSON gelé.
+- JSON réservé aux documents figés, réglages et traces : une liste qu'on interroge ou qui pointe vers d'autres lignes a sa table (liste fermée `ArchitectureTest::COLONNES_JSON`, avec la raison de chaque colonne).
+- 40 colonnes au plus par table ; `conseils_classe` est gelée à 52 : toute nouveauté du conseil de classe va dans une table liée (testé).
+- Table enfant sans `entite_id` (notes, participants, mouvements de caisse…) : un écran ou un contrôleur ne la lit qu'avec un filtre sur son parent cloisonné, et l'identifiant du parent gardé dans une propriété Livewire porte `#[Locked]` (testé).
+- `sites`, `classes.site_id`, `salles.site_id` : réservés, toujours vides (aucun écran).
 
 ## Permissions (conventions héritées du Supérieur)
 - Registre unique `config/talensys/permissions.php`, clés `domaine.action`, une clé par action réellement distincte ; l'import est couvert par `creer`, l'export a toujours sa propre clé.

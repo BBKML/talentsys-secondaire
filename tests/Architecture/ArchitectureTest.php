@@ -4,6 +4,7 @@ namespace Tests\Architecture;
 
 use App\Domaine\Socle\Concerns\AppartientAuGroupeOuAUneEntite;
 use App\Domaine\Socle\Concerns\AppartientAUneEntite;
+use App\Domaine\Socle\Sauvegardes\Sauvegardes;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -30,7 +31,7 @@ class ArchitectureTest extends TestCase
     private const CASCADES_AUTORISEES = [
         'entite_user', 'model_has_roles', 'model_has_permissions', 'role_has_permissions',
         'niveau_serie', 'entite_personnel', 'matiere_personnel', 'inscription_option', 'tranches_plan',
-        'bibliotheque_ressource_classe',
+        'bibliotheque_ressource_classe', 'reunion_classe', 'reunion_personnel', 'activite_classe',
     ];
 
     /** @return list<class-string<Model>> */
@@ -64,6 +65,42 @@ class ArchitectureTest extends TestCase
 
             $this->assertSame($aEntite, $cloisonne, "$classe : la table $table ".($aEntite ? 'porte' : 'ne porte pas').' entite_id, un trait de cloisonnement (AppartientAUneEntite ou AppartientAuGroupeOuAUneEntite) doit '.($aEntite ? '' : 'ne pas ').'être utilisé.');
         }
+    }
+
+    /** Audit B-01 : la restauration contrôle chaque colonne chiffrée ; aucune ne doit lui échapper. */
+    public function test_la_sauvegarde_connait_toutes_les_colonnes_chiffrees(): void
+    {
+        $chiffrees = [];
+        foreach ($this->modeles() as $classe) {
+            $modele = new $classe;
+            foreach ($modele->getCasts() as $colonne => $cast) {
+                if (str_starts_with((string) $cast, 'encrypted')) {
+                    $chiffrees[$modele->getTable()][] = $colonne;
+                }
+            }
+        }
+        ksort($chiffrees);
+        $attendues = Sauvegardes::COLONNES_CHIFFREES;
+        ksort($attendues);
+
+        $this->assertSame($chiffrees, $attendues, 'Une colonne chiffrée (cast « encrypted ») manque dans Sauvegardes::COLONNES_CHIFFREES, ou y est en trop.');
+    }
+
+    /**
+     * Audit B-03 : whereDate(), whereYear()… produisent DATE(colonne) = ?, que l'index ne sert plus ;
+     * chaque écran du jour relirait tout l'historique du campus. Colonne DATE : where('col', $jour) ;
+     * DATETIME : plage [début du jour, lendemain[.
+     */
+    public function test_aucun_filtre_de_date_qui_contourne_l_index(): void
+    {
+        $fautifs = [];
+        foreach (File::allFiles(app_path()) as $fichier) {
+            if (preg_match_all('/->where(Date|Year|Month|Day|Time)\(/', $fichier->getContents(), $trouves) > 0) {
+                $fautifs[] = $fichier->getRelativePathname();
+            }
+        }
+
+        $this->assertSame([], $fautifs, 'Filtre whereDate()/whereYear()… : comparez la colonne elle-même (voir le commentaire du test).');
     }
 
     public function test_aucune_cascade_sur_une_donnee_metier(): void
@@ -179,5 +216,95 @@ class ArchitectureTest extends TestCase
         }
 
         $this->assertGreaterThan(20, $verifies, 'Aucun panneau latéral trouvé : le test ne vérifie plus rien.');
+    }
+
+    /**
+     * Audit B-07 : une colonne JSON garde un document figé, un réglage ou une trace, jamais une
+     * liste qu'on interroge ou qui pointe vers d'autres lignes (elle a alors sa table). Toute
+     * nouvelle colonne JSON s'ajoute ici avec sa raison.
+     */
+    private const COLONNES_JSON = [
+        'bulletins.donnees' => 'bulletin gelé tel qu’imprimé (les nombres sont dans moyennes_bulletin)',
+        'bulletins_paie.elements' => 'bulletin de paie gelé',
+        'rapports_cloture.controles' => 'rapport de clôture gelé',
+        'rapports_cloture.donnees' => 'rapport de clôture gelé',
+        'generations_edt.classes' => 'demande de génération d’emploi du temps',
+        'generations_edt.classes_ecartees' => 'compte rendu de génération',
+        'generations_edt.rapport' => 'compte rendu de génération',
+        'generations_edt.reglages' => 'réglages de génération',
+        'conseils_classe.generation_compte' => 'compte rendu de génération des bulletins',
+        'decisions_conseil.proposition' => 'proposition calculée, gardée telle que présentée au conseil',
+        'echeanciers.lignes' => 'demande d’échéancier soumise à validation (les échéances validées ont leur table)',
+        'contrats.primes_fixes' => 'éléments fixes du contrat, recopiés sur chaque bulletin de paie',
+        'sessions_caisse.billetage' => 'comptage des billets à la clôture de caisse',
+        'entites.entete_lignes' => 'lignes d’en-tête des documents',
+        'parametres.valeur' => 'réglage',
+        'users.preferences' => 'préférences d’affichage',
+        'journal_audit.avant' => 'trace',
+        'journal_audit.apres' => 'trace',
+        // Vidées par la migration 000070 : leur contenu est dans une table (audit B-07).
+        'conseils_discipline.membres' => 'vide : membres_conseil_discipline',
+        'reunions.cible' => 'vide : reunion_classe et reunion_personnel',
+        'activites.cible' => 'vide : activite_classe',
+        'budgets_coges.lignes' => 'vide : lignes_budget_coges',
+    ];
+
+    public function test_chaque_colonne_json_a_sa_raison(): void
+    {
+        $colonnes = DB::table('information_schema.COLUMNS')->where('TABLE_SCHEMA', DB::getDatabaseName())->where('DATA_TYPE', 'json')
+            ->get(['TABLE_NAME', 'COLUMN_NAME'])->map(fn ($c) => $c->TABLE_NAME.'.'.$c->COLUMN_NAME)->sort()->values()->all();
+
+        $this->assertSame([], array_values(array_diff($colonnes, array_keys(self::COLONNES_JSON))),
+            'Nouvelle colonne JSON : une liste qu’on interroge ou qui pointe vers d’autres lignes a sa table ; sinon, ajoutez-la à COLONNES_JSON avec sa raison.');
+    }
+
+    /**
+     * Audit B-09 : une table qui dépasse 40 colonnes mélange plusieurs sujets. `conseils_classe`
+     * (séance, génération, bilans et circuit du procès-verbal) est gelée à 52 : toute nouveauté
+     * du conseil de classe va dans une table liée.
+     */
+    public function test_aucune_table_ne_grossit_sans_fin(): void
+    {
+        $plafonds = ['conseils_classe' => 52];
+        $trop = DB::table('information_schema.COLUMNS')->where('TABLE_SCHEMA', DB::getDatabaseName())
+            ->groupBy('TABLE_NAME')->selectRaw('TABLE_NAME AS t, COUNT(*) AS n')->get()
+            ->filter(fn ($l) => (int) $l->n > ($plafonds[$l->t] ?? 40))->map(fn ($l) => $l->t.' ('.$l->n.')')->values()->all();
+
+        $this->assertSame([], $trop, 'Table trop large : mettez les nouvelles colonnes dans une table liée.');
+    }
+
+    /**
+     * Audit B-10 : ces tables n'ont pas d'entite_id, leur ligne appartient à un parent cloisonné
+     * (note → évaluation, participant → réunion…). Un écran ou un contrôleur n'y lit qu'à partir
+     * de ce parent (where('…_id', …) ou whereHas), et un identifiant de parent gardé dans une
+     * propriété Livewire est verrouillé (#[Locked]) : sinon le navigateur pourrait le remplacer
+     * par celui d'un autre établissement.
+     */
+    private const TABLES_ENFANTS = [
+        'Note', 'DecisionConseil', 'MoyenneReportee', 'ResultatExamen', 'MouvementClasse', 'PieceFournie', 'Allocation',
+        'MouvementCaisse', 'Remise', 'TranchePlan', 'LigneInventaire', 'LignePret', 'MembreClub', 'ParticipantActivite', 'ParticipantReunion',
+    ];
+
+    public function test_un_ecran_ne_lit_une_table_enfant_que_par_son_parent(): void
+    {
+        $fautes = [];
+        foreach (array_merge(File::allFiles(app_path('Livewire')), File::allFiles(app_path('Http/Controllers'))) as $fichier) {
+            $code = $fichier->getContents();
+            $verrouillees = preg_match_all('/#\[Locked\]\s*public\s+\??\w+\s+\$(\w+)/', $code, $m) > 0 ? $m[1] : [];
+            $motif = '/\b('.implode('|', self::TABLES_ENFANTS).')::(?:query\(\)|where\w*\(|find\w*\()[^;]*;/s';
+            preg_match_all($motif, $code, $requetes, PREG_SET_ORDER);
+            foreach ($requetes as [$requete, $modele]) {
+                if (preg_match('/->(where|whereIn)\(\'\w+_id\',|->whereHas\(/', $requete) !== 1) {
+                    $fautes[] = $fichier->getFilename().' : '.$modele.' lu sans passer par son parent';
+
+                    continue;
+                }
+                if (preg_match('/->(?:where|whereIn)\(\'\w+_id\',\s*\$this->(\w+)/', $requete, $parent) === 1 && ! in_array($parent[1], $verrouillees, true)) {
+                    $fautes[] = $fichier->getFilename().' : $'.$parent[1].' doit porter #[Locked]';
+                }
+            }
+        }
+
+        $this->assertSame([], $fautes);
     }
 }

@@ -295,7 +295,7 @@ class Caisse extends Component
                 ->map(fn (Inscription $soeur) => ['inscription' => $soeur, 'echu' => $encaissements->echeancesDisponibles($soeur)
                     ->filter(fn ($e) => $e->estEchue())->sum(fn ($e) => $e->reste())]);
         }
-        $valides = Encaissement::query()->whereDate('encaisse_le', today())->where('statut', StatutEncaissement::Valide);
+        $valides = Encaissement::query()->where('encaisse_le', '>=', today())->where('encaisse_le', '<', today()->addDay())->where('statut', StatutEncaissement::Valide);
         $total = (int) (clone $valides)->sum('montant');
         $especes = (int) (clone $valides)->whereHas('modePaiement', fn ($q) => $q->where('est_especes', true))->sum('montant');
 
@@ -309,7 +309,7 @@ class Caisse extends Component
             'situation' => $situation,
             'modes' => ModePaiement::query()->actifs()->get(),
             'recus' => Encaissement::query()->with(['inscription.eleve', 'inscription.classe', 'modePaiement'])
-                ->whereDate('encaisse_le', today())->orderByDesc('id')->limit(8)->get(),
+                ->where('encaisse_le', '>=', today())->where('encaisse_le', '<', today()->addDay())->orderByDesc('id')->limit(8)->get(),
             'totalJour' => $total,
             'especesJour' => $especes,
             'horsEspecesJour' => $total - $especes,

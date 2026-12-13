@@ -12,6 +12,9 @@ use Illuminate\Support\Facades\DB;
  */
 final class JournalAudit
 {
+    /** Objet des entrées d'export (B-04) : pas un modèle, pas de numéro. */
+    public const EXPORT = 'export';
+
     /** Champs jamais copiés dans le journal. */
     private const EXCLUS = ['password', 'remember_token', 'created_at', 'updated_at'];
 
@@ -49,18 +52,42 @@ final class JournalAudit
     }
 
     /**
+     * Fichier de données sorti de l'application (Excel, PDF de listes, codes d'accès…) : qui l'a
+     * extrait, quand, avec quels filtres (audit B-04). Objet « export », sans numéro.
+     *
+     * @param  array<string, mixed>  $filtres
+     */
+    public function noterExport(string $libelle, array $filtres = []): void
+    {
+        $filtres = array_filter($filtres, fn ($valeur) => $valeur !== null && $valeur !== '' && $valeur !== []);
+        $this->inserer(self::EXPORT, 0, $this->entiteCourante->principale(), 'export', null,
+            ['libelle' => $libelle] + ($filtres === [] ? [] : ['filtres' => $filtres]), null);
+    }
+
+    /**
      * @param  array<string, mixed>|null  $avant
      * @param  array<string, mixed>|null  $apres
      */
     private function ecrire(Model $sujet, string $action, ?array $avant, ?array $apres, ?string $motif): void
     {
+        $brut = $sujet->getAttributes()['entite_id'] ?? null;
+        $entite = $brut !== null ? (int) $brut : $this->entiteCourante->principale();
+        $this->inserer($sujet->getMorphClass(), (int) $sujet->getKey(), $entite, $action, $avant, $apres, $motif);
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $avant
+     * @param  array<string, mixed>|null  $apres
+     */
+    private function inserer(string $type, int $id, ?int $entite, string $action, ?array $avant, ?array $apres, ?string $motif): void
+    {
         $requete = app()->runningInConsole() && ! app()->runningUnitTests() ? null : request();
 
         DB::table('journal_audit')->insert([
             'user_id' => Auth::id(),
-            'entite_id' => $sujet->getAttributes()['entite_id'] ?? $this->entiteCourante->principale(),
-            'sujet_type' => $sujet->getMorphClass(),
-            'sujet_id' => $sujet->getKey(),
+            'entite_id' => $entite,
+            'sujet_type' => $type,
+            'sujet_id' => $id,
             'action' => $action,
             'avant' => $avant === null ? null : json_encode($avant, JSON_UNESCAPED_UNICODE),
             'apres' => $apres === null ? null : json_encode($apres, JSON_UNESCAPED_UNICODE),

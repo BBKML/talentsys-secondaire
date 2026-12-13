@@ -109,6 +109,39 @@ applique les migrations (additives) et resynchronise les droits.
   et l'erreur du fond de caisse ne s'affiche plus deux fois.
 - **Notes sur téléphone** : « Nouvelle évaluation » en tête, sur toute la largeur ; chaque
   évaluation se lit en fiche (la colonne « Notes saisies » était coupée).
+- **Sauvegarde et clé de chiffrement** : chaque archive porte l'empreinte de la clé `APP_KEY` (jamais
+  la clé). Une archive faite avec une autre clé est refusée avant toute écriture, avec la marche à
+  suivre (remettre l'ancienne clé, ou `APP_PREVIOUS_KEYS`) ; si la clé est perdue,
+  `talensys:restaurer --malgre-cle` restaure tout le reste, remplace la santé et l'infirmerie
+  illisibles par une mention « illisible » et désactive la double authentification des comptes
+  concernés (au lieu d'écrans en erreur). L'écran « Sauvegardes » rappelle de garder la clé au
+  coffre (audit B-01).
+- **Exports au journal d'audit** : chaque export (listes d'élèves, de parents, du personnel,
+  boursiers, paie, CNPS, rapports financiers et au ministère, candidats aux examens, stock) note
+  qui l'a fait, quand et avec quels filtres ; objet « Export de données » dans le journal (B-04).
+- **Annulations au journal** : l'annulation de la validation d'un appel, d'une justification
+  d'absence et le retrait d'une moyenne reportée laissent une trace (B-05).
+- **Résultats officiels avec une matière dispensée** : l'écran « Résultats » d'une période
+  s'arrêtait sur une erreur dès qu'un bulletin validé portait « Dispensé ». Les statistiques par
+  matière et par enseignant se calculent désormais sur les moyennes en nombres (nouvelle table
+  `moyennes_bulletin`, remplie à la génération ; les bulletins déjà générés sont repris par la
+  mise à jour), et non plus sur le texte imprimé (B-02).
+- **Écrans du jour plus rapides sur plusieurs années** : appels et absences du jour, caisse,
+  rapport « aujourd'hui », cahier de textes, infirmerie, calendrier et sanctions filtrent la date
+  sans désactiver l'index ; ils ne relisent plus tout l'historique du campus (B-03).
+- **Anonymisation des anciens élèves** : elle efface aussi le texte des messages envoyés à la
+  famille (e-mails, SMS, WhatsApp, courriers) et, pour l'élève et les responsables anonymisés,
+  leur adresse ; un message encore en attente ne part plus. Les bulletins, les reçus, les autres
+  PDF et le journal d'audit restent tels quels, comme pièces officielles (décision du 13/12/2026,
+  B-06).
+- **Conseil de discipline** : la séance ne remplace plus la liste des membres convoqués par celle
+  des présents ; les deux sont gardées et le procès-verbal nomme les convoqués absents (B-07).
+- **Réunions, activités et budget du Coges** : classes et personnel convoqués, classes d'une
+  activité et lignes du budget sont enregistrés dans leurs propres tables, reliées aux classes et
+  au personnel ; une classe d'un autre établissement est refusée et un changement du public d'une
+  réunion ou d'une activité est noté au journal. La mise à jour reprend les données existantes (B-07).
+- **Fiches d'une activité, d'un club et d'une réunion** : l'identifiant de la fiche ne peut plus
+  être modifié depuis le navigateur pour atteindre celle d'un autre établissement (B-10).
 
 ## [1.0.0] — 2026-12-05
 

@@ -128,7 +128,7 @@ final class JustificationsEnLigne
     public function accepter(DemandeJustification $demande, User $auteur): int
     {
         $this->exigerVieScolaire($auteur, $demande);
-        $ids = Absence::query()->where('inscription_id', $demande->inscription_id)->whereDate('date_absence', $demande->date_absence->toDateString())
+        $ids = Absence::query()->where('inscription_id', $demande->inscription_id)->where('date_absence', $demande->date_absence->toDateString())
             ->where('statut', StatutAbsence::NonJustifiee)->pluck('id')->map(fn ($id) => (int) $id)->all();
 
         return DB::transaction(function () use ($demande, $auteur, $ids) {

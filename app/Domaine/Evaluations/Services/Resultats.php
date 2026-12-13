@@ -41,7 +41,7 @@ use Illuminate\Database\Eloquent\Collection;
  *     appreciation: ?string,
  *     assiduite: array{justifiees: int, non_justifiees: int, exclusion: int, retards: int, sanctions?: int}
  * }
- * @phpstan-type ColonneMatiere array{matiere: Matiere, coefficient: string, facultative: bool, option_id: ?int, conduite: bool, groupe: GroupeBulletin, enseignant: ?string, statistiques: array{moyenne: ?string, plus_forte: ?string, plus_faible: ?string, classes: int, au_moins_10: int}}
+ * @phpstan-type ColonneMatiere array{matiere: Matiere, coefficient: string, facultative: bool, option_id: ?int, conduite: bool, groupe: GroupeBulletin, enseignant: ?string, personnel_id: ?int, statistiques: array{moyenne: ?string, plus_forte: ?string, plus_faible: ?string, classes: int, au_moins_10: int}}
  */
 final class Resultats
 {
@@ -273,16 +273,21 @@ final class Resultats
         return Programme::query()->with('matiere')->where('annee_scolaire_id', $classe->annee_scolaire_id)
             ->where('niveau_id', $classe->niveau_id)->where('serie_cle', $classe->serie_id ?? 0)->get()
             ->sortBy(fn (Programme $p) => [$ordreGroupes[$p->matiere->groupe_bulletin->value], $p->matiere->ordre_bulletin, $p->matiere->libelle])
-            ->map(fn (Programme $p) => [
-                'matiere' => $p->matiere,
-                'coefficient' => (string) $p->coefficient,
-                'facultative' => $p->est_facultative,
-                'option_id' => $p->option_id,
-                'conduite' => $p->matiere->nature === NatureMatiere::Conduite,
-                'groupe' => $p->matiere->groupe_bulletin,
-                'enseignant' => $p->matiere->nature === NatureMatiere::Conduite ? null : $this->evaluations->affectation($classe, $p->matiere_id, $jour)?->personnel?->nomComplet(),
-                'statistiques' => ['moyenne' => null, 'plus_forte' => null, 'plus_faible' => null, 'classes' => 0, 'au_moins_10' => 0],
-            ])
+            ->map(function (Programme $p) use ($classe, $jour) {
+                $enseignant = $p->matiere->nature === NatureMatiere::Conduite ? null : $this->evaluations->affectation($classe, $p->matiere_id, $jour)?->personnel;
+
+                return [
+                    'matiere' => $p->matiere,
+                    'coefficient' => (string) $p->coefficient,
+                    'facultative' => $p->est_facultative,
+                    'option_id' => $p->option_id,
+                    'conduite' => $p->matiere->nature === NatureMatiere::Conduite,
+                    'groupe' => $p->matiere->groupe_bulletin,
+                    'enseignant' => $enseignant?->nomComplet(),
+                    'personnel_id' => $enseignant?->id,
+                    'statistiques' => ['moyenne' => null, 'plus_forte' => null, 'plus_faible' => null, 'classes' => 0, 'au_moins_10' => 0],
+                ];
+            })
             ->values()->all();
     }
 }

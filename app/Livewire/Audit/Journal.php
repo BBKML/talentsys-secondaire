@@ -23,6 +23,10 @@ class Journal extends Component
         'reinitialisation_mdp' => 'Mot de passe réinitialisé',
         'changement_mdp' => 'Mot de passe changé',
         'attribution_roles' => 'Rôles attribués',
+        'export' => 'Export',
+        'annulation_appel' => 'Appel annulé',
+        'annulation_justif' => 'Justification annulée',
+        'public_modifie' => 'Public modifié',
     ];
 
     public const OBJETS = [
@@ -31,6 +35,7 @@ class Journal extends Component
         'annee_scolaire' => 'Année scolaire',
         'periode' => 'Période',
         'sauvegarde' => 'Sauvegarde',
+        'export' => 'Export de données',
     ];
 
     #[Url(except: '')]

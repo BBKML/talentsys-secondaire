@@ -99,6 +99,7 @@ use App\Domaine\VieEtablissement\Modeles\Activite;
 use App\Domaine\VieEtablissement\Modeles\BudgetCoges;
 use App\Domaine\VieEtablissement\Modeles\Club;
 use App\Domaine\VieEtablissement\Modeles\DemandeClub;
+use App\Domaine\VieEtablissement\Modeles\LigneBudgetCoges;
 use App\Domaine\VieEtablissement\Modeles\MembreCoges;
 use App\Domaine\VieEtablissement\Modeles\OperationCoges;
 use App\Domaine\VieEtablissement\Modeles\Reunion;
@@ -106,6 +107,7 @@ use App\Domaine\VieScolaire\Modeles\Absence;
 use App\Domaine\VieScolaire\Modeles\Appel;
 use App\Domaine\VieScolaire\Modeles\ConseilDiscipline;
 use App\Domaine\VieScolaire\Modeles\DemandeJustification;
+use App\Domaine\VieScolaire\Modeles\MembreConseilDiscipline;
 use App\Domaine\VieScolaire\Modeles\MotifAbsence;
 use App\Domaine\VieScolaire\Modeles\MotifDisciplinaire;
 use App\Domaine\VieScolaire\Modeles\MotParent;
@@ -207,6 +209,7 @@ class AppServiceProvider extends ServiceProvider
             'role_eleve' => RoleEleve::class,
             'membre_coges' => MembreCoges::class,
             'budget_coges' => BudgetCoges::class,
+            'ligne_budget_coges' => LigneBudgetCoges::class,
             'operation_coges' => OperationCoges::class,
             'reunion' => Reunion::class,
             'club' => Club::class,
@@ -250,6 +253,7 @@ class AppServiceProvider extends ServiceProvider
             'motif_disciplinaire' => MotifDisciplinaire::class,
             'sanction' => Sanction::class,
             'conseil_discipline' => ConseilDiscipline::class,
+            'membre_conseil_discipline' => MembreConseilDiscipline::class,
             'appel' => Appel::class,
             'absence' => Absence::class,
             'demande_justification' => DemandeJustification::class,

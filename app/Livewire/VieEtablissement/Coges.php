@@ -161,8 +161,8 @@ class Coges extends Component
         $this->authorize('coges.gerer');
         $budget = ($annee = $this->annee()) ? $coges->budget($annee) : null;
         $this->prevus = [];
-        foreach ($budget->lignes ?? [] as $ligne) {
-            $this->prevus[$ligne['sens']][$ligne['categorie']] = (string) $ligne['montant'];
+        foreach ($budget->lignesBudget ?? [] as $ligne) {
+            $this->prevus[$ligne->sens->value][$ligne->categorie->value] = (string) $ligne->montant;
         }
         $this->adopteLe = $budget?->adopte_le?->toDateString() ?? '';
         $this->ouvrir('budget');

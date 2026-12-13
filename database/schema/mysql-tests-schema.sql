@@ -72,6 +72,18 @@ CREATE TABLE `absences_personnel` (
   CONSTRAINT `absences_personnel_saisi_par_foreign` FOREIGN KEY (`saisi_par`) REFERENCES `users` (`id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `activite_classe`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `activite_classe` (
+  `activite_id` bigint unsigned NOT NULL,
+  `classe_id` bigint unsigned NOT NULL,
+  PRIMARY KEY (`activite_id`,`classe_id`),
+  KEY `activite_classe_classe_id_foreign` (`classe_id`),
+  CONSTRAINT `activite_classe_activite_id_foreign` FOREIGN KEY (`activite_id`) REFERENCES `activites` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `activite_classe_classe_id_foreign` FOREIGN KEY (`classe_id`) REFERENCES `classes` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `activite_participants`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -522,7 +534,7 @@ CREATE TABLE `budgets_coges` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `entite_id` bigint unsigned NOT NULL,
   `annee_scolaire_id` bigint unsigned NOT NULL,
-  `lignes` json NOT NULL,
+  `lignes` json DEFAULT NULL,
   `adopte_le` date DEFAULT NULL,
   `reunion_id` bigint unsigned DEFAULT NULL,
   `rapport_valide_le` datetime DEFAULT NULL,
@@ -934,7 +946,7 @@ CREATE TABLE `conseils_discipline` (
   `motif_disciplinaire_id` bigint unsigned NOT NULL,
   `faits` text COLLATE utf8mb4_unicode_ci NOT NULL,
   `date_seance` datetime NOT NULL,
-  `membres` json NOT NULL,
+  `membres` json DEFAULT NULL,
   `decision` text COLLATE utf8mb4_unicode_ci,
   `sanction_id` bigint unsigned DEFAULT NULL,
   `statut` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -1991,6 +2003,25 @@ CREATE TABLE `journal_audit` (
   KEY `journal_audit_entite_id_cree_le_index` (`entite_id`,`cree_le`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `lignes_budget_coges`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `lignes_budget_coges` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `entite_id` bigint unsigned NOT NULL,
+  `budget_coges_id` bigint unsigned NOT NULL,
+  `sens` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `categorie` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `montant` bigint unsigned NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `lignes_budget_coges_budget_coges_id_sens_categorie_unique` (`budget_coges_id`,`sens`,`categorie`),
+  KEY `lignes_budget_coges_entite_id_foreign` (`entite_id`),
+  CONSTRAINT `lignes_budget_coges_budget_coges_id_foreign` FOREIGN KEY (`budget_coges_id`) REFERENCES `budgets_coges` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `lignes_budget_coges_entite_id_foreign` FOREIGN KEY (`entite_id`) REFERENCES `entites` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `magasins`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -2101,6 +2132,27 @@ CREATE TABLE `membres_conseil_classe` (
   CONSTRAINT `membres_conseil_classe_tuteur_id_foreign` FOREIGN KEY (`tuteur_id`) REFERENCES `tuteurs` (`id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `membres_conseil_discipline`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `membres_conseil_discipline` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `entite_id` bigint unsigned NOT NULL,
+  `conseil_discipline_id` bigint unsigned NOT NULL,
+  `ordre` smallint unsigned NOT NULL,
+  `nom` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `qualite` varchar(80) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `convoque` tinyint(1) NOT NULL,
+  `present` tinyint(1) DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `membres_conseil_discipline_conseil_discipline_id_ordre_unique` (`conseil_discipline_id`,`ordre`),
+  KEY `membres_conseil_discipline_entite_id_foreign` (`entite_id`),
+  CONSTRAINT `membres_conseil_discipline_conseil_discipline_id_foreign` FOREIGN KEY (`conseil_discipline_id`) REFERENCES `conseils_discipline` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `membres_conseil_discipline_entite_id_foreign` FOREIGN KEY (`entite_id`) REFERENCES `entites` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `messages_sortants`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -2130,6 +2182,7 @@ CREATE TABLE `messages_sortants` (
   KEY `messages_sortants_origine_type_origine_id_index` (`origine_type`,`origine_id`),
   KEY `messages_sortants_created_at_index` (`created_at`),
   KEY `messages_sortants_prepare_par_foreign` (`prepare_par`),
+  KEY `messages_sortants_destinataire_index` (`destinataire`),
   CONSTRAINT `messages_sortants_entite_id_foreign` FOREIGN KEY (`entite_id`) REFERENCES `entites` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `messages_sortants_prepare_par_foreign` FOREIGN KEY (`prepare_par`) REFERENCES `users` (`id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -2409,6 +2462,33 @@ CREATE TABLE `mouvements_stock` (
   CONSTRAINT `mouvements_stock_obligation_id_foreign` FOREIGN KEY (`obligation_id`) REFERENCES `obligations` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `mouvements_stock_pret_ligne_id_foreign` FOREIGN KEY (`pret_ligne_id`) REFERENCES `pret_lignes` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `mouvements_stock_saisi_par_foreign` FOREIGN KEY (`saisi_par`) REFERENCES `users` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `moyennes_bulletin`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `moyennes_bulletin` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `entite_id` bigint unsigned NOT NULL,
+  `bulletin_id` bigint unsigned NOT NULL,
+  `matiere_id` bigint unsigned NOT NULL,
+  `facultative` tinyint(1) NOT NULL DEFAULT '0',
+  `etat` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `coefficient` decimal(4,2) DEFAULT NULL,
+  `moyenne` decimal(5,2) DEFAULT NULL,
+  `rang` smallint unsigned DEFAULT NULL,
+  `ex_aequo` tinyint(1) NOT NULL DEFAULT '0',
+  `enseignant` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `personnel_id` bigint unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `moyennes_bulletin_bulletin_id_matiere_id_unique` (`bulletin_id`,`matiere_id`),
+  KEY `moyennes_bulletin_matiere_id_foreign` (`matiere_id`),
+  KEY `moyennes_bulletin_personnel_id_foreign` (`personnel_id`),
+  KEY `moyennes_bulletin_entite_id_matiere_id_index` (`entite_id`,`matiere_id`),
+  CONSTRAINT `moyennes_bulletin_bulletin_id_foreign` FOREIGN KEY (`bulletin_id`) REFERENCES `bulletins` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `moyennes_bulletin_entite_id_foreign` FOREIGN KEY (`entite_id`) REFERENCES `entites` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `moyennes_bulletin_matiere_id_foreign` FOREIGN KEY (`matiere_id`) REFERENCES `matieres` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `moyennes_bulletin_personnel_id_foreign` FOREIGN KEY (`personnel_id`) REFERENCES `personnels` (`id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `moyennes_reportees`;
@@ -3045,6 +3125,18 @@ CREATE TABLE `resultats_examen` (
   CONSTRAINT `resultats_examen_saisi_par_foreign` FOREIGN KEY (`saisi_par`) REFERENCES `users` (`id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `reunion_classe`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `reunion_classe` (
+  `reunion_id` bigint unsigned NOT NULL,
+  `classe_id` bigint unsigned NOT NULL,
+  PRIMARY KEY (`reunion_id`,`classe_id`),
+  KEY `reunion_classe_classe_id_foreign` (`classe_id`),
+  CONSTRAINT `reunion_classe_classe_id_foreign` FOREIGN KEY (`classe_id`) REFERENCES `classes` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `reunion_classe_reunion_id_foreign` FOREIGN KEY (`reunion_id`) REFERENCES `reunions` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `reunion_participants`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -3074,6 +3166,18 @@ CREATE TABLE `reunion_participants` (
   CONSTRAINT `reunion_participants_reunion_id_foreign` FOREIGN KEY (`reunion_id`) REFERENCES `reunions` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `reunion_participants_tuteur_id_foreign` FOREIGN KEY (`tuteur_id`) REFERENCES `tuteurs` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `reunion_participants_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `reunion_personnel`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `reunion_personnel` (
+  `reunion_id` bigint unsigned NOT NULL,
+  `personnel_id` bigint unsigned NOT NULL,
+  PRIMARY KEY (`reunion_id`,`personnel_id`),
+  KEY `reunion_personnel_personnel_id_foreign` (`personnel_id`),
+  CONSTRAINT `reunion_personnel_personnel_id_foreign` FOREIGN KEY (`personnel_id`) REFERENCES `personnels` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `reunion_personnel_reunion_id_foreign` FOREIGN KEY (`reunion_id`) REFERENCES `reunions` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `reunions`;
@@ -3653,6 +3757,8 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (70,'2027_01_07_000
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (71,'2027_01_08_000066_numero_partage_responsables',1);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (72,'2027_01_09_000067_appreciation_generale_300_caracteres',1);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (73,'2027_01_10_000068_cahier_textes_programme_ivoirien',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (74,'2027_01_11_000069_moyennes_bulletin',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (75,'2027_01_12_000070_normalisation_json',1);
 
 -- Données écrites par les migrations : roles_eleve
 
@@ -3669,8 +3775,8 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (73,'2027_01_10_000
 
 LOCK TABLES `roles_eleve` WRITE;
 /*!40000 ALTER TABLE `roles_eleve` DISABLE KEYS */;
-INSERT INTO `roles_eleve` (`id`, `libelle`, `un_par_classe`, `actif`, `ordre`, `created_at`, `updated_at`) VALUES (1,'Chef de classe',1,1,1,'2026-12-13 07:16:15','2026-12-13 07:16:15');
-INSERT INTO `roles_eleve` (`id`, `libelle`, `un_par_classe`, `actif`, `ordre`, `created_at`, `updated_at`) VALUES (2,'Sous-chef de classe',1,1,2,'2026-12-13 07:16:15','2026-12-13 07:16:15');
+INSERT INTO `roles_eleve` (`id`, `libelle`, `un_par_classe`, `actif`, `ordre`, `created_at`, `updated_at`) VALUES (1,'Chef de classe',1,1,1,'2026-12-13 15:43:25','2026-12-13 15:43:25');
+INSERT INTO `roles_eleve` (`id`, `libelle`, `un_par_classe`, `actif`, `ordre`, `created_at`, `updated_at`) VALUES (2,'Sous-chef de classe',1,1,2,'2026-12-13 15:43:25','2026-12-13 15:43:25');
 /*!40000 ALTER TABLE `roles_eleve` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;

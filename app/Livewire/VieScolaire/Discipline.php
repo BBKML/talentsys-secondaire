@@ -237,7 +237,7 @@ class Discipline extends Component
         $this->resetErrorBag();
         $this->cibleId = $conseil->id;
         $this->decision = '';
-        $this->membres = $conseil->membres;
+        $this->membres = app(ConseilsDiscipline::class)->convoques($conseil);
         $this->avecSanction = true;
         $this->sanctionConseil = [
             'type_sanction_id' => TypeSanction::query()->where('actif', true)->where('code', TypeSanction::EXCLUSION_TEMPORAIRE)->value('id'),

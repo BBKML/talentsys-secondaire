@@ -134,7 +134,7 @@ final class Infirmerie
     public function renvoyeAvant(Inscription $inscription, CarbonImmutable $debut): bool
     {
         return PassageInfirmerie::query()->where('inscription_id', $inscription->id)
-            ->where('suite', 'renvoi_maison')->whereDate('arrive_le', $debut->toDateString())
+            ->where('suite', 'renvoi_maison')->where('arrive_le', '>=', $debut->startOfDay())
             ->where('arrive_le', '<=', $debut)->exists();
     }
 
@@ -155,7 +155,7 @@ final class Infirmerie
 
         $motif = $this->motifMaladie();
         $absencePartielle = Absence::query()->where('inscription_id', $inscription->id)
-            ->whereDate('date_absence', $appel->date_appel->toDateString())
+            ->where('date_absence', $appel->date_appel->toDateString())
             ->where('demi_journee', $appel->demi_journee)->whereNull('appel_id')
             ->where('type', TypeAbsence::Absence)->where('statut', StatutAbsence::Justifiee)
             ->where('motif_absence_id', $motif->id)->lockForUpdate()->first();
@@ -221,7 +221,7 @@ final class Infirmerie
             $debutAbsence = $passage->arrive_le->gt($debut) ? $passage->arrive_le : $debut;
             $minutesRestantes = max(1, (int) ceil(($fin->getTimestamp() - $debutAbsence->getTimestamp()) / 60));
             $absence = Absence::query()->where('inscription_id', $passage->inscription_id)
-                ->whereDate('date_absence', $date)->where('demi_journee', $demiJournee)
+                ->where('date_absence', $date)->where('demi_journee', $demiJournee)
                 ->whereNull('appel_id')->where('type', TypeAbsence::Absence)->first();
             $valeurs = [
                 'entite_id' => $passage->entite_id,

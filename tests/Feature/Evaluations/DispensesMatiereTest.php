@@ -7,10 +7,12 @@ use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Evaluations\Modeles\Bulletin;
 use App\Domaine\Evaluations\Modeles\DispenseMatiere;
 use App\Domaine\Evaluations\Modeles\Evaluation;
+use App\Domaine\Evaluations\Modeles\MoyenneBulletin;
 use App\Domaine\Evaluations\Services\ConseilsClasse;
 use App\Domaine\Evaluations\Services\DispensesMatiere;
 use App\Domaine\Evaluations\Services\Notes;
 use App\Domaine\Evaluations\Services\Resultats;
+use App\Domaine\Evaluations\Services\StatistiquesResultats;
 use App\Domaine\Pedagogie\Modeles\Matiere;
 use App\Domaine\Pedagogie\Modeles\Niveau;
 use App\Domaine\Pedagogie\Services\Programmes;
@@ -21,7 +23,9 @@ use App\Livewire\Eleves\DispensesEleve;
 use App\Livewire\Evaluations\SaisieNotes;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
+use ReflectionMethod;
 use Spatie\Permission\PermissionRegistrar;
 
 /**
@@ -153,6 +157,27 @@ class DispensesMatiereTest extends EvaluationsTestCase
         $espagnol = $lignes->firstWhere('matiere', 'Espagnol');
         $this->assertNotNull($espagnol);
         $this->assertSame(['Dispensé', '—', null, null], [$espagnol['moyenne'], $espagnol['coefficient'], $espagnol['points'], $espagnol['rang']]);
+
+        // Audit B-02 : les mêmes moyennes en nombres, « Dispensé » en état.
+        $deBrou = fn () => MoyenneBulletin::query()->whereHas('bulletin', fn ($q) => $q->where('inscription_id', $this->brou()->id))->get()->keyBy('matiere_id');
+        $sienne = $deBrou();
+        $this->assertSame([MoyenneBulletin::DISPENSE, null, null], [$sienne[$this->espagnol->id]->etat, $sienne[$this->espagnol->id]->moyenne, $sienne[$this->espagnol->id]->coefficient]);
+        $this->assertSame([MoyenneBulletin::NOTEE, '12.00', '4.00', 1], [$sienne[$this->maths->id]->etat, $sienne[$this->maths->id]->moyenne, $sienne[$this->maths->id]->coefficient, $sienne[$this->maths->id]->rang]);
+
+        // Les statistiques par matière ne butent plus sur « Dispensé » (elles relisaient le texte imprimé).
+        $statistiques = app(StatistiquesResultats::class);
+        $parMatiere = collect($statistiques->parMatiere($statistiques->bulletins($this->annee, $this->trimestres[0]), $this->entite->id))->keyBy('matiere');
+        $this->assertSame(3, $parMatiere[$this->maths->libelle]['effectif']);
+        $this->get(route('resultats', ['periode' => $this->trimestres[0]->id]))->assertOk()->assertSee($this->maths->libelle);
+
+        // La reprise des bulletins déjà générés (migration 000069) relit le JSON et retrouve les mêmes lignes.
+        $colonnes = ['entite_id', 'bulletin_id', 'matiere_id', 'facultative', 'etat', 'coefficient', 'moyenne', 'rang', 'ex_aequo', 'enseignant', 'personnel_id'];
+        $generees = DB::table('moyennes_bulletin')->orderBy('bulletin_id')->orderBy('matiere_id')->get($colonnes)->map(fn ($l) => (array) $l)->all();
+        $this->assertNotEmpty($generees);
+        DB::table('moyennes_bulletin')->delete();
+        $migration = require database_path('migrations/2027_01_11_000069_moyennes_bulletin.php');
+        (new ReflectionMethod($migration, 'reprendre'))->invoke($migration);
+        $this->assertEquals($generees, DB::table('moyennes_bulletin')->orderBy('bulletin_id')->orderBy('matiere_id')->get($colonnes)->map(fn ($l) => (array) $l)->all());
     }
 
     public function test_lever_une_dispense_garde_l_historique_et_droits(): void

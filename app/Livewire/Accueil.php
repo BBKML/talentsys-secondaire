@@ -257,7 +257,7 @@ class Accueil extends Component
                 $jour = $aujourdhui;
             }
             $avenir = ! $jour->isSameDay($aujourdhui);
-            $faits = $cours->isEmpty() ? [] : Appel::query()->whereDate('date_appel', $aujourdhui)->whereIn('classe_id', $cours->pluck('classe_id')->unique())
+            $faits = $cours->isEmpty() ? [] : Appel::query()->where('date_appel', $aujourdhui->toDateString())->whereIn('classe_id', $cours->pluck('classe_id')->unique())
                 ->whereNotNull('heure_debut')->get(['classe_id', 'heure_debut', 'matiere_id'])
                 ->map(fn (Appel $a) => $a->classe_id.'|'.substr((string) $a->heure_debut, 0, 5).'|'.($a->matiere_id ?? '*'))->all();
             $seances = $cours->map(fn (CoursPlanifie $c) => [

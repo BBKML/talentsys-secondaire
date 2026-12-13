@@ -12,8 +12,10 @@ use App\Domaine\Finances\Enums\NatureFrais;
 use App\Domaine\Finances\Modeles\Obligation;
 use App\Domaine\Finances\Modeles\TypeFrais;
 use App\Domaine\Finances\Services\Obligations;
+use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Services\EntiteCourante;
+use App\Domaine\Socle\Services\JournalAudit;
 use App\Domaine\Socle\Services\Modules;
 use App\Domaine\Socle\Support\Montant;
 use App\Domaine\VieEtablissement\Enums\StatutReunion;
@@ -39,6 +41,7 @@ final class ClubsEtActivites
     public function __construct(
         private readonly EntiteCourante $entiteCourante,
         private readonly Obligations $obligations,
+        private readonly JournalAudit $journal,
     ) {}
 
     // --- Droits -----------------------------------------------------------------------------------
@@ -195,17 +198,32 @@ final class ClubsEtActivites
             'titre' => mb_substr($titre, 0, 150), 'type' => $type, 'date_debut' => $debut, 'date_fin' => $fin,
             'lieu' => mb_substr(trim((string) ($donnees['lieu'] ?? '')), 0, 150) ?: null,
             'club_id' => $club?->id,
-            'cible' => ['classes' => array_values(array_unique(array_map('intval', array_filter((array) ($donnees['classes'] ?? [])))))],
             'autorisation_requise' => (bool) ($donnees['autorisation_requise'] ?? true),
             'type_frais_id' => $this->typeFrais($donnees['type_frais_id'] ?? null)?->id,
             'budget' => $budget,
         ];
-        if ($activite === null) {
-            return Activite::query()->create($valeurs + ['entite_id' => $this->entiteCourante->pourSaisie(), 'statut' => StatutReunion::Prevue, 'creee_par' => $auteur->id]);
+        $classes = array_values(array_unique(array_map('intval', array_filter((array) ($donnees['classes'] ?? [])))));
+        if (Classe::query()->whereIn('id', $classes)->count() !== count($classes)) {
+            throw new RegleMetierException('Une des classes choisies n’existe pas dans cet établissement : rechargez la page.');
         }
-        $activite->update($valeurs);
 
-        return $activite->refresh();
+        return DB::transaction(function () use ($activite, $valeurs, $classes, $auteur) {
+            if ($activite === null) {
+                $activite = Activite::query()->create($valeurs + ['entite_id' => $this->entiteCourante->pourSaisie(), 'statut' => StatutReunion::Prevue, 'creee_par' => $auteur->id]);
+                $activite->classes()->sync($classes);
+
+                return $activite;
+            }
+            $activite->update($valeurs);
+            $avant = $activite->classes()->allRelatedIds()->map(fn ($id) => (int) $id)->sort()->values()->all();
+            $activite->classes()->sync($classes);
+            $apres = collect($classes)->sort()->values()->all();
+            if ($avant !== $apres) {
+                $this->journal->noter($activite, 'public_modifie', null, ['avant' => ['classes' => $avant], 'apres' => ['classes' => $apres]]);
+            }
+
+            return $activite->refresh();
+        });
     }
 
     /** Le directeur valide l'activité : les autorisations peuvent être recueillies et les frais demandés. */
@@ -250,7 +268,7 @@ final class ClubsEtActivites
     /** @return Collection<int, Inscription> élèves proposés : ceux des classes visées, ou les membres du club */
     public function elevesProposes(Activite $activite): Collection
     {
-        $classes = $activite->cible['classes'] ?? [];
+        $classes = $activite->classes()->allRelatedIds()->all();
         $requete = Inscription::query()->with(['eleve', 'classe'])->where('etat', EtatInscription::Active);
         if ($classes !== []) {
             $requete->whereIn('classe_id', $classes);

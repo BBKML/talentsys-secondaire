@@ -35,6 +35,7 @@ use App\Domaine\Socle\Modeles\Periode;
 use App\Domaine\Socle\Services\Parametres;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Livewire\Mechanisms\HandleRequests\HandleRequests;
 use Spatie\Permission\PermissionRegistrar;
 
@@ -151,6 +152,11 @@ class FinDAnneeTest extends EvaluationsTestCase
         $ligne = $annuels->classe($this->terminaleD, $conseil)['eleves'][0];
         // Poids 1-2-2 (S1-01) : (9 × 1 + 12 × 2 + 12 × 2) / 5 = 11,40.
         $this->assertSame(['11.40', 'Lycée de Bouaké'], [$ligne['moyenne'], $ligne['periodes'][$this->trimestres[0]->id]['reportee']]);
+
+        // Audit B-05 : retirer une moyenne reportée passe au journal, puis la remettre.
+        $conseils->reporterMoyenne($conseil, $candidat, $this->trimestres[0], '', '', $this->censeur);
+        $this->assertSame(1, DB::table('journal_audit')->where('sujet_type', 'moyenne_reportee')->where('action', 'suppression')->count());
+        $conseils->reporterMoyenne($conseil, $candidat, $this->trimestres[0], '9', 'Lycée de Bouaké', $this->censeur);
 
         $examens = app(Examens::class);
         $examens->saisir($candidat, 'ajourne', null, $this->censeur);

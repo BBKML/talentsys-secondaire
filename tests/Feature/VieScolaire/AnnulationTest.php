@@ -18,6 +18,7 @@ use App\Livewire\Evaluations\SaisieNotes;
 use App\Livewire\VieScolaire\FaireAppel;
 use App\Livewire\VieScolaire\VueDuJour;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
@@ -66,6 +67,12 @@ class AnnulationTest extends EvaluationsTestCase
         $this->assertSame(0, Absence::query()->count());
         $this->assertNull(Appel::query()->findOrFail($appel->id)->valide_le);
 
+        // Audit B-05 : l'absence effacée par l'annulation laisse une trace au journal.
+        $trace = DB::table('journal_audit')->where('action', 'annulation_appel')->first();
+        $this->assertNotNull($trace);
+        $this->assertSame(['appel', $appel->id, $this->professeur->id], [$trace->sujet_type, (int) $trace->sujet_id, (int) $trace->user_id]);
+        $this->assertEquals(['absences_retirees' => 1, 'absences_remises' => 0, 'valide_le' => null], json_decode((string) $trace->apres, true));
+
         // L'avis différé part sur l'état du moment : personne n'est prévenu.
         (new PrevenirAbsents($this->entite->id, '2026-09-07'))->handle(app(NotificationsAbsences::class), app(EntiteCourante::class));
         $this->assertSame(0, MessageSortant::query()->withoutGlobalScopes()->count());
@@ -97,6 +104,7 @@ class AnnulationTest extends EvaluationsTestCase
         $ecran->call('annuler', $this->jeton($ecran));
         $absence->refresh();
         $this->assertSame([StatutAbsence::NonJustifiee, null, null], [$absence->statut, $absence->motif_absence_id, $absence->traitee_par]);
+        $this->assertSame([$absence->id], DB::table('journal_audit')->where('action', 'annulation_justif')->where('sujet_type', 'absence')->pluck('sujet_id')->map(fn ($id) => (int) $id)->all());
 
         // Retard à l'entrée d'un élève noté absent : l'annulation le rend de nouveau absent.
         $this->travelTo(CarbonImmutable::parse('2026-09-07 08:10'));

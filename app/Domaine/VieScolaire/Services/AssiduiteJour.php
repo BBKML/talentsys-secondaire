@@ -39,9 +39,9 @@ final class AssiduiteJour
     {
         $classes = Classe::query()->with('niveau')->where('annee_scolaire_id', $annee->id)->where('archivee', false)->get()
             ->sortBy(fn (Classe $c) => [$c->niveau->ordre, $c->nom])->values();
-        $appels = Appel::query()->whereDate('date_appel', $date->toDateString())->whereNotNull('valide_le')->get();
+        $appels = Appel::query()->where('date_appel', $date->toDateString())->whereNotNull('valide_le')->get();
         $absences = Absence::query()->with(['inscription.eleve.responsabilites.tuteur', 'inscription.classe', 'appel', 'motif'])
-            ->whereDate('date_absence', $date->toDateString())->get();
+            ->where('date_absence', $date->toDateString())->get();
 
         $absents = [];
         foreach ($classes as $classe) {

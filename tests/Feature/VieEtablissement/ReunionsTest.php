@@ -4,7 +4,9 @@ namespace Tests\Feature\VieEtablissement;
 
 use App\Domaine\Communication\Modeles\MessageSortant;
 use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Pedagogie\Services\Personnels;
+use App\Domaine\Portail\Services\SuiviFamille;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\VieEtablissement\Enums\StatutReunion;
 use App\Domaine\VieEtablissement\Modeles\ParticipantReunion;
@@ -14,8 +16,10 @@ use App\Domaine\VieEtablissement\Services\Reunions;
 use App\Livewire\VieEtablissement\FicheReunion;
 use App\Livewire\VieEtablissement\Reunions as EcranReunions;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use ReflectionMethod;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\Feature\Eleves\ElevesTestCase;
 
@@ -64,9 +68,14 @@ class ReunionsTest extends ElevesTestCase
         $awa = $this->inscrire(['responsables' => [['telephone' => '0707123456', 'nom' => 'Kouassi', 'prenoms' => 'Jean', 'lien' => 'pere', 'email' => 'jean.kouassi@exemple.ci'], ['telephone' => '0505123456', 'nom' => 'Kouassi', 'prenoms' => 'Marie', 'lien' => 'mere', 'email' => 'marie@exemple.ci']]]);
         $this->inscrire(['identite' => ['nom' => 'Yao', 'prenoms' => 'Paul', 'sexe' => 'M', 'date_naissance' => '2014-02-02'], 'responsables' => [['telephone' => '0708080801', 'nom' => 'Yao', 'prenoms' => 'Koffi', 'lien' => 'pere']]]);
         // Élève d'une autre classe : ses parents ne sont pas convoqués.
-        $this->inscrire(['identite' => ['nom' => 'Bamba', 'prenoms' => 'Ali', 'sexe' => 'M', 'date_naissance' => '2014-03-03'], 'responsables' => [['telephone' => '0708080802', 'nom' => 'Bamba', 'prenoms' => 'Issa', 'lien' => 'pere', 'email' => 'issa@exemple.ci']]], $this->sixieme2);
+        $bamba = $this->inscrire(['identite' => ['nom' => 'Bamba', 'prenoms' => 'Ali', 'sexe' => 'M', 'date_naissance' => '2014-03-03'], 'responsables' => [['telephone' => '0708080802', 'nom' => 'Bamba', 'prenoms' => 'Issa', 'lien' => 'pere', 'email' => 'issa@exemple.ci']]], $this->sixieme2);
 
         $reunion = $this->programmer();
+        // Audit B-07 : les classes convoquées sont dans reunion_classe, avec leur clé étrangère.
+        $this->assertSame([$this->sixieme1->id], $reunion->classes()->allRelatedIds()->map(fn ($id) => (int) $id)->all());
+        $this->refus(fn () => $this->programmer(['classes' => [$this->sixieme1->id, 999999]]), 'n’existe pas dans cet établissement');
+        $agenda = fn (Inscription $inscription) => collect(app(SuiviFamille::class)->calendrier($inscription))->where('nature', 'Réunion de parents')->count();
+        $this->assertSame([1, 0], [$agenda($awa), $agenda($bamba)], 'La réunion paraît dans le calendrier des familles de la classe seulement.');
         $bilan = app(Reunions::class)->convoquer($reunion, $this->surveillant);
 
         $this->assertSame(['emails' => 1, 'papier' => 1, 'notifies' => 0], $bilan);
@@ -89,6 +98,14 @@ class ReunionsTest extends ElevesTestCase
         app(Reunions::class)->convoquer($reunion->fresh(), $this->surveillant);
         $this->assertSame(2, ParticipantReunion::query()->where('reunion_id', $reunion->id)->count());
         $this->assertSame(2, MessageSortant::query()->where('origine_type', 'reunion')->where('canal', 'email')->count());
+        $this->assertSame(0, DB::table('journal_audit')->where('action', 'public_modifie')->count(), 'Mêmes classes : rien à noter.');
+
+        // Le public change : noté au journal, avant et après.
+        app(Reunions::class)->modifier($reunion->fresh(), ['type' => 'parents', 'titre' => $reunion->titre, 'debut_le' => '2026-10-22T16:00', 'lieu' => 'Préau', 'classes' => [$this->sixieme2->id, $this->sixieme1->id]], $this->surveillant);
+        $trace = DB::table('journal_audit')->where('sujet_type', 'reunion')->where('action', 'public_modifie')->sole();
+        $this->assertEquals(['avant' => ['classes' => [$this->sixieme1->id], 'personnels' => []], 'apres' => ['classes' => collect([$this->sixieme1->id, $this->sixieme2->id])->sort()->values()->all(), 'personnels' => []]],
+            json_decode((string) $trace->apres, true));
+        $this->assertSame(1, $agenda($bamba));
 
         $this->travelTo(CarbonImmutable::parse('2026-10-23 09:00'));
         $this->refus(fn () => app(Reunions::class)->convoquer($reunion->fresh(), $this->surveillant), 'passée');
@@ -103,6 +120,7 @@ class ReunionsTest extends ElevesTestCase
         app(PermissionRegistrar::class)->setPermissionsTeamId($this->entite->id);
 
         $reunion = $this->programmer(['type' => 'personnel', 'titre' => 'Réunion de rentrée', 'classes' => [], 'personnels' => [$kone->id, $yao->id]]);
+        $this->assertEqualsCanonicalizing([$kone->id, $yao->id], $reunion->personnels()->allRelatedIds()->map(fn ($id) => (int) $id)->all());
         $this->assertSame(['emails' => 1, 'papier' => 0, 'notifies' => 1], app(Reunions::class)->convoquer($reunion, $this->surveillant));
         $this->assertSame(1, $compteYao->notifications()->count());
 
@@ -116,6 +134,21 @@ class ReunionsTest extends ElevesTestCase
         $this->assertSame(['emails' => 1, 'papier' => 1, 'notifies' => 0], app(Reunions::class)->convoquer($ag, $this->surveillant));
 
         $this->refus(fn () => $this->programmer(['classes' => []]), 'au moins une classe');
+    }
+
+    /** Audit B-07 : la mise à jour reprend les classes et le personnel écrits en JSON ; un identifiant disparu est écarté. */
+    public function test_reprise_du_public_ecrit_en_json(): void
+    {
+        $reunion = $this->programmer();
+        DB::table('reunion_classe')->delete();
+        DB::table('reunions')->where('id', $reunion->id)->update(['cible' => json_encode(['classes' => [$this->sixieme2->id, $this->sixieme1->id, 999999], 'personnels' => [999999]])]);
+
+        $migration = require database_path('migrations/2027_01_12_000070_normalisation_json.php');
+        (new ReflectionMethod($migration, 'reprendreCibles'))->invoke($migration);
+
+        $this->assertEqualsCanonicalizing([$this->sixieme1->id, $this->sixieme2->id], $reunion->classes()->allRelatedIds()->map(fn ($id) => (int) $id)->all());
+        $this->assertSame([], $reunion->personnels()->allRelatedIds()->all());
+        $this->assertNull(DB::table('reunions')->where('id', $reunion->id)->value('cible'), 'Une seule source : la colonne JSON est vidée.');
     }
 
     public function test_rg_etb_03_proces_verbal_valide_fige_et_correction_en_version_2(): void
