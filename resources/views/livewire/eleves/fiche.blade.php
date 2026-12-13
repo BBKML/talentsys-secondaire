@@ -21,13 +21,13 @@
     </a>
     <div class="flex flex-wrap items-start gap-5 rounded-panneau border border-trait bg-white p-5 shadow-pose">
         <button type="button" @can('eleves.modifier') wire:click="ouvrirPhoto" @endcan
-            class="group relative flex h-[112px] w-[90px] shrink-0 items-center justify-center overflow-hidden rounded-panneau border border-trait {{ $feminin ? 'bg-ocre-50' : 'bg-encre-50' }}"
+            class="group relative flex h-[112px] w-[90px] shrink-0 items-center justify-center overflow-hidden rounded-panneau border border-trait bg-encre-50"
             aria-label="{{ $eleve->photo_chemin ? 'Photo de l’élève' : 'Ajouter une photo' }}">
             {{-- Photo officielle, sinon la photo de profil choisie par l'élève (jamais sur les documents). --}}
             @if ($eleve->adressePhoto())
                 <img src="{{ $eleve->adressePhoto() }}" alt="" class="size-full object-cover">
             @else
-                <span class="text-chiffre font-semibold {{ $feminin ? 'text-ocre-700' : 'text-encre-700' }}">{{ mb_substr($eleve->prenoms, 0, 1) }}{{ mb_substr($eleve->nom, 0, 1) }}</span>
+                <span class="text-chiffre font-semibold text-encre-700">{{ $eleve->initiales() }}</span>
             @endif
             @can('eleves.modifier')
                 <span class="absolute inset-x-0 bottom-0 bg-texte/60 py-1 text-center text-sm text-white opacity-0 transition-opacity group-hover:opacity-100">Photo</span>

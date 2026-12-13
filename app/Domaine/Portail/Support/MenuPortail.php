@@ -16,7 +16,7 @@ final class MenuPortail
     /** Rubriques de la page d'un enfant, dans l'ordre du menu : clé => [libellé, icône]. */
     public const RUBRIQUES = [
         'notes' => ['Notes', 'crayon'],
-        'cours' => ['Cours et devoirs', 'livre'],
+        'cours' => ['Cours et devoirs', 'cahier'],
         'vie-scolaire' => ['Vie scolaire', 'appel'],
         'paiements' => ['Paiements', 'caisse'],
         // Demande du client du 07/12/2026 : clubs rejoints depuis le portail, pièces du dossier envoyées en ligne.
@@ -108,7 +108,7 @@ final class MenuPortail
             'enfants' => array_map(fn (array $e) => [
                 'id' => $e['eleve']->id,
                 'nom' => $e['eleve']->prenoms.' '.$e['eleve']->nom,
-                'initiales' => mb_substr($e['eleve']->prenoms, 0, 1).mb_substr($e['eleve']->nom, 0, 1),
+                'initiales' => $e['eleve']->initiales(),
                 'photo' => $e['eleve']->adressePhoto(portail: true),
                 'classe' => $e['inscription']->classe->nom,
                 'href' => route('portail.enfant', ['eleve' => $e['eleve']->id] + ($deLEnfant ? ['rubrique' => $rubrique] : [])),

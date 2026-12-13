@@ -92,6 +92,13 @@ applique les migrations (additives) et resynchronise les droits.
   résultats, du suivi des notes, de l'accueil et du tableau du groupe ; taux de recouvrement
   du rapport par classe (l'export Excel garde un nombre) ; procès-verbal du conseil ;
   message des tranches de paiement (« 90 % » au lieu de « 90.00 % ») (D-30, D-32).
+- **Une icône par écran** : Résultats, Suivi des notes, Rapports au ministère, Discipline,
+  Emplois du temps, Cahier(s) de textes, Personnel et paie, Rôles, Journal d'audit, Appels
+  passés, Ma classe et Mes conseils ont désormais leur propre icône (plusieurs écrans
+  partageaient la même) ; les tuiles de l'accueil reprennent celle de l'écran qu'elles ouvrent.
+- **Initiales d'une seule couleur** : sans photo, les initiales d'un élève s'affichent en bleu
+  encre pour tous (elles étaient ocre pour les filles, la couleur des alertes), aussi dans le
+  portail des familles.
 
 ## [1.0.0] — 2026-12-05
 

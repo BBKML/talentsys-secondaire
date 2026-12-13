@@ -58,6 +58,20 @@ Pas de 4 px. Entre panneaux d'une page : `gap-6` (24 px). Dans un panneau : marg
 - **Un état n'est jamais porté par la seule couleur** : toujours un mot. `x-ui.etiquette`
   ton `succes` « Complet », `attention` « Incomplet » / « à compléter », `erreur` « Refusé »…
   Une jauge (`x-ui.jauge`) est toujours accompagnée de sa valeur écrite (« 12 sur 30 », « 85 % »).
+- **Initiales d'une seule couleur** : sans photo, `x-ui.avatar` et `x-ui.photo-eleve` affichent les
+  initiales (prénom puis nom) en `encre-700` sur `encre-50`, pour tout le monde. Pas de couleur
+  selon le sexe : l'ocre est réservé à ce qui demande attention. Dans le menu coloré, ces deux
+  teintes deviennent blanc sur blanc translucide d'elles-mêmes.
+
+## Icônes
+
+Jeu unique `x-ui.icone` : grille de 24, trait de 1,6, bouts arrondis, sans remplissage. **Une
+icône par écran du menu, une par rubrique du portail (testé)** : deux écrans différents ne
+partagent pas la même (« Rapports » en barres, « Résultats » en podium, « Suivi des notes » en
+disque d'avancement, « Rapports au ministère » en édifice). `livre` est réservé au logo
+TalentSys et aux livres de la bibliothèque ; toute icône nommée dans un menu doit exister
+(testé). Une tuile de l'accueil (« Que voulez-vous faire ? ») qui reprend l'icône d'un écran du
+menu mène à cet écran (testé) ; une action propre (chercher, imprimer, clôturer) a la sienne.
 
 ## Modèle de page
 

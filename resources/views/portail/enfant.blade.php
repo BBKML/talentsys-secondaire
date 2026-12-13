@@ -6,7 +6,7 @@
 @section('contenu')
     {{-- Une rubrique par page (refonte UX) : le menu latéral ou les onglets du bas changent de rubrique. --}}
     <div class="flex flex-wrap items-center gap-4">
-        <x-ui.photo-eleve :eleve="$eleve" :portail="true" taille="size-12" texte="text-intertitre" couleurs="bg-encre-600 text-white" />
+        <x-ui.photo-eleve :eleve="$eleve" :portail="true" taille="size-12" texte="text-intertitre" />
         <div class="flex min-w-0 flex-col gap-0.5">
             <p class="text-sm font-medium text-texte-2">{{ $eleve->prenoms }} {{ $eleve->nom }} · {{ $inscription->classe->nom }} · {{ $inscription->anneeScolaire->libelle }} · matricule {{ $eleve->matricule }}</p>
             <h1 class="text-titre leading-8 font-semibold tracking-[-0.01em]">{{ $titres[$rubrique] }}</h1>

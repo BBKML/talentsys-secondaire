@@ -295,7 +295,7 @@
                         @foreach ($inscriptions['recentes'] as $inscription)
                             <li class="border-b border-trait-doux last:border-b-0">
                                 <a href="{{ route('eleves.fiche', $inscription->eleve_id) }}" wire:navigate class="flex items-center gap-3 px-5 py-3 hover:bg-survol">
-                                    <x-ui.photo-eleve :eleve="$inscription->eleve" :officielle="auth()->user()?->can('eleves.voir') ?? false" couleurs="bg-encre-50 text-encre-700" />
+                                    <x-ui.photo-eleve :eleve="$inscription->eleve" :officielle="auth()->user()?->can('eleves.voir') ?? false" />
                                     <span class="flex min-w-0 flex-1 flex-col">
                                         <span class="truncate text-courant font-semibold">{{ $inscription->eleve->nom }} {{ $inscription->eleve->prenoms }}</span>
                                         <span class="text-sm text-texte-2">{{ $inscription->classe->nom }} · le {{ $inscription->date_inscription->format('d/m/Y') }}</span>
