@@ -4,6 +4,7 @@ use App\Domaine\Comptes\Services\Connexion as ServiceConnexion;
 use App\Http\Controllers\BibliothequeController;
 use App\Http\Controllers\BoursesController;
 use App\Http\Controllers\BulletinsController;
+use App\Http\Controllers\CahierTextesController;
 use App\Http\Controllers\ChoisirEntiteController;
 use App\Http\Controllers\CogesController;
 use App\Http\Controllers\DeconnexionController;
@@ -292,6 +293,11 @@ Route::middleware('auth')->group(function () {
                 ->whereNumber(['emploi', 'id'])->whereIn('vue', ['classe', 'enseignant', 'salle']);
             Route::livewire('/cahier-textes', MonCahier::class)->name('cahier-textes')->middleware('can:cahier-textes.remplir');
             Route::livewire('/cahiers-textes', SuiviCahiersTextes::class)->name('cahiers-textes')->middleware('can:cahier-textes.voir');
+            // Cahier imprimé au modèle papier : l'enseignant le sien, le censeur et la direction celui de tout enseignant.
+            Route::get('/cahier-textes/imprimer/{matiere}/{periode}', [CahierTextesController::class, 'mien'])->name('cahier-textes.pdf')
+                ->whereNumber('matiere')->where('periode', '[0-9]+|annee')->middleware('can:cahier-textes.remplir');
+            Route::get('/cahiers-textes/imprimer/{personnel}/{matiere}/{periode}', [CahierTextesController::class, 'enseignant'])->name('cahiers-textes.pdf')
+                ->whereNumber(['personnel', 'matiere'])->where('periode', '[0-9]+|annee')->middleware('can:cahier-textes.voir');
             Route::livewire('/heures-enseignants', HeuresEnseignants::class)->name('heures-enseignants');
             Route::get('/heures-enseignants/export', [HeuresEnseignantsController::class, 'exporter'])->name('heures-enseignants.export')->middleware('can:heures.exporter');
             Route::get('/portail/apercu/{tuteur}', [PortailController::class, 'apercu'])->name('portail.apercu')->whereNumber('tuteur');

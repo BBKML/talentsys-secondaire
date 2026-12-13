@@ -24,7 +24,8 @@
     </style>
 </head>
 <body>
-    <x-pdf.entete :entete="$entete" :logo="$logo" hauteur-logo="48pt" />
+    {{-- Même en-tête encadré que les vrais bulletins (pdf/evaluations/bulletins). --}}
+    <x-pdf.entete :entete="$entete" :logo="$logo" hauteur-logo="46pt" encadre />
     <h1>Bulletin de notes</h1>
     <div class="essai">Bulletin d’essai : élève fictif, document sans valeur</div>
     <div>Nom et prénoms : <strong>ÉLÈVE EXEMPLE Aya</strong> · Matricule : <strong>00000000A</strong> · Classe : <strong>6e 1</strong></div>

@@ -24,10 +24,11 @@ use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
- * Cahier de textes (ENS-02, P-ENS-3) et progression (ENS-03). L'enseignant remplit la page de
- * ses séances (le chapitre suivant de sa progression est proposé) et la recopie vers ses autres
- * classes du niveau ; le censeur vise et voit les séances sans cahier ; le travail à faire paraît
- * sur le portail des parents.
+ * Cahier de textes (ENS-02, P-ENS-3) et progression (ENS-03), au programme éducatif ivoirien :
+ * la progression range les leçons par compétence et thème. L'enseignant remplit la page de ses
+ * séances (la leçon suivante de sa progression est proposée ; activité, objectifs d'apprentissage
+ * et support, comme sur le cahier papier) et l'écrit d'un coup pour ses autres classes du niveau ;
+ * le censeur vise et voit les séances sans cahier ; le travail à faire paraît sur le portail des parents.
  */
 final class CahierTextes
 {
@@ -72,7 +73,7 @@ final class CahierTextes
     /**
      * Écrit (ou corrige) la page d'une séance. Corriger une page visée retire le visa.
      *
-     * @param  array<string, mixed>  $donnees  classe_id, matiere_id, date_seance, heure_debut, minutes, chapitre_id, titre, contenu, travail, travail_pour
+     * @param  array<string, mixed>  $donnees  classe_id, matiere_id, date_seance, heure_debut, minutes, chapitre_id, activite, titre, objectifs, support, contenu, travail, travail_pour
      */
     public function enregistrer(array $donnees, User $auteur, ?PageCahier $page = null): PageCahier
     {
@@ -90,12 +91,13 @@ final class CahierTextes
         }
         $heure = $this->heure($donnees['heure_debut'] ?? null) ?? throw new RegleMetierException('Indiquez l’heure de la séance (par exemple 08:25).');
         $chapitre = ($id = (int) ($donnees['chapitre_id'] ?? 0)) > 0
-            ? Chapitre::query()->where('niveau_id', $classe->niveau_id)->where('matiere_id', $matiereId)->find($id) ?? throw new RegleMetierException('Ce chapitre n’est pas dans la progression de la classe.')
+            ? Chapitre::query()->where('niveau_id', $classe->niveau_id)->where('matiere_id', $matiereId)->find($id) ?? throw new RegleMetierException('Cette leçon n’est pas dans la progression de la classe.')
             : null;
         $titre = trim((string) ($donnees['titre'] ?? '')) ?: (string) $chapitre?->titre;
         if (mb_strlen($titre) < 2 || mb_strlen($titre) > 150) {
             throw new RegleMetierException('Donnez le titre de la leçon (150 caractères au plus).');
         }
+        $lecon = $this->champsLecon($donnees);
         $travail = trim((string) ($donnees['travail'] ?? '')) ?: null;
         $pour = $travail !== null ? $this->date($donnees['travail_pour'] ?? null) : null;
         if ($pour !== null && $pour->lt($jour)) {
@@ -105,7 +107,8 @@ final class CahierTextes
         $valeurs = [
             'classe_id' => $classe->id, 'matiere_id' => $matiereId, 'personnel_id' => $affectation->personnel_id ?? $auteur->personnel_id ?? throw new RegleMetierException('Aucun enseignant n’est affecté à cette matière dans la classe.'),
             'date_seance' => $jour->toDateString(), 'heure_debut' => $heure.':00', 'minutes' => max(1, min(600, (int) ($donnees['minutes'] ?? 0) ?: $this->parametres->entier('vie_scolaire.minutes_seance', $classe->entite_id))),
-            'chapitre_id' => $chapitre?->id, 'titre' => $titre, 'contenu' => trim((string) ($donnees['contenu'] ?? '')) ?: null,
+            'chapitre_id' => $chapitre?->id, 'titre' => $titre, ...$lecon,
+            'contenu' => trim((string) ($donnees['contenu'] ?? '')) ?: null,
             'travail' => $travail, 'travail_pour' => $pour?->toDateString(), 'vise_par' => null, 'vise_le' => null,
         ];
         $doublon = PageCahier::query()->where('classe_id', $classe->id)->where('matiere_id', $matiereId)->whereDate('date_seance', $jour->toDateString())
@@ -143,8 +146,8 @@ final class CahierTextes
             }
             $this->enregistrer([
                 'classe_id' => $classe->id, 'matiere_id' => $source->matiere_id, 'date_seance' => $seance['date']->toDateString(),
-                'heure_debut' => $seance['heure'], 'minutes' => $seance['minutes'], 'chapitre_id' => $source->chapitre_id,
-                'titre' => $source->titre, 'contenu' => $source->contenu, 'travail' => $source->travail,
+                'heure_debut' => $seance['heure'], 'minutes' => $seance['minutes'], 'chapitre_id' => $source->chapitre_id, 'activite' => $source->activite,
+                'titre' => $source->titre, 'objectifs' => $source->objectifs, 'support' => $source->support, 'contenu' => $source->contenu, 'travail' => $source->travail,
                 'travail_pour' => $source->travail_pour !== null && $source->travail_pour->gte($seance['date']) ? $source->travail_pour->toDateString() : null,
             ], $auteur);
             $resultat['copiees'][] = $classe->nom.' ('.$seance['date']->format('d/m').' à '.$seance['heure'].')';
@@ -162,16 +165,27 @@ final class CahierTextes
     {
         $page->loadMissing('classe');
 
-        return Affectation::query()->with('classe')->where('personnel_id', $auteur->personnel_id ?? 0)->where('matiere_id', $page->matiere_id)
-            ->where('date_debut', '<=', $page->date_seance->toDateString())
-            ->where(fn ($q) => $q->whereNull('date_fin')->orWhere('date_fin', '>=', $page->date_seance->toDateString()))
-            ->get()->pluck('classe')->filter(fn (Classe $c) => $c->niveau_id === $page->classe->niveau_id && $c->id !== $page->classe_id)
+        return $this->autresClassesDe($page->classe, $page->matiere_id, $page->date_seance, $auteur);
+    }
+
+    /**
+     * Les autres classes du niveau où l'enseignant a cette matière ce jour-là : proposées dès la
+     * première saisie, pour écrire la même leçon une seule fois.
+     *
+     * @return Collection<int, Classe>
+     */
+    public function autresClassesDe(Classe $classe, int $matiereId, CarbonImmutable $jour, User $auteur): Collection
+    {
+        return Affectation::query()->with('classe')->where('personnel_id', $auteur->personnel_id ?? 0)->where('matiere_id', $matiereId)
+            ->where('date_debut', '<=', $jour->toDateString())
+            ->where(fn ($q) => $q->whereNull('date_fin')->orWhere('date_fin', '>=', $jour->toDateString()))
+            ->get()->pluck('classe')->filter(fn (Classe $c) => $c->niveau_id === $classe->niveau_id && $c->id !== $classe->id)
             ->unique('id')->sortBy('nom')->values()->toBase();
     }
 
     /**
-     * Le chapitre à proposer : celui de la dernière page s'il lui reste des séances prévues,
-     * sinon le suivant de la progression.
+     * La leçon à proposer : celle de la dernière page s'il lui reste des séances prévues, sinon la
+     * suivante de la progression.
      */
     public function chapitreSuivant(Classe $classe, int $matiereId): ?Chapitre
     {
@@ -296,7 +310,7 @@ final class CahierTextes
         return Chapitre::query()->where('annee_scolaire_id', $anneeId)->where('niveau_id', $niveauId)->where('matiere_id', $matiereId)->orderBy('ordre')->get();
     }
 
-    /** @param  array<string, mixed>  $donnees  niveau_id, matiere_id, titre, seances_prevues */
+    /** @param  array<string, mixed>  $donnees  niveau_id, matiere_id, competence, theme, titre, seances_prevues */
     public function ajouterChapitre(array $donnees, int $entiteId, User $auteur): Chapitre
     {
         $annee = AnneeScolaire::active() ?? throw new RegleMetierException('Aucune année active.');
@@ -318,7 +332,7 @@ final class CahierTextes
         $chapitre->update($this->valeursChapitre($donnees));
     }
 
-    /** Monte (-1) ou descend (+1) le chapitre d'un rang. */
+    /** Monte (-1) ou descend (+1) la leçon d'un rang. */
     public function deplacer(Chapitre $chapitre, int $sens, User $auteur): void
     {
         $this->exigerProgression($auteur, AnneeScolaire::query()->findOrFail($chapitre->annee_scolaire_id), $chapitre->niveau_id, $chapitre->matiere_id);
@@ -338,7 +352,7 @@ final class CahierTextes
     {
         $this->exigerProgression($auteur, AnneeScolaire::query()->findOrFail($chapitre->annee_scolaire_id), $chapitre->niveau_id, $chapitre->matiere_id);
         if (PageCahier::query()->where('chapitre_id', $chapitre->id)->exists()) {
-            throw new RegleMetierException('Des séances du cahier de textes portent sur ce chapitre : il reste dans la progression.');
+            throw new RegleMetierException('Des séances du cahier de textes portent sur cette leçon : elle reste dans la progression.');
         }
         $chapitre->delete();
     }
@@ -380,14 +394,50 @@ final class CahierTextes
     {
         $titre = trim((string) ($donnees['titre'] ?? ''));
         if (mb_strlen($titre) < 2 || mb_strlen($titre) > 150) {
-            throw new RegleMetierException('Donnez le titre du chapitre (150 caractères au plus).');
+            throw new RegleMetierException('Donnez le titre de la leçon (150 caractères au plus).');
         }
         $seances = trim((string) ($donnees['seances_prevues'] ?? ''));
         if ($seances !== '' && (! ctype_digit($seances) || (int) $seances < 1 || (int) $seances > 60)) {
             throw new RegleMetierException('Le nombre de séances prévues va de 1 à 60, ou reste vide.');
         }
+        $valeurs = ['titre' => $titre, 'seances_prevues' => $seances === '' ? null : (int) $seances];
+        // Compétence et thème du programme éducatif : gardés tels quels si on ne les donne pas.
+        foreach (['competence' => 255, 'theme' => 150] as $champ => $maximum) {
+            if (array_key_exists($champ, $donnees)) {
+                $texte = trim((string) preg_replace('/\s+/u', ' ', (string) $donnees[$champ]));
+                if (mb_strlen($texte) > $maximum) {
+                    throw new RegleMetierException($champ === 'competence' ? 'La compétence tient en 255 caractères.' : 'Le thème tient en 150 caractères.');
+                }
+                $valeurs[$champ] = $texte === '' ? null : $texte;
+            }
+        }
 
-        return ['titre' => $titre, 'seances_prevues' => $seances === '' ? null : (int) $seances];
+        return $valeurs;
+    }
+
+    /**
+     * Activité, objectifs d'apprentissage et support de la séance (modèle papier du client), facultatifs.
+     *
+     * @param  array<string, mixed>  $donnees
+     * @return array{activite: ?string, objectifs: ?string, support: ?string}
+     */
+    private function champsLecon(array $donnees): array
+    {
+        $ligne = fn (string $champ) => trim((string) preg_replace('/\s+/u', ' ', (string) ($donnees[$champ] ?? '')));
+        $activite = $ligne('activite');
+        if (mb_strlen($activite) > 100) {
+            throw new RegleMetierException('L’activité tient en 100 caractères (par exemple « Cours » ou « Activités d’application »).');
+        }
+        $objectifs = trim(str_replace("\r\n", "\n", (string) ($donnees['objectifs'] ?? '')));
+        if (mb_strlen($objectifs) > 1000) {
+            throw new RegleMetierException('Les objectifs d’apprentissage tiennent en 1 000 caractères.');
+        }
+        $support = $ligne('support');
+        if (mb_strlen($support) > 255) {
+            throw new RegleMetierException('Le support tient en 255 caractères.');
+        }
+
+        return ['activite' => $activite ?: null, 'objectifs' => $objectifs ?: null, 'support' => $support ?: null];
     }
 
     /**

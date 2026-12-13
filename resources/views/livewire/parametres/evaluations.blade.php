@@ -26,7 +26,7 @@
 
     <form wire:submit="enregistrerReglages" class="flex flex-col gap-6">
         <x-ui.panneau titre="Saisie et calcul des notes">
-            <p class="px-5 text-sm text-texte-2">Les moyennes des relevés, du conseil de classe et des bulletins suivent ces réglages. Les valeurs proposées seront confirmées sur vos bulletins réels.</p>
+            <p class="px-5 text-sm text-texte-2">Les moyennes des relevés, du conseil de classe et des bulletins suivent ces réglages. Arrondi et moyenne générale sont réglés comme le bulletin officiel ivoirien.</p>
             <div class="grid gap-5 px-5 pt-3 pb-5 sm:grid-cols-2">
                 <x-ui.selecteur libelle="Une note se saisit au" nom="pas" wire:model="pas" aide="12,25 accepté au quart de point ; 12,3 refusé.">
                     <option value="0.25">quart de point près</option>
@@ -41,9 +41,17 @@
                     <option value="zero">la note compte 0</option>
                     <option value="exclue">l’évaluation ne compte pas pour lui</option>
                 </x-ui.selecteur>
-                <x-ui.selecteur libelle="Moyennes imprimées avec" nom="decimales" wire:model="decimales" aide="Arrondi au demi supérieur ; le rang suit la valeur imprimée.">
-                    <option value="2">2 décimales (12,46)</option>
-                    <option value="1">1 décimale (12,5)</option>
+                <x-ui.selecteur libelle="Moyennes imprimées avec" nom="decimales" wire:model="decimales" aide="Le rang suit la valeur imprimée.">
+                    <option value="2">2 décimales (12,45)</option>
+                    <option value="1">1 décimale (12,4)</option>
+                </x-ui.selecteur>
+                <x-ui.selecteur libelle="Arrondi des moyennes imprimées" nom="arrondi" wire:model="arrondi" aide="Le bulletin officiel arrondit par défaut.">
+                    <option value="defaut">par défaut : 10,938 s’imprime 10,93</option>
+                    <option value="plus_proche">au plus proche : 10,938 s’imprime 10,94</option>
+                </x-ui.selecteur>
+                <x-ui.selecteur libelle="Moyenne générale calculée sur" nom="generale" wire:model="generale" aide="Vaut aussi pour les points, les bilans de groupe, la moyenne annuelle et les statistiques.">
+                    <option value="imprimees">les moyennes de matière imprimées (comme le bulletin officiel)</option>
+                    <option value="exactes">les moyennes de matière exactes, avant arrondi</option>
                 </x-ui.selecteur>
             </div>
         </x-ui.panneau>

@@ -20,14 +20,34 @@ class MoteurResultatsTest extends TestCase
     public function test_moyenne_generale_sur_les_matieres_notees(): void
     {
         $moteur = new MoteurResultats;
-        // (12 × 4 + 15 × 2 + 9 × 3) / 9 = 105 / 9 = 11,666…
+        // (12 × 4 + 15 × 2 + 9 × 3) / 9 = 105 / 9 = 11,666…, arrondi par défaut.
         $resultat = $moteur->moyenneGenerale([$this->matiere('12', '4'), $this->matiere('15', '2'), $this->matiere('9', '3')]);
-        $this->assertSame('11.67', $moteur->moyennes()->arrondir($resultat['exacte']));
+        $this->assertSame('11.66', $moteur->moyennes()->arrondir($resultat['exacte']));
         $this->assertTrue($resultat['classe']);
 
         // Matière « NC » : exclue avec son coefficient (§6, matière sans aucune note).
         $avecNc = $moteur->moyenneGenerale([$this->matiere('12', '4'), $this->matiere(null, '2'), $this->matiere('9', '3')]);
         $this->assertSame('10.71', $moteur->moyennes()->arrondir($avecNc['exacte']), '(48 + 27) / 7');
+    }
+
+    /** D14 (bulletin ivoirien réel) : moyenne générale et points calculés sur les moyennes de matière imprimées. */
+    public function test_moyenne_generale_sur_les_moyennes_imprimees(): void
+    {
+        $matieres = [$this->matiere('7.669', '1'), $this->matiere('12.428', '2'), $this->matiere('10.005', '3')];
+
+        $imprimees = new MoteurResultats;
+        // 7,66 × 1 + 12,42 × 2 + 10,00 × 3 = 62,50 ; 62,50 / 6 = 10,416… imprimé 10,41.
+        $resultat = $imprimees->moyenneGenerale($matieres);
+        $this->assertSame('62.50', $imprimees->moyennes()->arrondir($resultat['points']));
+        $this->assertSame('10.41', $imprimees->moyennes()->arrondir($resultat['exacte']));
+        $this->assertSame('24.84', $imprimees->points('12.428', '2'));
+        // Moyenne annuelle sur les moyennes générales imprimées : (10,41 + 11,00) / 2.
+        $this->assertSame('10.70', $imprimees->moyennes()->arrondir($imprimees->moyenneAnnuelle([['moyenne' => $resultat['exacte'], 'poids' => '1'], ['moyenne' => '11', 'poids' => '1']])));
+
+        $exactes = new MoteurResultats(new MoteurMoyennes(surImprimees: false));
+        // 7,669 + 24,856 + 30,015 = 62,54 ; 62,54 / 6 = 10,423… imprimé 10,42.
+        $this->assertSame('10.42', $exactes->moyennes()->arrondir($exactes->moyenneGenerale($matieres)['exacte']));
+        $this->assertSame('24.85', $exactes->points('12.428', '2'));
     }
 
     public function test_seuil_de_classement(): void

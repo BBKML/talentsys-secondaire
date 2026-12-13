@@ -9,9 +9,10 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Réglages des notes, des moyennes et des bulletins d'un établissement (EVA-04, §6,
- * EVA-10), lus et contrôlés ensemble. Valeurs proposées ⚠ à confirmer sur les bulletins réels (D14).
+ * EVA-10), lus et contrôlés ensemble. Valeurs proposées ⚠ ; arrondi et base de la moyenne
+ * générale réglés par défaut comme le bulletin ivoirien réel fourni par le client (D14).
  *
- * @phpstan-type Reglages array{pas: string, methode: string, absence: string, decimales: string, seuil: string, facultative: string,
+ * @phpstan-type Reglages array{pas: string, methode: string, absence: string, decimales: string, arrondi: string, generale: string, seuil: string, facultative: string,
  *     tableau_honneur: string, encouragements: string, felicitations: string, avertissement: string, blame: string,
  *     rang_matiere: bool, professeurs: bool, pied: string, annuelle: string, admission: string, exclusion: string, redoublements: string, retenue: bool}
  */
@@ -22,6 +23,8 @@ final class ReglagesEvaluations
         'methode' => ['par_type', 'directe'],
         'absence' => ['zero', 'exclue'],
         'decimales' => ['1', '2'],
+        'arrondi' => ['defaut', 'plus_proche'],
+        'generale' => ['imprimees', 'exactes'],
         'facultative' => ['bonus', 'normale'],
         'annuelle' => ['periodes', 'matieres'],
         'redoublements' => ['0', '1', '2'],
@@ -41,6 +44,8 @@ final class ReglagesEvaluations
             'methode' => (string) $p('evaluations.moyenne.methode'),
             'absence' => (string) $p('evaluations.moyenne.absence'),
             'decimales' => (string) $p('evaluations.moyenne.decimales'),
+            'arrondi' => (string) $p('evaluations.moyenne.arrondi'),
+            'generale' => (string) $p('evaluations.moyenne.generale'),
             'seuil' => Nombre::decimal((string) $p('evaluations.classement.seuil')),
             'facultative' => (string) $p('evaluations.facultative'),
             'tableau_honneur' => Nombre::decimal((string) $distinctions['tableau_honneur']),
@@ -94,6 +99,8 @@ final class ReglagesEvaluations
             $d('evaluations.moyenne.methode', (string) $saisie['methode']);
             $d('evaluations.moyenne.absence', (string) $saisie['absence']);
             $d('evaluations.moyenne.decimales', (int) $saisie['decimales']);
+            $d('evaluations.moyenne.arrondi', (string) $saisie['arrondi']);
+            $d('evaluations.moyenne.generale', (string) $saisie['generale']);
             $d('evaluations.classement.seuil', $seuil);
             $d('evaluations.facultative', (string) $saisie['facultative']);
             $d('evaluations.distinctions', ['tableau_honneur' => $moyennes['tableau_honneur'], 'encouragements' => $moyennes['encouragements'], 'felicitations' => $moyennes['felicitations']]);

@@ -660,7 +660,10 @@ CREATE TABLE `cahier_textes` (
   `heure_debut` time NOT NULL,
   `minutes` smallint unsigned NOT NULL,
   `chapitre_id` bigint unsigned DEFAULT NULL,
+  `activite` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `titre` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `objectifs` text COLLATE utf8mb4_unicode_ci,
+  `support` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `contenu` text COLLATE utf8mb4_unicode_ci,
   `travail` text COLLATE utf8mb4_unicode_ci,
   `travail_pour` date DEFAULT NULL,
@@ -738,6 +741,8 @@ CREATE TABLE `chapitres` (
   `annee_scolaire_id` bigint unsigned NOT NULL,
   `niveau_id` bigint unsigned NOT NULL,
   `matiere_id` bigint unsigned NOT NULL,
+  `competence` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `theme` varchar(150) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `ordre` smallint unsigned NOT NULL,
   `titre` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
   `seances_prevues` tinyint unsigned DEFAULT NULL,
@@ -2533,6 +2538,36 @@ CREATE TABLE `obligations` (
   CONSTRAINT `obligations_remise_max` CHECK ((`montant_remise` <= `montant_brut`))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `observations_cahier`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `observations_cahier` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `entite_id` bigint unsigned NOT NULL,
+  `personnel_id` bigint unsigned NOT NULL,
+  `matiere_id` bigint unsigned NOT NULL,
+  `periode_id` bigint unsigned NOT NULL,
+  `nature` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `observateur` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `fonction` varchar(120) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `date_observation` date NOT NULL,
+  `texte` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `saisi_par` bigint unsigned NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `observations_cahier_entite_id_foreign` (`entite_id`),
+  KEY `observations_cahier_matiere_id_foreign` (`matiere_id`),
+  KEY `observations_cahier_periode_id_foreign` (`periode_id`),
+  KEY `observations_cahier_saisi_par_foreign` (`saisi_par`),
+  KEY `observations_cahier_personnel_id_matiere_id_periode_id_index` (`personnel_id`,`matiere_id`,`periode_id`),
+  CONSTRAINT `observations_cahier_entite_id_foreign` FOREIGN KEY (`entite_id`) REFERENCES `entites` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `observations_cahier_matiere_id_foreign` FOREIGN KEY (`matiere_id`) REFERENCES `matieres` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `observations_cahier_periode_id_foreign` FOREIGN KEY (`periode_id`) REFERENCES `periodes` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `observations_cahier_personnel_id_foreign` FOREIGN KEY (`personnel_id`) REFERENCES `personnels` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `observations_cahier_saisi_par_foreign` FOREIGN KEY (`saisi_par`) REFERENCES `users` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `operations_coges`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -3617,6 +3652,7 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (69,'2027_01_06_000
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (70,'2027_01_07_000065_add_prepare_par_to_messages_sortants',1);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (71,'2027_01_08_000066_numero_partage_responsables',1);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (72,'2027_01_09_000067_appreciation_generale_300_caracteres',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (73,'2027_01_10_000068_cahier_textes_programme_ivoirien',1);
 
 -- Données écrites par les migrations : roles_eleve
 
@@ -3633,8 +3669,8 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (72,'2027_01_09_000
 
 LOCK TABLES `roles_eleve` WRITE;
 /*!40000 ALTER TABLE `roles_eleve` DISABLE KEYS */;
-INSERT INTO `roles_eleve` (`id`, `libelle`, `un_par_classe`, `actif`, `ordre`, `created_at`, `updated_at`) VALUES (1,'Chef de classe',1,1,1,'2026-12-10 22:13:52','2026-12-10 22:13:52');
-INSERT INTO `roles_eleve` (`id`, `libelle`, `un_par_classe`, `actif`, `ordre`, `created_at`, `updated_at`) VALUES (2,'Sous-chef de classe',1,1,2,'2026-12-10 22:13:52','2026-12-10 22:13:52');
+INSERT INTO `roles_eleve` (`id`, `libelle`, `un_par_classe`, `actif`, `ordre`, `created_at`, `updated_at`) VALUES (1,'Chef de classe',1,1,1,'2026-12-13 07:16:15','2026-12-13 07:16:15');
+INSERT INTO `roles_eleve` (`id`, `libelle`, `un_par_classe`, `actif`, `ordre`, `created_at`, `updated_at`) VALUES (2,'Sous-chef de classe',1,1,2,'2026-12-13 07:16:15','2026-12-13 07:16:15');
 /*!40000 ALTER TABLE `roles_eleve` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;

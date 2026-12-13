@@ -202,7 +202,7 @@ final class Resultats
                     'moyenne' => $exacte === null ? null : $moyennes->arrondir($exacte),
                     'exacte' => $exacte,
                     'rang' => $rangsMatiere[$matiereId][$inscription->id] ?? null,
-                    'points' => $exacte === null ? null : $moyennes->arrondir(bcmul($exacte, $colonne['coefficient'], 24)),
+                    'points' => $exacte === null ? null : $moteur->points($exacte, $colonne['coefficient']),
                     'appreciation' => $appreciations->get($inscription->id.'|'.$matiereId)?->texte,
                 ];
                 $pourMoyenne[] = ['moyenne' => $exacte, 'coefficient' => $colonne['coefficient'], 'facultative' => $colonne['facultative']];

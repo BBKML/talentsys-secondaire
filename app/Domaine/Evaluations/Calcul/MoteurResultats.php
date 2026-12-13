@@ -33,9 +33,17 @@ final class MoteurResultats
         return $this->moyennes;
     }
 
+    /** Points d'une matière (moyenne × coefficient), imprimés : calculés sur la moyenne retenue. */
+    public function points(string $exacte, string $coefficient): string
+    {
+        return $this->moyennes->arrondir(bcmul($this->moyennes->retenue($exacte), $coefficient, self::ECHELLE));
+    }
+
     /**
      * Moyenne générale (§6.3) : Σ(moyenne × coefficient) / Σ coefficients des seules
-     * matières notées ; une matière « NC » sort du calcul avec son coefficient.
+     * matières notées ; une matière « NC » sort du calcul avec son coefficient. Chaque
+     * moyenne de matière y entre pour sa valeur retenue (imprimée par défaut, comme sur
+     * le bulletin officiel : 251,58 / 23 = 10,938 imprimé 10,93).
      *
      * @param  list<array{moyenne: ?string, coefficient: string, facultative: bool}>  $matieres  moyennes exactes
      * @return array{exacte: ?string, classe: bool, points: string, coefficients_notes: string, coefficients: string}
@@ -46,19 +54,20 @@ final class MoteurResultats
         $coefficientsNotes = '0';
         $coefficients = '0';
         foreach ($matieres as $matiere) {
+            $moyenne = $matiere['moyenne'] === null ? null : $this->moyennes->retenue($matiere['moyenne']);
             if ($matiere['facultative'] && $this->facultativeEnBonus) {
                 // Seuls les points au-dessus de 10 s'ajoutent ; le coefficient ne compte pas au dénominateur.
-                if ($matiere['moyenne'] !== null && bccomp($matiere['moyenne'], '10', self::ECHELLE) > 0) {
-                    $points = bcadd($points, bcmul(bcsub($matiere['moyenne'], '10', self::ECHELLE), $matiere['coefficient'], self::ECHELLE), self::ECHELLE);
+                if ($moyenne !== null && bccomp($moyenne, '10', self::ECHELLE) > 0) {
+                    $points = bcadd($points, bcmul(bcsub($moyenne, '10', self::ECHELLE), $matiere['coefficient'], self::ECHELLE), self::ECHELLE);
                 }
 
                 continue;
             }
             $coefficients = bcadd($coefficients, $matiere['coefficient'], self::ECHELLE);
-            if ($matiere['moyenne'] === null) {
+            if ($moyenne === null) {
                 continue;
             }
-            $points = bcadd($points, bcmul($matiere['moyenne'], $matiere['coefficient'], self::ECHELLE), self::ECHELLE);
+            $points = bcadd($points, bcmul($moyenne, $matiere['coefficient'], self::ECHELLE), self::ECHELLE);
             $coefficientsNotes = bcadd($coefficientsNotes, $matiere['coefficient'], self::ECHELLE);
         }
 
@@ -76,7 +85,8 @@ final class MoteurResultats
 
     /**
      * Moyenne annuelle (§6.4) : moyenne des moyennes générales des périodes suivies,
-     * pondérées par le poids de chaque période (égaux par défaut).
+     * pondérées par le poids de chaque période (égaux par défaut). Chaque moyenne y
+     * entre pour sa valeur retenue, comme dans la moyenne générale.
      *
      * @param  list<array{moyenne: ?string, poids: string}>  $periodes  moyennes générales exactes
      */
@@ -88,7 +98,7 @@ final class MoteurResultats
             if ($periode['moyenne'] === null) {
                 continue;
             }
-            $somme = bcadd($somme, bcmul($periode['moyenne'], $periode['poids'], self::ECHELLE), self::ECHELLE);
+            $somme = bcadd($somme, bcmul($this->moyennes->retenue($periode['moyenne']), $periode['poids'], self::ECHELLE), self::ECHELLE);
             $poids = bcadd($poids, $periode['poids'], self::ECHELLE);
         }
 

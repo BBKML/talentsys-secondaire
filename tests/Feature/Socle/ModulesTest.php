@@ -125,6 +125,11 @@ class ModulesTest extends ElevesTestCase
         $this->modules->basculer('enseignants', false, $this->super, $this->entite->id);
         $this->modules->basculer('emplois-du-temps', false, $this->super, $this->entite->id);
         $this->assertSame('demi_journee', app(Appels::class)->mode($this->entite->id));
+        // Un samedi ou un dimanche, l'appel du vendredi précédent ne listerait pas une élève inscrite
+        // le jour même : on se place un jour de classe.
+        if (CarbonImmutable::today()->isWeekend()) {
+            $this->travelTo(CarbonImmutable::today()->previous(CarbonImmutable::FRIDAY)->setTime(9, 0));
+        }
 
         $aya = $this->inscrire();
         $surveillant = $this->creerUtilisateur($this->entite, 'surveillant', ['doit_changer_mdp' => false]);

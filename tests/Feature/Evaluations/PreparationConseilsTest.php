@@ -101,7 +101,8 @@ class PreparationConseilsTest extends EvaluationsTestCase
         $s = $this->preparation->synthese($this->conseil());
 
         $this->assertSame([3, 3], [$s['effectif'], $s['classes']]);
-        $this->assertSame(['11.00', '13.33', '6.67', 2, '66.6'], [$s['general']['moyenne'], $s['general']['plus_forte'], $s['general']['plus_faible'], $s['general']['au_moins_10'], $s['general']['taux']]);
+        // Moyenne de la classe sur les moyennes imprimées (13,33 + 13,00 + 6,66) / 3 = 10,996…, arrondi par défaut (D14).
+        $this->assertSame(['10.99', '13.33', '6.66', 2, '66.6'], [$s['general']['moyenne'], $s['general']['plus_forte'], $s['general']['plus_faible'], $s['general']['au_moins_10'], $s['general']['taux']]);
         $this->assertSame([1, 0, 0, 2, 0, 0], array_column($s['tranches'], 'nombre'));
         $this->assertSame([1, 2], [$s['par_sexe']['M']['effectif'], $s['par_sexe']['F']['effectif']]);
         $this->assertSame(1, $s['par_sexe']['F']['au_moins_10']);
@@ -133,7 +134,7 @@ class PreparationConseilsTest extends EvaluationsTestCase
         $conseil = app(ConseilsClasse::class)->ouvrir($t2, $this->sixieme1);
 
         $s = $this->preparation->synthese($conseil);
-        $this->assertSame('11.00', $s['moyenne_precedente']);
+        $this->assertSame('10.99', $s['moyenne_precedente']);
         $this->assertSame([$this->eleves[1]->id], array_map(fn ($r) => $r['ligne']['inscription']->id, $s['suivi']['progres']));
         $this->assertSame('3.00', $s['suivi']['progres'][0]['ecart']);
         $this->assertSame([$this->eleves[0]->id], array_map(fn ($r) => $r['ligne']['inscription']->id, $s['suivi']['baisse']));
@@ -173,7 +174,7 @@ class PreparationConseilsTest extends EvaluationsTestCase
         // Fiche d'examen : le signalement y figure.
         $fiche = $this->preparation->fiche($this->conseil(), $this->eleves[2]->id, $this->preparation->synthese($this->conseil()));
         $this->assertSame(['Ne rend pas ses devoirs depuis octobre.'], $fiche['signalements']->pluck('texte')->all());
-        $this->assertSame('6.67', $fiche['ligne']['moyenne']);
+        $this->assertSame('6.66', $fiche['ligne']['moyenne']);
 
         // Un texte vide retire ; la séance commencée ferme les contributions écrites.
         $this->preparation->contribuer($pp, $this->eleves[2]->id, 'difficulte', '', $this->professeur);

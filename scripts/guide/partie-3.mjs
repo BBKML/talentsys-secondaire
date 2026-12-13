@@ -234,10 +234,6 @@ async function ecrirePage(page, avecCaptures) {
     await autre.click();
     await attendre(page, 800);
     const p = panneau(page);
-    // Défaut D-24 : au premier choix, la classe n'est pas prise en compte. On choisit une autre
-    // classe, puis la bonne, comme le dit la fiche.
-    await p.locator('#champ-page-affectation').selectOption({ index: 2 });
-    await attendre(page, 800);
     await p.locator('#champ-page-affectation').selectOption({ index: 1 });
     await attendre(page, 800);
     await id(p, 'page.heure_debut').fill('07:30');

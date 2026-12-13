@@ -23,6 +23,7 @@ use App\Domaine\Pedagogie\Services\Affectations;
 use App\Domaine\Pedagogie\Services\Programmes;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\Periode;
+use App\Domaine\Socle\Services\Parametres;
 use App\Livewire\Evaluations\ConseilDeClasse;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
@@ -87,8 +88,9 @@ class ConseilEtBulletinsTest extends EvaluationsTestCase
         $resultats = app(Resultats::class)->classe($this->sixieme1, $this->trimestre);
         [$adou, $brou, $coulibaly] = $resultats['eleves'];
 
-        // Adou (13,333 × 4 + 16) / 5 ; Brou (12 × 4 + 15 × 2 + 14) / 7 ; Coulibaly (6,667 × 4 + 12) / 5.
-        $this->assertSame(['13.87', '13.14', '7.73'], [$adou['moyenne'], $brou['moyenne'], $coulibaly['moyenne']]);
+        // Sur les moyennes de matière imprimées, arrondi par défaut (D14) : Adou (13,33 × 4 + 16) / 5 = 13,864 ;
+        // Brou (12 × 4 + 15 × 2 + 14) / 7 = 13,142 ; Coulibaly (6,66 × 4 + 12) / 5 = 7,728.
+        $this->assertSame(['13.86', '13.14', '7.72'], [$adou['moyenne'], $brou['moyenne'], $coulibaly['moyenne']]);
         $this->assertSame(['1er', '2e', '3e'], [$adou['rang'], $brou['rang'], $coulibaly['rang']]);
         $this->assertArrayNotHasKey($this->espagnol->id, $adou['matieres'], 'L’espagnol ne concerne que les élèves de l’option.');
         $this->assertSame(['13.33', '1er'], [$adou['matieres'][$this->maths->id]['moyenne'], $adou['matieres'][$this->maths->id]['rang']]);
@@ -96,7 +98,8 @@ class ConseilEtBulletinsTest extends EvaluationsTestCase
         $this->assertSame([Distinction::Aucune, Sanction::Avertissement], [$coulibaly['distinction_proposee'], $coulibaly['sanction_travail_proposee']]);
         // CC-3 : rien n'est retenu d'office, le conseil décide.
         $this->assertSame([Distinction::Aucune, false, Sanction::Aucune, false], [$adou['distinction'], $adou['distinction_decidee'], $coulibaly['sanction_travail'], $coulibaly['sanction_travail_decidee']]);
-        $this->assertSame('11.58', $resultats['statistiques']['moyenne']);
+        // Moyenne de la classe sur les moyennes imprimées : (13,86 + 13,14 + 7,72) / 3 = 11,573…
+        $this->assertSame('11.57', $resultats['statistiques']['moyenne']);
 
         // Un blâme de conduite retire la distinction proposée (§6) ; le conseil peut aussi décider autre chose.
         $this->grille($conseil, [1 => ['sanction_conduite' => 'blame'], 2 => ['sanction_travail' => 'blame']]);
@@ -150,6 +153,32 @@ class ConseilEtBulletinsTest extends EvaluationsTestCase
         $this->connecter($this->professeur2, $this->entite)->get(route('notes.appreciations', $parametres))->assertForbidden();
     }
 
+    /**
+     * D14 (bulletin ivoirien réel) : points, bilans de groupe, total et moyenne générale partent
+     * des moyennes de matière imprimées, arrondies par défaut ; le réglage « exactes » reste possible.
+     */
+    public function test_bulletin_calcule_sur_les_moyennes_imprimees(): void
+    {
+        $conseil = $this->conseil();
+        $this->grille($conseil, [0 => ['note_conduite' => '16'], 1 => ['note_conduite' => '14'], 2 => ['note_conduite' => '12']]);
+        app(ConseilsClasse::class)->valider($conseil, $this->censeur);
+
+        // Adou : Mathématiques 13,333… imprimée 13,33 ; 13,33 × 4 = 53,32 (et non 53,33).
+        $contenu = Bulletin::query()->where('inscription_id', $this->eleves[0]->id)->sole()->donnees['contenu'];
+        $groupes = collect($contenu['groupes'])->keyBy('libelle');
+        $this->assertSame(['13,33', '53,32'], [$groupes['Sciences']['lignes'][0]['moyenne'], $groupes['Sciences']['lignes'][0]['points']]);
+        $this->assertSame(['53,32', '13,33'], [$groupes['Sciences']['points'], $groupes['Sciences']['moyenne']]);
+        $this->assertSame(['16,00', '16,00'], [$groupes['Autres matières']['points'], $groupes['Autres matières']['moyenne']]);
+        // (53,32 + 16) / 5 = 13,864 imprimé 13,86.
+        $this->assertSame(['5', '69,32', '13,86'], [$contenu['total']['coefficients'], $contenu['total']['points'], $contenu['moyenne']]);
+
+        app(Parametres::class)->definir('evaluations.moyenne.arrondi', 'plus_proche', $this->entite->id);
+        app(Parametres::class)->definir('evaluations.moyenne.generale', 'exactes', $this->entite->id);
+        $adou = app(Resultats::class)->classe($this->sixieme1, $this->trimestre)['eleves'][0];
+        // Sur les moyennes exactes : (53,333… + 16) / 5 = 13,866… arrondi au plus proche.
+        $this->assertSame(['53.33', '69.33', '13.87'], [$adou['matieres'][$this->maths->id]['points'], $adou['points'], $adou['moyenne']]);
+    }
+
     /** P-CEN-2, CA-EVA-05, RG-EVA-04 : validation, verrouillage, bulletins figés, publication, rectificatif. */
     public function test_validation_bulletins_publication_et_rectificatif(): void
     {
@@ -171,8 +200,8 @@ class ConseilEtBulletinsTest extends EvaluationsTestCase
 
         $adou = Bulletin::query()->where('inscription_id', $this->eleves[0]->id)->sole();
         $contenu = $adou->donnees['contenu'];
-        $this->assertSame(['13,87', '1er', 'Tableau d’honneur', 'Très bon trimestre'], [$contenu['moyenne'], $contenu['rang'], $contenu['distinction'], $contenu['appreciation']]);
-        $this->assertSame(['13.87', 1, false], [$adou->moyenne, $adou->rang, $adou->ex_aequo]);
+        $this->assertSame(['13,86', '1er', 'Tableau d’honneur', 'Très bon trimestre'], [$contenu['moyenne'], $contenu['rang'], $contenu['distinction'], $contenu['appreciation']]);
+        $this->assertSame(['13.86', 1, false], [$adou->moyenne, $adou->rang, $adou->ex_aequo]);
         $this->assertSame(app(Bulletins::class)->empreinte($adou->donnees), $adou->empreinte_sha256, 'Empreinte recalculable sur les données relues en base.');
         $this->assertStringStartsWith('%PDF', app(Bulletins::class)->pdfClasse($conseil));
         Storage::disk('local')->assertExists($conseil->bulletins_chemin);
@@ -205,7 +234,7 @@ class ConseilEtBulletinsTest extends EvaluationsTestCase
         $versions = Bulletin::query()->where('inscription_id', $this->eleves[2]->id)->orderBy('version')->get();
         $this->assertSame([StatutBulletin::Remplace, StatutBulletin::Valide], $versions->pluck('statut')->all());
         $this->assertSame(['Note de devoir mal reportée', 2], [$versions[1]->motif_rectification, $versions[1]->donnees['version']]);
-        $this->assertSame('9,33', $versions[1]->donnees['contenu']['moyenne'], '((8 + 9 × 2) / 3 × 4 + 12) / 5');
+        $this->assertSame('9,32', $versions[1]->donnees['contenu']['moyenne'], '(8,66 × 4 + 12) / 5 = 9,328 : Mathématiques (8 + 9 × 2) / 3 imprimée 8,66');
         $this->assertSame('Avertissement de travail', $versions[1]->donnees['contenu']['sanction_travail'], 'La décision du conseil demeure : lui seul la change.');
         $this->assertSame('aucune', DecisionConseil::query()->where('inscription_id', $this->eleves[2]->id)->sole()->proposition['sanction_travail'], 'Au-dessus de 8,5 : plus d’avertissement proposé.');
         $this->assertSame(1, Bulletin::query()->where('inscription_id', $this->eleves[0]->id)->count(), 'Le bulletin d’Adou n’a pas changé.');
@@ -213,7 +242,7 @@ class ConseilEtBulletinsTest extends EvaluationsTestCase
         // Vérification publique par le QR : la version 1 est dite remplacée.
         $this->get(route('bulletins.verification', $versions[0]->jeton_verification))->assertOk()->assertSee('Bulletin remplacé');
         $this->get(route('bulletins.verification', $versions[1]->jeton_verification))->assertOk()
-            ->assertSee('Document authentique')->assertSee('9,33 / 20')->assertSee('3e sur 3');
+            ->assertSee('Document authentique')->assertSee('9,32 / 20')->assertSee('3e sur 3');
     }
 
     public function test_ecrans_et_droits(): void

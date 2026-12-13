@@ -39,6 +39,8 @@ final class RelevesNotes
             (string) $this->parametres->valeur('evaluations.moyenne.methode', $entiteId),
             $this->parametres->valeur('evaluations.moyenne.absence', $entiteId) !== 'exclue',
             $this->parametres->entier('evaluations.moyenne.decimales', $entiteId),
+            $this->parametres->valeur('evaluations.moyenne.arrondi', $entiteId) === 'plus_proche' ? MoteurMoyennes::PLUS_PROCHE : MoteurMoyennes::PAR_DEFAUT,
+            $this->parametres->valeur('evaluations.moyenne.generale', $entiteId) !== 'exactes',
         );
     }
 
@@ -167,6 +169,8 @@ final class RelevesNotes
                 : "Chaque note compte selon le poids de son type multiplié par son coefficient$poids.",
             $moteur->absenceCompteZero() ? 'Absent (a) : compte 0.' : 'Absent (a) : exclu du calcul.',
             'Absent justifié (aj) et dispensé (d) : exclus du calcul.',
+            ($moteur->arrondiParDefaut() ? 'Moyenne arrondie par défaut à ' : 'Moyenne arrondie au plus proche à ')
+                .($moteur->decimales() === 1 ? '1 décimale.' : $moteur->decimales().' décimales.'),
         ];
     }
 

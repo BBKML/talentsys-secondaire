@@ -317,7 +317,7 @@
 
     {{-- ── Aperçu de la fiche du conseil déposée ── --}}
     @if ($apercu !== null)
-        @php($aEnregistrer = collect($apercu)->filter(fn ($l) => $l['erreurs'] === [] && $l['valeurs'] !== [])->count())
+        @php($aEnregistrer = collect($apercu)->filter(fn ($l) => $l['erreurs'] === [] && ($l['valeurs'] !== [] || ($l['examiner'] ?? false)))->count())
         @php($enErreur = collect($apercu)->filter(fn ($l) => $l['erreurs'] !== [])->count())
         <x-ui.panneau-lateral titre="Décisions de la fiche" fermer="annulerImport">
             <p class="text-[15px]"><strong>{{ $aEnregistrer }}</strong> élève(s) à mettre à jour @if ($enErreur > 0) · <strong class="text-erreur">{{ $enErreur }}</strong> ligne(s) en erreur, ignorée(s) @endif</p>

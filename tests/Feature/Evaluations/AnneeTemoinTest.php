@@ -41,6 +41,7 @@ use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Modeles\Periode;
 use App\Domaine\Socle\Services\AnneesScolaires;
 use App\Domaine\Socle\Services\EntiteCourante;
+use App\Domaine\Socle\Services\Parametres;
 use Carbon\CarbonImmutable;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\FeatureTestCase;
@@ -59,9 +60,14 @@ use Tests\FeatureTestCase;
  *
  * Réglages par défaut (§6) : moyenne par type (IE 1, DS 2, Composition 2), absent non justifié
  * = 0, absent justifié hors calcul, élève classé si au moins 50 % des coefficients sont notés,
- * moyenne imprimée arrondie au demi supérieur à 2 décimales, rang sur la moyenne imprimée,
+ * rang sur la moyenne imprimée,
  * tableau d'honneur 12, encouragements 14, félicitations 16, avertissement < 8,5, blâme < 7,
- * admission 10, exclusion < 8,5, un seul redoublement par cycle.
+ * admission 10, exclusion < 8,5, un seul redoublement par cycle. Seuls réglages changés : la
+ * moyenne imprimée est arrondie au plus proche (le demi vers le haut) à 2 décimales et la moyenne
+ * générale part des moyennes de matière exactes. Ce sont les réglages proposés avant le bulletin
+ * réel du client (D14, 13/12/2026), gardés ici pour que cette année couvre aussi ce mode ; les
+ * réglages par défaut (arrondi par défaut, calcul sur les moyennes imprimées) sont vérifiés par
+ * ConseilEtBulletinsTest, BulletinPdfTest et les tests du moteur.
  *
  * Toutes les valeurs attendues ont été calculées à la main (fractions exactes), sans le code
  * de l'application. Exemples :
@@ -211,6 +217,8 @@ class AnneeTemoinTest extends FeatureTestCase
         $this->chargerReferentiels();
         $this->entite = $this->creerEntite(['nom' => 'Groupe scolaire privé Les Rôniers', 'type' => TypeEntite::GroupeScolaire]);
         app(EntiteCourante::class)->definir([$this->entite->id]);
+        app(Parametres::class)->definir('evaluations.moyenne.arrondi', 'plus_proche', $this->entite->id);
+        app(Parametres::class)->definir('evaluations.moyenne.generale', 'exactes', $this->entite->id);
         $this->annee = $this->creerAnnee();
         $this->trimestres = Periode::query()->where('annee_scolaire_id', $this->annee->id)->orderBy('ordre')->get()->keyBy('ordre')->all();
         $this->tarifsDeBase($this->annee, $this->entite);

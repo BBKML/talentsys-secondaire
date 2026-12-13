@@ -233,7 +233,7 @@ class FinDAnneeTest extends EvaluationsTestCase
 
         $parClasse = app(StatistiquesResultats::class)->parClasse(
             app(StatistiquesResultats::class)->bulletins($this->annee, $this->trimestres[0]), $this->entite->id);
-        $this->assertSame(['6e 1', 3, '9.67', 1, 33], [$parClasse[0]['classe'], $parClasse[0]['classes'], $parClasse[0]['moyenne'], $parClasse[0]['reussite'], $parClasse[0]['taux']]);
+        $this->assertSame(['6e 1', 3, '9.66', 1, 33], [$parClasse[0]['classe'], $parClasse[0]['classes'], $parClasse[0]['moyenne'], $parClasse[0]['reussite'], $parClasse[0]['taux']]);
         $palmares = app(StatistiquesResultats::class)->tableauHonneur(
             app(StatistiquesResultats::class)->bulletins($this->annee, null), $this->entite->id, true);
         $this->assertSame(['ADOU Marc'], array_column($palmares, 'eleve'), 'Tableau d’honneur annuel : moyenne annuelle d’au moins 12.');

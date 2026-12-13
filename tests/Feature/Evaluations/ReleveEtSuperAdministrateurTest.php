@@ -120,14 +120,20 @@ class ReleveEtSuperAdministrateurTest extends EvaluationsTestCase
         $admin = $this->creerUtilisateur($this->entite, 'administrateur', ['doit_changer_mdp' => false]);
         $this->connecter($admin, $this->entite);
 
-        Livewire::test(ParametresEvaluations::class)
-            ->set('methode', 'directe')->set('absence', 'exclue')->set('decimales', '1')->call('enregistrerReglages')->assertHasNoErrors()
-            ->set('methode', 'mediane')->call('enregistrerReglages')->assertHasErrors('reglages');
+        $ecran = Livewire::test(ParametresEvaluations::class)
+            ->assertSet('arrondi', 'defaut')->assertSet('generale', 'imprimees');
+        $this->assertSame('12.45', app(RelevesNotes::class)->moteur($this->entite->id)->arrondir('12.456'), 'Arrondi par défaut, comme le bulletin officiel (D14).');
+
+        $ecran->set('methode', 'directe')->set('absence', 'exclue')->set('decimales', '1')
+            ->set('arrondi', 'plus_proche')->set('generale', 'exactes')->call('enregistrerReglages')->assertHasNoErrors()
+            ->set('methode', 'mediane')->call('enregistrerReglages')->assertHasErrors('reglages')
+            ->set('methode', 'directe')->set('arrondi', 'superieur')->call('enregistrerReglages')->assertHasErrors('reglages');
 
         $moteur = app(RelevesNotes::class)->moteur($this->entite->id);
         $this->assertSame('directe', $moteur->methode());
         $this->assertFalse($moteur->absenceCompteZero());
         $this->assertSame('12.5', $moteur->arrondir('12.45'));
+        $this->assertFalse($moteur->surImprimees());
     }
 
     public function test_le_super_administrateur_note_toutes_les_classes_sans_motif(): void

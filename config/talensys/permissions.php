@@ -152,6 +152,7 @@ return [
     'cahier-textes.remplir' => ['module' => 'cahier-textes', 'libelle' => 'Remplir le cahier de textes de ses séances'],
     'cahier-textes.voir' => ['module' => 'cahier-textes', 'libelle' => 'Consulter les cahiers de textes, les séances sans cahier et l’avancement des progressions'],
     'cahier-textes.viser' => ['module' => 'cahier-textes', 'libelle' => 'Viser les cahiers de textes'],
+    'cahier-textes.observer' => ['module' => 'cahier-textes', 'libelle' => 'Noter les observations de la direction et de l’inspection sur les cahiers de textes'],
     'progressions.modifier' => ['module' => 'cahier-textes', 'libelle' => 'Tenir la progression (chapitres) des niveaux et matières enseignés'],
     'heures.voir' => ['module' => 'enseignants', 'libelle' => 'Consulter les heures effectuées des enseignants'],
     'heures.confirmer' => ['module' => 'enseignants', 'libelle' => 'Confirmer une séance sans appel ni cahier de textes'],
