@@ -99,6 +99,16 @@ applique les migrations (additives) et resynchronise les droits.
 - **Initiales d'une seule couleur** : sans photo, les initiales d'un élève s'affichent en bleu
   encre pour tous (elles étaient ocre pour les filles, la couleur des alertes), aussi dans le
   portail des familles.
+- **Accueil sans doublon** : « Accès rapides » ne répète plus les écrans déjà proposés en tuile
+  (l'enseignant voyait Notes et Appel plusieurs fois) ; le bouton « Inscrire un élève » de
+  l'en-tête disparaît quand la tuile existe.
+- **Élèves absents aujourd'hui** : « — » et le nombre d'appels non faits tant qu'aucun appel n'est
+  validé, au lieu d'un « 0 » trompeur.
+- **Caisse fermée** : une seule étape, l'ouvrir. La recherche d'élève, les chiffres du jour et les
+  derniers reçus apparaissent à l'ouverture ; le bouton « Ouvrir la caisse » est aligné sur le champ
+  et l'erreur du fond de caisse ne s'affiche plus deux fois.
+- **Notes sur téléphone** : « Nouvelle évaluation » en tête, sur toute la largeur ; chaque
+  évaluation se lit en fiche (la colonne « Notes saisies » était coupée).
 
 ## [1.0.0] — 2026-12-05
 

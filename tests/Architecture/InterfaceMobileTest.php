@@ -100,4 +100,14 @@ class InterfaceMobileTest extends TestCase
         $css = (string) file_get_contents(self::racine().'/resources/css/app.css');
         $this->assertMatchesRegularExpression('/@layer utilities \{\s*:is\(th, td\) \.sr-only \{\s*position: static;/', $css);
     }
+
+    /** Lot 3 du design : sur téléphone, les évaluations de l'enseignant se lisent en fiches, « Nouvelle évaluation » en tête. */
+    public function test_les_notes_de_l_enseignant_se_lisent_sur_telephone(): void
+    {
+        $vue = (string) file_get_contents(self::racine().'/resources/views/livewire/evaluations/mes-notes.blade.php');
+
+        $this->assertStringContainsString('<table class="tableau tableau-adaptatif">', $vue);
+        $this->assertStringContainsString('<td class="principale', $vue);
+        $this->assertMatchesRegularExpression('/<x-ui\.bouton icone="plus" wire:click="nouvelle" class="[^"]*max-sm:order-first max-sm:w-full/', $vue);
+    }
 }

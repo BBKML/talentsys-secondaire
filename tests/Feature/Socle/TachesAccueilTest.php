@@ -8,6 +8,7 @@ use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Services\Modules;
 use App\Livewire\Accueil;
 use App\Livewire\Finances\Caisse;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\FeatureTestCase;
@@ -97,5 +98,22 @@ class TachesAccueilTest extends FeatureTestCase
         $this->compte('caissier');
         Livewire::withQueryParams(['cloturer' => 1])->test(Caisse::class)->assertSet('clotureOuverte', true);
         Livewire::withQueryParams([])->test(Caisse::class)->assertSet('clotureOuverte', false);
+    }
+
+    /** Lot 3 du design : un écran proposé en tuile ne revient ni dans « Accès rapides » ni en bouton d'en-tête. */
+    public function test_l_accueil_ne_repete_pas_les_tuiles(): void
+    {
+        $this->compte('secretaire');
+        $html = Livewire::test(Accueil::class)->html();
+        $acces = Str::betweenFirst($html, 'id="titre-acces"', '</section>');
+
+        $this->assertStringNotContainsString('href="'.route('eleves').'"', $acces, 'Déjà en tuile : « Chercher un élève ».');
+        $this->assertStringNotContainsString('href="'.route('documents').'"', $acces, 'Déjà en tuile : « Imprimer un certificat ».');
+        $this->assertStringContainsString('href="'.route('classes').'"', $acces);
+        $this->assertSame(1, substr_count($html, 'Inscrire un élève'), 'La tuile suffit, sans le bouton d’en-tête.');
+
+        // Sans la tuile (super administrateur), le bouton d'en-tête reste pour qui peut inscrire.
+        $this->compte('super_administrateur');
+        Livewire::test(Accueil::class)->assertSee('Inscrire un élève');
     }
 }

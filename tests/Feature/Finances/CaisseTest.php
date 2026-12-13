@@ -68,4 +68,17 @@ class CaisseTest extends ElevesTestCase
 
         $this->assertNull(app(SessionsCaisse::class)->ouvertePour($caissier));
     }
+
+    /** Lot 3 du design : caisse fermée, l'écran ne propose qu'une étape, l'ouvrir. */
+    public function test_caisse_fermee_une_seule_etape(): void
+    {
+        $this->connecter($this->creerUtilisateur($this->entite, 'caissier', ['doit_changer_mdp' => false]), $this->entite);
+
+        Livewire::test(Caisse::class)
+            ->assertSee('Ouvrir votre caisse')
+            ->assertDontSee('Encaisser un élève')->assertDontSee("Encaissé aujourd'hui", false)->assertDontSee('Derniers reçus')
+            ->set('fondInitial', '0')->call('ouvrirCaisse')->assertHasNoErrors()
+            ->assertDontSee('Ouvrir votre caisse')
+            ->assertSee('Encaisser un élève')->assertSee("Encaissé aujourd'hui", false)->assertSee('Derniers reçus');
+    }
 }

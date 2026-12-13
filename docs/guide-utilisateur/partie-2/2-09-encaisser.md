@@ -9,7 +9,7 @@ roles: caissier, comptable
 
 ## Avant de commencer
 
-- Votre caisse doit être ouverte (fiche 2-10).
+- Votre caisse doit être ouverte (fiche 2-10) : le cadre **Encaisser un élève** n'apparaît qu'après.
 - L'élève doit être inscrit, et ses frais enregistrés (fiche 1-10).
 
 ## Étapes

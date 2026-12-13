@@ -83,6 +83,15 @@ menu mène à cet écran (testé) ; une action propre (chercher, imprimer, clôt
 4. **Un seul bouton principal** par écran (`x-ui.bouton` variante `principal`) ; les autres en
    `secondaire` ou `discret`.
 5. Édition dans `x-ui.panneau-lateral` ; fenêtre modale réservée aux confirmations (`x-ui.confirmation`).
+6. **Une seule étape quand l'écran n'en permet qu'une** : caisse fermée, l'écran ne montre que
+   « Ouvrir votre caisse » (la recherche, les chiffres du jour et les reçus viennent à l'ouverture,
+   testé). Sur téléphone, le bouton principal passe en tête, sur toute la largeur
+   (`max-sm:order-first max-sm:w-full`).
+7. **Pas de zéro trompeur** : un chiffre qu'on ne connaît pas encore s'écrit « — » avec la raison
+   (« Élèves absents aujourd'hui : — · aucun appel validé, 8 non faits », testé).
+8. **Accueil sans doublon (testé)** : « Accès rapides » (demande du client du 11/12/2026) ne reprend
+   pas un écran déjà proposé par une tuile « Que voulez-vous faire ? », et l'en-tête n'ajoute pas un
+   bouton qu'une tuile offre déjà.
 
 Exceptions assumées : écrans de connexion (mise en page centrée sans en-tête), fiche élève (en-tête
 avec photo) et lecteur de la bibliothèque.

@@ -259,7 +259,7 @@
         }
 
         .tableau-adaptatif td.principale {
-            @apply order-first text-base font-semibold;
+            @apply order-first text-courant font-semibold;
         }
 
         .tableau-adaptatif td.principale::before {

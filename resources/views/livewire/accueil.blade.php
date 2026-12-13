@@ -1,8 +1,10 @@
 @php
-    // Accès rapides : les écrans du menu de ce compte, les plus fréquents d'abord (8 au plus).
+    // Accès rapides : les écrans du menu de ce compte, les plus fréquents d'abord (8 au plus), sauf
+    // ceux qu'une tuile « Que voulez-vous faire ? » propose déjà (lot 3 du design : pas de doublon).
+    $routesTaches = array_column($taches, 'route');
     $frequents = ['eleves', 'inscriptions', 'caisse', 'notes', 'appel', 'classes', 'conseils', 'conseils-classe', 'suivi-notes', 'vie-scolaire', 'emplois-du-temps', 'mon-emploi-du-temps', 'impayes', 'documents', 'rapports', 'utilisateurs', 'parametres'];
     $acces = collect(\App\Domaine\Comptes\Support\Menu::pour($utilisateur))
-        ->reject(fn (array $entree) => $entree['cle'] === 'accueil')
+        ->reject(fn (array $entree) => $entree['cle'] === 'accueil' || in_array($entree['route'], $routesTaches, true))
         ->unique('route')
         ->sortBy(fn (array $entree) => ($rang = array_search($entree['cle'], $frequents, true)) === false ? 100 : $rang)
         ->take(8)
@@ -46,9 +48,25 @@
         ]))
         ->values();
     // Indicateurs du jour : un par écran que le compte peut ouvrir.
+    // Absents du jour : tant qu'aucun appel n'est validé, « 0 » serait trompeur (lot 3 du design).
+    $absentsJour = null;
+    if ($assiduite) {
+        $valides = $assiduite['appels_valides'];
+        $manquants = count($assiduite['non_faits']);
+        $nonFaits = $manquants.' non fait'.($manquants > 1 ? 's' : '');
+        $absentsJour = [
+            'valeur' => $valides === 0 ? '—' : $assiduite['absents'],
+            'detail' => match (true) {
+                $valides === 0 && $manquants === 0 => 'aucun appel attendu pour l’instant',
+                $valides === 0 => 'aucun appel validé, '.$nonFaits,
+                default => $valides.' appel'.($valides > 1 ? 's' : '').' validé'.($valides > 1 ? 's' : '').($manquants > 0 ? ', '.$nonFaits : ''),
+            },
+            'ton' => $valides > 0 && $assiduite['absents'] > 0 ? 'attention' : null,
+        ];
+    }
     $indicateurs = collect([
         $effectif !== null ? ['libelle' => 'Élèves inscrits', 'valeur' => number_format($effectif, 0, ',', ' '), 'detail' => $inscriptions ? $inscriptions['semaine'].' cette semaine' : null, 'lien' => route('eleves')] : null,
-        $assiduite ? ['libelle' => 'Élèves absents aujourd’hui', 'valeur' => $assiduite['absents'], 'detail' => $assiduite['appels_valides'].' appel'.($assiduite['appels_valides'] > 1 ? 's' : '').' validé'.($assiduite['appels_valides'] > 1 ? 's' : ''), 'lien' => route('vie-scolaire'), 'ton' => $assiduite['absents'] > 0 ? 'attention' : null] : null,
+        $absentsJour ? ['libelle' => 'Élèves absents aujourd’hui', 'lien' => route('vie-scolaire')] + $absentsJour : null,
         $saisie && $saisie['taux'] !== null ? ['libelle' => 'Notes saisies · '.$saisie['periode']->libelle, 'valeur' => \App\Domaine\Socle\Support\Nombre::pourcentage($saisie['taux']), 'barre' => $saisie['taux'], 'lien' => route('suivi-notes')] : null,
         $numerosAVerifier !== [] ? ['libelle' => 'Numéros à vérifier', 'valeur' => count($numerosAVerifier), 'detail' => 'pas de SMS automatique avant confirmation', 'lien' => null, 'ton' => 'attention'] : null,
         $bibliotheque ? ['libelle' => 'Livres prêtés', 'valeur' => $bibliotheque['enCours'], 'detail' => $bibliotheque['enRetard'] ? $bibliotheque['enRetard'].' en retard' : 'aucun retard', 'lien' => route('bibliotheque', ['onglet' => 'prets']), 'ton' => $bibliotheque['enRetard'] > 0 ? 'attention' : null] : null,
@@ -58,11 +76,12 @@
 <div class="flex flex-col gap-8">
     <x-ui.en-tete :surtitre="ucfirst(now()->translatedFormat('l j F Y'))" :titre="'Bonjour, '.$utilisateur->prenoms"
         :sous-titre="$journee ? 'Votre journée en un coup d’œil.' : 'Voici ce qui demande votre attention aujourd’hui.'">
-        @can('inscriptions.creer')
+        {{-- Déjà en tuile pour le secrétariat : le bouton ne s'ajoute que pour les autres comptes qui inscrivent. --}}
+        @if ($utilisateur->can('inscriptions.creer') && ! in_array('inscriptions.nouvelle', $routesTaches, true))
             <x-slot:actions>
                 <x-ui.bouton icone="plus" :href="route('inscriptions.nouvelle')" wire:navigate>Inscrire un élève</x-ui.bouton>
             </x-slot:actions>
-        @endcan
+        @endif
     </x-ui.en-tete>
 
     @if ($bandeaux !== [])

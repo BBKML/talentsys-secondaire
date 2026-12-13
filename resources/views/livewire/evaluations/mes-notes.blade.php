@@ -55,7 +55,8 @@
                     @endforeach
                 </x-ui.selecteur>
             </div>
-            <div class="ml-auto flex flex-wrap gap-3">
+            {{-- Sur téléphone, le bouton principal passe en premier, sur toute la largeur (lot 3 du design). --}}
+            <div class="flex w-full flex-wrap gap-3 sm:ml-auto sm:w-auto">
                 <x-ui.menu libelle="Imprimer la classe" icone="imprimer">
                     @foreach (\App\Domaine\Eleves\Services\ListesClasse::MODELES as $modele => $libelleModele)
                         <x-ui.menu-lien :href="route('notes.liste', ['classe' => $choisi['classe']->id, 'modele' => $modele])" target="_blank">{{ $libelleModele }} · {{ $choisi['classe']->nom }}</x-ui.menu-lien>
@@ -65,7 +66,7 @@
                     <x-ui.bouton variante="secondaire" :href="route('notes.releve', [$choisi['classe']->id, $choisi['matiere']->id, $periode])" target="_blank">Relevé de notes</x-ui.bouton>
                     <x-ui.bouton variante="secondaire" :href="route('notes.appreciations', [$choisi['classe']->id, $choisi['matiere']->id, $periode])" wire:navigate>Appréciations</x-ui.bouton>
                 @endif
-                <x-ui.bouton icone="plus" wire:click="nouvelle">Nouvelle évaluation</x-ui.bouton>
+                <x-ui.bouton icone="plus" wire:click="nouvelle" class="max-sm:order-first max-sm:w-full">Nouvelle évaluation</x-ui.bouton>
             </div>
         </div>
 
@@ -78,23 +79,23 @@
                 <x-ui.etat-vide titre="Aucune évaluation pour cette période" texte="« Nouvelle évaluation » : type, date du jour et barème de 20 sont préremplis." />
             @else
                 <div class="overflow-x-auto">
-                    <table class="tableau">
-                        <thead><tr><th>Date</th><th>Évaluation</th><th class="text-right">Barème</th><th class="text-right">Notes saisies</th><th>État</th><th class="w-px"></th></tr></thead>
+                    <table class="tableau tableau-adaptatif">
+                        <thead><tr><th>Date</th><th>Évaluation</th><th class="text-right">Barème</th><th class="text-right">Notes saisies</th><th>État</th><th class="w-px"><span class="sr-only">Actions</span></th></tr></thead>
                         <tbody>
                             @foreach ($evaluations as $eval)
                                 <tr wire:key="evaluation-{{ $eval->id }}">
-                                    <td class="whitespace-nowrap tabular-nums">{{ $eval->date_evaluation->format('d/m/Y') }}</td>
-                                    <td class="font-medium">{{ $eval->type->libelle }}@if ($eval->titre)<span class="block text-sm font-normal text-texte-2">{{ $eval->titre }}</span>@endif</td>
-                                    <td class="text-right tabular-nums">{{ \App\Domaine\Socle\Support\Nombre::decimal($eval->bareme) }}</td>
-                                    <td class="text-right tabular-nums">{{ $eval->notes_count }}{{ $effectif !== null ? ' / '.$effectif : '' }}</td>
-                                    <td>
+                                    <td data-libelle="Date" class="whitespace-nowrap tabular-nums">{{ $eval->date_evaluation->format('d/m/Y') }}</td>
+                                    <td class="principale font-medium">{{ $eval->type->libelle }}@if ($eval->titre)<span class="block text-sm font-normal text-texte-2">{{ $eval->titre }}</span>@endif</td>
+                                    <td data-libelle="Barème" class="text-right tabular-nums">{{ \App\Domaine\Socle\Support\Nombre::decimal($eval->bareme) }}</td>
+                                    <td data-libelle="Notes saisies" class="text-right tabular-nums">{{ $eval->notes_count }}{{ $effectif !== null ? ' / '.$effectif : '' }}</td>
+                                    <td data-libelle="État">
                                         @if ($eval->etat->value === 'terminee')
                                             <x-ui.etiquette ton="succes">Terminée</x-ui.etiquette>
                                         @else
                                             <x-ui.etiquette ton="attention">En saisie</x-ui.etiquette>
                                         @endif
                                     </td>
-                                    <td><x-ui.bouton variante="discret" :href="route('notes.saisie', $eval->id)" wire:navigate>Saisir</x-ui.bouton></td>
+                                    <td class="actions"><x-ui.bouton variante="discret" :href="route('notes.saisie', $eval->id)" wire:navigate>Saisir</x-ui.bouton></td>
                                 </tr>
                             @endforeach
                         </tbody>
