@@ -17,6 +17,7 @@ use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Services\EntiteCourante;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -50,6 +51,7 @@ class Suivi extends Component
     /** @var array<string, mixed> */
     public array $observation = [];
 
+    #[Locked]
     public ?int $observationId = null;
 
     public function mount(): void

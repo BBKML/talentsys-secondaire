@@ -14,6 +14,7 @@ use App\Domaine\Pedagogie\Modeles\Personnel;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -39,6 +40,7 @@ class Prets extends Component
 
     public string $rechercheEleve = '';
 
+    #[Locked]
     public ?int $cible = null;
 
     /** @var array<int|string, array<string, string>> */

@@ -16,6 +16,7 @@ use App\Domaine\Gestion\Services\Stock as ServiceStock;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -48,6 +49,7 @@ class Stock extends Component
     /** @var array<string, mixed> */
     public array $article = [];
 
+    #[Locked]
     public ?int $articleEdite = null;
 
     /** @var array<string, mixed> */
@@ -55,6 +57,7 @@ class Stock extends Component
 
     public ?TemporaryUploadedFile $piece = null;
 
+    #[Locked]
     public ?int $cible = null;
 
     public string $motif = '';

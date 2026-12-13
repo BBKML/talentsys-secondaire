@@ -15,6 +15,7 @@ use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Services\EntiteCourante;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -53,6 +54,7 @@ class MonCahier extends Component
     /** @var array<string, mixed> */
     public array $page = [];
 
+    #[Locked]
     public ?int $pageId = null;
 
     /** @var list<int> */
@@ -61,6 +63,7 @@ class MonCahier extends Component
     /** @var array<string, mixed> */
     public array $chapitre = [];
 
+    #[Locked]
     public ?int $chapitreId = null;
 
     public function mount(): void
@@ -87,6 +90,8 @@ class MonCahier extends Component
         $this->resetErrorBag();
         $this->copierVers = [];
         $existante = $pageId ? PageCahier::query()->findOrFail($pageId) : null;
+        // Audit de sécurité S-03 : seulement une page de ses classes et de ses matières.
+        abort_if($existante !== null && ! app(CahierTextes::class)->peutModifier($this->auteur(), $existante), 404);
         $this->pageId = $existante?->id;
         $classe = Classe::query()->find($existante->classe_id ?? $classeId);
         $matiereId = $existante->matiere_id ?? $matiereId;

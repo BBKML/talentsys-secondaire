@@ -40,6 +40,7 @@ class FicheClub extends Component
     public array $saisie = [];
 
     /** Demande d'entrée envoyée depuis le portail, à refuser avec un motif lu par l'élève. */
+    #[Locked]
     public ?int $demandeARefuser = null;
 
     public string $motifRefus = '';

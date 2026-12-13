@@ -5,6 +5,7 @@ namespace App\Livewire\Parametres;
 use App\Domaine\Pedagogie\Modeles\Salle;
 use App\Domaine\Pedagogie\Services\Salles as ServiceSalles;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -14,6 +15,7 @@ class Salles extends Component
 {
     public bool $panneau = false;
 
+    #[Locked]
     public ?int $editeId = null;
 
     public string $nom = '';

@@ -39,6 +39,7 @@ class ConseilDeClasse extends Component
     public string $motif = '';
 
     /** D9 : moyenne reportée d'un élève arrivé en cours d'année. */
+    #[Locked]
     public ?int $reportInscription = null;
 
     /** @var array{periode_id?: mixed, moyenne?: string, etablissement?: string} */

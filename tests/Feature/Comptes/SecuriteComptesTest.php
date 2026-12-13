@@ -13,6 +13,7 @@ use App\Livewire\Utilisateurs\ListeUtilisateurs;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Testing\TestResponse;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 use Livewire\Mechanisms\HandleRequests\HandleRequests;
 use Spatie\Permission\PermissionRegistrar;
@@ -109,11 +110,8 @@ class SecuriteComptesTest extends FeatureTestCase
         // Composant : le panneau ne s'ouvre pas, et un identifiant forcé est refusé.
         $this->connecter($this->admin2, $this->campus2);
         Livewire::test(ListeUtilisateurs::class)->call('editer', $this->super->id)->assertSet('utilisateurEdite', null);
-        Livewire::test(ListeUtilisateurs::class)
-            ->set('utilisateurEdite', $this->super->id)->set('nom', 'SUPER')->set('prenoms', 'Admin')
-            ->set('telephone', '07 99 99 99 99')->set('email', 'pirate@exemple.ci')
-            ->set('roles', [$this->campus2->id => ['administrateur' => true]])
-            ->call('enregistrer')->assertHasErrors('compte');
+        // Audit de sécurité : l'identifiant du compte édité est verrouillé, le navigateur ne peut pas le changer.
+        $this->assertThrows(fn () => Livewire::test(ListeUtilisateurs::class)->set('utilisateurEdite', $this->super->id), CannotUpdateLockedPropertyException::class);
 
         $super = $this->super->fresh();
         $this->assertSame('super@exemple.ci', $super->email);
@@ -251,10 +249,12 @@ class SecuriteComptesTest extends FeatureTestCase
 
     public function test_8d_requete_directe_auto_attribution_dans_un_autre_campus(): void
     {
-        $this->action($this->admin2, $this->campus2, 'enregistrer', [], [
+        // Audit de sécurité : l'identifiant du compte édité est verrouillé, la requête forgée est refusée d'emblée.
+        $reponse = $this->action($this->admin2, $this->campus2, 'enregistrer', [], [
             'utilisateurEdite' => $this->admin2->id, 'nom' => 'KONE', 'prenoms' => 'Awa', 'telephone' => '01 00 00 00 02',
             'roles' => [$this->campus2->id => ['administrateur' => true], $this->campus3->id => ['administrateur' => true]],
-        ])->assertOk();
+        ]);
+        $this->assertInstanceOf(CannotUpdateLockedPropertyException::class, $reponse->exception);
         $this->assertSame([$this->campus2->id => ['administrateur']], $this->admin2->fresh()->attributions()->all());
     }
 

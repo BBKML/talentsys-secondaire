@@ -17,6 +17,7 @@ use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Livewire\Concerns\Pagine;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -48,6 +49,7 @@ class Bibliotheque extends Component
     /** ressource | ouvrage | exemplaires | archiver | pret | retour | regles */
     public ?string $panneau = null;
 
+    #[Locked]
     public ?int $cible = null;
 
     /** @var array<string, string> */

@@ -1,0 +1,171 @@
+<?php
+
+namespace Tests\Feature\Securite;
+
+use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Eleves\Modeles\Inscription;
+use App\Domaine\Eleves\Modeles\Responsabilite;
+use App\Domaine\Eleves\Services\Inscriptions;
+use App\Domaine\Pedagogie\Modeles\Niveau;
+use App\Domaine\Pedagogie\Modeles\Personnel;
+use App\Domaine\Pedagogie\Services\Classes;
+use App\Domaine\Pedagogie\Services\Personnels;
+use App\Domaine\Portail\Services\AccesPortail;
+use App\Domaine\Socle\Modeles\Entite;
+use App\Domaine\Socle\Services\EntiteCourante;
+use App\Livewire\Classes\ListePersonnel;
+use Illuminate\Testing\TestResponse;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
+use Livewire\Livewire;
+use Livewire\Mechanisms\HandleRequests\HandleRequests;
+use Spatie\Permission\PermissionRegistrar;
+use Tests\Feature\Eleves\ElevesTestCase;
+
+/**
+ * Audit de sécurité (13/12/2026), lot A : requêtes /livewire/update forgées, comme un utilisateur
+ * connecté qui modifierait ce que son navigateur envoie. Deux campus : la secrétaire du Collège Les
+ * Flamboyants (campus A) ne doit jamais rien changer à un élève, un parent ou un agent du campus B.
+ */
+class FalsificationLivewireTest extends ElevesTestCase
+{
+    private Entite $campusB;
+
+    private User $secretaireB;
+
+    private Inscription $eleveA;
+
+    private Inscription $eleveB;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->eleveA = $this->inscrire();
+
+        $this->campusB = $this->creerEntite(['nom' => 'Lycée du campus B']);
+        $this->secretaireB = $this->creerUtilisateur($this->campusB, 'secretaire');
+        $this->dansLeCampusB(function () {
+            $classeB = app(Classes::class)->creerGroupe($this->annee, Niveau::query()->where('code', '6e')->firstOrFail(), null, 1, 60)->first();
+            $this->tarifsDeBase($this->annee, $this->campusB);
+            $this->eleveB = app(Inscriptions::class)->inscrire([
+                'classe_id' => $classeB->id, 'type' => 'nouvelle', 'statut_affectation' => 'non_affecte', 'regime' => 'externe',
+                'identite' => ['nom' => 'Traore', 'prenoms' => 'Fanta', 'sexe' => 'F', 'date_naissance' => '2014-06-01'],
+                'responsables' => [['telephone' => '05 05 05 05 05', 'nom' => 'Traore', 'prenoms' => 'Paul', 'lien' => 'pere']],
+            ], $this->secretaireB)['inscription'];
+        });
+    }
+
+    private function dansLeCampusB(callable $action): mixed
+    {
+        app(EntiteCourante::class)->definir([$this->campusB->id]);
+        app(PermissionRegistrar::class)->setPermissionsTeamId($this->campusB->id);
+        try {
+            return $action();
+        } finally {
+            app(EntiteCourante::class)->definir([$this->entite->id]);
+            app(PermissionRegistrar::class)->setPermissionsTeamId($this->entite->id);
+        }
+    }
+
+    /** La page est affichée, puis le navigateur envoie des mises à jour et des appels choisis par l'attaquant. */
+    private function forger(User $utilisateur, string $url, string $composant, array $updates, array $calls): TestResponse
+    {
+        $this->connecter($utilisateur, $this->entite);
+        $page = $this->get($url)->assertOk();
+        $snapshot = collect(preg_match_all('/wire:snapshot="([^"]+)"/', $page->getContent(), $trouves) ? $trouves[1] : [])
+            ->map(fn (string $brut) => html_entity_decode($brut, ENT_QUOTES))
+            ->first(fn (string $json) => (json_decode($json, true)['memo']['name'] ?? null) === $composant);
+        $this->assertNotNull($snapshot, "Composant $composant introuvable sur $url.");
+
+        $this->app->forgetScopedInstances();
+        app(PermissionRegistrar::class)->setPermissionsTeamId(null);
+        $this->actingAs(User::query()->findOrFail($utilisateur->id));
+
+        return $this->withHeader('X-Livewire', 'true')->postJson(app(HandleRequests::class)->getUpdateUri(), [
+            'components' => [['snapshot' => $snapshot, 'updates' => $updates, 'calls' => $calls]],
+        ]);
+    }
+
+    /** Refus du verrou (#[Locked]) : 403 pour l'action $set, erreur 500 pour une mise à jour directe. */
+    private function refuseParLeVerrou(TestResponse $reponse): void
+    {
+        $this->assertContains($reponse->status(), [403, 500]);
+        $this->assertInstanceOf(CannotUpdateLockedPropertyException::class, $reponse->exception);
+    }
+
+    private function responsabiliteB(): Responsabilite
+    {
+        return Responsabilite::query()->with('tuteur')->where('eleve_id', $this->eleveB->eleve_id)->firstOrFail();
+    }
+
+    public function test_s01_la_fiche_eleve_ne_modifie_pas_le_parent_d_un_eleve_d_un_autre_campus(): void
+    {
+        $lien = $this->responsabiliteB();
+        $tuteur = $lien->tuteur;
+
+        // Mises à jour forgées : l'identifiant de l'élève affiché est verrouillé.
+        $this->refuseParLeVerrou($this->forger($this->secretaire, route('eleves.fiche', $this->eleveA->eleve_id), 'eleves.fiche-eleve', [
+            'eleveId' => $this->eleveB->eleve_id, 'responsabiliteId' => $lien->id,
+            'tuteur.civilite' => '', 'tuteur.nom' => $tuteur->nom, 'tuteur.prenoms' => $tuteur->prenoms, 'tuteur.telephone' => '05 05 05 05 05',
+            'tuteur.telephone_2' => '', 'tuteur.email' => 'pirate@exemple.test', 'tuteur.profession' => '', 'tuteur.adresse' => '',
+            'lien.lien' => 'pere', 'lien.contact_prioritaire' => true, 'lien.responsable_financier' => true, 'lien.recoit_emails' => true,
+        ], [['path' => '', 'method' => 'enregistrerResponsable', 'params' => []]]));
+
+        $this->assertNull($tuteur->fresh()->email);
+    }
+
+    /** Le lien d'un autre élève, passé en paramètre d'une action, est introuvable depuis cette fiche. */
+    public function test_s01_le_lien_d_un_autre_eleve_est_introuvable_depuis_la_fiche(): void
+    {
+        $this->dansLeCampusB(fn () => app(AccesPortail::class)->ouvrir($this->responsabiliteB(), $this->secretaireB));
+        $lien = $this->responsabiliteB();
+        $this->assertTrue((bool) $lien->acces_portail);
+
+        $this->forger($this->secretaire, route('eleves.fiche', $this->eleveA->eleve_id), 'eleves.fiche-eleve', [], [
+            ['path' => '', 'method' => 'fermerPortail', 'params' => [$lien->id]],
+        ])->assertNotFound();
+        $this->assertTrue((bool) $lien->fresh()->acces_portail);
+    }
+
+    public function test_s01_le_nom_du_compte_d_une_famille_d_un_autre_campus_ne_change_pas(): void
+    {
+        $compteB = $this->dansLeCampusB(fn () => app(AccesPortail::class)->ouvrir($this->responsabiliteB(), $this->secretaireB)['compte']);
+        $nom = $compteB->fresh()->nom_famille;
+
+        $this->refuseParLeVerrou($this->forger($this->secretaire, route('eleves.fiche', $this->eleveA->eleve_id), 'eleves.fiche-eleve', ['compteRenomme' => $compteB->id, 'nomCompte' => 'Famille Pirate'], [
+            ['path' => '', 'method' => 'renommerCompte', 'params' => []],
+        ]));
+
+        $this->assertSame($nom, $compteB->fresh()->nom_famille);
+    }
+
+    public function test_s02_un_agent_d_un_autre_campus_ne_se_rattache_pas_par_son_identifiant(): void
+    {
+        $agentB = $this->dansLeCampusB(fn () => app(Personnels::class)->creer(['nom' => 'Yao', 'prenoms' => 'Kevin', 'telephone' => '0102030405', 'sexe' => 'M',
+            'fonction' => 'enseignant', 'statut_contrat' => 'permanent', 'charge_statutaire' => '18'], []));
+        $censeur = $this->creerUtilisateur($this->entite, 'censeur', ['doit_changer_mdp' => false]);
+
+        $this->refuseParLeVerrou($this->forger($censeur, route('classes.personnel'), 'classes.liste-personnel', ['doublonId' => $agentB->id], [
+            ['path' => '', 'method' => 'rattacher', 'params' => []],
+        ]));
+
+        $this->assertSame([$this->campusB->id], $agentB->entites()->pluck('entites.id')->all());
+    }
+
+    public function test_s02_le_rattachement_reste_possible_pour_le_numero_saisi(): void
+    {
+        $agentB = $this->dansLeCampusB(fn () => app(Personnels::class)->creer(['nom' => 'Yao', 'prenoms' => 'Kevin', 'telephone' => '0102030405', 'sexe' => 'M',
+            'fonction' => 'enseignant', 'statut_contrat' => 'permanent', 'charge_statutaire' => '18'], []));
+        $censeur = $this->creerUtilisateur($this->entite, 'censeur', ['doit_changer_mdp' => false]);
+        $this->connecter($censeur, $this->entite);
+
+        // La création trouve la fiche du groupe ; changer ensuite le numéro ne rattache pas une autre personne.
+        $ecran = Livewire::test(ListePersonnel::class)->call('creer')
+            ->set('nom', 'Yao')->set('prenoms', 'Kevin')->set('sexe', 'M')->set('telephone', '01 02 03 04 05')->set('chargeStatutaire', '18')
+            ->call('enregistrer')->assertHasErrors('personnel')->assertSet('doublonId', $agentB->id);
+        $ecran->set('telephone', '0102030499')->call('rattacher')->assertHasErrors('personnel');
+        $this->assertFalse(Personnel::query()->deLEntiteCourante()->whereKey($agentB->id)->exists());
+
+        $ecran->set('telephone', '01 02 03 04 05')->call('rattacher')->assertHasNoErrors();
+        $this->assertTrue(Personnel::query()->deLEntiteCourante()->whereKey($agentB->id)->exists());
+    }
+}

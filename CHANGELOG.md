@@ -143,6 +143,19 @@ applique les migrations (additives) et resynchronise les droits.
 - **Fiches d'une activité, d'un club et d'une réunion** : l'identifiant de la fiche ne peut plus
   être modifié depuis le navigateur pour atteindre celle d'un autre établissement (B-10).
 
+### Sécurité
+Audit de sécurité du 13/12/2026 (`docs/audits/AUDIT-SECURITE.md`), lot A.
+- **Fiche élève** : un secrétaire ne peut plus modifier, retirer ou fermer le portail d'un
+  responsable d'un élève d'un autre campus en changeant ce que son navigateur envoie, ni renommer
+  le compte d'une autre famille (S-01).
+- **Personnel** : « Rattacher à cet établissement » ne rattache que la fiche dont le numéro de
+  téléphone vient d'être saisi, jamais un agent choisi au hasard dans le groupe (S-02).
+- **Cahier de textes** : un enseignant n'ouvre, ne corrige ni ne copie la page d'un collègue ;
+  seul l'enseignant de la classe et de la matière à la date de la séance le peut (S-03).
+- **Identifiants verrouillés dans 45 écrans** : 69 identifiants que l'utilisateur ne choisit pas
+  lui-même (fiche ouverte, ligne éditée, étape du conseil de classe…) ne peuvent plus être changés
+  depuis le navigateur ; un test bloque tout nouvel écran qui l'oublierait (S-09).
+
 ## [1.0.0] — 2026-12-05
 
 Première version commerciale, conforme au cahier des charges fonctionnel v1.1 (04/12/2026).

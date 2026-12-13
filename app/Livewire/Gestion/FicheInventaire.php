@@ -8,6 +8,7 @@ use App\Domaine\Gestion\Modeles\LigneInventaire;
 use App\Domaine\Gestion\Services\Stock;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -18,6 +19,7 @@ use Livewire\Component;
 #[Title('Inventaire')]
 class FicheInventaire extends Component
 {
+    #[Locked]
     public int $inventaireId;
 
     /** @var array<int|string, string> */

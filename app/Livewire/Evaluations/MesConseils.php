@@ -12,6 +12,7 @@ use App\Domaine\Evaluations\Services\PreparationConseils;
 use App\Domaine\Evaluations\Services\Resultats;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -30,8 +31,10 @@ class MesConseils extends Component
     public array $observations = [];
 
     /** Panneau de signalement : membre et élève concernés. */
+    #[Locked]
     public ?int $membreId = null;
 
+    #[Locked]
     public ?int $eleveId = null;
 
     /** @var array{rubrique?: string, texte?: string} */

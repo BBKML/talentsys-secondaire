@@ -19,6 +19,7 @@ use App\Domaine\Socle\Services\EntiteCourante;
 use App\Livewire\Concerns\Pagine;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -56,6 +57,7 @@ class ListePersonnel extends Component
 
     public bool $panneau = false;
 
+    #[Locked]
     public ?int $editeId = null;
 
     public string $matricule = '';
@@ -88,6 +90,7 @@ class ListePersonnel extends Component
     public string $dateDepart = '';
 
     /** Fiche d'une autre entité du groupe avec le même téléphone : proposée au rattachement. */
+    #[Locked]
     public ?int $doublonId = null;
 
     public ?string $motDePasseAffiche = null;
@@ -173,7 +176,13 @@ class ListePersonnel extends Component
     {
         $this->authorize('personnel.creer');
         $personnel = Personnel::query()->findOrFail($this->doublonId);
-        $personnels->rattacher($personnel);
+        try {
+            $personnels->rattacher($personnel, $this->telephone);
+        } catch (RegleMetierException $erreur) {
+            $this->addError('personnel', $erreur->getMessage());
+
+            return;
+        }
 
         $this->dispatch('notifier', message: "{$personnel->nomComplet()} fait désormais aussi partie du personnel de cet établissement.");
         $this->fermerPanneau();

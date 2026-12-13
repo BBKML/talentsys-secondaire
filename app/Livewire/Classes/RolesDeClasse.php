@@ -13,6 +13,7 @@ use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -32,6 +33,7 @@ class RolesDeClasse extends Component
     /** @var array{role: ?int, inscription: ?int, date: string} */
     public array $designation = ['role' => null, 'inscription' => null, 'date' => ''];
 
+    #[Locked]
     public ?int $mandatATerminer = null;
 
     public string $dateFin = '';

@@ -46,6 +46,7 @@ use App\Livewire\Concerns\EnvoieParWhatsApp;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
@@ -57,6 +58,7 @@ class FicheEleve extends Component
 {
     use EnvoieParWhatsApp;
 
+    #[Locked]
     public int $eleveId;
 
     /** @var array{nom: string, code: string, identifiant: string}|null code provisoire à remettre quand aucun message n'est parti */
@@ -71,6 +73,7 @@ class FicheEleve extends Component
     /** @var array<string, mixed> */
     public array $identite = [];
 
+    #[Locked]
     public ?int $responsabiliteId = null;
 
     /** @var array<string, mixed> */
@@ -90,11 +93,14 @@ class FicheEleve extends Component
     /** @var array<string, mixed> année d'avant l'arrivée (ELV-14) */
     public array $anterieur = [];
 
+    #[Locked]
     public ?int $anterieurId = null;
 
     /** Document tout juste délivré, mis en avant pour être ouvert et imprimé. */
+    #[Locked]
     public ?int $documentDelivre = null;
 
+    #[Locked]
     public ?int $documentAAnnuler = null;
 
     public string $motifAnnulation = '';
@@ -102,6 +108,7 @@ class FicheEleve extends Component
     public string $motifMatricule = '';
 
     /** Pièce envoyée depuis le portail, à refuser avec un motif lu par la famille. */
+    #[Locked]
     public ?int $depotARefuser = null;
 
     public string $motifRefusPiece = '';
@@ -196,6 +203,7 @@ class FicheEleve extends Component
     /** S2-11 : nom affiché du compte du portail (compte partagé par un numéro). */
     public string $nomCompte = '';
 
+    #[Locked]
     public ?int $compteRenomme = null;
 
     public function ouvrirRenommer(int $id, AccesPortail $acces): void
@@ -210,7 +218,10 @@ class FicheEleve extends Component
     public function renommerCompte(AccesPortail $acces): void
     {
         $this->authorize('portail.ouvrir');
-        $compte = User::query()->whereNotNull('tuteur_id')->findOrFail((int) $this->compteRenomme);
+        // Audit de sécurité S-01 : seulement le compte d'un responsable de cet élève.
+        $compte = $this->eleve()->responsabilites()->get()
+            ->map(fn (Responsabilite $r) => $acces->compteDuNumero((int) $r->tuteur_id))
+            ->first(fn (?User $c) => $c !== null && $c->id === $this->compteRenomme) ?? abort(404);
         $this->executer(fn () => $acces->renommer($compte, $this->nomCompte, $this->auteur()), 'Nom du compte enregistré.');
     }
 
@@ -460,7 +471,7 @@ class FicheEleve extends Component
     public function ouvrirAnterieur(?int $id = null): void
     {
         $this->authorize('eleves.modifier');
-        $ligne = $id === null ? null : ParcoursAnterieur::query()->where('eleve_id', $this->eleveId)->findOrFail($id);
+        $ligne = $id === null ? null : ParcoursAnterieur::query()->where('eleve_id', $this->eleve()->id)->findOrFail($id);
         $this->ouvrir('anterieur');
         $this->anterieurId = $ligne?->id;
         $this->anterieur = [
@@ -491,7 +502,7 @@ class FicheEleve extends Component
     public function retirerAnterieur(Parcours $parcours): void
     {
         $this->authorize('eleves.modifier');
-        $parcours->retirer(ParcoursAnterieur::query()->where('eleve_id', $this->eleveId)->findOrFail($this->anterieurId), $this->auteur());
+        $parcours->retirer(ParcoursAnterieur::query()->where('eleve_id', $this->eleve()->id)->findOrFail($this->anterieurId), $this->auteur());
         $this->dispatch('notifier', message: 'Année retirée du parcours.');
         $this->fermerPanneau();
     }
@@ -655,9 +666,10 @@ class FicheEleve extends Component
         return DepotPiece::query()->where('inscription_id', $inscription->id)->findOrFail($id);
     }
 
+    /** Audit de sécurité S-01 : un lien de l'élève affiché, visible dans l'établissement, jamais celui d'un autre élève. */
     private function responsabilite(int $id): Responsabilite
     {
-        return Responsabilite::query()->with('tuteur')->where('eleve_id', $this->eleveId)->findOrFail($id);
+        return Responsabilite::query()->with('tuteur')->where('eleve_id', $this->eleve()->id)->findOrFail($id);
     }
 
     /** Inscription de l'année active dans l'entité, à défaut la plus récente. */

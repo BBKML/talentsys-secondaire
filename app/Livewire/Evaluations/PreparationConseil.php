@@ -25,6 +25,7 @@ class PreparationConseil extends Component
     #[Url(except: 'statistiques')]
     public string $onglet = 'statistiques';
 
+    #[Locked]
     public ?int $ficheId = null;
 
     /** Identifiant et non modèle lié : la liaison de route passerait avant le cloisonnement par entité. */

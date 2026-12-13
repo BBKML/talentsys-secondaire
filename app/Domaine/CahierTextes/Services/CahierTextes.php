@@ -80,6 +80,9 @@ final class CahierTextes
         if (! $auteur->can('cahier-textes.remplir')) {
             throw new RegleMetierException('Votre rôle ne permet pas de remplir le cahier de textes.');
         }
+        if ($page !== null && ! $this->peutModifier($auteur, $page)) {
+            throw new RegleMetierException('Vous corrigez seulement les pages de vos classes et de vos matières.');
+        }
         $classe = Classe::query()->find((int) ($donnees['classe_id'] ?? 0)) ?? throw new RegleMetierException('Choisissez la classe.');
         $matiereId = (int) ($donnees['matiere_id'] ?? 0);
         $jour = $this->date($donnees['date_seance'] ?? null) ?? throw new RegleMetierException('Indiquez la date de la séance.');
@@ -127,6 +130,18 @@ final class CahierTextes
     }
 
     /**
+     * Audit de sécurité S-03 : une page existante ne se corrige (ni ne se copie) que par qui aurait pu
+     * l'écrire, l'enseignant de cette classe et de cette matière à la date de la séance (ou le super
+     * administrateur), jamais par un collègue qui en donnerait l'identifiant.
+     */
+    public function peutModifier(User $auteur, PageCahier $page): bool
+    {
+        $classe = Classe::query()->find($page->classe_id);
+
+        return $classe !== null && $this->evaluations->noteCommeEnseignant($auteur, $classe, (int) $page->matiere_id, $page->date_seance);
+    }
+
+    /**
      * P-ENS-3 : « Copier vers mes autres classes de ce niveau » : la page va à la prochaine
      * séance sans cahier de chaque classe (d'après l'emploi du temps publié, sur 14 jours).
      *
@@ -135,6 +150,9 @@ final class CahierTextes
      */
     public function copierVers(PageCahier $source, array $classeIds, User $auteur): array
     {
+        if (! $this->peutModifier($auteur, $source)) {
+            throw new RegleMetierException('Vous copiez seulement les pages de vos classes et de vos matières.');
+        }
         $resultat = ['copiees' => [], 'sans_seance' => []];
         $source->loadMissing('classe');
         foreach (Classe::query()->whereIn('id', $classeIds)->where('niveau_id', $source->classe->niveau_id)->whereKeyNot($source->classe_id)->orderBy('nom')->get() as $classe) {
