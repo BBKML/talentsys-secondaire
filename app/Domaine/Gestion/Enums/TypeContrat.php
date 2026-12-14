@@ -20,6 +20,16 @@ enum TypeContrat: string
         };
     }
 
+    /** Titre du contrat imprimé (demande du client du 14/12/2026). */
+    public function titreDuContrat(): string
+    {
+        return match ($this) {
+            self::Permanent => 'Contrat de travail à durée indéterminée',
+            self::Temporaire => 'Contrat de travail à durée déterminée',
+            self::Vacation => 'Contrat de vacation',
+        };
+    }
+
     /** Payé à l'heure (fiche de vacation, GES-07) ou au mois (bulletin, GES-08). */
     public function estVacation(): bool
     {

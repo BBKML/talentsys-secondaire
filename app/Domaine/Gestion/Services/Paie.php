@@ -52,9 +52,10 @@ final class Paie
 
     /**
      * Prépare ou met à jour les fiches du mois de chaque vacataire sous contrat, d'après les heures
-     * effectuées. Les fiches déjà validées ne bougent pas (RG-GES-05).
+     * effectuées. Les fiches déjà validées ne bougent pas (RG-GES-05) ; une fiche en préparation dont
+     * le contrat a pris fin avant le mois est enlevée.
      *
-     * @return array{preparees: int, figees: int}
+     * @return array{preparees: int, figees: int, enlevees: int}
      */
     public function preparerVacations(string $mois, User $auteur): array
     {
@@ -65,7 +66,7 @@ final class Paie
      * Prépare ou met à jour les bulletins du mois des permanents et temporaires sous contrat (GES-08),
      * en gardant les primes exceptionnelles et les retenues déjà saisies.
      *
-     * @return array{preparees: int, figees: int}
+     * @return array{preparees: int, figees: int, enlevees: int}
      */
     public function preparerSalaires(string $mois, User $auteur): array
     {
@@ -125,9 +126,15 @@ final class Paie
         }
 
         return DB::transaction(function () use ($fiche, $directeur) {
-            $fiche = BulletinPaie::query()->lockForUpdate()->findOrFail($fiche->id);
+            $fiche = BulletinPaie::query()->with('contrat')->lockForUpdate()->findOrFail($fiche->id);
             if ($fiche->statut !== BulletinPaie::BROUILLON) {
                 throw new RegleMetierException('Cette fiche est déjà validée : pour la corriger, créez une fiche rectificative.');
+            }
+            // Contrat clôturé en retard : une première fiche d'un mois après la fin n'a plus lieu d'être
+            // (un rectificatif, lui, ramène à zéro ce qui a été payé à tort et se valide).
+            $finContrat = $fiche->contrat->cloture_le ?? $fiche->contrat->date_fin;
+            if ($fiche->remplace_id === null && $finContrat !== null && $finContrat->format('Y-m') < $fiche->mois) {
+                throw new RegleMetierException('Le contrat de cette personne a pris fin le '.$finContrat->format('d/m/Y').', avant ce mois : cette fiche n’a plus lieu d’être. Préparez de nouveau les fiches du mois pour l’enlever.');
             }
             $maintenant = CarbonImmutable::now();
             $fiche->forceFill(['statut' => BulletinPaie::VALIDE, 'valide_par' => $directeur->id, 'valide_le' => $maintenant]);
@@ -212,6 +219,55 @@ final class Paie
     }
 
     /**
+     * Après la clôture d'un contrat, même en retard (demande du client du 14/12/2026), appelée dans la
+     * transaction de la clôture : ses fiches encore en préparation pour un mois commencé après la date
+     * de fin sont enlevées (rien n'y est figé ni payé) ; celle du mois de la fin, ou un rectificatif en
+     * préparation, est recalculée jusqu'à cette date. Une fiche validée ou payée ne bouge pas
+     * (RG-GES-05) : elle est comptée pour être rectifiée.
+     *
+     * @return array{enlevees: int, recalculees: int, a_rectifier: int}
+     */
+    public function apresCloture(Contrat $contrat): array
+    {
+        $bilan = ['enlevees' => 0, 'recalculees' => 0, 'a_rectifier' => 0];
+        $finContrat = $contrat->cloture_le ?? $contrat->date_fin;
+        if ($finContrat === null) {
+            return $bilan;
+        }
+        $moisFin = $finContrat->format('Y-m');
+        $dernieres = BulletinPaie::query()->where('contrat_id', $contrat->id)->where('mois', '>=', $moisFin)
+            ->where('statut', '!=', BulletinPaie::REMPLACE)->lockForUpdate()->get()
+            ->groupBy('mois')->map(fn (Collection $fiches) => $fiches->sortByDesc('version')->first());
+
+        foreach ($dernieres as $fiche) {
+            $apresLaFin = $fiche->mois > $moisFin;
+            if ($fiche->estFige()) {
+                $joursPayes = $fiche->elements['jours'] ?? null;
+                if ($apresLaFin || (! $fiche->estVacation() && $joursPayes !== $this->joursDus($contrat, $fiche->mois))) {
+                    $bilan['a_rectifier']++;
+                }
+
+                continue;
+            }
+            if ($apresLaFin && $fiche->remplace_id === null) {
+                $fiche->delete();
+                $bilan['enlevees']++;
+
+                continue;
+            }
+            try {
+                $fiche->update($this->valeurs($contrat, $fiche->mois, $this->saisies($fiche)));
+            } catch (RegleMetierException $erreur) {
+                throw new RegleMetierException('La fiche de '.$this->moisEnTexte($fiche->mois).' ne se recalcule pas jusqu’à la date de fin : '
+                    .$erreur->getMessage().' Corrigez-la dans la paie du mois, puis clôturez de nouveau.');
+            }
+            $bilan['recalculees']++;
+        }
+
+        return $bilan;
+    }
+
+    /**
      * Fiches de vacation ou bulletins des permanents du mois (dernière version de chacun).
      *
      * @return Collection<int, BulletinPaie>
@@ -255,7 +311,7 @@ final class Paie
 
     // --- Interne ----------------------------------------------------------------------------------
 
-    /** @return array{preparees: int, figees: int} */
+    /** @return array{preparees: int, figees: int, enlevees: int} */
     private function preparer(string $mois, bool $vacations, User $auteur): array
     {
         $this->exigerPreparation($auteur);
@@ -272,8 +328,9 @@ final class Paie
         $heures = $vacations ? collect($this->heures->etatMensuel($entiteId, $mois))->mapWithKeys(fn (array $l) => [$l['personnel']->id => $l]) : collect();
 
         return DB::transaction(function () use ($mois, $debut, $fin, $vacations, $entiteId, $heures, $auteur) {
-            $bilan = ['preparees' => 0, 'figees' => 0];
-            foreach ($this->contratsDuMois($debut, $fin, $vacations) as $contrat) {
+            $bilan = ['preparees' => 0, 'figees' => 0, 'enlevees' => 0];
+            $contrats = $this->contratsDuMois($debut, $fin, $vacations);
+            foreach ($contrats as $contrat) {
                 $courante = $this->derniere($contrat->personnel_id, $mois, true);
                 if ($courante !== null && $courante->estFige()) {
                     $bilan['figees']++;
@@ -298,6 +355,16 @@ final class Paie
                     $courante->update($valeurs + ['contrat_id' => $contrat->id, 'prepare_par' => $auteur->id]);
                 }
                 $bilan['preparees']++;
+            }
+
+            // Première fiche en préparation d'une personne dont aucun contrat ne couvre plus le mois
+            // (contrat clôturé ou raccourci après la préparation) : elle n'a plus lieu d'être.
+            $sansContrat = BulletinPaie::query()->where('mois', $mois)->where('statut', BulletinPaie::BROUILLON)->whereNull('remplace_id')
+                ->whereHas('contrat', fn (Builder $q) => $vacations ? $q->where('type', TypeContrat::Vacation) : $q->where('type', '!=', TypeContrat::Vacation))
+                ->whereNotIn('personnel_id', $contrats->pluck('personnel_id')->all())->lockForUpdate()->get();
+            foreach ($sansContrat as $fiche) {
+                $fiche->delete();
+                $bilan['enlevees']++;
             }
 
             return $bilan;
@@ -349,16 +416,23 @@ final class Paie
             ];
         }
 
-        [$debut, $fin] = $this->heures->bornes($mois);
-        $finContrat = $contrat->cloture_le ?? $contrat->date_fin;
-        $du = $contrat->date_debut->max($debut);
-        $au = $finContrat === null ? $fin : $finContrat->min($fin);
-        $jours = $au->lt($du) ? 0 : (int) $du->diffInDays($au) + 1;
-        $elements = $this->calcul->bulletin($this->taux->taux($contrat->entite_id), (int) $contrat->salaire_base, $jours, $fin->day,
+        $fin = $this->heures->bornes($mois)[1];
+        $elements = $this->calcul->bulletin($this->taux->taux($contrat->entite_id), (int) $contrat->salaire_base, $this->joursDus($contrat, $mois), $fin->day,
             $contrat->primes_fixes ?? [], $saisies['primes'], (string) $contrat->parts_fiscales, $saisies['retenues']);
         $elements['taux_valides'] = $this->taux->valides($contrat->entite_id);
 
         return ['heures' => null, 'brut' => $elements['brut'], 'net' => $elements['net'], 'elements' => $elements];
+    }
+
+    /** Jours du mois couverts par le contrat, de son début à sa fin (clôture, sinon date de fin prévue). */
+    private function joursDus(Contrat $contrat, string $mois): int
+    {
+        [$debut, $fin] = $this->heures->bornes($mois);
+        $finContrat = $contrat->cloture_le ?? $contrat->date_fin;
+        $du = $contrat->date_debut->max($debut);
+        $au = $finContrat === null ? $fin : $finContrat->min($fin);
+
+        return $au->lt($du) ? 0 : (int) $du->diffInDays($au) + 1;
     }
 
     /** @param  callable(array{vacation: bool, retenues: list<array{libelle: string, montant: int}>, primes: list<array{libelle: string, montant: int, type: string}>, minutes: int, seances: int}): array{vacation: bool, retenues: list<array{libelle: string, montant: int}>, primes: list<array{libelle: string, montant: int, type: string}>, minutes: int, seances: int}  $modifier */

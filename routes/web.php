@@ -278,6 +278,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/personnel-paie/cnps.xlsx', [PaieController::class, 'cnpsExcel'])->name('personnel-paie.cnps.excel')->middleware(['can:contrats.exporter', 'journal-export']);
             Route::get('/personnel-paie/cnps.pdf', [PaieController::class, 'cnpsPdf'])->name('personnel-paie.cnps.pdf')->middleware(['can:contrats.exporter', 'journal-export']);
             Route::get('/personnel-paie/contrats/{contrat}/piece', [PaieController::class, 'piece'])->whereNumber('contrat')->name('personnel-paie.piece')->middleware('can:contrats.voir');
+            Route::get('/personnel-paie/contrats/{contrat}/contrat.pdf', [PaieController::class, 'contrat'])->whereNumber('contrat')->name('personnel-paie.contrat')->middleware('can:contrats.voir');
             Route::get('/personnel-paie/livre/{mois}.xlsx', [PaieController::class, 'livreExcel'])->where('mois', '\d{4}-\d{2}')->name('personnel-paie.livre.excel')->middleware(['can:paie.exporter', 'journal-export']);
             Route::get('/personnel-paie/livre/{mois}/{etat}.pdf', [PaieController::class, 'livrePdf'])->where(['mois' => '\d{4}-\d{2}', 'etat' => 'livre|cnps|impot'])->name('personnel-paie.livre.pdf')->middleware(['can:paie.exporter', 'journal-export']);
             Route::get('/personnel-paie/fiches/{fiche}/pdf', [PaieController::class, 'fiche'])->whereNumber('fiche')->name('personnel-paie.fiche')->middleware('can:paie.voir');

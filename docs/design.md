@@ -117,7 +117,8 @@ avec photo) et lecteur de la bibliothèque.
 ## Boutons et cibles tactiles
 
 - **Libellé visible sur tout bouton d'action (testé)**. Icône seule admise uniquement pour
-  « Fermer » et l'ouverture d'un menu, avec `aria-label`.
+  « Fermer », l'ouverture d'un menu et « Imprimer » (icône de l'imprimante, décision du client du
+  14/12/2026), avec `aria-label` (et `title` pour l'info-bulle).
 - **44 px minimum sur téléphone (testé)** : règle commune de `app.css` (sous 48 rem) pour
   boutons, sélecteurs, champs, liens d'action en bloc ; cases à cocher et boutons radio par leur
   libellé (S3-08).

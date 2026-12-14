@@ -138,7 +138,7 @@ class ContratsEtPaieTest extends EvaluationsTestCase
         $this->refus(fn () => $paie->preparerVacations('2026-09', $this->directeur), 'Seul le comptable');
         $this->refus(fn () => $paie->preparerVacations('2026-11', $this->comptable), 'n’a pas commencé');
 
-        $this->assertSame(['preparees' => 1, 'figees' => 0], $paie->preparerVacations('2026-09', $this->comptable));
+        $this->assertSame(['preparees' => 1, 'figees' => 0, 'enlevees' => 0], $paie->preparerVacations('2026-09', $this->comptable));
         $fiche = $this->ficheDeSeptembre();
         // 4 séances de 55 minutes = 3,67 h ; 220 min × 3 000 F / 60 = 11 000 F.
         $this->assertSame('3.67', $fiche->heures);
@@ -180,7 +180,7 @@ class ContratsEtPaieTest extends EvaluationsTestCase
 
         // Une séance confirmée en retard ne touche pas la fiche figée.
         $this->confirmerMardis('29');
-        $this->assertSame(['preparees' => 0, 'figees' => 1], $paie->preparerVacations('2026-09', $this->comptable));
+        $this->assertSame(['preparees' => 0, 'figees' => 1, 'enlevees' => 0], $paie->preparerVacations('2026-09', $this->comptable));
         $this->assertSame(8250, $fiche->fresh()->net);
 
         // Paiement : une dépense « Rémunération des vacataires » du net.
