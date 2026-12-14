@@ -156,7 +156,7 @@ class DroitsEtMenusTest extends FeatureTestCase
         // Tout le menu, sauf les écrans propres à une fiche du personnel qu'il n'a pas : un seul
         // « Cahiers de textes » (le suivi), pas le cahier vide de l'enseignant à côté.
         $sansFiche = collect(config('talensys.menus'))->reject(fn (array $entree) => $entree['personnel'] ?? false);
-        $this->assertSame(array_column($sansFiche->unique('route')->values()->all(), 'cle'), array_column(Menu::pour($superAdministrateur), 'cle'));
+        $this->assertSame(array_column($sansFiche->unique('route')->unique('libelle')->values()->all(), 'cle'), array_column(Menu::pour($superAdministrateur), 'cle'));
         $this->assertNotContains('cahier-textes', array_column(Menu::pour($superAdministrateur), 'cle'));
         $this->assertContains('cahiers-textes', array_column(Menu::pour($superAdministrateur), 'cle'));
         // Relié à une fiche du personnel (il enseigne aussi) : son cahier revient.

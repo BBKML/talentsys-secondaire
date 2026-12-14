@@ -37,6 +37,16 @@ Un encaissement se corrige par une **annulation**, validée par le directeur, ja
    et les bulletins des permanents ; le directeur les valide ; vous enregistrez le paiement, qui
    devient une dépense.
 3. Livre de paie, états CNPS et impôt : export PDF ou Excel.
+4. Fin d'un contrat : « Clôturer », avec la vraie date de fin, même passée. Un contrat permanent
+   n'a pas de date de fin : rien ne vous le rappelle, clôturez-le depuis l'onglet « Contrats » au
+   départ de la personne. Les fiches en préparation après cette date sont enlevées et celle du
+   dernier mois est recalculée ; une fiche déjà validée ou payée se corrige par « Rectifier ».
+   L'onglet « Fins de contrat » montre les contrats à renouveler ou à clôturer, puis ceux terminés
+   ou résiliés.
+5. Contrat à signer : saisissez le contrat (« Nouveau contrat »), puis « Imprimer le contrat » ;
+   faites-le signer et joignez la copie signée par « Modifier » (champ « Contrat signé »). Le texte
+   type est proposé : faites-le vérifier par votre conseil. Le nom et le titre du signataire
+   viennent de Paramètres › Établissement.
 
 > **Proposé, à valider** : les taux de cotisation et d'impôt sont préremplis et marqués « à valider ».
 > Faites-les vérifier par votre expert-comptable, corrigez-les dans les réglages de la paie, puis confirmez-les.

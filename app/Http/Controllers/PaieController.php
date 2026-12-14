@@ -56,6 +56,17 @@ class PaieController extends Controller
         return Storage::disk('local')->download($modele->piece_chemin, 'contrat-'.$modele->id.'.'.pathinfo($modele->piece_chemin, PATHINFO_EXTENSION));
     }
 
+    /** Contrat pré-rempli à imprimer et à faire signer (demande du client du 14/12/2026). */
+    public function contrat(Request $request, int $contrat, Contrats $contrats): Response
+    {
+        $modele = Contrat::query()->with('personnel')->findOrFail($contrat);
+
+        return response($contrats->pdfContrat($modele, $this->utilisateur($request)), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="contrat-'.$modele->personnel->matricule.'-'.$modele->date_debut->format('Y-m-d').'.pdf"',
+        ]);
+    }
+
     public function fiche(Request $request, int $fiche, Paie $paie): Response
     {
         $modele = BulletinPaie::query()->with('personnel')->findOrFail($fiche);

@@ -23,7 +23,8 @@ use Livewire\WithFileUploads;
  * Annonces aux familles (POR-04) : publier pour tout l'établissement, un niveau ou une
  * classe, sur le portail et, au choix, par e-mail. Pièces jointes de toute sorte (demande du
  * client du 07/12/2026), contrôlées par le service. Demande du client du 14/12/2026 : modifier
- * une annonce, la désactiver (elle disparaît du portail) et l'activer de nouveau.
+ * une annonce, la désactiver (elle disparaît du portail) et l'activer de nouveau ; cible « les
+ * enseignants seulement », lue dans l'écran « Annonces » de leur menu (LectureAnnonces).
  */
 #[Title('Annonces')]
 class Annonces extends Component
@@ -101,7 +102,7 @@ class Annonces extends Component
             return;
         }
         $this->fermerPanneau();
-        $this->dispatch('notifier', message: 'Annonce modifiée : la nouvelle version se lit sur le portail.');
+        $this->dispatch('notifier', message: 'Annonce modifiée.');
     }
 
     /** Les fichiers choisis s'ajoutent à ceux déjà joints (on peut en choisir en plusieurs fois). */
@@ -143,7 +144,7 @@ class Annonces extends Component
 
             return;
         }
-        $this->dispatch('notifier', message: 'Annonce désactivée : elle n’est plus visible sur le portail.');
+        $this->dispatch('notifier', message: 'Annonce désactivée : elle n’est plus visible.');
     }
 
     public function reactiver(int $annonceId, ServiceAnnonces $annonces): void
@@ -156,7 +157,7 @@ class Annonces extends Component
 
             return;
         }
-        $this->dispatch('notifier', message: 'Annonce activée : elle est de nouveau visible sur le portail.');
+        $this->dispatch('notifier', message: 'Annonce activée : elle est de nouveau visible.');
     }
 
     public function fermerPanneau(): void
@@ -183,7 +184,8 @@ class Annonces extends Component
         $annee = AnneeScolaire::active();
         $entiteId = $entite->principale() ?? 0;
         $apercu = null;
-        if ($this->panneau === 'publier' && ($this->annonce['par_email'] ?? false)) {
+        // Une annonce réservée aux enseignants ne part pas aux parents : pas d'aperçu d'e-mail.
+        if ($this->panneau === 'publier' && ($this->annonce['par_email'] ?? false) && ($this->annonce['cible'] ?? '') !== Annonce::ENSEIGNANTS) {
             $titre = (string) ($this->annonce['titre'] ?? '');
             $contenu = (string) ($this->annonce['contenu'] ?? '');
             $noms = array_map(fn (TemporaryUploadedFile $f) => $f->getClientOriginalName(), $this->fichiers);

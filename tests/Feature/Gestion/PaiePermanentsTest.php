@@ -108,7 +108,7 @@ class PaiePermanentsTest extends EvaluationsTestCase
 
         $paie = app(Paie::class);
         $this->refus(fn () => $paie->preparerSalaires('2026-09', $this->directeur), 'Seul le comptable');
-        $this->assertSame(['preparees' => 2, 'figees' => 0], $paie->preparerSalaires('2026-09', $this->comptable));
+        $this->assertSame(['preparees' => 2, 'figees' => 0, 'enlevees' => 0], $paie->preparerSalaires('2026-09', $this->comptable));
         $kouassi = $this->bulletin($this->kouassi->id);
         $this->assertSame([330000, 283100, false], [$kouassi->brut, $kouassi->net, $kouassi->elements['taux_valides']]);
         $bamba = $this->bulletin($this->bamba->id);
@@ -148,7 +148,7 @@ class PaiePermanentsTest extends EvaluationsTestCase
         // Le contrat change : le bulletin validé ne bouge pas.
         $contrat = Contrat::query()->sole();
         app(Contrats::class)->enregistrer($this->kouassi, $contrat, ['type' => 'permanent', 'date_debut' => '2025-09-01', 'salaire_base' => '270000', 'parts_fiscales' => '2', 'primes_fixes' => $contrat->primes_fixes], $this->comptable);
-        $this->assertSame(['preparees' => 0, 'figees' => 1], $paie->preparerSalaires('2026-09', $this->comptable));
+        $this->assertSame(['preparees' => 0, 'figees' => 1, 'enlevees' => 0], $paie->preparerSalaires('2026-09', $this->comptable));
         $this->assertSame(283100, $bulletin->fresh()->net);
 
         $bulletin = $paie->payer($bulletin, ModeReglement::Banque, $this->comptable);

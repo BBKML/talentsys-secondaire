@@ -66,6 +66,8 @@
                                         @if ($c->motif_fin)<span class="block text-sm text-texte-2">{{ $c->motif_fin }}</span>@endif
                                     </td>
                                     <td class="text-right whitespace-nowrap">
+                                        {{-- Icône seule, à la demande du client (14/12/2026) : libellé pour les lecteurs d'écran et au survol. --}}
+                                        <x-ui.bouton variante="discret" class="w-10 px-0!" icone="imprimer" :href="route('personnel-paie.contrat', $c->id)" target="_blank" aria-label="Imprimer le contrat de {{ $c->personnel->nomComplet() }}" title="Imprimer le contrat"></x-ui.bouton>
                                         @if ($c->piece_chemin)
                                             <x-ui.bouton variante="discret" class="h-8 px-2.5" :href="route('personnel-paie.piece', $c->id)">Pièce</x-ui.bouton>
                                         @endif
@@ -84,39 +86,79 @@
             @endif
         </x-ui.panneau>
     @elseif ($onglet === 'echeances')
-        <x-ui.panneau class="overflow-hidden">
-            @if ($echeances->isEmpty())
-                <x-ui.etat-vide titre="Aucun contrat ne se termine dans les 30 jours" texte="Les contrats qui se terminent bientôt, ou déjà échus et à clôturer, apparaissent ici." />
-            @else
-                <div class="overflow-x-auto">
-                    <table class="tableau">
-                        <thead><tr><th>Personne</th><th>Type</th><th>Fin du contrat</th><th>Échéance</th><th class="text-right"><span class="sr-only">Actions</span></th></tr></thead>
-                        <tbody>
-                            @foreach ($echeances as $c)
-                                <tr wire:key="echeance-{{ $c->id }}">
-                                    <td class="font-semibold">{{ $c->personnel->nomComplet() }}</td>
-                                    <td>{{ $c->type->libelle() }}</td>
-                                    <td class="tabular-nums">{{ $c->date_fin?->format('d/m/Y') }}</td>
-                                    <td>
-                                        @if ($c->joursRestants() < 0)
-                                            <x-ui.etiquette ton="erreur">Échu depuis {{ -$c->joursRestants() }} jour(s) : à clôturer</x-ui.etiquette>
-                                        @else
-                                            <x-ui.etiquette ton="attention">Dans {{ $c->joursRestants() }} jour(s)</x-ui.etiquette>
-                                        @endif
-                                    </td>
-                                    <td class="text-right whitespace-nowrap">
-                                        @can('contrats.gerer')
-                                            <x-ui.bouton variante="secondaire" class="h-8 px-2.5" wire:click="modifierContrat({{ $c->id }})">Prolonger</x-ui.bouton>
-                                            <x-ui.bouton variante="secondaire" class="h-8 px-2.5" wire:click="ouvrirCloture({{ $c->id }})">Clôturer</x-ui.bouton>
-                                        @endcan
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            @endif
-        </x-ui.panneau>
+        {{-- Demande du client du 14/12/2026 : l'onglet montre aussi les contrats clôturés, après ceux à traiter. --}}
+        <section class="flex flex-col gap-3" aria-labelledby="titre-a-traiter">
+            <h2 id="titre-a-traiter" class="text-intertitre font-semibold">À renouveler ou à clôturer <span class="font-normal text-texte-2 tabular-nums">({{ $echeances->count() }})</span></h2>
+            <x-ui.panneau class="overflow-hidden">
+                @if ($echeances->isEmpty())
+                    <x-ui.etat-vide titre="Aucun contrat ne se termine dans les 30 jours" texte="Les contrats qui se terminent bientôt, ou déjà échus et à clôturer, apparaissent ici. Un contrat permanent n’a pas de date de fin : clôturez-le depuis l’onglet « Contrats » au départ de la personne." />
+                @else
+                    <div class="overflow-x-auto">
+                        <table class="tableau">
+                            <thead><tr><th>Personne</th><th>Type</th><th>Fin du contrat</th><th>Échéance</th><th class="text-right"><span class="sr-only">Actions</span></th></tr></thead>
+                            <tbody>
+                                @foreach ($echeances as $c)
+                                    <tr wire:key="echeance-{{ $c->id }}">
+                                        <td class="font-semibold">{{ $c->personnel->nomComplet() }}</td>
+                                        <td>{{ $c->type->libelle() }}</td>
+                                        <td class="tabular-nums">{{ $c->date_fin?->format('d/m/Y') }}</td>
+                                        <td>
+                                            @if ($c->joursRestants() < 0)
+                                                <x-ui.etiquette ton="erreur">Échu depuis {{ -$c->joursRestants() }} jour(s) : à clôturer</x-ui.etiquette>
+                                            @else
+                                                <x-ui.etiquette ton="attention">Dans {{ $c->joursRestants() }} jour(s)</x-ui.etiquette>
+                                            @endif
+                                        </td>
+                                        <td class="text-right whitespace-nowrap">
+                                            @can('contrats.gerer')
+                                                <x-ui.bouton variante="secondaire" class="h-8 px-2.5" wire:click="modifierContrat({{ $c->id }})">Prolonger</x-ui.bouton>
+                                                <x-ui.bouton variante="secondaire" class="h-8 px-2.5" wire:click="ouvrirCloture({{ $c->id }})">Clôturer</x-ui.bouton>
+                                            @endcan
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </x-ui.panneau>
+        </section>
+
+        <section class="flex flex-col gap-3" aria-labelledby="titre-clos">
+            <h2 id="titre-clos" class="text-intertitre font-semibold">Terminés ou résiliés <span class="font-normal text-texte-2 tabular-nums">({{ $clos->count() }})</span></h2>
+            <x-ui.panneau class="overflow-hidden">
+                @if ($clos->isEmpty())
+                    <x-ui.etat-vide titre="Aucun contrat clôturé" texte="Un contrat clôturé (arrivé à son terme ou résilié) apparaît ici, avec sa date de fin et son motif." />
+                @else
+                    <div class="overflow-x-auto">
+                        <table class="tableau">
+                            <thead><tr><th>Personne</th><th>Type</th><th>Début</th><th>Fin du contrat</th><th>Statut</th><th class="text-right"><span class="sr-only">Actions</span></th></tr></thead>
+                            <tbody>
+                                @foreach ($clos as $c)
+                                    <tr wire:key="clos-{{ $c->id }}">
+                                        <td><span class="font-semibold">{{ $c->personnel->nomComplet() }}</span> <span class="text-sm text-texte-2">{{ $c->personnel->matricule }}</span></td>
+                                        <td>{{ $c->type->libelle() }}</td>
+                                        <td class="whitespace-nowrap tabular-nums">{{ $c->date_debut->format('d/m/Y') }}</td>
+                                        <td class="whitespace-nowrap tabular-nums">{{ $c->cloture_le?->format('d/m/Y') ?? '—' }}</td>
+                                        <td>
+                                            <x-ui.etiquette :ton="$c->statut === \App\Domaine\Gestion\Modeles\Contrat::RESILIE ? 'attention' : 'neutre'">{{ $c->statutEnTexte() }}</x-ui.etiquette>
+                                            @if ($c->motif_fin)<span class="block text-sm text-texte-2">{{ $c->motif_fin }}</span>@endif
+                                        </td>
+                                        <td class="text-right whitespace-nowrap">
+                                            {{-- Icône seule, à la demande du client (14/12/2026) : libellé pour les lecteurs d'écran et au survol. --}}
+                                            <x-ui.bouton variante="discret" class="w-10 px-0!" icone="imprimer" :href="route('personnel-paie.contrat', $c->id)" target="_blank" aria-label="Imprimer le contrat de {{ $c->personnel->nomComplet() }}" title="Imprimer le contrat"></x-ui.bouton>
+                                            @if ($c->piece_chemin)
+                                                <x-ui.bouton variante="discret" class="h-8 px-2.5" :href="route('personnel-paie.piece', $c->id)">Pièce</x-ui.bouton>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </x-ui.panneau>
+        </section>
     @elseif ($onglet === 'salaires')
         @unless ($tauxValides)
             <x-ui.alerte>Taux à valider par un expert-comptable : les bulletins appliquent des taux CNPS et un barème de l’impôt proposés (onglet « Taux de paie »). La mention figure sur chaque bulletin tant que le directeur n’a pas confirmé leur vérification.</x-ui.alerte>

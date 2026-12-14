@@ -1,7 +1,7 @@
 # Guide de l'enseignant (et du professeur principal)
 
-Votre menu : Accueil, Appel, Discipline, Notes, Emploi du temps, Cahier de textes.
-Le professeur principal a en plus « Ma classe ».
+Votre menu : Accueil, Appel, Discipline, Notes, Emploi du temps, Cahier de textes, Annonces.
+Le professeur principal a en plus « Ma classe » (ses « Annonces » sont alors dans « Aussi »).
 
 ## À chaque cours
 
@@ -54,6 +54,12 @@ Les élèves demandent à entrer dans votre club depuis leur portail. Les demand
 « À traiter » sur votre accueil et sur la fiche du club : acceptez (l'élève devient membre et doit
 la cotisation du club, s'il y en a une) ou refusez avec un motif. Les membres voient dans leur
 portail les activités du club validées par le directeur.
+
+## Annonces
+
+« Annonces » : les annonces de cette année pour tout l'établissement et celles réservées aux
+enseignants, la plus récente en premier, avec leurs pièces jointes. Vous les lisez seulement ; la
+direction ou le secrétariat les publient.
 
 ## Matériel
 

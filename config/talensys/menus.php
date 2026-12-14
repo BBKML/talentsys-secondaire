@@ -48,6 +48,8 @@ return [
     ['cle' => 'resultats', 'libelle' => 'Résultats', 'route' => 'resultats', 'icone' => 'podium', 'section' => 'enseignement', 'permission' => 'resultats.voir'],
     ['cle' => 'documents', 'libelle' => 'Documents', 'route' => 'documents', 'icone' => 'document', 'section' => 'eleves', 'permission' => 'documents.delivrer'],
     ['cle' => 'annonces', 'libelle' => 'Annonces', 'route' => 'annonces', 'icone' => 'annonce', 'section' => 'etablissement', 'permission' => 'annonces.publier'],
+    // Demande du client du 14/12/2026 : les enseignants lisent les annonces (celui qui publie a l'écran ci-dessus).
+    ['cle' => 'annonces-lecture', 'libelle' => 'Annonces', 'route' => 'annonces.lecture', 'icone' => 'annonce', 'section' => 'etablissement', 'permission' => 'annonces.voir'],
     // D21 : familles sans adresse e-mail et courriers à imprimer (secrétariat).
     // SOC-15 : calendrier de l'année, tenu par le directeur et le censeur.
     ['cle' => 'calendrier', 'libelle' => 'Calendrier', 'route' => 'calendrier', 'icone' => 'calendrier', 'section' => 'etablissement', 'permission' => 'calendrier.voir'],

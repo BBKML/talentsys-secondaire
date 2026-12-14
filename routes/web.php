@@ -60,6 +60,7 @@ use App\Livewire\Classes\RolesDeClasse;
 use App\Livewire\Communication\Annonces as AnnoncesFamilles;
 use App\Livewire\Communication\ComptesPortail;
 use App\Livewire\Communication\Courriers as CourriersFamilles;
+use App\Livewire\Communication\LectureAnnonces;
 use App\Livewire\Comptes\Activation;
 use App\Livewire\Comptes\ChangerMotDePasse;
 use App\Livewire\Comptes\Connexion;
@@ -277,6 +278,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/personnel-paie/cnps.xlsx', [PaieController::class, 'cnpsExcel'])->name('personnel-paie.cnps.excel')->middleware(['can:contrats.exporter', 'journal-export']);
             Route::get('/personnel-paie/cnps.pdf', [PaieController::class, 'cnpsPdf'])->name('personnel-paie.cnps.pdf')->middleware(['can:contrats.exporter', 'journal-export']);
             Route::get('/personnel-paie/contrats/{contrat}/piece', [PaieController::class, 'piece'])->whereNumber('contrat')->name('personnel-paie.piece')->middleware('can:contrats.voir');
+            Route::get('/personnel-paie/contrats/{contrat}/contrat.pdf', [PaieController::class, 'contrat'])->whereNumber('contrat')->name('personnel-paie.contrat')->middleware('can:contrats.voir');
             Route::get('/personnel-paie/livre/{mois}.xlsx', [PaieController::class, 'livreExcel'])->where('mois', '\d{4}-\d{2}')->name('personnel-paie.livre.excel')->middleware(['can:paie.exporter', 'journal-export']);
             Route::get('/personnel-paie/livre/{mois}/{etat}.pdf', [PaieController::class, 'livrePdf'])->where(['mois' => '\d{4}-\d{2}', 'etat' => 'livre|cnps|impot'])->name('personnel-paie.livre.pdf')->middleware(['can:paie.exporter', 'journal-export']);
             Route::get('/personnel-paie/fiches/{fiche}/pdf', [PaieController::class, 'fiche'])->whereNumber('fiche')->name('personnel-paie.fiche')->middleware('can:paie.voir');
@@ -376,6 +378,9 @@ Route::middleware('auth')->group(function () {
             // Annonces aux familles (L7, POR-04).
             Route::livewire('/annonces', AnnoncesFamilles::class)->name('annonces')->middleware('can:annonces.publier');
             Route::get('/annonces/fichiers/{fichier}', FichierAnnonceController::class)->name('annonces.fichier')->whereNumber('fichier')->middleware('can:annonces.publier');
+            // Annonces lues par les enseignants, depuis leur menu (demande du client du 14/12/2026).
+            Route::livewire('/annonces/lecture', LectureAnnonces::class)->name('annonces.lecture')->middleware('can:annonces.voir');
+            Route::get('/annonces/lecture/fichiers/{fichier}', [FichierAnnonceController::class, 'lire'])->name('annonces.lecture.fichier')->whereNumber('fichier')->middleware('can:annonces.voir');
             // Calendrier de l'année (SOC-15).
             Route::livewire('/calendrier', CalendrierAnnee::class)->name('calendrier')->middleware('can:calendrier.voir');
             // SOC-07, POR-02 : comptes du portail (parents en masse, élèves par classe).

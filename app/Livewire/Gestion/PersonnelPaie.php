@@ -150,8 +150,20 @@ class PersonnelPaie extends Component
 
     public function cloturer(Contrats $contrats): void
     {
-        $this->executer(fn () => $contrats->cloturer(Contrat::query()->findOrFail($this->cible), $this->cloture['statut'] ?? '', $this->cloture['date'] ?? '',
-            $this->cloture['motif'] ?? null, $this->utilisateur()), 'Contrat clôturé.');
+        try {
+            $fiches = $contrats->cloturer(Contrat::query()->findOrFail($this->cible), $this->cloture['statut'] ?? '', $this->cloture['date'] ?? '',
+                $this->cloture['motif'] ?? null, $this->utilisateur())['fiches'];
+        } catch (RegleMetierException $erreur) {
+            $this->addError('panneau', $erreur->getMessage());
+
+            return;
+        }
+        $this->fermerPanneau();
+        // Clôture en retard : ce que la paie a fait des fiches après la date de fin.
+        $this->dispatch('notifier', message: 'Contrat clôturé.'
+            .($fiches['enlevees'] ? ' '.$fiches['enlevees'].' fiche(s) de paie en préparation après la date de fin enlevée(s).' : '')
+            .($fiches['recalculees'] ? ' '.$fiches['recalculees'].' fiche(s) en préparation recalculée(s) jusqu’à la date de fin.' : '')
+            .($fiches['a_rectifier'] ? ' Attention : '.$fiches['a_rectifier'].' fiche(s) déjà validée(s) ou payée(s) au-delà de la date de fin : rectifiez-les dans « Salaires du mois » ou « Vacations du mois ».' : ''));
     }
 
     // --- Fiches de vacation -----------------------------------------------------------------------
@@ -167,7 +179,8 @@ class PersonnelPaie extends Component
         }
         $this->resetErrorBag();
         $this->dispatch('notifier', message: $bilan['preparees'].($this->onglet === 'salaires' ? ' bulletin(s) préparé(s).' : ' fiche(s) préparée(s) d’après les heures effectuées.')
-            .($bilan['figees'] ? ' '.$bilan['figees'].' fiche(s) déjà validée(s), inchangée(s).' : ''));
+            .($bilan['figees'] ? ' '.$bilan['figees'].' fiche(s) déjà validée(s), inchangée(s).' : '')
+            .($bilan['enlevees'] ? ' '.$bilan['enlevees'].' fiche(s) en préparation enlevée(s) : leur contrat a pris fin avant ce mois.' : ''));
     }
 
     public function ouvrirFiche(int $id): void
@@ -282,6 +295,7 @@ class PersonnelPaie extends Component
         return view('livewire.gestion.personnel-paie', [
             'contrats' => $this->onglet === 'contrats' ? $contrats->liste($utilisateur, $this->statut, $this->recherche) : collect(),
             'echeances' => $contrats->aEcheance($utilisateur),
+            'clos' => $this->onglet === 'echeances' ? $contrats->clos($utilisateur) : collect(),
             'fiches' => in_array($this->onglet, ['vacations', 'salaires'], true) && $utilisateur->can('paie.voir') && preg_match('/^\d{4}-\d{2}$/', $this->mois) === 1
                 ? $paie->fichesDuMois($this->mois, $utilisateur, $this->onglet === 'vacations') : collect(),
             'tauxValides' => app(TauxPaie::class)->valides(),

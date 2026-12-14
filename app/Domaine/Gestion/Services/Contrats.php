@@ -31,6 +31,7 @@ final class Contrats
     public function __construct(
         private readonly EntiteCourante $entite,
         private readonly Pdf $pdf,
+        private readonly Paie $paie,
     ) {}
 
     /**
@@ -88,8 +89,13 @@ final class Contrats
         });
     }
 
-    /** Fin normale (terminé) ou anticipée (résilié, motif obligatoire). */
-    public function cloturer(Contrat $contrat, string $statut, string $date, ?string $motif, User $auteur): Contrat
+    /**
+     * Fin normale (terminé) ou anticipée (résilié, motif obligatoire), même en retard : la date de fin
+     * peut être passée. Les fiches de paie encore en préparation suivent (Paie::apresCloture).
+     *
+     * @return array{contrat: Contrat, fiches: array{enlevees: int, recalculees: int, a_rectifier: int}}
+     */
+    public function cloturer(Contrat $contrat, string $statut, string $date, ?string $motif, User $auteur): array
     {
         $this->exigerGestion($auteur);
         if (! in_array($statut, [Contrat::TERMINE, Contrat::RESILIE], true)) {
@@ -111,7 +117,7 @@ final class Contrats
             }
             $contrat->update(['statut' => $statut, 'cloture_le' => $fin->toDateString(), 'motif_fin' => $motif === '' ? null : mb_substr($motif, 0, 255), 'cloture_par' => $auteur->id]);
 
-            return $contrat;
+            return ['contrat' => $contrat, 'fiches' => $this->paie->apresCloture($contrat)];
         });
     }
 
@@ -143,6 +149,20 @@ final class Contrats
         return Contrat::query()->with('personnel')->where('statut', Contrat::ACTIF)->whereNotNull('date_fin')
             ->where('date_fin', '<=', CarbonImmutable::today()->addDays(Contrat::JOURS_ALERTE)->toDateString())
             ->orderBy('date_fin')->get();
+    }
+
+    /**
+     * Contrats terminés ou résiliés, la fin la plus récente d'abord : la seconde partie de l'onglet
+     * « Fins de contrat » (demande du client du 14/12/2026 : un contrat clôturé y reste visible).
+     *
+     * @return Collection<int, Contrat>
+     */
+    public function clos(User $utilisateur): Collection
+    {
+        $this->exigerConsultation($utilisateur);
+
+        return Contrat::query()->with('personnel')->where('statut', '!=', Contrat::ACTIF)
+            ->orderByDesc('cloture_le')->orderByDesc('id')->get();
     }
 
     /**
@@ -215,6 +235,20 @@ final class Contrats
         return $this->pdf->depuisVue('pdf.gestion.declares-cnps', [
             'contrats' => $this->declaresCnps($utilisateur),
             'entite' => Entite::query()->findOrFail($this->entite->pourSaisie()),
+        ]);
+    }
+
+    /**
+     * Contrat pré-rempli à imprimer et à faire signer (demande du client du 14/12/2026) : parties,
+     * fonction, durée, rémunération et primes fixes, d'après la fiche du contrat ; texte type proposé.
+     */
+    public function pdfContrat(Contrat $contrat, User $utilisateur): string
+    {
+        $this->exigerConsultation($utilisateur);
+
+        return $this->pdf->depuisVue('pdf.gestion.contrat', [
+            'contrat' => $contrat->loadMissing('personnel'),
+            'entite' => Entite::query()->findOrFail($contrat->entite_id),
         ]);
     }
 

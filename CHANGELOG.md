@@ -12,6 +12,11 @@ Fonctions ajoutées sans action demandée à l'établissement : `php artisan tal
 applique les migrations (additives) et resynchronise les droits.
 
 ### Fonctions
+- **Contrat à imprimer** : « Imprimer le contrat » (Personnel et paie) produit un contrat pré-rempli
+  d'une page, prêt à signer : établissement et signataire, personne, fonction, durée selon le type
+  (indéterminée, déterminée, vacation), salaire et primes fixes ou taux horaire, numéro CNPS. Pour
+  un contrat clôturé, une copie qui le dit. Texte type proposé : à faire vérifier par le conseil de
+  l'établissement avant usage.
 - **Phase 2** : fiches et exports des parents ; annuaires des élèves et du personnel ; rôles
   personnalisés et délégation de leur gestion ; gestion multi-campus (siège, responsable,
   désactivation) ; tableau de bord consolidé du groupe ; logo et couleur de chaque campus ;
@@ -81,6 +86,13 @@ applique les migrations (additives) et resynchronise les droits.
 - Une adresse e-mail mal formée est refusée à l'enregistrement d'un compte.
 
 ### Corrections
+- **Onglet « Fins de contrat »** : il montre aussi les contrats terminés ou résiliés (date de fin,
+  motif, pièce), sous ceux à renouveler ou à clôturer ; ils n'apparaissaient que dans l'onglet
+  « Contrats », filtre « Terminés ou résiliés ».
+- **Contrat clôturé en retard** : les fiches de paie encore en préparation pour les mois après la
+  date de fin sont enlevées (tracées au journal d'audit), celle du dernier mois est recalculée
+  jusqu'à cette date ; une fiche après la fin ne peut plus être validée par erreur. Les fiches déjà
+  validées ou payées ne bougent pas : l'écran les signale, à rectifier.
 - **Sur téléphone, les boutons du bas des panneaux se touchent de nouveau** : la barre d'onglets
   du bas passait devant (« Enregistrer », « Proposer »… ne réagissaient pas) (D-23).
 - **Boutons d'en-tête qui n'apparaissaient pas** : « Nouvelle dépense » (le comptable ne pouvait

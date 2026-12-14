@@ -106,7 +106,10 @@ class DesignTest extends TestCase
         $this->assertSame([], $fautifs, "Arrondi hors jetons : rounded-champ (dans un bloc), rounded-panneau (bloc), rounded-fenetre, rounded-full.\n".implode("\n", $fautifs));
     }
 
-    /** Un bouton sans texte visible n'est admis que pour fermer ou ouvrir un menu, avec un aria-label. */
+    /**
+     * Un bouton sans texte visible n'est admis que pour fermer, ouvrir un menu ou imprimer (icône de
+     * l'imprimante, décision du client du 14/12/2026), avec un aria-label.
+     */
     public function test_les_boutons_d_action_ont_un_libelle_visible(): void
     {
         $fautifs = [];
@@ -118,13 +121,13 @@ class DesignTest extends TestCase
                 if ($texte !== '' || str_contains($attributs, 'x-text') || str_contains($bouton[3][0], 'x-text')) {
                     continue;
                 }
-                if (! preg_match('/aria-label="[^"]*(Fermer|menu)[^"]*"/i', $attributs)) {
+                if (! preg_match('/aria-label="[^"]*(Fermer|menu|Imprimer)[^"]*"/i', $attributs)) {
                     $fautifs[] = $chemin.':'.self::ligne($contenu, $bouton[0][1]);
                 }
             }
         }
 
-        $this->assertSame([], $fautifs, "Bouton à icône seule hors « Fermer » et menus : ajoutez un libellé visible.\n".implode("\n", $fautifs));
+        $this->assertSame([], $fautifs, "Bouton à icône seule hors « Fermer », menus et « Imprimer » : ajoutez un libellé visible.\n".implode("\n", $fautifs));
     }
 
     /** WCAG AA : 4,5:1 pour les couleurs de texte du thème sur les fonds où elles s'emploient. */
@@ -174,9 +177,12 @@ class DesignTest extends TestCase
     public function test_chaque_ecran_du_menu_a_son_icone(): void
     {
         $ecrans = [];
+        $premiereRoute = [];
         foreach (require self::racine().'/config/talensys/menus.php' as $entree) {
-            // Deux entrées vers le même écran (deux permissions) n'en font qu'une dans le menu.
-            $ecrans[$entree['icone']][$entree['route']] = $entree['libelle'];
+            // Deux entrées vers le même écran (deux permissions) ou du même nom (« Annonces » : publier,
+            // lire) n'en font qu'une dans le menu.
+            $premiereRoute[$entree['libelle']] ??= $entree['route'];
+            $ecrans[$entree['icone']][$premiereRoute[$entree['libelle']]] = $entree['libelle'];
         }
         $partagees = array_map(fn (array $libelles) => implode(', ', $libelles), array_filter($ecrans, fn (array $libelles) => count($libelles) > 1));
 

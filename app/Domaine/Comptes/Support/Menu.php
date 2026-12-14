@@ -121,11 +121,15 @@ final class Menu
     {
         $permises = [];
         $routes = [];
+        $libelles = [];
         foreach (config('talensys.menus') as $entree) {
-            // Deux entrées peuvent mener au même écran par deux permissions : une seule s'affiche.
-            if (! isset($routes[$entree['route']]) && self::visible($entree, $utilisateur)) {
+            // Deux entrées peuvent mener au même écran par deux permissions, ou porter le même nom
+            // (« Annonces » : l'écran de celui qui publie, la lecture de l'enseignant) : une seule
+            // s'affiche, la première.
+            if (! isset($routes[$entree['route']]) && ! isset($libelles[$entree['libelle']]) && self::visible($entree, $utilisateur)) {
                 $permises[$entree['cle']] = $entree;
                 $routes[$entree['route']] = true;
+                $libelles[$entree['libelle']] = true;
             }
         }
 
