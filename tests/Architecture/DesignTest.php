@@ -174,9 +174,12 @@ class DesignTest extends TestCase
     public function test_chaque_ecran_du_menu_a_son_icone(): void
     {
         $ecrans = [];
+        $premiereRoute = [];
         foreach (require self::racine().'/config/talensys/menus.php' as $entree) {
-            // Deux entrées vers le même écran (deux permissions) n'en font qu'une dans le menu.
-            $ecrans[$entree['icone']][$entree['route']] = $entree['libelle'];
+            // Deux entrées vers le même écran (deux permissions) ou du même nom (« Annonces » : publier,
+            // lire) n'en font qu'une dans le menu.
+            $premiereRoute[$entree['libelle']] ??= $entree['route'];
+            $ecrans[$entree['icone']][$premiereRoute[$entree['libelle']]] = $entree['libelle'];
         }
         $partagees = array_map(fn (array $libelles) => implode(', ', $libelles), array_filter($ecrans, fn (array $libelles) => count($libelles) > 1));
 

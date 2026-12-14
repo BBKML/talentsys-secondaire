@@ -60,6 +60,7 @@ use App\Livewire\Classes\RolesDeClasse;
 use App\Livewire\Communication\Annonces as AnnoncesFamilles;
 use App\Livewire\Communication\ComptesPortail;
 use App\Livewire\Communication\Courriers as CourriersFamilles;
+use App\Livewire\Communication\LectureAnnonces;
 use App\Livewire\Comptes\Activation;
 use App\Livewire\Comptes\ChangerMotDePasse;
 use App\Livewire\Comptes\Connexion;
@@ -376,7 +377,8 @@ Route::middleware('auth')->group(function () {
             // Annonces aux familles (L7, POR-04).
             Route::livewire('/annonces', AnnoncesFamilles::class)->name('annonces')->middleware('can:annonces.publier');
             Route::get('/annonces/fichiers/{fichier}', FichierAnnonceController::class)->name('annonces.fichier')->whereNumber('fichier')->middleware('can:annonces.publier');
-            // Pièce jointe d'une annonce lue sur l'accueil des enseignants (demande du client du 14/12/2026).
+            // Annonces lues par les enseignants, depuis leur menu (demande du client du 14/12/2026).
+            Route::livewire('/annonces/lecture', LectureAnnonces::class)->name('annonces.lecture')->middleware('can:annonces.voir');
             Route::get('/annonces/lecture/fichiers/{fichier}', [FichierAnnonceController::class, 'lire'])->name('annonces.lecture.fichier')->whereNumber('fichier')->middleware('can:annonces.voir');
             // Calendrier de l'année (SOC-15).
             Route::livewire('/calendrier', CalendrierAnnee::class)->name('calendrier')->middleware('can:calendrier.voir');

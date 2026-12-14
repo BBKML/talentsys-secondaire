@@ -42,10 +42,10 @@ class SuperAdministrateurTest extends FeatureTestCase
 
         // Inscriptions, documents… : tout le menu, et les écrans s'ouvrent.
         $this->connecter($this->admin, $this->college);
-        // Une entrée par écran : deux entrées vers le même écran n'en font qu'une ; sans fiche du
-        // personnel, pas d'écran propre à une personne (son cahier de textes).
+        // Une entrée par écran : deux entrées vers le même écran ou du même nom n'en font qu'une ; sans
+        // fiche du personnel, pas d'écran propre à une personne (son cahier de textes).
         $menus = collect(config('talensys.menus'))->reject(fn (array $entree) => $entree['personnel'] ?? false);
-        $this->assertSame(array_column($menus->unique('route')->values()->all(), 'cle'), array_column(Menu::pour($this->admin), 'cle'));
+        $this->assertSame(array_column($menus->unique('route')->unique('libelle')->values()->all(), 'cle'), array_column(Menu::pour($this->admin), 'cle'));
         $this->get(route('inscriptions'))->assertOk();
         $this->get(route('inscriptions.nouvelle'))->assertOk();
         $this->get(route('accueil'))->assertOk()->assertSee('Inscrire un élève');

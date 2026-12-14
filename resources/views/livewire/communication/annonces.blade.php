@@ -1,5 +1,5 @@
 <div class="flex flex-col gap-6">
-    <x-ui.en-tete titre="Annonces" :sous-titre="'Informations publiées sur le portail des familles ou sur l’accueil des enseignants, et au choix envoyées aux parents par '.$canal.'.'">
+    <x-ui.en-tete titre="Annonces" :sous-titre="'Informations publiées sur le portail des familles ou pour les enseignants, et au choix envoyées aux parents par '.$canal.'.'">
         <x-slot:actions>
             <x-ui.bouton wire:click="ouvrir">Publier une annonce</x-ui.bouton>
         </x-slot:actions>
@@ -31,7 +31,7 @@
                                 <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="ouvrirModification({{ $ligne->id }})">Modifier</x-ui.bouton>
                                 <x-ui.confirmation titre="Désactiver cette annonce ?" confirmer="Désactiver" action="retirer({{ $ligne->id }})">
                                     <x-slot:declencheur><x-ui.bouton variante="discret" class="h-8 px-2.5">Désactiver</x-ui.bouton></x-slot:declencheur>
-                                    « {{ $ligne->titre }} » n’est plus visible, ni sur le portail des familles ni sur l’accueil des enseignants. Vous pourrez l’activer de nouveau. Les messages déjà partis ne sont pas rappelés.
+                                    « {{ $ligne->titre }} » n’est plus visible, ni sur le portail des familles ni dans les annonces des enseignants. Vous pourrez l’activer de nouveau. Les messages déjà partis ne sont pas rappelés.
                                 </x-ui.confirmation>
                             </div>
                         </x-slot:pied>
@@ -86,9 +86,9 @@
                     <label class="flex items-center gap-2 text-courant"><input type="radio" wire:model.live="annonce.cible" value="etablissement" class="size-[18px] accent-encre-600"> Tout l’établissement</label>
                     <label class="flex items-center gap-2 text-courant"><input type="radio" wire:model.live="annonce.cible" value="niveau" class="size-[18px] accent-encre-600"> Un niveau</label>
                     <label class="flex items-center gap-2 text-courant"><input type="radio" wire:model.live="annonce.cible" value="classe" class="size-[18px] accent-encre-600"> Une classe</label>
-                    <label class="flex items-start gap-2 text-courant"><input type="radio" wire:model.live="annonce.cible" value="enseignants" class="mt-0.5 size-[18px] shrink-0 accent-encre-600"> <span>Les enseignants seulement <span class="block text-sm text-texte-2">Sur leur accueil ; ni sur le portail des familles, ni envoyée aux parents.</span></span></label>
+                    <label class="flex items-start gap-2 text-courant"><input type="radio" wire:model.live="annonce.cible" value="enseignants" class="mt-0.5 size-[18px] shrink-0 accent-encre-600"> <span>Les enseignants seulement <span class="block text-sm text-texte-2">Dans leur onglet « Annonces » ; ni sur le portail des familles, ni envoyée aux parents.</span></span></label>
                 </fieldset>
-                <p class="text-sm text-texte-2">Les annonces pour tout l’établissement se lisent aussi sur l’accueil des enseignants.</p>
+                <p class="text-sm text-texte-2">Les annonces pour tout l’établissement se lisent aussi dans l’onglet « Annonces » des enseignants.</p>
                 @if (($annonce['cible'] ?? '') === 'niveau')
                     <div class="flex flex-col gap-1.5">
                         <label for="champ-annonce-niveau" class="text-sm font-semibold">Niveau</label>

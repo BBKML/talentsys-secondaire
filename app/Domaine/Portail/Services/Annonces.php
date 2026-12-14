@@ -190,12 +190,13 @@ final class Annonces
     }
 
     /**
-     * Annonces que lisent les enseignants sur leur accueil (demande du client du 14/12/2026) : en ligne,
-     * de l'année active et de l'établissement courant, pour tout l'établissement ou pour eux seuls.
+     * Annonces que lisent les enseignants dans l'écran « Annonces » de leur menu (demande du client du
+     * 14/12/2026) : en ligne, de l'année active et de l'établissement courant, pour tout l'établissement
+     * ou pour eux seuls, la plus récente d'abord.
      *
      * @return Collection<int, Annonce>
      */
-    public function pourLesEnseignants(int $limite = 5): Collection
+    public function pourLesEnseignants(): Collection
     {
         $annee = AnneeScolaire::active();
         if ($annee === null) {
@@ -204,7 +205,7 @@ final class Annonces
 
         return Annonce::query()->with('fichiers')->whereNull('retiree_le')->where('annee_scolaire_id', $annee->id)
             ->whereIn('cible', [Annonce::ETABLISSEMENT, Annonce::ENSEIGNANTS])
-            ->orderByDesc('publiee_le')->orderByDesc('id')->limit($limite)->get()->toBase();
+            ->orderByDesc('publiee_le')->orderByDesc('id')->get()->toBase();
     }
 
     /** La pièce jointe, si son annonce est de celles que lisent les enseignants (null sinon). */
@@ -215,7 +216,7 @@ final class Annonces
             return null;
         }
 
-        return $this->pourLesEnseignants(1000)->pluck('id')->contains($fichier->annonce_id) ? $fichier : null;
+        return $this->pourLesEnseignants()->pluck('id')->contains($fichier->annonce_id) ? $fichier : null;
     }
 
     /**

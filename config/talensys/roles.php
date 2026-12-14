@@ -102,7 +102,7 @@ return [
     'enseignant' => ['libelle' => 'Enseignant', 'permissions' => ['notes.saisir', 'conseils.contribuer', 'appels.faire', 'mots-parents.creer', 'sanctions.proposer', 'emplois-du-temps.mien', 'cahier-textes.remplir', 'progressions.modifier', 'clubs.voir', 'clubs.encadrer', 'prets.siens', 'bibliotheque.publier', 'annonces.voir'],
         // Menu fixé (enseignant et professeur principal ensemble : 7 entrées). « Mes conseils » ne sert
         // que trois fois par an : il passe dans « Aussi », la convocation et les rappels y mènent.
-        'menu' => ['accueil', 'appel', 'discipline-propositions', 'notes', 'mon-emploi-du-temps', 'cahier-textes'],
+        'menu' => ['accueil', 'appel', 'discipline-propositions', 'notes', 'mon-emploi-du-temps', 'cahier-textes', 'annonces-lecture'],
     ],
     'professeur_principal' => ['libelle' => 'Professeur principal', 'permissions' => ['notes.saisir', 'conseils.apprecier', 'roles-classe.gerer', 'conseils.contribuer', 'appels.faire', 'mots-parents.creer', 'sanctions.proposer', 'emplois-du-temps.mien', 'cahier-textes.remplir', 'progressions.modifier', 'clubs.voir', 'clubs.encadrer', 'prets.siens', 'bibliotheque.publier', 'annonces.voir'],
         'menu' => ['accueil', 'appel', 'discipline-propositions', 'notes', 'ma-classe', 'mon-emploi-du-temps', 'cahier-textes'],

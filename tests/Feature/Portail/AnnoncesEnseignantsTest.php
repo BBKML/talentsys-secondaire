@@ -4,6 +4,7 @@ namespace Tests\Feature\Portail;
 
 use App\Domaine\Communication\Modeles\MessageSortant;
 use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Comptes\Support\Menu;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Eleves\Modeles\Responsabilite;
 use App\Domaine\Portail\Modeles\Annonce;
@@ -17,9 +18,9 @@ use Spatie\Permission\PermissionRegistrar;
 use Tests\Feature\Evaluations\EvaluationsTestCase;
 
 /**
- * Demande du client du 14/12/2026 : les enseignants lisent sur leur accueil les annonces de tout
- * l'établissement et celles qui leur sont réservées ; une annonce réservée aux enseignants n'est
- * jamais montrée aux familles ni envoyée aux parents.
+ * Demande du client du 14/12/2026 : les enseignants lisent, dans l'écran « Annonces » de leur menu
+ * (pas sur l'accueil), les annonces de tout l'établissement et celles qui leur sont réservées ; une
+ * annonce réservée aux enseignants n'est jamais montrée aux familles ni envoyée aux parents.
  */
 class AnnoncesEnseignantsTest extends EvaluationsTestCase
 {
@@ -62,10 +63,13 @@ class AnnoncesEnseignantsTest extends EvaluationsTestCase
         $this->assertSame($messages, MessageSortant::query()->count());
         $this->assertSame([], $service->destinataires(['cible' => Annonce::ENSEIGNANTS], $this->entite->id));
 
-        // L'enseignant : la sienne à la une, puis celle de tout l'établissement ; pas celle d'une classe.
+        // L'enseignant : rien sur l'accueil ; l'onglet « Annonces » de son menu montre la sienne à la
+        // une, puis celle de tout l'établissement, pas celle d'une classe.
         $this->connecter($this->professeur, $this->entite);
-        $this->get(route('accueil'))->assertOk()
-            ->assertSeeInOrder(['Annonces', 'À la une', 'Conseil pédagogique', 'Réservée aux enseignants', 'Fermeture lundi'])
+        $this->assertContains('annonces-lecture', array_column(Menu::pour($this->professeur), 'cle'));
+        $this->get(route('accueil'))->assertOk()->assertDontSee('Conseil pédagogique')->assertDontSee('Fermeture lundi');
+        $this->get(route('annonces.lecture'))->assertOk()
+            ->assertSeeInOrder(['À la une', 'Conseil pédagogique', 'Réservée aux enseignants', 'Fermeture lundi'])
             ->assertDontSee('Sortie au musée');
         $this->get(route('annonces.lecture.fichier', $ordreDuJour->id))->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->get(route('annonces.lecture.fichier', $programme->id))->assertNotFound();
@@ -77,17 +81,42 @@ class AnnoncesEnseignantsTest extends EvaluationsTestCase
         $this->get(route('portail.annonces.fichier', $ordreDuJour->id))->assertNotFound();
         Auth::logout();
 
-        // Sans le droit de lire les annonces (secrétariat) : ni le bloc, ni la route de lecture.
+        // Sans le droit de lire les annonces (secrétariat, qui les publie) : son seul « Annonces » est
+        // l'écran de publication ; l'écran de lecture et ses pièces jointes lui sont fermés.
         $this->connecter($this->secretaire, $this->entite);
-        $this->get(route('accueil'))->assertOk()->assertDontSee('Réservée aux enseignants');
+        $menu = array_column(array_merge(Menu::pour($this->secretaire), Menu::secondaires($this->secretaire)), 'cle');
+        $this->assertContains('annonces', $menu);
+        $this->assertNotContains('annonces-lecture', $menu);
+        $this->get(route('annonces.lecture'))->assertForbidden();
         $this->get(route('annonces.lecture.fichier', $ordreDuJour->id))->assertForbidden();
 
         // Désactivée : l'enseignant ne la voit plus et sa pièce jointe ne s'ouvre plus.
         $service->retirer($conseil, $this->secretaire);
         Auth::logout();
         $this->connecter($this->professeur, $this->entite);
-        $this->get(route('accueil'))->assertOk()->assertSee('Fermeture lundi')->assertDontSee('Conseil pédagogique');
+        $this->get(route('annonces.lecture'))->assertOk()->assertSee('Fermeture lundi')->assertDontSee('Conseil pédagogique');
         $this->get(route('annonces.lecture.fichier', $ordreDuJour->id))->assertNotFound();
+    }
+
+    public function test_l_onglet_annonces_du_menu_des_enseignants(): void
+    {
+        // Enseignant : dans son menu principal (7 entrées) ; professeur principal : dans « Aussi ».
+        $this->connecter($this->professeur, $this->entite);
+        $this->assertSame('annonces-lecture', array_column(Menu::pour($this->professeur), 'cle')[6] ?? null);
+        $principal = $this->creerUtilisateur($this->entite, 'professeur_principal');
+        $this->connecter($principal, $this->entite);
+        $this->assertNotContains('annonces-lecture', array_column(Menu::pour($principal), 'cle'));
+        $this->assertContains('annonces-lecture', array_column(Menu::secondaires($principal), 'cle'));
+
+        // Aucune annonce : l'écran le dit.
+        $this->get(route('annonces.lecture'))->assertOk()->assertSee('Aucune annonce pour le moment');
+
+        // Super administrateur : un seul « Annonces », celui où l'on publie.
+        $super = $this->creerUtilisateur($this->entite, 'super_administrateur');
+        $this->connecter($super, $this->entite);
+        $menu = array_column(Menu::pour($super), 'cle');
+        $this->assertContains('annonces', $menu);
+        $this->assertNotContains('annonces-lecture', $menu);
     }
 
     public function test_publier_une_annonce_pour_les_enseignants_seulement(): void

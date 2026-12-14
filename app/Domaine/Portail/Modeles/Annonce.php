@@ -16,8 +16,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * Annonce aux familles (POR-04) : tout l'établissement, un niveau ou une classe ;
  * affichée sur le portail et, au choix, envoyée par e-mail. Demande du client du 14/12/2026 :
- * les enseignants lisent sur leur accueil celles de tout l'établissement et celles qui leur
- * sont réservées (cible « enseignants », jamais montrée aux familles ni envoyée aux parents).
+ * les enseignants lisent, dans l'écran « Annonces » de leur menu, celles de tout l'établissement
+ * et celles qui leur sont réservées (cible « enseignants », jamais montrée aux familles ni envoyée aux parents).
  *
  * @property int $id
  * @property int $entite_id

@@ -24,7 +24,7 @@ use Livewire\WithFileUploads;
  * classe, sur le portail et, au choix, par e-mail. Pièces jointes de toute sorte (demande du
  * client du 07/12/2026), contrôlées par le service. Demande du client du 14/12/2026 : modifier
  * une annonce, la désactiver (elle disparaît du portail) et l'activer de nouveau ; cible « les
- * enseignants seulement », lue sur leur accueil.
+ * enseignants seulement », lue dans l'écran « Annonces » de leur menu (LectureAnnonces).
  */
 #[Title('Annonces')]
 class Annonces extends Component
