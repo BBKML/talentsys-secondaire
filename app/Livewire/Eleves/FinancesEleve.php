@@ -37,6 +37,7 @@ class FinancesEleve extends Component
     /** null, remise, ajout ou annulation */
     public ?string $panneau = null;
 
+    #[Locked]
     public ?int $obligationId = null;
 
     /** @var array{type?: string, mode?: string, valeur?: string, motif?: string} */
@@ -49,6 +50,7 @@ class FinancesEleve extends Component
     /** @var list<array{date_limite: string, montant: string}> */
     public array $echeancier = [];
 
+    #[Locked]
     public ?int $paiementId = null;
 
     public function mount(int $inscriptionId): void

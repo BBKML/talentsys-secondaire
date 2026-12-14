@@ -16,6 +16,7 @@ use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Modeles\Periode;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -37,8 +38,10 @@ class SuiviNotes extends Component
     /** null, evaluations, composition ou deverrouillage */
     public ?string $panneau = null;
 
+    #[Locked]
     public ?int $classeId = null;
 
+    #[Locked]
     public ?int $matiereId = null;
 
     public string $motif = '';

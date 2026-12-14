@@ -13,6 +13,7 @@ use App\Domaine\Evaluations\Services\TypesEvaluation;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Services\EntiteCourante;
 use App\Domaine\Socle\Support\Nombre;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -71,6 +72,7 @@ class Evaluations extends Component
     /** null, « type », « phrase » ou « mesure » */
     public ?string $panneau = null;
 
+    #[Locked]
     public ?int $editeId = null;
 
     /** @var array{libelle?: string, poids_defaut?: string, actif?: bool} */

@@ -6,6 +6,7 @@ use App\Domaine\Bibliotheque\Modeles\Ressource;
 use App\Domaine\Bibliotheque\Services\Catalogue;
 use App\Domaine\Comptes\Modeles\User;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
@@ -15,6 +16,7 @@ use Livewire\Component;
  */
 class Lecture extends Component
 {
+    #[Locked]
     public int $ressourceId = 0;
 
     public function mount(int $ressource): void

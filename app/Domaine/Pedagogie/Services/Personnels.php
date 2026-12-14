@@ -60,9 +60,17 @@ final class Personnels
         });
     }
 
-    /** Un membre du personnel d'une autre entité du groupe vient aussi travailler ici. */
-    public function rattacher(Personnel $personnel): void
+    /**
+     * Un membre du personnel d'une autre entité du groupe vient aussi travailler ici. Audit de sécurité
+     * S-02 : seulement la fiche dont le numéro vient d'être saisi (celle que la création a trouvée en
+     * double), jamais une fiche choisie au hasard dans le groupe.
+     */
+    public function rattacher(Personnel $personnel, string $telephoneSaisi): void
     {
+        $telephone = Telephone::normaliser($telephoneSaisi);
+        if ($telephone === null || $telephone !== $personnel->telephone) {
+            throw new RegleMetierException('Seule la personne dont vous avez saisi le numéro de téléphone peut être rattachée : vérifiez le numéro.');
+        }
         $personnel->entites()->syncWithoutDetaching([$this->entiteCourante->pourSaisie()]);
     }
 

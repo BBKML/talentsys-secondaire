@@ -31,6 +31,7 @@
 ## Réglages
 
 - [ ] `.env` : `APP_ENV=production`, `APP_DEBUG=false`
+- [ ] Site ouvert hors de l'établissement : `APP_URL` en `https://`, pas de ligne `SESSION_SECURE_COOKIE=false`
 - [ ] Mot de passe administrateur changé à la première connexion
 - [ ] Envoi d'e-mail testé (Paramètres → Communication)
 

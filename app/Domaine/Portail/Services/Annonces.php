@@ -99,14 +99,7 @@ final class Annonces
             throw new RegleMetierException('Votre rôle ne permet pas de publier une annonce.');
         }
         $annee = AnneeScolaire::active() ?? throw new RegleMetierException('Aucune année active : activez l’année avant de publier.');
-        $titre = trim((string) ($donnees['titre'] ?? ''));
-        $contenu = trim((string) ($donnees['contenu'] ?? ''));
-        if (mb_strlen($titre) < 3 || mb_strlen($titre) > 120) {
-            throw new RegleMetierException('Donnez un titre de 3 à 120 caractères.');
-        }
-        if (mb_strlen($contenu) < 5 || mb_strlen($contenu) > 2000) {
-            throw new RegleMetierException('Écrivez le texte de l’annonce (2 000 caractères au plus).');
-        }
+        [$titre, $contenu] = $this->texteVerifie($donnees);
         [$cible, $niveauId, $classeId] = $this->cible($donnees, $annee, $entiteId);
         if (count($fichiers) > self::FICHIERS_MAXIMUM) {
             throw new RegleMetierException('Joignez '.self::FICHIERS_MAXIMUM.' fichiers au plus.');
@@ -137,6 +130,59 @@ final class Annonces
             Storage::disk('local')->delete($stockes);
             throw $erreur;
         }
+    }
+
+    /**
+     * Modifie une annonce de l'année active, en ligne ou désactivée (demande du client du 14/12/2026) :
+     * titre, texte, cible et pièces jointes. Rien n'est renvoyé aux familles : les messages déjà partis
+     * restent tels quels, la nouvelle version se lit sur le portail. Le journal garde l'ancienne version.
+     *
+     * @param  array<string, mixed>  $donnees  titre, contenu, cible, niveau_id, classe_id
+     * @param  list<UploadedFile>  $ajouts  pièces jointes ajoutées
+     * @param  list<int>  $retraits  pièces jointes de cette annonce à enlever (les autres identifiants sont ignorés)
+     */
+    public function modifier(Annonce $annonce, array $donnees, User $auteur, array $ajouts = [], array $retraits = []): Annonce
+    {
+        if (! $auteur->can('annonces.publier')) {
+            throw new RegleMetierException('Votre rôle ne permet pas de modifier une annonce.');
+        }
+        $annee = $this->anneeModifiable($annonce);
+        [$titre, $contenu] = $this->texteVerifie($donnees);
+        [$cible, $niveauId, $classeId] = $this->cible($donnees, $annee, $annonce->entite_id);
+        $existants = $annonce->fichiers()->get();
+        $enleves = $existants->whereIn('id', array_map('intval', $retraits));
+        $gardes = $existants->diff($enleves)->values();
+        if ($gardes->count() + count($ajouts) > self::FICHIERS_MAXIMUM) {
+            throw new RegleMetierException('Joignez '.self::FICHIERS_MAXIMUM.' fichiers au plus : enlevez-en un avant d’en ajouter.');
+        }
+        array_map(fn (UploadedFile $f) => $this->verifierFichier($f), $ajouts);
+        $stockes = [];
+
+        try {
+            DB::transaction(function () use ($annonce, $titre, $contenu, $cible, $niveauId, $classeId, $enleves, $gardes, $ajouts, &$stockes) {
+                $annonce->update(['titre' => $titre, 'contenu' => $contenu, 'cible' => $cible, 'niveau_id' => $niveauId, 'classe_id' => $classeId]);
+                $enleves->each(fn (FichierAnnonce $fichier) => $fichier->delete());
+                // Les pièces gardées sont renumérotées à la suite, puis les nouvelles après elles.
+                foreach ($gardes as $ordre => $fichier) {
+                    if ($fichier->ordre !== $ordre) {
+                        $fichier->update(['ordre' => $ordre]);
+                    }
+                }
+                foreach ($ajouts as $position => $fichier) {
+                    $ligne = $this->stocker($fichier, $annonce);
+                    $stockes[] = $ligne['chemin'];
+                    FichierAnnonce::query()->create($ligne + ['entite_id' => $annonce->entite_id, 'annonce_id' => $annonce->id, 'ordre' => $gardes->count() + $position]);
+                }
+            });
+        } catch (Throwable $erreur) {
+            // Modification refusée : les nouveaux fichiers ne restent pas, les anciens n'ont pas bougé.
+            Storage::disk('local')->delete($stockes);
+            throw $erreur;
+        }
+        // Après l'enregistrement seulement : un échec ne fait perdre aucune pièce jointe.
+        Storage::disk('local')->delete($enleves->pluck('chemin')->all());
+
+        return $annonce->refresh();
     }
 
     /**
@@ -202,15 +248,64 @@ final class Annonces
         return ['chemin' => $chemin, 'nom' => $nom.'.'.$extension, 'taille' => (int) $fichier->getSize(), 'type' => self::FORMATS[$extension][0]];
     }
 
+    /** Désactive une annonce : elle disparaît du portail, sans être supprimée. */
     public function retirer(Annonce $annonce, User $auteur): void
     {
         if (! $auteur->can('annonces.publier')) {
-            throw new RegleMetierException('Votre rôle ne permet pas de retirer une annonce.');
+            throw new RegleMetierException('Votre rôle ne permet pas de désactiver une annonce.');
         }
         if ($annonce->retiree_le !== null) {
-            throw new RegleMetierException('Cette annonce est déjà retirée.');
+            throw new RegleMetierException('Cette annonce est déjà désactivée.');
         }
         $annonce->update(['retiree_par' => $auteur->id, 'retiree_le' => now()]);
+    }
+
+    /**
+     * Remet en ligne une annonce désactivée de l'année active (demande du client du 14/12/2026) : elle
+     * reprend sa place sur le portail, à sa date de publication. Aucun message n'est renvoyé ; le journal
+     * garde qui l'avait désactivée et quand.
+     */
+    public function reactiver(Annonce $annonce, User $auteur): void
+    {
+        if (! $auteur->can('annonces.publier')) {
+            throw new RegleMetierException('Votre rôle ne permet pas d’activer une annonce.');
+        }
+        if ($annonce->retiree_le === null) {
+            throw new RegleMetierException('Cette annonce est déjà en ligne.');
+        }
+        $this->anneeModifiable($annonce);
+        $annonce->update(['retiree_par' => null, 'retiree_le' => null]);
+    }
+
+    /** L'année de l'annonce, si c'est l'année active : une annonce d'une autre année ne change plus. */
+    private function anneeModifiable(Annonce $annonce): AnneeScolaire
+    {
+        $annee = AnneeScolaire::active();
+        if ($annee === null || $annee->id !== $annonce->annee_scolaire_id) {
+            throw new RegleMetierException('Cette annonce date d’une autre année scolaire : elle ne peut plus être modifiée ni activée.');
+        }
+
+        return $annee;
+    }
+
+    /**
+     * Titre et texte contrôlés (publication et modification).
+     *
+     * @param  array<string, mixed>  $donnees
+     * @return array{0: string, 1: string}
+     */
+    private function texteVerifie(array $donnees): array
+    {
+        $titre = trim((string) ($donnees['titre'] ?? ''));
+        $contenu = trim((string) ($donnees['contenu'] ?? ''));
+        if (mb_strlen($titre) < 3 || mb_strlen($titre) > 120) {
+            throw new RegleMetierException('Donnez un titre de 3 à 120 caractères.');
+        }
+        if (mb_strlen($contenu) < 5 || mb_strlen($contenu) > 2000) {
+            throw new RegleMetierException('Écrivez le texte de l’annonce (2 000 caractères au plus).');
+        }
+
+        return [$titre, $contenu];
     }
 
     /**

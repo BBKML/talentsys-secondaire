@@ -5,9 +5,13 @@ namespace App\Domaine\Comptes\Services;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Comptes\Support\Telephone;
 use App\Domaine\Eleves\Modeles\Eleve;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 /**
  * Connexion par téléphone ou e-mail, avec verrouillage du compte après
@@ -16,6 +20,8 @@ use Illuminate\Support\Facades\Hash;
 final class Connexion
 {
     public const MESSAGE_INCORRECT = 'Identifiant ou mot de passe incorrect.';
+
+    private static ?string $empreinteFactice = null;
 
     /** Mauvais accès : sans dire lequel est le bon (décision du client du 09/12/2026, sécurité). */
     public const MESSAGE_MAUVAIS_ACCES = 'Cet accès ne correspond pas à votre compte. Revenez à la page d’accueil et choisissez celui de votre fonction.';
@@ -32,15 +38,15 @@ final class Connexion
         $utilisateur = $this->trouver($identifiant);
 
         if ($utilisateur === null) {
-            $this->evenement(null, 'echec_connexion', $identifiant, $ip, $agent);
-
-            return ['reussie' => false, 'message' => self::MESSAGE_INCORRECT];
+            return $this->echecSansCompte($identifiant, $motDePasse, $ip, $agent);
         }
 
         if ($utilisateur->estVerrouille()) {
+            // Même temps de réponse que les autres cas : un mot de passe est toujours vérifié.
+            Hash::check($motDePasse, $this->empreinteFactice());
             $this->evenement($utilisateur->id, 'tentative_compte_verrouille', $identifiant, $ip, $agent);
 
-            return ['reussie' => false, 'message' => 'Trop de tentatives. Réessayez après '.$utilisateur->verrouille_jusqu_au->format('H:i').'.'];
+            return ['reussie' => false, 'message' => self::messageVerrouillage($utilisateur->verrouille_jusqu_au)];
         }
 
         if (! Hash::check($motDePasse, $utilisateur->password)) {
@@ -120,12 +126,54 @@ final class Connexion
             $utilisateur->forceFill(['echecs_connexion' => 0, 'verrouille_jusqu_au' => $jusquA])->save();
             $this->evenement($utilisateur->id, 'verrouillage', $identifiant, $ip, $agent);
 
-            return ['reussie' => false, 'message' => 'Trop de tentatives. Réessayez après '.$jusquA->format('H:i').'.'];
+            return ['reussie' => false, 'message' => self::messageVerrouillage($jusquA)];
         }
 
         $utilisateur->forceFill(['echecs_connexion' => $echecs])->save();
 
         return ['reussie' => false, 'message' => self::MESSAGE_INCORRECT];
+    }
+
+    /**
+     * Audit de sécurité S-05 : un identifiant qui ne correspond à aucun compte reçoit les mêmes réponses
+     * qu'un compte, dans le même temps (un mot de passe est vérifié) : « incorrect », puis le même
+     * verrouillage après le même nombre d'échecs. La page de connexion ne dit jamais si un compte existe.
+     *
+     * @return array{reussie: bool, message: string}
+     */
+    private function echecSansCompte(string $identifiant, string $motDePasse, ?string $ip, ?string $agent): array
+    {
+        Hash::check($motDePasse, $this->empreinteFactice());
+        $this->evenement(null, 'echec_connexion', $identifiant, $ip, $agent);
+
+        $cle = 'connexion-sans-compte:'.hash('sha256', mb_strtolower(trim($identifiant)));
+        $etat = Cache::get($cle);
+        $jusquA = is_array($etat) && isset($etat['jusqu_au']) ? CarbonImmutable::createFromTimestamp($etat['jusqu_au'], config('app.timezone')) : null;
+        if ($jusquA !== null && $jusquA->isFuture()) {
+            return ['reussie' => false, 'message' => self::messageVerrouillage($jusquA)];
+        }
+
+        $echecs = (is_array($etat) ? (int) ($etat['echecs'] ?? 0) : 0) + 1;
+        if ($echecs >= (int) config('talensys.general.connexion.tentatives_max')) {
+            $jusquA = CarbonImmutable::now()->addMinutes((int) config('talensys.general.connexion.verrouillage_minutes'));
+            Cache::put($cle, ['echecs' => 0, 'jusqu_au' => $jusquA->getTimestamp()], $jusquA);
+
+            return ['reussie' => false, 'message' => self::messageVerrouillage($jusquA)];
+        }
+        Cache::put($cle, ['echecs' => $echecs, 'jusqu_au' => null], now()->addDay());
+
+        return ['reussie' => false, 'message' => self::MESSAGE_INCORRECT];
+    }
+
+    private static function messageVerrouillage(CarbonInterface $jusquA): string
+    {
+        return 'Trop de tentatives. Réessayez après '.$jusquA->format('H:i').'.';
+    }
+
+    /** Empreinte d'un mot de passe tiré au hasard, au même coût que les vraies (une fois par processus). */
+    private function empreinteFactice(): string
+    {
+        return self::$empreinteFactice ??= Hash::make(Str::random(40));
     }
 
     public function evenement(?int $userId, string $type, ?string $identifiant, ?string $ip, ?string $agent): void

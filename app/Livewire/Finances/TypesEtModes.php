@@ -8,6 +8,7 @@ use App\Domaine\Finances\Modeles\ModePaiement;
 use App\Domaine\Finances\Modeles\TypeFrais;
 use App\Domaine\Finances\Services\ReferentielsFinanciers;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -18,6 +19,7 @@ class TypesEtModes extends Component
     /** null, 'type' ou 'mode' */
     public ?string $panneau = null;
 
+    #[Locked]
     public ?int $editeId = null;
 
     /** @var array<string, mixed> */

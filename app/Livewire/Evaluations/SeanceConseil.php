@@ -42,8 +42,10 @@ class SeanceConseil extends Component
     #[Locked]
     public int $conseilId;
 
+    #[Locked]
     public int $etape = 1;
 
+    #[Locked]
     public ?int $eleveId = null;
 
     /** @var array<int, string> motif d'absence par membre */

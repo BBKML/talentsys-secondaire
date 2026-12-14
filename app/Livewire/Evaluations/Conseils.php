@@ -20,6 +20,7 @@ use App\Domaine\Socle\Modeles\Periode;
 use App\Domaine\Socle\Services\EntiteCourante;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -46,6 +47,7 @@ class Conseils extends Component
     /** null | programmation | composition */
     public ?string $panneau = null;
 
+    #[Locked]
     public ?int $classeId = null;
 
     /** @var array<string, string> */

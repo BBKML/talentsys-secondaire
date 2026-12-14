@@ -77,17 +77,23 @@ class DeuxFacteurs extends Component
     public function verifier(ServiceDoubleAuthentification $doubleAuthentification, ServiceConnexion $connexion): mixed
     {
         $this->validate(['code' => ['required', 'string', 'max:20']]);
-        $cle = 'deux-facteurs:'.$this->utilisateur()->id.'|'.request()->ip();
+        // Audit de sécurité S-04 : plafond par compte, quelle que soit l'adresse (et non plus par adresse).
+        $cle = 'deux-facteurs:'.$this->utilisateur()->id;
+        $maximum = (int) config('talensys.general.connexion.echecs_deux_facteurs');
 
-        if (RateLimiter::tooManyAttempts($cle, 10)) {
-            $this->addError('code', 'Trop de codes incorrects. Réessayez dans '.RateLimiter::availableIn($cle).' secondes.');
+        if (RateLimiter::tooManyAttempts($cle, $maximum)) {
+            $minutes = max(1, (int) ceil(RateLimiter::availableIn($cle) / 60));
+            $this->addError('code', 'Trop de codes incorrects. Réessayez dans '.$minutes.' minute'.($minutes > 1 ? 's' : '').'.');
 
             return null;
         }
 
-        RateLimiter::hit($cle, 60);
         if (! $doubleAuthentification->verifierEtConsommer($this->utilisateur(), $this->code)) {
+            $echecs = RateLimiter::hit($cle, (int) config('talensys.general.connexion.verrouillage_deux_facteurs_minutes') * 60);
             $connexion->evenement($this->utilisateur()->id, 'echec_deux_facteurs', null, request()->ip(), request()->userAgent());
+            if ($echecs === $maximum) {
+                $connexion->evenement($this->utilisateur()->id, 'verrouillage_deux_facteurs', null, request()->ip(), request()->userAgent());
+            }
             $this->code = '';
             $this->addError('code', 'Code invalide ou expiré. Vérifiez le code actuel dans votre application et réessayez.');
 

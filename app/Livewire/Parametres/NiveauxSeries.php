@@ -9,6 +9,7 @@ use App\Domaine\Pedagogie\Modeles\Option;
 use App\Domaine\Pedagogie\Modeles\Serie;
 use App\Domaine\Pedagogie\Services\Referentiels;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -19,6 +20,7 @@ class NiveauxSeries extends Component
     /** Panneau ouvert : niveau, serie ou option. */
     public ?string $panneau = null;
 
+    #[Locked]
     public ?int $editeId = null;
 
     public string $code = '';

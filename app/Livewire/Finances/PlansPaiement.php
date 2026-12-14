@@ -11,6 +11,7 @@ use App\Domaine\Pedagogie\Modeles\Niveau;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Livewire\Concerns\ChoisitUneAnnee;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -30,6 +31,7 @@ class PlansPaiement extends Component
     public bool $panneau = false;
 
     /** null = tous les niveaux */
+    #[Locked]
     public ?int $niveauEdite = null;
 
     /** pourcentage ou montant */

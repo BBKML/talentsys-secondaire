@@ -5,51 +5,77 @@
         </x-slot:actions>
     </x-ui.en-tete>
 
-    <x-ui.panneau>
-        @if ($liste->isEmpty())
+    {{-- Demande du client du 14/12/2026 : les annonces se présentent ici comme sur le portail des élèves et
+         des parents (même carte, la plus récente à la une) ; le pied de chaque carte garde ce que seul
+         l'établissement voit : la cible, l'auteur, les messages envoyés, et les actions Modifier, Désactiver
+         (l'annonce disparaît du portail) et Activer (elle y revient). --}}
+    @if ($enLigne->isEmpty() && $retirees->isEmpty())
+        <x-ui.panneau>
             <x-ui.etat-vide titre="Aucune annonce cette année" texte="Réunion de parents, fermeture exceptionnelle, rappel de paiement : publiez-la ici, les parents la lisent sur le portail." />
-        @else
-            <div class="overflow-x-auto">
-                <table class="tableau">
-                    <thead><tr><th>Annonce</th><th>Pour</th><th>Publiée le</th><th>Messages</th><th>État</th><th class="w-28"><span class="sr-only">Actions</span></th></tr></thead>
-                    <tbody>
-                        @foreach ($liste as $ligne)
-                            <tr wire:key="annonce-{{ $ligne->id }}" @class(['text-texte-2' => $ligne->retiree_le !== null])>
-                                <td>
-                                    <span class="font-semibold">{{ $ligne->titre }}</span>
-                                    <span class="block max-w-xl truncate text-sm text-texte-2">{{ $ligne->contenu }}</span>
-                                    @if ($ligne->fichiers->isNotEmpty())
-                                        <span class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm">
-                                            @foreach ($ligne->fichiers as $fichier)
-                                                <a href="{{ route('annonces.fichier', $fichier->id) }}" target="_blank" class="inline-flex items-center gap-1 font-medium text-encre-700 hover:underline"><x-ui.icone nom="document" taille="size-4" />{{ $fichier->nom }}</a>
-                                            @endforeach
-                                        </span>
-                                    @endif
-                                </td>
-                                <td class="text-sm">{{ $ligne->libelleCible() }}</td>
-                                <td class="text-sm tabular-nums">{{ $ligne->publiee_le->format('d/m/Y H:i') }}<span class="block text-texte-2">{{ $ligne->auteur->nomComplet() }}</span></td>
-                                <td class="text-sm tabular-nums">{{ $ligne->par_email ? $ligne->emails_envoyes : '—' }}</td>
-                                <td>@if ($ligne->retiree_le)<x-ui.etiquette>Retirée</x-ui.etiquette>@else<x-ui.etiquette ton="succes">En ligne</x-ui.etiquette>@endif</td>
-                                <td class="text-right">
-                                    @unless ($ligne->retiree_le)
-                                        <x-ui.confirmation titre="Retirer cette annonce ?" confirmer="Retirer" action="retirer({{ $ligne->id }})">
-                                            <x-slot:declencheur><x-ui.bouton variante="discret" class="h-8 px-2.5">Retirer</x-ui.bouton></x-slot:declencheur>
-                                            « {{ $ligne->titre }} » disparaît du portail. Les messages déjà partis ne sont pas rappelés.
-                                        </x-ui.confirmation>
-                                    @endunless
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-        @endif
-    </x-ui.panneau>
+        </x-ui.panneau>
+    @endif
 
-    @if ($panneau === 'publier')
-        <x-ui.panneau-lateral titre="Publier une annonce">
-            <form id="form-annonce" wire:submit="publier" class="flex flex-col gap-5">
+    @if ($enLigne->isNotEmpty())
+        <section class="flex flex-col gap-3" aria-labelledby="titre-annonces-en-ligne">
+            <h2 id="titre-annonces-en-ligne" class="text-intertitre font-semibold">En ligne sur le portail <span class="font-normal text-texte-2 tabular-nums">({{ $enLigne->count() }})</span></h2>
+            <div class="grid gap-4 sm:grid-cols-2">
+                @foreach ($enLigne as $ligne)
+                    <x-ui.carte-annonce :annonce="$ligne" :une="$loop->first" route-fichier="annonces.fichier" wire:key="annonce-{{ $ligne->id }}">
+                        <x-slot:pied>
+                            <div class="flex min-w-0 flex-col gap-1">
+                                <span class="flex flex-wrap items-center gap-2 text-sm"><x-ui.etiquette ton="succes">En ligne</x-ui.etiquette><span class="font-medium">Pour : {{ $ligne->libelleCible() }}</span></span>
+                                <span class="text-sm text-texte-2">Publiée à <span class="tabular-nums">{{ $ligne->publiee_le->format('H:i') }}</span> par {{ $ligne->auteur->nomComplet() }}@if ($ligne->par_email) · <span class="tabular-nums">{{ $ligne->emails_envoyes }}</span> message(s) envoyé(s)@endif</span>
+                            </div>
+                            {{-- Le texte des boutons s’aligne sur celui de la carte (marge négative = leur marge intérieure). --}}
+                            <div class="-ml-4 flex flex-wrap items-center">
+                                <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="ouvrirModification({{ $ligne->id }})">Modifier</x-ui.bouton>
+                                <x-ui.confirmation titre="Désactiver cette annonce ?" confirmer="Désactiver" action="retirer({{ $ligne->id }})">
+                                    <x-slot:declencheur><x-ui.bouton variante="discret" class="h-8 px-2.5">Désactiver</x-ui.bouton></x-slot:declencheur>
+                                    « {{ $ligne->titre }} » disparaît du portail des élèves et des parents. Vous pourrez l’activer de nouveau. Les messages déjà partis ne sont pas rappelés.
+                                </x-ui.confirmation>
+                            </div>
+                        </x-slot:pied>
+                    </x-ui.carte-annonce>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
+    @if ($retirees->isNotEmpty())
+        <section class="flex flex-col gap-3" aria-labelledby="titre-annonces-retirees">
+            <h2 id="titre-annonces-retirees" class="text-intertitre font-semibold">Désactivées, invisibles sur le portail <span class="font-normal text-texte-2 tabular-nums">({{ $retirees->count() }})</span></h2>
+            <div class="grid gap-4 sm:grid-cols-2">
+                @foreach ($retirees as $ligne)
+                    <x-ui.carte-annonce :annonce="$ligne" route-fichier="annonces.fichier" wire:key="annonce-{{ $ligne->id }}">
+                        <x-slot:pied>
+                            <div class="flex min-w-0 flex-col gap-1">
+                                <span class="flex flex-wrap items-center gap-2 text-sm"><x-ui.etiquette>Désactivée</x-ui.etiquette><span class="font-medium">Pour : {{ $ligne->libelleCible() }}</span></span>
+                                <span class="text-sm text-texte-2">Publiée par {{ $ligne->auteur->nomComplet() }}, désactivée le <span class="tabular-nums">{{ $ligne->retiree_le->format('d/m/Y') }}</span>@if ($ligne->par_email) · <span class="tabular-nums">{{ $ligne->emails_envoyes }}</span> message(s) envoyé(s)@endif</span>
+                            </div>
+                            <div class="-ml-4 flex flex-wrap items-center">
+                                <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="ouvrirModification({{ $ligne->id }})">Modifier</x-ui.bouton>
+                                <x-ui.confirmation titre="Activer cette annonce ?" confirmer="Activer" action="reactiver({{ $ligne->id }})">
+                                    <x-slot:declencheur><x-ui.bouton variante="discret" class="h-8 px-2.5">Activer</x-ui.bouton></x-slot:declencheur>
+                                    « {{ $ligne->titre }} » réapparaît sur le portail des élèves et des parents visés, à sa date de publication. Aucun message n’est renvoyé.
+                                </x-ui.confirmation>
+                            </div>
+                        </x-slot:pied>
+                    </x-ui.carte-annonce>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
+    @if ($panneau === 'publier' || ($panneau === 'modifier' && $modifiee))
+        <x-ui.panneau-lateral :titre="$panneau === 'modifier' ? 'Modifier l’annonce' : 'Publier une annonce'">
+            <form id="form-annonce" wire:submit="{{ $panneau === 'modifier' ? 'modifier' : 'publier' }}" class="flex flex-col gap-5">
                 @error('annonce')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
+                @if ($panneau === 'modifier')
+                    <x-ui.alerte ton="info">
+                        La nouvelle version remplace l’ancienne sur le portail{{ $modifiee->retiree_le ? ' dès que vous activerez l’annonce' : '' }}.
+                        @if ($modifiee->par_email) Les messages déjà envoyés aux familles ne changent pas et ne sont pas renvoyés.@endif
+                    </x-ui.alerte>
+                @endif
                 <x-ui.champ libelle="Titre" nom="annonce.titre" wire:model.live.debounce.400ms="annonce.titre" maxlength="120" placeholder="Réunion des parents de 3e" />
                 <div class="flex flex-col gap-1.5">
                     <label for="champ-annonce-contenu" class="text-sm font-semibold">Texte</label>
@@ -80,6 +106,16 @@
                 @endif
                 <div class="flex flex-col gap-2">
                     <span class="text-sm font-semibold">Pièces jointes <span class="font-normal text-texte-2">(facultatif)</span></span>
+                    @if ($piecesGardees->isNotEmpty())
+                        <ul class="flex flex-col divide-y divide-trait-doux rounded-champ border border-trait">
+                            @foreach ($piecesGardees as $piece)
+                                <li wire:key="piece-{{ $piece->id }}" class="flex items-center justify-between gap-3 px-3 py-2 text-courant">
+                                    <a href="{{ route('annonces.fichier', $piece->id) }}" target="_blank" class="flex min-w-0 items-center gap-2 font-medium text-encre-700 hover:underline"><x-ui.icone nom="document" taille="size-4" class="shrink-0" /><span class="truncate">{{ $piece->nom }}</span> <span class="shrink-0 text-sm font-normal text-texte-2">· {{ $piece->tailleLisible() }}</span></a>
+                                    <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="enleverPieceJointe({{ $piece->id }})">Enlever</x-ui.bouton>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
                     @if ($fichiers !== [])
                         <ul class="flex flex-col divide-y divide-trait-doux rounded-champ border border-trait">
                             @foreach ($fichiers as $position => $fichier)
@@ -90,7 +126,7 @@
                             @endforeach
                         </ul>
                     @endif
-                    @if (count($fichiers) < \App\Domaine\Portail\Services\Annonces::FICHIERS_MAXIMUM)
+                    @if ($piecesGardees->count() + count($fichiers) < \App\Domaine\Portail\Services\Annonces::FICHIERS_MAXIMUM)
                         <label class="inline-flex h-10 w-fit cursor-pointer items-center gap-2 rounded-champ border border-trait-fort bg-white px-3.5 text-courant font-medium hover:bg-fond focus-within:ring-3 focus-within:ring-encre-100">
                             <x-ui.icone nom="plus" taille="size-4" />Joindre des fichiers
                             <input type="file" wire:model="ajout" multiple class="sr-only">
@@ -100,7 +136,9 @@
                     <p class="text-sm text-texte-2">PDF, Word, Excel, PowerPoint, texte, image, son, vidéo ou archive ZIP : {{ \App\Domaine\Portail\Services\Annonces::FICHIERS_MAXIMUM }} fichiers au plus, 20 Mo chacun (50 Mo pour un son ou une vidéo). Les familles les ouvrent depuis le portail.</p>
                     @error('ajout.*')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
                 </div>
-                <label class="flex items-center gap-2 text-courant"><input type="checkbox" wire:model.live="annonce.par_email" class="size-[18px] accent-encre-600"> Envoyer aussi aux parents par {{ $canal }}</label>
+                @if ($panneau === 'publier')
+                    <label class="flex items-center gap-2 text-courant"><input type="checkbox" wire:model.live="annonce.par_email" class="size-[18px] accent-encre-600"> Envoyer aussi aux parents par {{ $canal }}</label>
+                @endif
                 @if ($apercu)
                     <x-ui.alerte ton="info">
                         @if (isset($apercu['sms']))
@@ -118,7 +156,11 @@
             </form>
             <x-slot:pied>
                 <x-ui.bouton variante="secondaire" wire:click="fermerPanneau">Revenir</x-ui.bouton>
-                <x-ui.bouton type="submit" form="form-annonce" chargement="publier">Publier</x-ui.bouton>
+                @if ($panneau === 'modifier')
+                    <x-ui.bouton type="submit" form="form-annonce" chargement="modifier">Enregistrer</x-ui.bouton>
+                @else
+                    <x-ui.bouton type="submit" form="form-annonce" chargement="publier">Publier</x-ui.bouton>
+                @endif
             </x-slot:pied>
         </x-ui.panneau-lateral>
     @endif

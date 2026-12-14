@@ -32,19 +32,26 @@ final class CodeTemporel
 
     public function verifier(string $secret, string $code, ?int $horodatage = null): bool
     {
+        return $this->pas($secret, $code, $horodatage) !== null;
+    }
+
+    /** Pas de 30 secondes auquel ce code correspond (une demi-minute de décalage admise), sinon null. */
+    public function pas(string $secret, string $code, ?int $horodatage = null): ?int
+    {
         $code = trim($code);
         if (! preg_match('/^\d{6}$/D', $code)) {
-            return false;
+            return null;
         }
 
         $horodatage ??= time();
         foreach ([-1, 0, 1] as $decalage) {
-            if (hash_equals($this->code($secret, $horodatage + ($decalage * 30)), $code)) {
-                return true;
+            $instant = $horodatage + ($decalage * 30);
+            if (hash_equals($this->code($secret, $instant), $code)) {
+                return intdiv($instant, 30);
             }
         }
 
-        return false;
+        return null;
     }
 
     private function encoder(string $octets): string

@@ -23,6 +23,7 @@ use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Services\EntiteCourante;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
@@ -60,16 +61,19 @@ class Preparation extends Component
     /** @var array<string, mixed> */
     public array $regles = [];
 
+    #[Locked]
     public ?int $matiereId = null;
 
     /** @var array<string, mixed> */
     public array $salle = [];
 
+    #[Locked]
     public ?int $salleId = null;
 
     /** @var array<string, mixed> */
     public array $indisponibilite = [];
 
+    #[Locked]
     public ?int $indisponibiliteId = null;
 
     public function mount(): void

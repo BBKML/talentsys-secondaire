@@ -16,6 +16,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
@@ -56,6 +57,7 @@ class Calcul extends Component
     /** @var list<int|string> */
     public array $classesCochees = [];
 
+    #[Locked]
     public ?int $generationId = null;
 
     public ?int $brouillonId = null;

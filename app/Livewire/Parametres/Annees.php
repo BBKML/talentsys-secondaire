@@ -9,12 +9,14 @@ use App\Domaine\Socle\Modeles\Periode;
 use App\Domaine\Socle\Services\AnneesScolaires;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\Rule;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
 #[Title('Années scolaires')]
 class Annees extends Component
 {
+    #[Locked]
     public ?int $anneeSelectionnee = null;
 
     /** @var array<int, array{debut: string, fin: string, poids: string}> */
@@ -30,6 +32,7 @@ class Annees extends Component
 
     public string $typePeriodes = 'trimestre';
 
+    #[Locked]
     public ?int $anneeAReouvrir = null;
 
     public string $motifReouverture = '';

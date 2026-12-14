@@ -19,6 +19,7 @@ use App\Domaine\Socle\Modeles\Periode;
 use App\Livewire\CahierTextes\MonCahier;
 use App\Livewire\CahierTextes\Suivi;
 use Carbon\CarbonImmutable;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\Feature\Evaluations\EvaluationsTestCase;
@@ -175,6 +176,33 @@ class CahierTextesTest extends EvaluationsTestCase
         Livewire::test(Suivi::class, ['classe' => $this->sixieme1->id])->call('viserTout')->assertDontSee('Tout viser');
         $this->assertNotNull(PageCahier::query()->sole()->vise_le);
         Livewire::test(Suivi::class)->set('onglet', 'manquants')->assertSee('Espagnol')->set('onglet', 'avancement')->assertSee('1 / 2');
+    }
+
+    /** Audit de sécurité S-03 : un enseignant ne corrige, ne copie ni n'ouvre la page d'un collègue. */
+    public function test_la_page_d_un_collegue_ne_s_ecrase_pas(): void
+    {
+        $pageBamba = $this->cahier->enregistrer(['classe_id' => $this->sixieme2->id, 'matiere_id' => $this->maths->id, 'date_seance' => '2026-09-07',
+            'heure_debut' => '08:00', 'titre' => 'Nombres entiers', 'contenu' => 'Cours de M. Bamba'], $this->professeur2);
+
+        $this->refus(fn () => $this->cahier->enregistrer(['classe_id' => $this->sixieme1->id, 'matiere_id' => $this->maths->id, 'date_seance' => '2026-09-07',
+            'heure_debut' => '10:00', 'titre' => 'Page de Mme Kouassi'], $this->professeur, $pageBamba), 'pages de vos classes');
+        $this->refus(fn () => $this->cahier->copierVers($pageBamba, [$this->sixieme1->id], $this->professeur), 'pages de vos classes');
+        $this->assertFalse($this->cahier->peutModifier($this->professeur, $pageBamba));
+        $this->assertTrue($this->cahier->peutModifier($this->professeur2, $pageBamba));
+
+        $pageBamba->refresh();
+        $this->assertSame($this->sixieme2->id, $pageBamba->classe_id);
+        $this->assertSame('Nombres entiers', $pageBamba->titre);
+
+        // Par l'écran : l'ouverture est introuvable et l'identifiant de la page ouverte est verrouillé.
+        $this->connecter($this->professeur, $this->entite);
+        Livewire::test(MonCahier::class)->call('ouvrirPage', $pageBamba->id)->assertNotFound();
+        $this->assertThrows(fn () => Livewire::test(MonCahier::class)->set('pageId', $pageBamba->id), CannotUpdateLockedPropertyException::class);
+        // Sa propre page, elle, s'ouvre et se corrige.
+        $sienne = $this->page();
+        Livewire::test(MonCahier::class)->call('ouvrirPage', $sienne->id)->assertSet('pageId', $sienne->id)
+            ->set('page.titre', 'Les nombres entiers (suite)')->call('enregistrerPage')->assertHasNoErrors();
+        $this->assertSame('Les nombres entiers (suite)', $sienne->fresh()->titre);
     }
 
     public function test_ecrans_droits_et_portail(): void

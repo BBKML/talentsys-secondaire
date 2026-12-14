@@ -12,6 +12,7 @@ use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -34,6 +35,7 @@ class Bourses extends Component
     /** @var array<string, mixed> */
     public array $saisie = [];
 
+    #[Locked]
     public ?int $bourseSuivie = null;
 
     /** @var array<string, mixed> */

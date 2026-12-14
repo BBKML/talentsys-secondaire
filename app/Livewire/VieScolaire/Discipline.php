@@ -21,6 +21,7 @@ use App\Livewire\Concerns\EnvoieParWhatsApp;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -50,8 +51,10 @@ class Discipline extends Component
 
     public ?int $inscriptionId = null;
 
+    #[Locked]
     public ?int $propositionId = null;
 
+    #[Locked]
     public ?int $cibleId = null;
 
     /** @var array<string, mixed> */

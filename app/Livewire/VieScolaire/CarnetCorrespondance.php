@@ -9,18 +9,21 @@ use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\VieScolaire\Modeles\MotParent;
 use App\Domaine\VieScolaire\Services\MotsParents;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
 #[Title('Carnet de correspondance')]
 class CarnetCorrespondance extends Component
 {
+    #[Locked]
     public int $eleveId;
 
     public string $objet = '';
 
     public string $contenu = '';
 
+    #[Locked]
     public ?int $motAImprimer = null;
 
     public function mount(int $eleve): void

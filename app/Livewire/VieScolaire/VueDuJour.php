@@ -18,6 +18,7 @@ use App\Livewire\Concerns\EnvoieParWhatsApp;
 use App\Livewire\Concerns\ProposeAnnulation;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -43,6 +44,7 @@ class VueDuJour extends Component
     public string $recherche = '';
 
     /** Dernier retard enregistré : son billet d'entrée. */
+    #[Locked]
     public ?int $dernierRetard = null;
 
     /** null ou « justifier » */
@@ -57,6 +59,7 @@ class VueDuJour extends Component
     public ?TemporaryUploadedFile $justificatif = null;
 
     /** Demande en ligne à refuser (panneau « refuser »). */
+    #[Locked]
     public ?int $demandeARefuser = null;
 
     public string $motifRefus = '';
