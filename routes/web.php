@@ -376,6 +376,8 @@ Route::middleware('auth')->group(function () {
             // Annonces aux familles (L7, POR-04).
             Route::livewire('/annonces', AnnoncesFamilles::class)->name('annonces')->middleware('can:annonces.publier');
             Route::get('/annonces/fichiers/{fichier}', FichierAnnonceController::class)->name('annonces.fichier')->whereNumber('fichier')->middleware('can:annonces.publier');
+            // Pièce jointe d'une annonce lue sur l'accueil des enseignants (demande du client du 14/12/2026).
+            Route::get('/annonces/lecture/fichiers/{fichier}', [FichierAnnonceController::class, 'lire'])->name('annonces.lecture.fichier')->whereNumber('fichier')->middleware('can:annonces.voir');
             // Calendrier de l'année (SOC-15).
             Route::livewire('/calendrier', CalendrierAnnee::class)->name('calendrier')->middleware('can:calendrier.voir');
             // SOC-07, POR-02 : comptes du portail (parents en masse, élèves par classe).

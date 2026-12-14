@@ -48,6 +48,8 @@ return [
     // L7 — Portail et annonces (POR-03, POR-04, POR-05).
     'portail.ouvrir' => ['module' => 'portail', 'libelle' => 'Ouvrir ou fermer le portail d’un parent ou d’un élève, renvoyer son lien ou son code'],
     'annonces.publier' => ['module' => 'portail', 'libelle' => 'Publier et retirer des annonces aux familles (portail et e-mail)'],
+    // Demande du client du 14/12/2026 : les enseignants lisent les annonces sur leur accueil.
+    'annonces.voir' => ['module' => 'portail', 'libelle' => 'Lire sur l’accueil les annonces de tout l’établissement et celles réservées aux enseignants'],
     'courriers.imprimer' => ['module' => 'portail', 'libelle' => 'Imprimer les courriers des familles sans adresse e-mail (D21)'],
     'communication.parametrer' => ['module' => 'parametres', 'libelle' => 'Régler l’envoi des messages aux familles'],
     'communication.tester' => ['module' => 'parametres', 'libelle' => 'Envoyer un e-mail de test'],

@@ -29,6 +29,8 @@ use Throwable;
  * prioritaire de chaque élève visé (un seul e-mail par adresse, même pour plusieurs enfants).
  * Pièces jointes (demande du client du 07/12/2026) : documents, images, sons, vidéos, archives,
  * ouverts ou téléchargés depuis le portail ; l'e-mail les annonce sans les joindre.
+ * Demande du client du 14/12/2026 : cible « enseignants » (leur accueil seulement, jamais le
+ * portail ni les e-mails aux parents) ; les enseignants lisent aussi celles de tout l'établissement.
  */
 final class Annonces
 {
@@ -111,7 +113,9 @@ final class Annonces
             return DB::transaction(function () use ($entiteId, $annee, $titre, $contenu, $cible, $niveauId, $classeId, $donnees, $auteur, $fichiers, &$stockes) {
                 $annonce = Annonce::query()->create([
                     'entite_id' => $entiteId, 'annee_scolaire_id' => $annee->id, 'titre' => $titre, 'contenu' => $contenu,
-                    'cible' => $cible, 'niveau_id' => $niveauId, 'classe_id' => $classeId, 'par_email' => (bool) ($donnees['par_email'] ?? false), 'emails_envoyes' => 0,
+                    'cible' => $cible, 'niveau_id' => $niveauId, 'classe_id' => $classeId, 'emails_envoyes' => 0,
+                    // Réservée aux enseignants : rien ne part aux parents.
+                    'par_email' => $cible !== Annonce::ENSEIGNANTS && (bool) ($donnees['par_email'] ?? false),
                     'publiee_par' => $auteur->id, 'publiee_le' => now(),
                 ]);
                 foreach ($fichiers as $ordre => $fichier) {
@@ -183,6 +187,35 @@ final class Annonces
         Storage::disk('local')->delete($enleves->pluck('chemin')->all());
 
         return $annonce->refresh();
+    }
+
+    /**
+     * Annonces que lisent les enseignants sur leur accueil (demande du client du 14/12/2026) : en ligne,
+     * de l'année active et de l'établissement courant, pour tout l'établissement ou pour eux seuls.
+     *
+     * @return Collection<int, Annonce>
+     */
+    public function pourLesEnseignants(int $limite = 5): Collection
+    {
+        $annee = AnneeScolaire::active();
+        if ($annee === null) {
+            return new Collection;
+        }
+
+        return Annonce::query()->with('fichiers')->whereNull('retiree_le')->where('annee_scolaire_id', $annee->id)
+            ->whereIn('cible', [Annonce::ETABLISSEMENT, Annonce::ENSEIGNANTS])
+            ->orderByDesc('publiee_le')->orderByDesc('id')->limit($limite)->get()->toBase();
+    }
+
+    /** La pièce jointe, si son annonce est de celles que lisent les enseignants (null sinon). */
+    public function fichierPourLesEnseignants(int $fichierId): ?FichierAnnonce
+    {
+        $fichier = FichierAnnonce::query()->find($fichierId);
+        if ($fichier === null) {
+            return null;
+        }
+
+        return $this->pourLesEnseignants(1000)->pluck('id')->contains($fichier->annonce_id) ? $fichier : null;
     }
 
     /**
@@ -325,6 +358,9 @@ final class Annonces
         } catch (RegleMetierException) {
             return [];
         }
+        if ($cible === Annonce::ENSEIGNANTS) {
+            return [];
+        }
 
         return $this->destinatairesPour($this->eleves($entiteId, $annee->id, $cible, $niveauId, $classeId));
     }
@@ -404,7 +440,7 @@ final class Annonces
         $cible = (string) ($donnees['cible'] ?? Annonce::ETABLISSEMENT);
 
         return match ($cible) {
-            Annonce::ETABLISSEMENT => [$cible, null, null],
+            Annonce::ETABLISSEMENT, Annonce::ENSEIGNANTS => [$cible, null, null],
             Annonce::NIVEAU => [$cible, (Niveau::query()->find((int) ($donnees['niveau_id'] ?? 0)) ?? throw new RegleMetierException('Choisissez le niveau.'))->id, null],
             Annonce::CLASSE => [$cible, null, (Classe::query()->where('annee_scolaire_id', $annee->id)->where('entite_id', $entiteId)
                 ->find((int) ($donnees['classe_id'] ?? 0)) ?? throw new RegleMetierException('Choisissez la classe.'))->id],

@@ -21,6 +21,7 @@ use App\Domaine\Gestion\Modeles\BulletinPaie;
 use App\Domaine\Gestion\Services\Contrats;
 use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Portail\Services\AccesPortail;
+use App\Domaine\Portail\Services\Annonces;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Modeles\Periode;
 use App\Domaine\Socle\Services\DemandesValidation;
@@ -99,6 +100,8 @@ class Accueil extends Component
             'demandesClub' => $utilisateur->can('clubs.voir') && ($utilisateur->can('clubs.gerer') || $utilisateur->can('clubs.encadrer')) ? $this->demandesClub($utilisateur) : [],
             // Espace Enseignant : la journée (séances, appels faits) et les évaluations encore en saisie.
             'journee' => $this->journee($utilisateur),
+            // Demande du client du 14/12/2026 : annonces de tout l'établissement et celles réservées aux enseignants.
+            'annonces' => $utilisateur->can('annonces.voir') ? app(Annonces::class)->pourLesEnseignants() : collect(),
         ]);
     }
 

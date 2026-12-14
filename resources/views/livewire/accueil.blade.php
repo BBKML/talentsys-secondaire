@@ -209,6 +209,23 @@
         </div>
     @endif
 
+    {{-- Annonces de tout l'établissement et celles réservées aux enseignants (demande du client du 14/12/2026),
+         avec la même carte que sur le portail des familles. --}}
+    @if ($annonces->isNotEmpty())
+        <section aria-labelledby="titre-annonces" class="flex flex-col gap-3">
+            <h2 id="titre-annonces" class="text-intertitre font-semibold">Annonces</h2>
+            <div class="grid gap-4 sm:grid-cols-2">
+                @foreach ($annonces as $annonce)
+                    <x-ui.carte-annonce :annonce="$annonce" :une="$loop->first" route-fichier="annonces.lecture.fichier" wire:key="annonce-{{ $annonce->id }}">
+                        @if ($annonce->cible === \App\Domaine\Portail\Modeles\Annonce::ENSEIGNANTS)
+                            <x-slot:pied><x-ui.etiquette ton="info">Réservée aux enseignants</x-ui.etiquette></x-slot:pied>
+                        @endif
+                    </x-ui.carte-annonce>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     {{-- Indicateurs : les chiffres du jour, chacun mène à son écran. --}}
     @if ($indicateurs->isNotEmpty())
         <section aria-label="Indicateurs" class="grid grid-cols-2 gap-3 {{ $indicateurs->count() >= 4 ? 'lg:grid-cols-4' : ($indicateurs->count() === 3 ? 'lg:grid-cols-3' : '') }}">

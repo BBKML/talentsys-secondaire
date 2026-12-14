@@ -1,5 +1,5 @@
 <div class="flex flex-col gap-6">
-    <x-ui.en-tete titre="Annonces" :sous-titre="'Informations publiées sur le portail des parents, et au choix envoyées par '.$canal.'.'">
+    <x-ui.en-tete titre="Annonces" :sous-titre="'Informations publiées sur le portail des familles ou sur l’accueil des enseignants, et au choix envoyées aux parents par '.$canal.'.'">
         <x-slot:actions>
             <x-ui.bouton wire:click="ouvrir">Publier une annonce</x-ui.bouton>
         </x-slot:actions>
@@ -17,7 +17,7 @@
 
     @if ($enLigne->isNotEmpty())
         <section class="flex flex-col gap-3" aria-labelledby="titre-annonces-en-ligne">
-            <h2 id="titre-annonces-en-ligne" class="text-intertitre font-semibold">En ligne sur le portail <span class="font-normal text-texte-2 tabular-nums">({{ $enLigne->count() }})</span></h2>
+            <h2 id="titre-annonces-en-ligne" class="text-intertitre font-semibold">En ligne <span class="font-normal text-texte-2 tabular-nums">({{ $enLigne->count() }})</span></h2>
             <div class="grid gap-4 sm:grid-cols-2">
                 @foreach ($enLigne as $ligne)
                     <x-ui.carte-annonce :annonce="$ligne" :une="$loop->first" route-fichier="annonces.fichier" wire:key="annonce-{{ $ligne->id }}">
@@ -31,7 +31,7 @@
                                 <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="ouvrirModification({{ $ligne->id }})">Modifier</x-ui.bouton>
                                 <x-ui.confirmation titre="Désactiver cette annonce ?" confirmer="Désactiver" action="retirer({{ $ligne->id }})">
                                     <x-slot:declencheur><x-ui.bouton variante="discret" class="h-8 px-2.5">Désactiver</x-ui.bouton></x-slot:declencheur>
-                                    « {{ $ligne->titre }} » disparaît du portail des élèves et des parents. Vous pourrez l’activer de nouveau. Les messages déjà partis ne sont pas rappelés.
+                                    « {{ $ligne->titre }} » n’est plus visible, ni sur le portail des familles ni sur l’accueil des enseignants. Vous pourrez l’activer de nouveau. Les messages déjà partis ne sont pas rappelés.
                                 </x-ui.confirmation>
                             </div>
                         </x-slot:pied>
@@ -43,7 +43,7 @@
 
     @if ($retirees->isNotEmpty())
         <section class="flex flex-col gap-3" aria-labelledby="titre-annonces-retirees">
-            <h2 id="titre-annonces-retirees" class="text-intertitre font-semibold">Désactivées, invisibles sur le portail <span class="font-normal text-texte-2 tabular-nums">({{ $retirees->count() }})</span></h2>
+            <h2 id="titre-annonces-retirees" class="text-intertitre font-semibold">Désactivées, plus visibles par personne <span class="font-normal text-texte-2 tabular-nums">({{ $retirees->count() }})</span></h2>
             <div class="grid gap-4 sm:grid-cols-2">
                 @foreach ($retirees as $ligne)
                     <x-ui.carte-annonce :annonce="$ligne" route-fichier="annonces.fichier" wire:key="annonce-{{ $ligne->id }}">
@@ -56,7 +56,7 @@
                                 <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="ouvrirModification({{ $ligne->id }})">Modifier</x-ui.bouton>
                                 <x-ui.confirmation titre="Activer cette annonce ?" confirmer="Activer" action="reactiver({{ $ligne->id }})">
                                     <x-slot:declencheur><x-ui.bouton variante="discret" class="h-8 px-2.5">Activer</x-ui.bouton></x-slot:declencheur>
-                                    « {{ $ligne->titre }} » réapparaît sur le portail des élèves et des parents visés, à sa date de publication. Aucun message n’est renvoyé.
+                                    « {{ $ligne->titre }} » redevient visible pour ceux à qui elle s’adresse, à sa date de publication. Aucun message n’est renvoyé.
                                 </x-ui.confirmation>
                             </div>
                         </x-slot:pied>
@@ -72,7 +72,7 @@
                 @error('annonce')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
                 @if ($panneau === 'modifier')
                     <x-ui.alerte ton="info">
-                        La nouvelle version remplace l’ancienne sur le portail{{ $modifiee->retiree_le ? ' dès que vous activerez l’annonce' : '' }}.
+                        La nouvelle version remplace l’ancienne pour tous ceux qui la lisent{{ $modifiee->retiree_le ? ', dès que vous activerez l’annonce' : '' }}.
                         @if ($modifiee->par_email) Les messages déjà envoyés aux familles ne changent pas et ne sont pas renvoyés.@endif
                     </x-ui.alerte>
                 @endif
@@ -86,7 +86,9 @@
                     <label class="flex items-center gap-2 text-courant"><input type="radio" wire:model.live="annonce.cible" value="etablissement" class="size-[18px] accent-encre-600"> Tout l’établissement</label>
                     <label class="flex items-center gap-2 text-courant"><input type="radio" wire:model.live="annonce.cible" value="niveau" class="size-[18px] accent-encre-600"> Un niveau</label>
                     <label class="flex items-center gap-2 text-courant"><input type="radio" wire:model.live="annonce.cible" value="classe" class="size-[18px] accent-encre-600"> Une classe</label>
+                    <label class="flex items-start gap-2 text-courant"><input type="radio" wire:model.live="annonce.cible" value="enseignants" class="mt-0.5 size-[18px] shrink-0 accent-encre-600"> <span>Les enseignants seulement <span class="block text-sm text-texte-2">Sur leur accueil ; ni sur le portail des familles, ni envoyée aux parents.</span></span></label>
                 </fieldset>
+                <p class="text-sm text-texte-2">Les annonces pour tout l’établissement se lisent aussi sur l’accueil des enseignants.</p>
                 @if (($annonce['cible'] ?? '') === 'niveau')
                     <div class="flex flex-col gap-1.5">
                         <label for="champ-annonce-niveau" class="text-sm font-semibold">Niveau</label>
@@ -136,7 +138,7 @@
                     <p class="text-sm text-texte-2">PDF, Word, Excel, PowerPoint, texte, image, son, vidéo ou archive ZIP : {{ \App\Domaine\Portail\Services\Annonces::FICHIERS_MAXIMUM }} fichiers au plus, 20 Mo chacun (50 Mo pour un son ou une vidéo). Les familles les ouvrent depuis le portail.</p>
                     @error('ajout.*')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
                 </div>
-                @if ($panneau === 'publier')
+                @if ($panneau === 'publier' && ($annonce['cible'] ?? '') !== 'enseignants')
                     <label class="flex items-center gap-2 text-courant"><input type="checkbox" wire:model.live="annonce.par_email" class="size-[18px] accent-encre-600"> Envoyer aussi aux parents par {{ $canal }}</label>
                 @endif
                 @if ($apercu)

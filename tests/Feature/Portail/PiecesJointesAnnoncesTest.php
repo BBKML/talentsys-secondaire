@@ -167,8 +167,8 @@ class PiecesJointesAnnoncesTest extends EvaluationsTestCase
         // Personnel : la plus récente à la une, la couverture servie par sa route ; le pied garde la cible et le retrait.
         $this->connecter($this->secretaire, $this->entite);
         Livewire::test(EcranAnnonces::class)
-            ->assertSeeInOrder(['En ligne sur le portail', 'À la une', 'Sortie au musée', 'Pour : '.$sortie->libelleCible(), 'Modifier', 'Désactiver', 'Rappel des frais',
-                'Désactivées, invisibles sur le portail', 'Fermeture lundi', 'Modifier', 'Activer'])
+            ->assertSeeInOrder(['En ligne', 'À la une', 'Sortie au musée', 'Pour : '.$sortie->libelleCible(), 'Modifier', 'Désactiver', 'Rappel des frais',
+                'Désactivées, plus visibles par personne', 'Fermeture lundi', 'Modifier', 'Activer'])
             ->assertSeeHtml('src="'.route('annonces.fichier', $affiche->id).'"')
             ->assertSee('Lire la suite')->assertSee('programme.pdf');
         Auth::logout();
@@ -226,10 +226,10 @@ class PiecesJointesAnnoncesTest extends EvaluationsTestCase
         // Désactiver : elle quitte le portail et passe dans les annonces désactivées.
         $this->connecter($this->secretaire, $this->entite);
         Livewire::test(EcranAnnonces::class)->call('retirer', $sortie->id)
-            ->assertDispatched('notifier', message: 'Annonce désactivée : elle n’est plus visible sur le portail.');
+            ->assertDispatched('notifier', message: 'Annonce désactivée : elle n’est plus visible.');
         // Écran relu à neuf : assertSeeInOrder après une action lit la réponse JSON brute (accents encodés).
         Livewire::test(EcranAnnonces::class)
-            ->assertSeeInOrder(['Désactivées, invisibles sur le portail', 'Sortie au musée : nouvelle date', 'Désactivée', 'Activer']);
+            ->assertSeeInOrder(['Désactivées, plus visibles par personne', 'Sortie au musée : nouvelle date', 'Désactivée', 'Activer']);
         Auth::logout();
         $this->connecter($parent, $this->entite);
         $this->get(route('portail'))->assertOk()->assertDontSee('Sortie au musée : nouvelle date');
@@ -238,7 +238,7 @@ class PiecesJointesAnnoncesTest extends EvaluationsTestCase
         // Activer : elle revient ; l'activer deux fois est refusé.
         $this->connecter($this->secretaire, $this->entite);
         Livewire::test(EcranAnnonces::class)
-            ->call('reactiver', $sortie->id)->assertDispatched('notifier', message: 'Annonce activée : elle est de nouveau visible sur le portail.')
+            ->call('reactiver', $sortie->id)->assertDispatched('notifier', message: 'Annonce activée : elle est de nouveau visible.')
             ->call('reactiver', $sortie->id)->assertDispatched('notifier', ton: 'erreur', message: 'Cette annonce est déjà en ligne.');
         $this->assertNull($sortie->fresh()->retiree_le);
         Auth::logout();

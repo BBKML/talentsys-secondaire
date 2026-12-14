@@ -15,7 +15,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Annonce aux familles (POR-04) : tout l'établissement, un niveau ou une classe ;
- * affichée sur le portail et, au choix, envoyée par e-mail.
+ * affichée sur le portail et, au choix, envoyée par e-mail. Demande du client du 14/12/2026 :
+ * les enseignants lisent sur leur accueil celles de tout l'établissement et celles qui leur
+ * sont réservées (cible « enseignants », jamais montrée aux familles ni envoyée aux parents).
  *
  * @property int $id
  * @property int $entite_id
@@ -46,6 +48,9 @@ class Annonce extends Model
     public const NIVEAU = 'niveau';
 
     public const CLASSE = 'classe';
+
+    /** Réservée aux enseignants : leur accueil, ni le portail des familles ni les e-mails aux parents. */
+    public const ENSEIGNANTS = 'enseignants';
 
     protected $table = 'annonces';
 
@@ -88,6 +93,7 @@ class Annonce extends Model
         return match ($this->cible) {
             self::NIVEAU => 'Niveau '.($this->niveau->libelle ?? ''),
             self::CLASSE => 'Classe '.($this->classe->nom ?? ''),
+            self::ENSEIGNANTS => 'Les enseignants seulement',
             default => 'Tout l’établissement',
         };
     }
