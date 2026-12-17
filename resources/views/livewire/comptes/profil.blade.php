@@ -32,7 +32,7 @@
                     <x-ui.champ libelle="Téléphone" nom="telephone" type="tel" inputmode="tel" autocomplete="tel" wire:model="telephone" placeholder="07 07 12 34 56"
                         :facultatif="$compte->eleve_id !== null" aide="Il sert à vous connecter." />
                     <x-ui.champ libelle="Adresse e-mail" nom="email" type="email" autocomplete="email" wire:model="email" placeholder="nom@exemple.ci"
-                        facultatif aide="Pour vous connecter et recevoir le lien « mot de passe oublié »." />
+                        facultatif aide="Pour vous connecter et recevoir les messages de l’établissement." />
                 </div>
                 <div class="md:max-w-[calc(50%-0.5rem)]">
                     <x-ui.champ libelle="Mot de passe actuel" nom="motDePasse" type="password" autocomplete="current-password" wire:model="motDePasse"

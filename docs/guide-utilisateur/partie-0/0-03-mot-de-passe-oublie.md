@@ -5,51 +5,37 @@ roles: tous
 
 # 0-03 Mot de passe oublié
 
-**Qui peut le faire :** tout le monde, sans être connecté.
+**Qui peut le faire :** tout le monde. Le nouveau mot de passe est remis par l'administration de l'établissement.
+
+Pour la sécurité des comptes, TalentSys n'envoie aucun lien par e-mail pour changer un mot de passe oublié. Vous devez vous présenter à l'établissement.
 
 ## Avant de commencer
 
-- Il faut une **adresse e-mail** enregistrée sur votre compte. Le lien est envoyé à cette adresse.
-- Sans adresse e-mail, ne faites pas cette démarche : demandez à l'administrateur de l'établissement un mot de passe temporaire.
-- Ayez accès à votre messagerie (sur le téléphone ou l'ordinateur).
+- Munissez-vous d'une **pièce d'identité** : l'établissement doit être sûr que le compte est bien le vôtre.
+- Rappelez l'identifiant avec lequel vous vous connectez (numéro de téléphone, adresse e-mail ou matricule pour un élève).
 
 ## Étapes
 
-1. Sur la page **Connexion**, cliquez sur **Mot de passe oublié ?**.
-
-   ![Lien Mot de passe oublié](../images/partie-0/0-03-1.png)
-
-2. Tapez l'identifiant avec lequel vous vous connectez (votre numéro de téléphone ou votre adresse e-mail).
-3. Cliquez sur **Recevoir un lien**.
-
-   ![Demande de lien](../images/partie-0/0-03-2.png)
-
-   TalentSys affiche ce message, que le compte existe ou non (c'est une protection) :
-
-   ![Message après la demande](../images/partie-0/0-03-resultat-demande.png)
-
-4. Ouvrez l'e-mail « Choisissez un nouveau mot de passe » et cliquez sur le lien. Sur la page qui s'ouvre, tapez votre nouveau mot de passe dans **Nouveau mot de passe**.
-5. Tapez-le une deuxième fois dans **Confirmez le mot de passe**.
-6. Cliquez sur **Enregistrer**.
-
-   ![Choix du nouveau mot de passe](../images/partie-0/0-03-4.png)
+1. Présentez-vous à l'établissement :
+   - **personnel** : à l'**administrateur** ;
+   - **parent ou élève** : au **secrétariat**.
+2. La personne qui vous reçoit réinitialise votre mot de passe (fiche [1-15](../partie-1/1-15-comptes-du-personnel.md) pour le personnel, fiche des comptes du portail pour les familles). Si votre compte a une adresse e-mail, vous recevez aussitôt l'e-mail « Vos nouveaux accès à TalentSys » avec l'adresse de connexion, votre identifiant et un **mot de passe temporaire** ; sinon, elle vous remet ce mot de passe en main propre. Pour un parent dont l'adresse e-mail est enregistrée, le secrétariat peut aussi, depuis la fiche de l'élève, envoyer un **lien d'activation** pendant que vous êtes là ; ouvrez-le, choisissez votre mot de passe, puis connectez-vous avec lui (les étapes 3 et 4 ne vous concernent pas).
+3. Sur la page **Connexion**, connectez-vous avec votre identifiant et ce mot de passe temporaire (fiche [0-01](0-01-se-connecter.md)).
+4. TalentSys vous demande aussitôt de choisir votre propre mot de passe (fiche [0-04](0-04-changer-mot-de-passe.md)).
 
 ## Résultat
 
-La page **Connexion** s'ouvre avec le message « Votre nouveau mot de passe est enregistré. Connectez-vous avec lui. » Connectez-vous avec le nouveau mot de passe (fiche [0-01](0-01-se-connecter.md)).
+Vous êtes connecté avec un mot de passe que vous seul connaissez. Le mot de passe temporaire ne fonctionne plus.
 
-![Nouveau mot de passe enregistré](../images/partie-0/0-03-resultat.png)
+Au moment de la réinitialisation, votre compte a été **déconnecté de tous les appareils** où il était ouvert (téléphone, ordinateur de la salle des professeurs…) : quelqu'un qui connaissait l'ancien mot de passe ne peut plus rien faire.
 
 ## ⚠️ Attention
 
-- **Aucun e-mail reçu ?** Regardez dans le dossier des courriers indésirables. Sans e-mail après 10 minutes, votre compte n'a sans doute pas d'adresse e-mail : adressez-vous à l'administrateur.
-- **« Ce lien n'est plus valable (déjà utilisé, remplacé ou trop ancien). Vous pouvez en demander un nouveau. »** Le lien sert une seule fois et reste valable 60 minutes. Une nouvelle demande annule l'ancien lien. Cliquez sur **Demander un nouveau lien**.
+- Un compte bloqué après 5 erreurs est **débloqué** par la même occasion : inutile d'attendre les 15 minutes.
+- Ne communiquez jamais votre mot de passe, même à l'établissement : il n'en a pas besoin. On vous en remet un nouveau, on ne vous demande jamais l'ancien.
+- TalentSys n'envoie de nouveaux accès, ou un lien pour choisir un mot de passe, que si l'établissement vient de le faire à votre demande. Tout autre message qui vous propose de « réinitialiser » votre mot de passe ne vient pas de TalentSys : ne cliquez pas, et prévenez l'établissement.
+- Supprimez l'e-mail « Vos nouveaux accès » une fois votre mot de passe changé.
 
-  ![Lien plus valable](../images/partie-0/0-03-erreur.png)
+## 💡 Astuce (administrateur)
 
-- **« Trop de demandes. Réessayez dans … secondes. »** Attendez le temps indiqué. Après 3 demandes dans la même heure, TalentSys n’envoie plus de lien, sans le dire : attendez une heure.
-- Le nouveau mot de passe doit avoir **au moins 8 caractères, avec des lettres et des chiffres**.
-
-## 💡 Astuce
-
-Ajoutez une adresse e-mail à votre compte dès maintenant, dans **Mon profil** (fiche [0-11](0-11-mon-profil.md)). Le jour où vous oubliez votre mot de passe, vous n'aurez pas besoin de l'administrateur.
+Si vous êtes le seul super administrateur ou le dernier administrateur et que vous avez perdu votre mot de passe, la personne qui gère le serveur peut vous en donner un nouveau : `php artisan talensys:reinitialiser-mot-de-passe <téléphone ou e-mail>` (voir le guide d'exploitation).

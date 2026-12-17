@@ -55,14 +55,29 @@
                 @endif
 
                 <fieldset class="flex flex-col gap-2">
-                    <legend class="mb-1 text-sm font-semibold">Teintes proposées</legend>
-                    <div class="flex flex-wrap gap-2.5">
-                        @foreach ($proposees as $hex => $nom)
-                            <button type="button" wire:click="choisir('{{ $hex }}')" title="{{ $nom }}" aria-label="{{ $nom }}" aria-pressed="{{ $apercu === $hex ? 'true' : 'false' }}"
-                                @class(['size-10 rounded-full border-2 transition-transform duration-150 hover:scale-110 focus-visible:scale-110', 'border-texte ring-2 ring-offset-2 ring-texte/30' => $apercu === $hex, 'border-white shadow-[0_0_0_1px_rgba(0,0,0,0.12)]' => $apercu !== $hex])
-                                ><svg viewBox="0 0 40 40" class="size-full rounded-full" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="{{ $hex }}" /></svg><span class="sr-only">{{ $nom }}</span></button>
+                    <legend class="mb-1 text-sm font-semibold">Nuancier</legend>
+                    <p class="text-sm text-texte-2">Une colonne par couleur, de la nuance la plus claire (en haut) à la plus foncée. Toutes gardent le texte blanc lisible.</p>
+                    {{-- Demande du client du 17/12/2026 : tout le panel des couleurs (16 couleurs, 5 nuances).
+                         Pastilles fluides (jamais plus de 36 px) : la grille tient dans la largeur du panneau ;
+                         deux blocs de 8 couleurs côte à côte dès que la place le permet, l'un sous l'autre sinon. --}}
+                    <div class="@container">
+                    <div class="grid max-w-[41.625rem] gap-x-1.5 gap-y-3 @lg:grid-cols-2">
+                        @foreach (array_chunk($nuancier, 8, true) as $moitie)
+                            <div class="grid w-full max-w-[20.625rem] grid-flow-col grid-cols-8 grid-rows-5 gap-1.5">
+                                @foreach ($moitie as $nuances)
+                                    @foreach ($nuances as $hex => $nom)
+                                        <button type="button" wire:click="choisir('{{ $hex }}')" title="{{ $nom }}" aria-label="{{ $nom }}" aria-pressed="{{ $apercu === $hex ? 'true' : 'false' }}"
+                                            @class(['aspect-square w-full rounded-full border-2 transition-transform duration-150 hover:scale-110 focus-visible:scale-110', 'border-texte ring-2 ring-offset-1 ring-texte/30' => $apercu === $hex, 'border-white shadow-[0_0_0_1px_rgba(0,0,0,0.12)]' => $apercu !== $hex])
+                                            ><svg viewBox="0 0 40 40" class="size-full rounded-full" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="{{ $hex }}" /></svg></button>
+                                    @endforeach
+                                @endforeach
+                            </div>
                         @endforeach
                     </div>
+                    </div>
+                    @if ($nomChoisi)
+                        <p class="text-sm text-texte-2">Nuance choisie : <span class="font-semibold text-texte">{{ $nomChoisi }}</span></p>
+                    @endif
                 </fieldset>
 
                 <div class="flex flex-wrap items-end gap-3">

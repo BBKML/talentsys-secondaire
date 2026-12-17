@@ -2163,6 +2163,7 @@ CREATE TABLE `messages_sortants` (
   `destinataire` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
   `sujet` varchar(150) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `contenu` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `secret` text COLLATE utf8mb4_unicode_ci,
   `piece_jointe` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `piece_jointe_nom` varchar(150) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `nb_sms` tinyint unsigned DEFAULT NULL,
@@ -3151,6 +3152,7 @@ CREATE TABLE `reunion_participants` (
   `convoque_le` datetime DEFAULT NULL,
   `message_sortant_id` bigint unsigned DEFAULT NULL,
   `present` tinyint(1) DEFAULT NULL,
+  `connecte_le` datetime DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
@@ -3190,6 +3192,10 @@ CREATE TABLE `reunions` (
   `titre` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
   `debut_le` datetime NOT NULL,
   `lieu` varchar(120) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `en_ligne` tinyint(1) NOT NULL DEFAULT '0',
+  `duree_minutes` smallint unsigned NOT NULL DEFAULT '60',
+  `salle` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `lien_externe` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `ordre_du_jour` text COLLATE utf8mb4_unicode_ci,
   `cible` json DEFAULT NULL,
   `statut` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -3205,6 +3211,7 @@ CREATE TABLE `reunions` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
+  UNIQUE KEY `reunions_salle_unique` (`salle`),
   KEY `reunions_pv_valide_par_foreign` (`pv_valide_par`),
   KEY `reunions_creee_par_foreign` (`creee_par`),
   KEY `reunions_entite_id_debut_le_index` (`entite_id`,`debut_le`),
@@ -3492,6 +3499,47 @@ CREATE TABLE `sessions_caisse` (
   CONSTRAINT `sessions_caisse_entite_id_foreign` FOREIGN KEY (`entite_id`) REFERENCES `entites` (`id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `signatures`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `signatures` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `entite_id` bigint unsigned NOT NULL,
+  `nom` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `fonction` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `par_delegation` tinyint(1) NOT NULL DEFAULT '0',
+  `image_chemin` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `actif` tinyint(1) NOT NULL DEFAULT '1',
+  `cree_par` bigint unsigned NOT NULL,
+  `modifie_par` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `signatures_cree_par_foreign` (`cree_par`),
+  KEY `signatures_modifie_par_foreign` (`modifie_par`),
+  KEY `signatures_entite_id_actif_index` (`entite_id`,`actif`),
+  CONSTRAINT `signatures_cree_par_foreign` FOREIGN KEY (`cree_par`) REFERENCES `users` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `signatures_entite_id_foreign` FOREIGN KEY (`entite_id`) REFERENCES `entites` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `signatures_modifie_par_foreign` FOREIGN KEY (`modifie_par`) REFERENCES `users` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `signatures_documents`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `signatures_documents` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `entite_id` bigint unsigned NOT NULL,
+  `document` varchar(40) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `signature_id` bigint unsigned NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `signatures_documents_entite_id_document_unique` (`entite_id`,`document`),
+  KEY `signatures_documents_signature_id_foreign` (`signature_id`),
+  CONSTRAINT `signatures_documents_entite_id_foreign` FOREIGN KEY (`entite_id`) REFERENCES `entites` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `signatures_documents_signature_id_foreign` FOREIGN KEY (`signature_id`) REFERENCES `signatures` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `sites`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -3759,6 +3807,9 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (72,'2027_01_09_000
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (73,'2027_01_10_000068_cahier_textes_programme_ivoirien',1);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (74,'2027_01_11_000069_moyennes_bulletin',1);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (75,'2027_01_12_000070_normalisation_json',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (76,'2027_01_13_000071_secret_des_messages_sortants',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (77,'2027_01_14_000072_reunions_en_ligne',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (78,'2027_01_15_000073_signatures_des_documents',1);
 
 -- Données écrites par les migrations : roles_eleve
 
@@ -3775,8 +3826,8 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (75,'2027_01_12_000
 
 LOCK TABLES `roles_eleve` WRITE;
 /*!40000 ALTER TABLE `roles_eleve` DISABLE KEYS */;
-INSERT INTO `roles_eleve` (`id`, `libelle`, `un_par_classe`, `actif`, `ordre`, `created_at`, `updated_at`) VALUES (1,'Chef de classe',1,1,1,'2026-12-13 15:43:25','2026-12-13 15:43:25');
-INSERT INTO `roles_eleve` (`id`, `libelle`, `un_par_classe`, `actif`, `ordre`, `created_at`, `updated_at`) VALUES (2,'Sous-chef de classe',1,1,2,'2026-12-13 15:43:25','2026-12-13 15:43:25');
+INSERT INTO `roles_eleve` (`id`, `libelle`, `un_par_classe`, `actif`, `ordre`, `created_at`, `updated_at`) VALUES (1,'Chef de classe',1,1,1,'2026-12-17 19:23:51','2026-12-17 19:23:51');
+INSERT INTO `roles_eleve` (`id`, `libelle`, `un_par_classe`, `actif`, `ordre`, `created_at`, `updated_at`) VALUES (2,'Sous-chef de classe',1,1,2,'2026-12-17 19:23:51','2026-12-17 19:23:51');
 /*!40000 ALTER TABLE `roles_eleve` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;

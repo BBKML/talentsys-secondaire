@@ -10,6 +10,8 @@ use App\Domaine\CahierTextes\Modeles\ObservationCahier;
 use App\Domaine\CahierTextes\Modeles\PageCahier;
 use App\Domaine\Communication\Modeles\MessageSortant;
 use App\Domaine\Communication\Modeles\ModeleMessage;
+use App\Domaine\Communication\Services\EnvoiAutomatique;
+use App\Domaine\Communication\Services\Messagerie;
 use App\Domaine\Communication\Sms\PasserelleSms;
 use App\Domaine\Communication\Sms\PiloteHttp;
 use App\Domaine\Communication\Sms\PiloteJournal;
@@ -91,6 +93,8 @@ use App\Domaine\Socle\Modeles\JourCalendrier;
 use App\Domaine\Socle\Modeles\Periode;
 use App\Domaine\Socle\Modeles\RapportCloture;
 use App\Domaine\Socle\Modeles\Sauvegarde;
+use App\Domaine\Socle\Modeles\Signature;
+use App\Domaine\Socle\Modeles\SignatureDocument;
 use App\Domaine\Socle\Services\Apparence;
 use App\Domaine\Socle\Services\EntiteCourante;
 use App\Domaine\Socle\Services\Modules;
@@ -149,6 +153,10 @@ class AppServiceProvider extends ServiceProvider
         // Catalogue des rôles (livrés et personnalisés), lu une fois par requête.
         $this->app->scoped(RolesEtPermissions::class);
         $this->app->scoped(Modules::class);
+        // Compte les e-mails envoyés directement pendant une action (au-delà : après la page)…
+        $this->app->scoped(Messagerie::class);
+        // … et garde ceux qui partiront après la page.
+        $this->app->scoped(EnvoiAutomatique::class);
 
         // Fournisseur de SMS choisi dans le .env (D12) ; « journal » pour les essais.
         $this->app->bind(PasserelleSms::class, fn () => match (config('talensys.general.sms.pilote')) {
@@ -167,7 +175,7 @@ class AppServiceProvider extends ServiceProvider
         Livewire::addPersistentMiddleware([ExigerCompteValide::class, ExigerDeuxFacteurs::class, DefinirEntiteCourante::class, ExpirerInactivite::class]);
 
         // Sprint 2.1 : aucune migration, aucun seeder ni effacement sur une base qui n'est pas *_test,
-        // sauf par talensys:installer, talensys:mettre-a-jour (après sauvegarde) ou talensys:demo.
+        // sauf par talensys:installer, talensys:mettre-a-jour ou talensys:demo.
         Event::listen(CommandStarting::class, [GardeBase::class, 'surCommande']);
         Event::listen(MigrationsStarted::class, [GardeBase::class, 'surMigrations']);
         GardeBase::interdireCommandesDestructrices();
@@ -188,10 +196,13 @@ class AppServiceProvider extends ServiceProvider
             'role_personnalise' => RolePersonnalise::class,
             'ajustement_role' => AjustementRole::class,
             'entite' => Entite::class,
+            'signature' => Signature::class,
+            'signature_document' => SignatureDocument::class,
             'annee_scolaire' => AnneeScolaire::class,
             'jour_calendrier' => JourCalendrier::class,
             'rapport_cloture' => RapportCloture::class,
             'periode' => Periode::class,
+            // Historique du journal d'audit (plus de sauvegarde depuis le 17/12/2026).
             'sauvegarde' => Sauvegarde::class,
             'message_sortant' => MessageSortant::class,
             'modele_message' => ModeleMessage::class,

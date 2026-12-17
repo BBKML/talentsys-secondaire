@@ -152,7 +152,7 @@ final class Impayes
      *     inscription: Inscription
      * }>
      */
-    public function liste(?int $classeId = null, string $anciennete = 'toutes'): Collection
+    public function liste(?int $classeId = null, string $anciennete = 'toutes', ?int $typeFraisId = null): Collection
     {
         $cleTranche = match ($anciennete) {
             'toutes' => null,
@@ -184,6 +184,8 @@ final class Impayes
             ->where('echeances.date_limite', '<=', $aujourdhui->toDateString())
             ->where('echeances.etat', '!=', EtatEcheance::Annulee->value)
             ->where('obligations.etat', EtatObligation::Active->value)
+            // Un seul frais (demande du responsable, 17/12/2026) : seuls ses montants comptent.
+            ->when($typeFraisId, fn ($requete) => $requete->where('obligations.type_frais_id', $typeFraisId))
             ->whereIn('inscriptions.eleve_id', $inscrits()->select('eleve_id'))
             ->where('annees_scolaires.date_debut', '<=', $annee->date_debut)
             ->whereRaw("$reste >= 1")

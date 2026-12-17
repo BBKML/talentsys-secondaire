@@ -7,6 +7,7 @@ use App\Domaine\Socle\Enums\TypeEntite;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Services\Entites;
+use App\Livewire\Groupe\Campus;
 use App\Livewire\Parametres\Etablissement;
 use Closure;
 use Illuminate\Database\QueryException;
@@ -86,8 +87,10 @@ class CampusTest extends FeatureTestCase
         $this->refuse(fn () => $this->entites->designerSiege($this->lycee, $this->admin), 'Seul un super administrateur');
         $this->refuse(fn () => $this->entites->desactiver($this->lycee, 'Fermeture', $this->admin), 'Seul un super administrateur');
 
+        // La page « Tous les campus », qui porte ces actions, lui est fermée ; Paramètres ne les montre pas.
         $this->connecter($this->admin, $this->college);
-        Livewire::test(Etablissement::class)->call('desactiver', $this->lycee->id)->assertForbidden();
+        Livewire::test(Campus::class)->assertForbidden();
+        Livewire::test(Etablissement::class)->assertDontSee('Désactiver')->assertDontSeeHtml('designerSiege');
         $this->assertTrue($this->lycee->refresh()->actif);
     }
 
@@ -118,9 +121,9 @@ class CampusTest extends FeatureTestCase
         // Son seul campus est fermé : il est renvoyé à la connexion.
         $this->actingAs($proviseur)->get(route('accueil'))->assertRedirect(route('connexion'));
 
-        // Le super administrateur ne peut plus y travailler, mais garde la main dessus dans les paramètres.
+        // Le super administrateur ne peut plus y travailler, mais garde la main dessus sur la page « Tous les campus ».
         $this->connecter($this->super, $this->college)->post(route('entite.choisir'), ['entite_id' => $this->lycee->id])->assertForbidden();
-        Livewire::test(Etablissement::class)->assertSee('Fermeture provisoire')->assertSee('Réactiver');
+        $this->get(route('campus'))->assertOk()->assertSee('Fermeture provisoire')->assertSee('Réactiver');
 
         $this->entites->reactiver($this->lycee->refresh(), $this->super);
         $this->assertTrue($this->lycee->refresh()->actif);
@@ -138,7 +141,7 @@ class CampusTest extends FeatureTestCase
         $this->assertSame(7, Entite::query()->count());
 
         $this->connecter($this->super, $this->college);
-        Livewire::test(Etablissement::class)->assertSee('Ajouter un campus')->assertSee('7 campus créés, désactivés compris')->assertDontSee('licence');
+        $this->get(route('campus'))->assertOk()->assertSee('Ajouter un campus')->assertSee('Annexe 5')->assertSee('1 campus désactivé')->assertDontSee('licence');
     }
 
     public function test_responsable_du_campus_doit_avoir_un_role_dans_ce_campus(): void
@@ -159,8 +162,11 @@ class CampusTest extends FeatureTestCase
         $this->entites->nommerResponsable($this->college, $this->admin->id, $this->admin);
         $this->assertSame($this->admin->id, $this->college->refresh()->responsable_id);
 
+        // Chaque campus montre son responsable dans Paramètres, une fois ouvert.
+        $this->connecter($this->super, $this->lycee);
+        Livewire::test(Etablissement::class)->assertSee('LOBA')->assertDontSee('Siège du groupe');
         $this->connecter($this->super, $this->college);
-        Livewire::test(Etablissement::class)->assertSee('LOBA')->assertSee('Siège');
+        Livewire::test(Etablissement::class)->assertSee('KONE')->assertDontSee('LOBA')->assertSee('Siège du groupe');
     }
 
     public function test_un_administrateur_ne_voit_ni_ne_modifie_un_autre_campus(): void
@@ -174,41 +180,87 @@ class CampusTest extends FeatureTestCase
         $this->refuse(fn () => $this->entites->modifier($this->lycee, ['nom' => 'Piraté'], $this->admin), 'Vous ne pouvez modifier');
         $this->assertSame('Lycée Les Flamboyants', $this->lycee->refresh()->nom);
 
-        // Le super administrateur voit et administre tous les campus.
+        // Le super administrateur aussi ne voit ici que le campus ouvert ; il administre les autres sur la page « Tous les campus ».
         $this->connecter($this->super, $this->college);
-        Livewire::test(Etablissement::class)->assertSee('Lycée Les Flamboyants')->assertSee('Désactiver')->assertSee('Désigner comme siège');
+        Livewire::test(Etablissement::class)->assertSee('Collège Les Flamboyants')->assertDontSee('Lycée Les Flamboyants')
+            ->call('editer', $this->lycee->id)->assertNotFound();
+        $this->get(route('parametres'))->assertOk()->assertSee('« Tous les campus »');
+        $this->get(route('campus'))->assertOk()->assertSee('Lycée Les Flamboyants')->assertSee('Désactiver')->assertSee('Désigner comme siège');
     }
 
-    public function test_un_administrateur_est_refuse_par_la_vraie_requete_livewire(): void
+    /** Demande du client du 15/12/2026 : chaque campus ouvert montre sa seule fiche, même à qui en gère plusieurs. */
+    public function test_parametres_ne_montre_et_ne_modifie_que_le_campus_ouvert(): void
     {
-        $this->connecter($this->admin, $this->college);
-        $this->action($this->admin, $this->college, 'desactiver', [$this->lycee->id])->assertForbidden();
-        $this->assertTrue($this->lycee->refresh()->actif);
+        $registre = app(PermissionRegistrar::class);
+        $registre->setPermissionsTeamId($this->lycee->id);
+        $this->admin->assignRole('administrateur');
+        $this->admin->entites()->attach($this->lycee->id);
+        $this->admin->unsetRelation('roles');
+
+        $this->connecter($this->admin, $this->lycee);
+        Livewire::test(Etablissement::class)->assertSee('Lycée Les Flamboyants')->assertDontSee('Collège Les Flamboyants')
+            ->assertDontSeeHtml('wire:click="creer"')
+            ->call('editer', $this->college->id)->assertNotFound();
+        Livewire::test(Etablissement::class)->call('editer', $this->lycee->id)->set('form.nom', 'Lycée moderne Les Flamboyants')
+            ->call('enregistrer')->assertHasNoErrors()->assertDispatched('notifier', message: 'Campus modifié.');
+        $this->assertSame('Lycée moderne Les Flamboyants', $this->lycee->refresh()->nom);
+        $this->assertSame('Collège Les Flamboyants', $this->college->refresh()->nom);
+    }
+
+    public function test_un_administrateur_qui_rejoue_la_page_campus_est_refuse(): void
+    {
+        // Une seule requête forgée par test (consignes du projet).
+        $snapshot = $this->pageCampus($this->super);
+        $this->action($this->admin, $snapshot, 'designerSiege', [], ['nouveauSiege' => (string) $this->lycee->id])->assertForbidden();
+        $this->assertTrue($this->college->refresh()->estSiege());
+        $this->assertFalse($this->lycee->refresh()->estSiege());
     }
 
     public function test_le_super_administrateur_designe_le_siege_par_la_vraie_requete_livewire(): void
     {
-        $this->connecter($this->super, $this->college);
-        $this->action($this->super, $this->college, 'designerSiege', [$this->lycee->id])->assertOk();
+        $snapshot = $this->pageCampus($this->super);
+        $this->action($this->super, $snapshot, 'designerSiege', [], ['nouveauSiege' => (string) $this->lycee->id])->assertOk();
         $this->assertTrue($this->lycee->refresh()->estSiege());
+        $this->assertFalse($this->college->refresh()->estSiege());
     }
 
-    /** @param  list<mixed>  $parametres */
-    private function action(User $utilisateur, Entite $entite, string $methode, array $parametres = []): TestResponse
+    public function test_designer_le_siege_sans_choisir_de_campus_ne_change_rien(): void
     {
-        $this->actingAs($utilisateur)->withSession(['entite_id' => $entite->id]);
-        $page = $this->get(route('parametres'))->assertOk();
+        $this->connecter($this->super, $this->college);
+        Livewire::test(Campus::class)->assertSee('Siège actuel')->call('designerSiege')
+            ->assertDispatched('notifier', ton: 'erreur', message: 'Choisissez le campus qui devient le siège du groupe.');
+        // Un campus désactivé ne devient pas le siège, même choisi par une requête forgée : le service le refuse.
+        $this->entites->desactiver($this->lycee, 'Travaux', $this->super);
+        Livewire::test(Campus::class)->set('nouveauSiege', (string) $this->lycee->id)->call('designerSiege')
+            ->assertDispatched('notifier', ton: 'erreur');
+        $this->assertTrue($this->college->refresh()->estSiege());
+    }
+
+    /** Page « Tous les campus » affichée par ce compte : son état Livewire, à renvoyer comme le navigateur. */
+    private function pageCampus(User $utilisateur): string
+    {
+        $this->connecter($utilisateur, $this->college);
+        $page = $this->get(route('campus'))->assertOk();
         $snapshot = collect(preg_match_all('/wire:snapshot="([^"]+)"/', $page->getContent(), $trouves) ? $trouves[1] : [])
             ->map(fn (string $brut) => html_entity_decode($brut, ENT_QUOTES))
-            ->first(fn (string $json) => (json_decode($json, true)['memo']['name'] ?? null) === 'parametres.etablissement');
+            ->first(fn (string $json) => (json_decode($json, true)['memo']['name'] ?? null) === 'groupe.campus');
         $this->assertNotNull($snapshot);
 
+        return $snapshot;
+    }
+
+    /**
+     * @param  list<mixed>  $parametres
+     * @param  array<string, mixed>  $champs
+     */
+    private function action(User $utilisateur, string $snapshot, string $methode, array $parametres = [], array $champs = []): TestResponse
+    {
         $this->app->forgetScopedInstances();
         app(PermissionRegistrar::class)->setPermissionsTeamId(null);
-        $this->actingAs(User::query()->findOrFail($utilisateur->id));
+        $this->actingAs(User::query()->findOrFail($utilisateur->id))->withSession(['entite_id' => $this->college->id]);
 
         return $this->withHeader('X-Livewire', 'true')->postJson(app(HandleRequests::class)->getUpdateUri(), [
-            'components' => [['snapshot' => $snapshot, 'updates' => [], 'calls' => [['path' => '', 'method' => $methode, 'params' => $parametres]]]],
+            'components' => [['snapshot' => $snapshot, 'updates' => $champs, 'calls' => [['path' => '', 'method' => $methode, 'params' => $parametres]]]],
         ]);
     }
 }

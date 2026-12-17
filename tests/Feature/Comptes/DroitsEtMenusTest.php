@@ -129,7 +129,7 @@ class DroitsEtMenusTest extends FeatureTestCase
 
         $admin = $this->creerUtilisateur($entite, 'administrateur');
         $this->connecter($admin, $entite);
-        $this->assertSame(['accueil', 'parametres', 'eleves', 'classes', 'utilisateurs', 'sauvegardes', 'audit'], array_column(Menu::pour($admin), 'cle'));
+        $this->assertSame(['accueil', 'parametres', 'eleves', 'classes', 'utilisateurs', 'audit'], array_column(Menu::pour($admin), 'cle'));
 
         // Comptable (cahier des charges §3) : caisse, impayés, dépenses, rapports, et les frais qu'il paramètre.
         $comptable = $this->creerUtilisateur($entite, 'comptable');
@@ -142,7 +142,7 @@ class DroitsEtMenusTest extends FeatureTestCase
         $this->connecter($directeur, $entite);
         $attendu = ['accueil', 'validations', 'eleves', 'impayes', 'resultats', 'vie-scolaire', 'rapports'];
         $this->assertSame(array_values(array_filter($attendu, fn (string $cle) => Routes::has(collect(config('talensys.menus'))->firstWhere('cle', $cle)['route'] ?? ''))), array_column(Menu::pour($directeur), 'cle'));
-        $this->assertSame(['groupe', 'parametres', 'classes', 'infirmerie', 'discipline', 'consulter-notes', 'emplois-du-temps', 'heures-enseignants', 'cahiers-textes', 'conseils-classe', 'annonces', 'calendrier', 'bourses', 'coges', 'reunions', 'clubs', 'stock', 'prets', 'personnel-paie', 'rapports-ministere', 'utilisateurs', 'sauvegardes', 'audit', 'bibliotheque'], array_column(Menu::secondaires($directeur), 'cle'), 'Rubrique « Aussi ».');
+        $this->assertSame(['groupe', 'parametres', 'classes', 'infirmerie', 'discipline', 'consulter-notes', 'emplois-du-temps', 'heures-enseignants', 'cahiers-textes', 'conseils-classe', 'annonces', 'calendrier', 'bourses', 'coges', 'reunions', 'clubs', 'stock', 'prets', 'personnel-paie', 'rapports-ministere', 'utilisateurs', 'audit', 'bibliotheque'], array_column(Menu::secondaires($directeur), 'cle'), 'Rubrique « Aussi ».');
         $this->get(route('accueil'))->assertOk()->assertSee('Aussi')->assertSee('Journal d');
 
         // Censeur (cahier des charges §3, sans les lots à venir) : la vie scolaire, la discipline et les annonces passent dans « Aussi ».

@@ -5,11 +5,29 @@
     <x-ui.en-tete titre="Impayés" sous-titre="Soldes échus des élèves inscrits cette année, arriérés compris." />
 
     <x-ui.panneau titre="Suivi des soldes échus">
-        <div class="grid grid-cols-2 gap-4 px-5 pb-4 max-sm:grid-cols-1">
+        {{-- Liste à tirer pour les contrôles (demande du responsable, 17/12/2026) : une page par classe. --}}
+        @php
+            $parametresListe = array_filter(['rapport' => 'debiteurs', 'classe' => $classeId !== '' ? (int) $classeId : null, 'frais' => $fraisChoisi?->id]);
+        @endphp
+        <x-slot:actions>
+            @can('rapports.finances')
+                <x-ui.bouton variante="secondaire" icone="imprimer" :href="route('rapports.imprimer', $parametresListe)" target="_blank">Imprimer la liste</x-ui.bouton>
+            @endcan
+            @can('exports.finances')
+                <x-ui.bouton variante="secondaire" icone="telecharger" :href="route('rapports.export', $parametresListe)">Excel</x-ui.bouton>
+            @endcan
+        </x-slot:actions>
+        <div class="grid grid-cols-3 gap-4 px-5 pb-4 max-lg:grid-cols-2 max-sm:grid-cols-1">
             <x-ui.selecteur libelle="Classe" nom="classeId" wire:model.live="classeId">
                 <option value="">Toutes les classes</option>
                 @foreach ($classes as $classe)
                     <option value="{{ $classe->id }}">{{ $classe->nom }}</option>
+                @endforeach
+            </x-ui.selecteur>
+            <x-ui.selecteur libelle="Frais" nom="typeFraisId" wire:model.live="typeFraisId">
+                <option value="">Tous les frais</option>
+                @foreach ($types as $choixType)
+                    <option value="{{ $choixType->id }}">{{ $choixType->libelle }}</option>
                 @endforeach
             </x-ui.selecteur>
             <div>
@@ -29,7 +47,7 @@
             <form wire:submit="previsualiser">
                 <div class="overflow-x-auto">
                     <table class="tableau">
-                        <thead><tr><th class="w-px"></th><th>Élève</th><th>Classe</th><th class="text-right">Total échu</th><th class="text-right">0–30 j</th><th class="text-right">31–60 j</th><th class="text-right">&gt; 60 j</th><th>Échéance la plus ancienne</th>@can('impayes.relancer')<th><span class="sr-only">WhatsApp</span></th>@endcan</tr></thead>
+                        <thead><tr><th class="w-px"></th><th>Élève</th><th>Classe</th><th class="text-right">{{ $fraisChoisi ? 'Échu ('.$fraisChoisi->libelle.')' : 'Total échu' }}</th><th class="text-right">0–30 j</th><th class="text-right">31–60 j</th><th class="text-right">&gt; 60 j</th><th>Échéance la plus ancienne</th>@can('impayes.relancer')<th><span class="sr-only">WhatsApp</span></th>@endcan</tr></thead>
                         <tbody>
                             @foreach ($lignes as $ligne)
                                 @php
@@ -44,14 +62,14 @@
                                     <td class="text-right tabular-nums">{{ Montant::formater($ligne['tranches']['entre_31_60'], false) }}</td>
                                     <td class="text-right tabular-nums">{{ Montant::formater($ligne['tranches']['plus_60'], false) }}</td>
                                     <td class="whitespace-nowrap tabular-nums">{{ $ligne['date_limite']->format('d/m/Y') }}</td>
-                                    @can('impayes.relancer')<td><x-ui.bouton-whatsapp cas="relance" :id="$inscription->id" compact /></td>@endcan
+                                    @can('impayes.relancer')<td class="w-px text-right"><x-ui.bouton-whatsapp cas="relance" :id="$inscription->id" icone-seule libelle="Rappel par WhatsApp à la famille de {{ $inscription->eleve->nomComplet() }}" /></td>@endcan
                                 </tr>
                             @endforeach
                         </tbody>
                     </table>
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-3 border-t border-trait px-4 py-3">
-                    <span class="text-sm text-texte-2">{{ number_format($lignes->total(), 0, ',', ' ') }} élève{{ $lignes->total() > 1 ? 's' : '' }} · total échu {{ Montant::formater($totalEchu) }}@if ($inscriptionsSelectionnees !== []) · {{ count($inscriptionsSelectionnees) }} coché{{ count($inscriptionsSelectionnees) > 1 ? 's' : '' }}, toutes pages comprises @endif</span>
+                    <span class="text-sm text-texte-2">{{ number_format($lignes->total(), 0, ',', ' ') }} élève{{ $lignes->total() > 1 ? 's' : '' }} · {{ $fraisChoisi ? 'échu en '.$fraisChoisi->libelle : 'total échu' }} {{ Montant::formater($totalEchu) }}@if ($inscriptionsSelectionnees !== []) · {{ count($inscriptionsSelectionnees) }} coché{{ count($inscriptionsSelectionnees) > 1 ? 's' : '' }}, toutes pages comprises @endif</span>
                     {{ $lignes->links() }}
                 </div>
                 @can('impayes.relancer')
@@ -59,7 +77,7 @@
                         <x-ui.bouton variante="secondaire" wire:click="telechargerLettres" chargement="telechargerLettres">Lettres PDF</x-ui.bouton>
                         <x-ui.bouton type="submit" chargement="previsualiser">Relancer par e-mail</x-ui.bouton>
                     </div>
-                    <p class="px-5 pb-4 text-sm text-texte-2">L’e-mail part au responsable financier qui a une adresse et accepte les e-mails. Les familles sans adresse sont listées à part dans l’aperçu, avec leurs lettres à imprimer.</p>
+                    <p class="px-5 pb-4 text-sm text-texte-2">L’e-mail part au responsable financier qui a une adresse et accepte les e-mails. Les familles sans adresse sont listées à part dans l’aperçu, avec leurs lettres à imprimer.@if ($fraisChoisi) La relance rappelle le total échu de la famille, tous frais confondus.@endif</p>
                 @endcan
             </form>
         @endif

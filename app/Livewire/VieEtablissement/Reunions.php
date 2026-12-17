@@ -15,7 +15,7 @@ use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
-/** Réunions de l'établissement (ETB-02) : à venir et passées ; programmation d'une réunion. */
+/** Réunions de l'établissement (ETB-02) : à venir et passées ; programmation d'une réunion, sur place ou en ligne. */
 #[Title('Réunions')]
 class Reunions extends Component
 {
@@ -36,7 +36,7 @@ class Reunions extends Component
     {
         $this->authorize('reunions.gerer');
         $this->resetErrorBag();
-        $this->saisie = ['type' => TypeReunion::Parents->value, 'titre' => '', 'debut_le' => now()->addWeek()->setTime(15, 0)->format('Y-m-d\TH:i'), 'lieu' => '', 'ordre_du_jour' => '', 'classes' => [], 'personnels' => []];
+        $this->saisie = ['type' => TypeReunion::Parents->value, 'titre' => '', 'debut_le' => now()->addWeek()->setTime(15, 0)->format('Y-m-d\TH:i'), 'lieu' => '', 'duree_minutes' => '60', 'en_ligne' => false, 'lien_externe' => '', 'ordre_du_jour' => '', 'classes' => [], 'personnels' => []];
         $this->panneau = true;
     }
 

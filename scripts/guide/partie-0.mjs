@@ -19,6 +19,11 @@ function remettreCompte(telephone, motDePasse, email = null) {
         App\\Domaine\\Communication\\Modeles\\MessageSortant::query()->withoutGlobalScopes()->where('destinataire', '${EMAIL_FICTIF}')->delete();`);
 }
 
+/** Rôles qui donnent un code (tableau PHP) ; aucun dans le jeu de démonstration. */
+function rolesProteges(roles) {
+    tinker(`app(App\\Domaine\\Comptes\\Services\\DoubleAuthentification::class)->definirRolesObligatoires(${roles});`);
+}
+
 /** Ouvre le menu du compte (bas du menu de gauche, sur ordinateur). */
 async function menuCompte(page) {
     const bouton = page.locator('aside button[aria-haspopup="true"]');
@@ -33,10 +38,10 @@ export async function executer(navigateur, mdp) {
     tinker('Illuminate\\Support\\Facades\\Cache::flush();');
     remettreCompte(COMPTES.surveillant, mdp, EMAIL_FICTIF);
     remettreCompte(COMPTES.secretaire, mdp);
+    rolesProteges('[]');
     try {
         await seConnecterFiche(navigateur, mdp);
         await doubleAuthentification(navigateur, mdp);
-        await motDePasseOublie(navigateur, mdp);
         await changerMotDePasse(navigateur, mdp);
         await deconnexion(navigateur, mdp);
         await accueil(navigateur, mdp);
@@ -46,6 +51,7 @@ export async function executer(navigateur, mdp) {
         await notifications(navigateur, mdp);
         await profil(navigateur, mdp);
     } finally {
+        rolesProteges('[]');
         remettreCompte(COMPTES.surveillant, mdp);
         remettreCompte(COMPTES.secretaire, mdp);
         tinker('Illuminate\\Support\\Facades\\Cache::flush();');
@@ -85,30 +91,26 @@ async function seConnecterFiche(navigateur, mdp) {
 
 // 0-02 Double authentification ------------------------------------------------------------------
 async function doubleAuthentification(navigateur, mdp) {
+    // Le code n'est demandé qu'aux rôles cochés dans Paramètres > Sécurité : la page s'ouvre à la connexion.
+    rolesProteges("['surveillant']");
     const page = await nouvellePage(navigateur, 'bureau');
     await seConnecter(page, 'surveillant', mdp);
-    await menuCompte(page);
-    const lien = page.getByRole('link', { name: 'Double authentification' });
-    await capturer(page, `${P}/0-02-1.png`, { zone: page.locator('aside'), marge: 0, marques: [{ cible: lien, n: 1 }] });
-    await lien.click();
     await page.waitForURL(/deux-facteurs/);
-    await attendre(page);
-    const configurer = page.getByRole('button', { name: 'Configurer la double authentification' });
-    await capturer(page, `${P}/0-02-2.png`, { zone: section(page, 'Protection de connexion'), marques: [{ cible: configurer, n: 2 }] });
-    await configurer.click();
     await attendre(page, 600);
-    const cle = (await page.locator('code').first().innerText()).trim();
-    await capturer(page, `${P}/0-02-3.png`, { zone: section(page, 'Associez votre application'), masques: ['code'], marques: [{ cible: page.locator('code').first(), n: 3 }] });
+    const cle = (await page.locator('code').first().innerText()).replace(/\s+/g, '');
+    await capturer(page, `${P}/0-02-3.png`, { zone: section(page, 'Associez votre téléphone'), masques: ['code', 'img[alt^="QR code"]'], marques: [{ cible: page.locator('code').first(), n: 2 }] });
     // Le code change toutes les 30 secondes : on attend le début d'une période pour ne pas le rater.
     const reste = 30000 - (Date.now() % 30000);
     if (reste < 8000) await page.waitForTimeout(reste + 500);
     await page.getByLabel('Code à 6 chiffres').fill(codeTemporel(cle));
     const formulaire = page.locator('form', { has: page.getByLabel('Code à 6 chiffres') });
-    await capturer(page, `${P}/0-02-4.png`, { zone: formulaire, masques: ['input[autocomplete="one-time-code"]'], marques: [{ cible: page.getByLabel('Code à 6 chiffres'), n: 4, bulle: 'Le code affiché par l’application' }, { cible: page.getByRole('button', { name: 'Confirmer et activer' }), n: 5 }] });
+    await capturer(page, `${P}/0-02-4.png`, { zone: formulaire, masques: ['input[autocomplete="one-time-code"]'], marques: [{ cible: page.getByLabel('Code à 6 chiffres'), n: 3, bulle: 'Le code affiché par l’application' }, { cible: page.getByRole('button', { name: 'Confirmer et activer' }), n: 4 }] });
     await page.getByRole('button', { name: 'Confirmer et activer' }).click();
     await attendre(page, 800);
-    // Défaut relevé (DEFAUTS-RELEVES.md) : l'application revient tout de suite à l'accueil, sans
-    // afficher les codes de secours. On constate l'état depuis la page de la double authentification.
+    // Les codes de secours restent affichés jusqu'à « J'ai noté mes codes ».
+    const notes = page.getByRole('button', { name: 'J’ai noté mes codes' });
+    await capturer(page, `${P}/0-02-5.png`, { zone: section(page, 'Vos 10 codes de secours'), masques: ['ul.font-mono'], marques: [{ cible: notes, n: 5 }] });
+    await notes.click();
     await page.waitForURL((u) => !u.pathname.includes('deux-facteurs'), { timeout: 60000 });
     await ouvrir(page, '/securite/deux-facteurs');
     await capturer(page, `${P}/0-02-resultat.png`, { zone: section(page, 'Double authentification activée') });
@@ -125,7 +127,7 @@ async function doubleAuthentification(navigateur, mdp) {
     const champ = suite.getByLabel('Code de vérification ou code de secours');
     const formulaire2 = suite.locator('form', { has: champ });
     await champ.fill(codeTemporel(cle));
-    await capturer(suite, `${P}/0-02-7.png`, { masques: ['input[autocomplete="one-time-code"]'], zone: { x: 450, y: 110, width: 470, height: 420 }, marques: [{ cible: champ, n: 7, bulle: 'Code de l’application', cote: 'droite' }, { cible: suite.getByRole('button', { name: 'Vérifier' }), n: 8 }] });
+    await capturer(suite, `${P}/0-02-7.png`, { masques: ['input[autocomplete="one-time-code"]'], zone: { x: 450, y: 110, width: 470, height: 420 }, marques: [{ cible: champ, n: 1, bulle: 'Code de l’application', cote: 'droite' }, { cible: suite.getByRole('button', { name: 'Vérifier' }), n: 2 }] });
     await champ.fill('123456');
     await suite.getByRole('button', { name: 'Vérifier' }).click();
     await attendre(suite, 600);
@@ -136,48 +138,11 @@ async function doubleAuthentification(navigateur, mdp) {
     await suite.getByRole('button', { name: 'Vérifier' }).click();
     await suite.waitForURL((u) => !u.pathname.includes('deux-facteurs'));
     await suite.context().close();
+    rolesProteges('[]');
 }
 
-// 0-03 Mot de passe oublié ----------------------------------------------------------------------
-async function motDePasseOublie(navigateur, mdp) {
-    remettreCompte(COMPTES.surveillant, mdp, EMAIL_FICTIF);
-    const page = await nouvellePage(navigateur, 'bureau');
-    await ouvrir(page, '/connexion');
-    const lien = page.getByRole('link', { name: 'Mot de passe oublié ?' });
-    await capturer(page, `${P}/0-03-1.png`, { zone: { x: 380, y: 160, width: 606, height: 520 }, marques: [{ cible: lien, n: 1 }] });
-    await lien.click();
-    await page.waitForURL(/mot-de-passe-oublie/);
-    await attendre(page);
-    const champ = page.getByRole('textbox').first();
-    await champ.fill(COMPTES.surveillant);
-    const formulaire = page.locator('form').first();
-    await capturer(page, `${P}/0-03-2.png`, { zone: formulaire, marques: [{ cible: champ, n: 2, bulle: 'Le même identifiant qu’à la connexion' }, { cible: page.getByRole('button', { name: 'Recevoir un lien' }), n: 3 }] });
-    await page.getByRole('button', { name: 'Recevoir un lien' }).click();
-    await attendre(page, 800);
-    await capturer(page, `${P}/0-03-resultat-demande.png`, { zone: page.getByText('Si un compte correspond', { exact: false }).first().locator('xpath=..'), marge: 16 });
-
-    // Le serveur de démonstration n'envoie aucun e-mail : le lien est lu dans le message préparé.
-    const message = tinker(`echo App\\Domaine\\Communication\\Modeles\\MessageSortant::query()->withoutGlobalScopes()
-        ->where('destinataire', '${EMAIL_FICTIF}')->latest('id')->value('contenu');`);
-    const trouve = message.match(/https?:\/\/\S+\/mot-de-passe\/[A-Za-z0-9]+/);
-    if (!trouve) throw new Error('Lien de réinitialisation introuvable dans le message préparé.');
-    const adresse = trouve[0].replace(/^https?:\/\/[^/]+/, ADRESSE);
-    await page.goto(adresse, { waitUntil: 'networkidle' });
-    await attendre(page);
-    await page.getByLabel('Nouveau mot de passe').fill('Nouveau-2026');
-    await page.getByLabel('Confirmez le mot de passe').fill('Nouveau-2026');
-    const form2 = page.locator('form').first();
-    await capturer(page, `${P}/0-03-4.png`, { zone: form2, marques: [{ cible: page.getByLabel('Nouveau mot de passe'), n: 4 }, { cible: page.getByLabel('Confirmez le mot de passe'), n: 5 }, { cible: page.getByRole('button', { name: 'Enregistrer' }), n: 6 }] });
-    await page.getByRole('button', { name: 'Enregistrer' }).click();
-    await attendre(page, 900);
-    await capturer(page, `${P}/0-03-resultat.png`, { zone: { x: 400, y: 40, width: 566, height: 300 } });
-    // Le même lien ne sert qu'une fois.
-    await page.goto(adresse, { waitUntil: 'networkidle' });
-    await attendre(page);
-    await capturer(page, `${P}/0-03-erreur.png`, { zone: page.getByText('n’est plus valable', { exact: false }).first().locator('xpath=ancestor::*[self::form or self::section or self::div][2]'), marques: [{ cible: page.getByRole('link', { name: 'Demander un nouveau lien' }), n: null, cadre: true }] });
-    await page.context().close();
-    remettreCompte(COMPTES.surveillant, mdp);
-}
+// 0-03 Mot de passe oublié : aucune capture depuis le 17/12/2026 (plus de lien par e-mail,
+// la fiche renvoie à l'administration).
 
 // 0-04 Changer son mot de passe -----------------------------------------------------------------
 async function changerMotDePasse(navigateur, mdp) {

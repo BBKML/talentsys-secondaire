@@ -208,6 +208,12 @@ class Evaluations extends Component
                 ->orderByRaw('moyenne_min IS NULL')->orderByDesc('moyenne_min')->get(),
             'mesures' => MesureConseil::query()->orderByDesc('actif')->orderBy('categorie')->orderBy('ordre')->get(),
             'categories' => CategorieMesure::cases(),
+            // L'exemple suit le pas choisi, avant même l'enregistrement.
+            'aidePas' => match ($this->pas) {
+                '1' => '12 accepté ; 12,5 refusé.',
+                '0.5' => '12,5 accepté ; 12,25 refusé.',
+                default => '12,25 accepté ; 12,3 refusé.',
+            },
         ]);
     }
 }

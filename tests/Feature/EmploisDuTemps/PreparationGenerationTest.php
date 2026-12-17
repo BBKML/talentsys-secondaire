@@ -25,6 +25,7 @@ use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Services\EntiteCourante;
 use App\Livewire\EmploisDuTemps\Grille;
 use App\Livewire\EmploisDuTemps\Preparation as EcranPreparation;
+use App\Livewire\Groupe\Campus;
 use App\Livewire\Parametres\Etablissement;
 use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
@@ -334,14 +335,16 @@ class PreparationGenerationTest extends EvaluationsTestCase
         $trajets->enregistrer($this->entite->id, $lycee->id, '', $super->fresh());
         $this->assertNull($trajets->minutes($lycee->id, $this->entite->id));
 
-        // L'écran des campus : la rubrique n'apparaît qu'au super administrateur.
+        // La page « Tous les campus » du super administrateur (déplacée de Paramètres le 15/12/2026).
         $this->connecter($super->fresh(), $this->entite);
-        Livewire::test(Etablissement::class)->assertSee('Temps de trajet entre campus')
+        Livewire::test(Campus::class)->assertSee('Temps de trajet entre campus')
             ->set('trajets.'.min($this->entite->id, $lycee->id).'-'.max($this->entite->id, $lycee->id), '30')
-            ->call('enregistrerTrajets')->assertDispatched('notifier');
+            ->call('enregistrerTrajets')->assertDispatched('notifier', message: 'Temps de trajet enregistrés.');
         $this->assertSame(30, TrajetCampus::query()->sole()->minutes);
+        Livewire::test(Etablissement::class)->assertDontSee('Temps de trajet entre campus')->assertSee('« Tous les campus »');
         $this->connecter($admin, $this->entite);
-        Livewire::test(Etablissement::class)->assertDontSee('Temps de trajet entre campus')->call('enregistrerTrajets')->assertForbidden();
+        Livewire::test(Campus::class)->assertForbidden();
+        Livewire::test(Etablissement::class)->assertDontSee('Temps de trajet entre campus')->assertDontSee('« Tous les campus »');
     }
 
     // ── Liste d'état et diagnostic (CA-EDT-11) ─────────────────
