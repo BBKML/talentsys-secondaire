@@ -413,7 +413,7 @@ final class Diagnostic
         $sansTrajet = $autres->filter(fn (int $id) => $this->trajets->minutes($entiteId, $id) === null);
         if ($sansTrajet->isNotEmpty()) {
             $this->ajouter('Autres campus', self::BLOQUANT, 'Enseignants partagés avec '.$sansTrajet->map(fn (int $id) => $noms[$id] ?? '?')->implode(', ')
-                .' : le temps de trajet n’est pas saisi. Le super administrateur le saisit dans Paramètres › Établissement.');
+                .' : le temps de trajet n’est pas saisi. Le super administrateur le saisit sur la page « Tous les campus ».');
         }
         $aujourdhui = CarbonImmutable::today();
         $sansVersion = $autres->filter(fn (int $id) => ! $this->entiteCourante->sansCloisonnement(fn () => EmploiDuTemps::query()->where('entite_id', $id)->whereNotNull('publie_le')

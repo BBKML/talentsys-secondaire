@@ -10,6 +10,7 @@ use App\Domaine\Socle\Services\Parametres;
 use App\Domaine\VieScolaire\Enums\StatutAbsence;
 use App\Domaine\VieScolaire\Enums\TypeAbsence;
 use App\Domaine\VieScolaire\Modeles\Absence;
+use App\Domaine\VieScolaire\Modeles\Appel;
 use App\Domaine\VieScolaire\Modeles\MotifAbsence;
 use App\Domaine\VieScolaire\Modeles\PassageInfirmerie;
 use App\Domaine\VieScolaire\Modeles\VisiteMedicale;
@@ -18,6 +19,7 @@ use App\Domaine\VieScolaire\Services\Appels;
 use App\Domaine\VieScolaire\Services\Infirmerie;
 use App\Domaine\VieScolaire\Services\NotificationsAbsences;
 use App\Livewire\Parametres\VieScolaire as ParametresVieScolaire;
+use App\Livewire\VieScolaire\FaireAppel;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -245,6 +247,29 @@ class AssiduiteTest extends EvaluationsTestCase
         $this->assertStringContainsString('Marc ADOU', (string) DB::table('messages_sortants')->orderBy('id')->value('contenu'));
     }
 
+    /** Avis « immédiat » sans tâche planifiée : il part à la première page vue après le délai d'annulation. */
+    public function test_l_avis_immediat_part_apres_le_delai_d_annulation_sans_tache_planifiee(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-09-07 08:30'));
+        $notifications = app(NotificationsAbsences::class);
+        $appels = app(Appels::class);
+        $appel = $appels->ouvrir($this->sixieme1, CarbonImmutable::today(), 'matin', $this->surveillant);
+        $appels->valider($appel, [$this->eleves[0]->id => ['statut' => 'absent']], $this->surveillant);
+
+        $this->travel(30)->seconds();
+        $this->assertSame(0, $notifications->prevenirApresLesAppels(), 'Avis désactivé par défaut.');
+
+        app(Parametres::class)->definir('vie_scolaire.avis_absence', 'immediat', $this->entite->id);
+        $autre = $appels->ouvrir($this->sixieme1, CarbonImmutable::today(), 'apres_midi', $this->surveillant);
+        $appels->valider($autre, [$this->eleves[1]->id => ['statut' => 'absent']], $this->surveillant);
+        // Seul le premier appel ne peut plus être annulé : le second attend encore.
+        $this->assertSame(1, $notifications->prevenirApresLesAppels());
+        $this->travel(NotificationsAbsences::DELAI_ANNULATION_SECONDES)->seconds();
+        $this->assertSame(1, $notifications->prevenirApresLesAppels());
+        $this->assertSame(0, $notifications->prevenirApresLesAppels(), 'Un seul e-mail par enfant et par jour.');
+        $this->assertSame(2, DB::table('messages_sortants')->count());
+    }
+
     public function test_cumuls_du_bulletin_un_long_retard_compte_comme_une_absence(): void
     {
         $appels = app(Appels::class);
@@ -339,13 +364,135 @@ class AssiduiteTest extends EvaluationsTestCase
         $this->assertSame([1, 3, 6], $parametres->valeur('vie_scolaire.jours', $this->entite->id));
         $this->assertSame(3, $parametres->entier('vie_scolaire.jours_appel_retard', $this->entite->id));
 
-        // L'appel par séance prend l'heure du cours, et l'e-mail part dès la validation.
+        // L'appel par séance prend l'heure du cours, et l'e-mail part une fois le délai d'annulation passé.
         $this->travelTo(CarbonImmutable::parse('2026-09-07 10:00'));
         $appels = app(Appels::class);
         $appel = $appels->ouvrir($this->sixieme1, CarbonImmutable::today(), '08:25', $this->professeur);
         $this->assertSame(55, $appel->minutes);
         $appels->valider($appel, [$this->eleves[0]->id => ['statut' => 'absent']], $this->professeur);
+        $this->travel(NotificationsAbsences::DELAI_ANNULATION_SECONDES)->seconds();
+        app(NotificationsAbsences::class)->prevenirApresLesAppels();
         $this->assertSame(1, DB::table('messages_sortants')->count());
+    }
+
+    /** Demande du client (15/12/2026) : un cours de 2 heures, sans emploi du temps, se compte en un seul appel. */
+    public function test_sans_emploi_du_temps_l_enseignant_choisit_la_duree_de_son_cours(): void
+    {
+        app(Parametres::class)->definir('vie_scolaire.mode_appel', 'seance', $this->entite->id);
+        $this->travelTo(CarbonImmutable::parse('2026-09-07 10:30'));
+        $this->connecter($this->professeur, $this->entite);
+
+        $ecran = Livewire::test(FaireAppel::class)->set('classe', $this->sixieme1->id)->set('creneau', '08:00')->call('ouvrir')->assertHasNoErrors()
+            ->assertSet('dureeCours', 55)->assertSee('Séance de 08:00 à 08:55')
+            ->assertSeeHtmlInOrder(['Durée du cours', '1 heure de cours (55 min)', '2 heures de cours (1 h 50)', '3 heures de cours (2 h 45)', '4 heures de cours (3 h 40)'])
+            ->set('dureeCours', 110)
+            ->assertDispatched('notifier', message: 'Durée du cours : 2 heures de cours (1 h 50).')
+            ->assertSee('Séance de 08:00 à 09:50')->assertSee('Un élève absent est compté 1 h 50.')
+            ->call('valider', [$this->eleves[0]->id => ['statut' => 'absent'], $this->eleves[1]->id => ['statut' => 'retard', 'minutes' => 70]]);
+        $absence = Absence::query()->where('inscription_id', $this->eleves[0]->id)->firstOrFail();
+        $this->assertSame(110, $absence->minutes);
+
+        // Rouvrir l'appel garde sa durée.
+        $ecran->call('changer')->call('ouvrir')->assertSet('dureeCours', 110);
+        $this->assertSame(1, Appel::query()->count());
+
+        // Un retard plus long que la nouvelle durée : refus, rien ne change, la liste revient à la bonne durée.
+        $ecran->set('dureeCours', 55)->assertSet('dureeCours', 110)
+            ->assertDispatched('notifier', ton: 'erreur', message: $this->eleves[1]->eleve->prenoms.' a 70 minutes de retard à ce cours : corrigez d’abord ce retard, puis la durée du cours.');
+        $this->assertSame([110, 110], [Appel::query()->sole()->minutes, $absence->refresh()->minutes]);
+
+        // Appel déjà validé : l'absence, même justifiée, prend la nouvelle durée ; le retard ne bouge pas.
+        app(Absences::class)->justifier([$absence->id], MotifAbsence::query()->value('id'), null, null, $this->surveillant);
+        $ecran->set('dureeCours', 165)->assertDispatched('notifier', message: 'Durée du cours : 3 heures de cours (2 h 45). Les absences déjà notées sont recalculées.');
+        $this->assertSame([165, StatutAbsence::Justifiee], [$absence->refresh()->minutes, $absence->statut]);
+        $this->assertSame(70, Absence::query()->where('inscription_id', $this->eleves[1]->id)->firstOrFail()->minutes);
+
+        // Une durée hors de la liste, un appel par demi-journée ou le cours d'un collègue : refus.
+        $appels = app(Appels::class);
+        $appel = Appel::query()->sole();
+        $this->refus(fn () => $appels->changerDuree($appel, 600, $this->professeur), 'dans la liste');
+        $this->refus(fn () => $appels->changerDuree($appels->ouvrir($this->sixieme2, CarbonImmutable::today(), '08:00', $this->surveillant), 110, $this->professeur), 'la vie scolaire le corrige');
+        $this->refus(fn () => $appels->changerDuree($appels->ouvrir($this->sixieme1, CarbonImmutable::today(), 'matin', $this->professeur), 110, $this->professeur), 'emploi du temps');
+    }
+
+    public function test_annuler_la_validation_remet_aussi_la_duree_du_cours(): void
+    {
+        app(Parametres::class)->definir('vie_scolaire.mode_appel', 'seance', $this->entite->id);
+        $appels = app(Appels::class);
+        $appel = $appels->ouvrir($this->sixieme1, CarbonImmutable::today(), '08:00', $this->professeur);
+        $appels->valider($appel, [$this->eleves[0]->id => ['statut' => 'absent']], $this->professeur);
+        $avant = $appels->instantane($appel->fresh());
+
+        $appels->changerDuree($appel, 110, $this->professeur);
+        $this->assertSame(110, Absence::query()->sole()->minutes);
+        $appels->restaurer($appel, $avant, $this->professeur);
+        $this->assertSame([55, 55], [$appel->fresh()->minutes, Absence::query()->sole()->minutes]);
+    }
+
+    public function test_deux_appels_qui_se_recouvrent_sont_signales(): void
+    {
+        app(Parametres::class)->definir('vie_scolaire.mode_appel', 'seance', $this->entite->id);
+        $this->travelTo(CarbonImmutable::parse('2026-09-07 10:30'));
+        $appels = app(Appels::class);
+        $premier = $appels->ouvrir($this->sixieme1, CarbonImmutable::today(), '08:00', $this->professeur);
+        $appels->changerDuree($premier, 110, $this->professeur);
+        $second = $appels->ouvrir($this->sixieme1, CarbonImmutable::today(), '09:00', $this->professeur);
+        $this->assertNull($appels->appelEnDouble($second), 'Un appel non validé ne compte rien.');
+
+        $appels->valider($premier, [], $this->professeur);
+        $this->assertSame($premier->id, $appels->appelEnDouble($second)?->id);
+        $this->connecter($this->professeur, $this->entite);
+        Livewire::test(FaireAppel::class)->set('classe', $this->sixieme1->id)->set('creneau', '09:00')->call('ouvrir')
+            ->assertSee('séance de 08:00 à 09:50')->assertSee('compté deux fois');
+
+        // Deux cours qui se suivent ne se recouvrent pas.
+        $this->assertNull($appels->appelEnDouble($appels->ouvrir($this->sixieme1, CarbonImmutable::today(), '09:50', $this->professeur)));
+    }
+
+    /** Chaque nouvelle validation retirait 55 minutes au reste de la journée justifié par l'infirmerie. */
+    public function test_revalider_un_appel_apres_un_renvoi_garde_le_total_justifie(): void
+    {
+        app(Parametres::class)->definir('vie_scolaire.mode_appel', 'seance', $this->entite->id);
+        $this->travelTo(CarbonImmutable::parse('2026-09-07 14:30'));
+        $infirmier = $this->creerUtilisateur($this->entite, 'infirmier', ['doit_changer_mdp' => false]);
+        app(PermissionRegistrar::class)->setPermissionsTeamId($this->entite->id);
+        app(Infirmerie::class)->enregistrerPassage($this->eleves[0], 'Fièvre', null, 'renvoi_maison', $infirmier);
+
+        $this->travelTo(CarbonImmutable::parse('2026-09-07 17:30'));
+        $appels = app(Appels::class);
+        $appel = $appels->ouvrir($this->sixieme1, CarbonImmutable::today(), '15:25', $this->professeur);
+        // Minutes de l'appel, puis ce qui reste de l'après-midi (180 min en tout).
+        $minutes = fn () => Absence::query()->where('inscription_id', $this->eleves[0]->id)->where('demi_journee', 'apres_midi')->orderByRaw('appel_id is null')->pluck('minutes')->all();
+
+        $appels->valider($appel, [], $this->professeur);
+        $this->assertSame([55, 125], $minutes());
+        $appels->valider($appel, [], $this->professeur);
+        $this->assertSame([55, 125], $minutes());
+        $appels->changerDuree($appel, 110, $this->professeur);
+        $this->assertSame([110, 70], $minutes());
+        $appels->changerDuree($appel, 55, $this->professeur);
+        $this->assertSame([55, 125], $minutes());
+        $appels->changerDuree($appel, 220, $this->professeur);
+        $this->assertSame([180], $minutes());
+        $appels->valider($appel, [], $this->professeur);
+        $this->assertSame([180], $minutes());
+        $this->assertSame([StatutAbsence::Justifiee], Absence::query()->where('inscription_id', $this->eleves[0]->id)->pluck('statut')->unique()->values()->all());
+    }
+
+    /** Les durées affichées dans « L'appel » sont celles du mode choisi, et leur phrase suit la valeur tapée. */
+    public function test_les_reglages_de_l_appel_suivent_le_mode_choisi(): void
+    {
+        $this->connecter($this->creerUtilisateur($this->entite, 'administrateur', ['doit_changer_mdp' => false]), $this->entite);
+
+        Livewire::test(ParametresVieScolaire::class)
+            ->assertSeeHtmlInOrder(['Mode d’appel', 'Durée du matin (minutes)', 'Un élève absent le matin est compté 4 h.', 'Un élève absent l’après-midi est compté 3 h.', 'Autres horaires', 'ne sert pas à l’appel par demi-journée', 'Durée d’une heure de cours (minutes)'])
+            ->set('minutesMatin', '270')->assertSee('Un élève absent le matin est compté 4 h 30.')
+            ->set('modeAppel', 'seance')
+            ->assertSeeHtmlInOrder(['Mode d’appel', 'Durée d’une heure de cours (minutes)', 'Un élève absent est compté 55 min pour 1 heure de cours, 1 h 50 pour 2 heures.', 'Autres horaires', 'Durée du matin (minutes)'])
+            ->assertDontSee('Un élève absent le matin est compté')
+            ->set('minutesSeance', '60')->assertSee('compté 1 h pour 1 heure de cours, 2 h pour 2 heures.')
+            ->set('minutesSeance', '')->assertDontSee('pour 1 heure de cours')
+            ->call('enregistrer')->assertHasErrors('minutesSeance');
     }
 
     public function test_recapitulatif_quotidien_seulement_si_l_etablissement_l_a_choisi(): void

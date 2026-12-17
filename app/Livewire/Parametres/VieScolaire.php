@@ -8,13 +8,14 @@ use App\Domaine\Eleves\Services\RolesClasse;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Services\EntiteCourante;
 use App\Domaine\Socle\Services\Parametres;
+use App\Domaine\VieScolaire\Services\Absences;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
 /**
  * Réglages de la vie scolaire (L5) : mode d'appel, horaires des demi-journées, durée
- * d'une séance, seuil du long retard (RG-VIE-02), e-mail d'absence aux parents (VIE-05).
+ * d'une heure de cours, seuil du long retard (RG-VIE-02), e-mail d'absence aux parents (VIE-05).
  */
 #[Title('Paramètres de la vie scolaire')]
 class VieScolaire extends Component
@@ -100,7 +101,7 @@ class VieScolaire extends Component
             'heureRecapitulatif.regex' => 'Heure au format 10:00.',
             'jours.required' => 'Cochez au moins un jour de classe.',
         ], [
-            'minutesMatin' => 'durée du matin', 'minutesApresMidi' => 'durée de l’après-midi', 'minutesSeance' => 'durée d’une séance',
+            'minutesMatin' => 'durée du matin', 'minutesApresMidi' => 'durée de l’après-midi', 'minutesSeance' => 'durée d’une heure de cours',
             'retardAbsence' => 'seuil du long retard', 'joursAppelRetard' => 'délai de l’appel en retard',
             'risqueHeures' => 'heures d’absence non justifiée', 'risqueRetards' => 'nombre de retards', 'risqueSanctions' => 'nombre de sanctions',
         ]);
@@ -156,9 +157,33 @@ class VieScolaire extends Component
         $roles->basculerRole(RoleEleve::query()->findOrFail($id), $utilisateur);
     }
 
+    /**
+     * La phrase sous chaque durée suit la valeur tapée et le mode d'appel choisi.
+     *
+     * @return array{matin: ?string, apres_midi: ?string, seance: ?string}
+     */
+    private function aides(): array
+    {
+        $clair = fn (string $minutes, int $fois = 1) => (int) $minutes > 0 ? Absences::dureeEnClair((int) $minutes * $fois) : null;
+        $seance = $clair($this->minutesSeance);
+        if ($this->modeAppel === 'seance') {
+            return ['matin' => null, 'apres_midi' => null, 'seance' => $seance === null ? null
+                : "Un élève absent est compté {$seance} pour 1 heure de cours, {$clair($this->minutesSeance, 2)} pour 2 heures."];
+        }
+        $matin = $clair($this->minutesMatin);
+        $apresMidi = $clair($this->minutesApresMidi);
+
+        return [
+            'matin' => $matin === null ? null : "Un élève absent le matin est compté {$matin}.",
+            'apres_midi' => $apresMidi === null ? null : "Un élève absent l’après-midi est compté {$apresMidi}.",
+            'seance' => null,
+        ];
+    }
+
     public function render()
     {
         return view('livewire.parametres.vie-scolaire', [
+            'aides' => $this->aides(),
             'rolesEleve' => RoleEleve::query()->orderBy('ordre')->orderBy('libelle')->get(),
             'nomsJours' => ['1' => 'Lundi', '2' => 'Mardi', '3' => 'Mercredi', '4' => 'Jeudi', '5' => 'Vendredi', '6' => 'Samedi'],
         ]);

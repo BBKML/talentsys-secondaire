@@ -9,10 +9,12 @@ use App\Domaine\Gestion\Modeles\Contrat;
 use App\Domaine\Gestion\Paie\Calcul;
 use App\Domaine\Pedagogie\Modeles\Personnel;
 use App\Domaine\Socle\Documents\Pdf;
+use App\Domaine\Socle\Enums\DocumentSigne;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Services\EntiteCourante;
 use App\Domaine\Socle\Services\Modules;
+use App\Domaine\Socle\Services\Signatures;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -32,6 +34,7 @@ final class Contrats
         private readonly EntiteCourante $entite,
         private readonly Pdf $pdf,
         private readonly Paie $paie,
+        private readonly Signatures $signatures,
     ) {}
 
     /**
@@ -232,9 +235,13 @@ final class Contrats
 
     public function pdfCnps(User $utilisateur): string
     {
+        $entite = Entite::query()->findOrFail($this->entite->pourSaisie());
+
         return $this->pdf->depuisVue('pdf.gestion.declares-cnps', [
             'contrats' => $this->declaresCnps($utilisateur),
-            'entite' => Entite::query()->findOrFail($this->entite->pourSaisie()),
+            'entite' => $entite,
+            'signature' => $this->signatures->pour(DocumentSigne::DeclarationCnps, $entite->id),
+            'cachet' => $this->signatures->cachet($entite),
         ]);
     }
 
@@ -246,9 +253,13 @@ final class Contrats
     {
         $this->exigerConsultation($utilisateur);
 
+        $entite = Entite::query()->findOrFail($contrat->entite_id);
+
         return $this->pdf->depuisVue('pdf.gestion.contrat', [
             'contrat' => $contrat->loadMissing('personnel'),
-            'entite' => Entite::query()->findOrFail($contrat->entite_id),
+            'entite' => $entite,
+            'signature' => $this->signatures->pour(DocumentSigne::Contrat, $entite->id),
+            'cachet' => $this->signatures->cachet($entite),
         ]);
     }
 

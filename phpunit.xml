@@ -43,8 +43,7 @@
         <env name="DB_DATABASE" value="talensys_secondaire_test"/>
         <env name="APP_LOCALE" value="fr"/>
         <env name="TALENSYS_LICENCE_CLE_PUBLIQUE" value=""/>
-        <env name="TALENSYS_SAUVEGARDE_COPIE" value=""/>
-        <env name="TALENSYS_SAUVEGARDE_MOT_DE_PASSE" value=""/>
+        <env name="TALENSYS_ENVOI_APRES_LES_PAGES" value="false"/>
         <env name="DB_URL" value=""/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>

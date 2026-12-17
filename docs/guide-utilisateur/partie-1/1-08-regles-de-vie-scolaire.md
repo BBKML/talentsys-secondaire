@@ -9,13 +9,13 @@ roles: administrateur
 
 ## Avant de commencer
 
-- Ayez les horaires de l'établissement : début du matin, début de l'après-midi, durée d'une séance, jours de classe.
+- Ayez les horaires de l'établissement : début du matin, début de l'après-midi, durée d'une heure de cours, jours de classe.
 - Décidez avec le surveillant général des seuils de retard et des seuils d'alerte.
 
 ## Étapes
 
 1. Dans **Paramètres**, cliquez sur l'onglet **Vie scolaire**.
-2. Dans **L'appel**, choisissez le **Mode d'appel** : **Par demi-journée** ou par séance. Complétez les horaires et cochez les **Jours de classe**.
+2. Dans **L'appel**, choisissez le **Mode d'appel** : **Par demi-journée** ou **Par séance**. Complétez les durées qui s'affichent et cochez les **Jours de classe**. La phrase sous chaque durée dit combien de temps est compté à un élève absent.
 
    ![Section L'appel](../images/partie-1/1-08-1.png)
 
@@ -38,6 +38,8 @@ Le message « Paramètres de la vie scolaire enregistrés. » s'affiche.
 
 ## ⚠️ Attention
 
+- **Par séance**, l'emploi du temps publié donne la durée de chaque cours. Sans emploi du temps, l'enseignant la choisit en faisant l'appel : un cours de 2 heures compte deux fois la **Durée d'une heure de cours**.
+- **Autres horaires** regroupe les durées qui ne changent pas les heures comptées à l'appel.
 - Au-delà du seuil de long retard, un retard compte comme une **absence** sur le bulletin.
 - Un seuil à 0 est **ignoré** : l'élève n'apparaît pas dans « Élèves à risque » pour ce critère.
 - **Appel en retard : jours accordés à l'enseignant** : à 0, l'enseignant ne peut faire l'appel que le jour même. La vie scolaire, elle, saisit à toute date.

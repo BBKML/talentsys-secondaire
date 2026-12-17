@@ -59,11 +59,28 @@ class ApparenceTest extends FeatureTestCase
         return (string) ob_get_clean();
     }
 
-    public function test_les_teintes_proposees_sont_lisibles_et_la_palette_par_defaut_est_celle_du_theme(): void
+    /** Demande du client du 17/12/2026 : tout le panel des couleurs, toujours lisible avec du texte blanc. */
+    public function test_le_nuancier_est_complet_lisible_et_garde_les_anciennes_teintes(): void
     {
-        foreach (array_keys(Apparence::PROPOSEES) as $hex) {
-            $this->assertGreaterThanOrEqual(4.5, Apparence::contraste($hex, '#ffffff'), "$hex trop clair.");
+        $nuances = collect(Apparence::NUANCIER)->flatten();
+        $this->assertCount(16, Apparence::NUANCIER);
+        $this->assertCount(80, $nuances->unique(), 'Cinq nuances différentes par famille.');
+        foreach (Apparence::NUANCIER as $famille => $teintes) {
+            $this->assertCount(5, $teintes, $famille);
+            $contrastes = array_map(fn (string $hex) => Apparence::contraste($hex, '#ffffff'), $teintes);
+            foreach ($contrastes as $rang => $contraste) {
+                $this->assertGreaterThanOrEqual(4.5, $contraste, "$famille, nuance ".($rang + 1).' : trop claire.');
+                $this->assertSame($teintes[$rang], Apparence::normaliser($teintes[$rang]));
+            }
+            $tries = $contrastes;
+            sort($tries);
+            $this->assertSame($tries, $contrastes, "$famille : de la plus claire à la plus foncée.");
         }
+        // Une couleur choisie avant le nuancier reste cochée.
+        foreach (array_keys(Apparence::NOMS) as $hex) {
+            $this->assertContains($hex, $nuances, "$hex doit rester dans le nuancier.");
+        }
+        $this->assertContains(Apparence::DEFAUT, $nuances);
 
         $css = (string) file_get_contents(resource_path('css/app.css'));
         foreach (Apparence::palette(Apparence::DEFAUT) as $teinte => $hex) {
@@ -113,7 +130,8 @@ class ApparenceTest extends FeatureTestCase
     {
         $secretaire = $this->creerUtilisateur($this->college, 'secretaire', ['telephone' => '+2250100000004']);
         $this->connecter($secretaire, $this->college)->get(route('parametres.apparence'))->assertForbidden();
-        $this->connecter($this->admin, $this->college)->get(route('parametres.apparence'))->assertOk()->assertSee('Couleur principale')->assertSee('Apparence');
+        $this->connecter($this->admin, $this->college)->get(route('parametres.apparence'))->assertOk()->assertSee('Couleur principale')->assertSee('Apparence')
+            ->assertSee('Nuancier')->assertSee('Nuance choisie')->assertSee('Bleu pétrole (#1F5F8B)')->assertSee('Gris, nuance 5 sur 5 (#363636)');
     }
 
     public function test_logo_depose_affiche_et_servi_sans_fuite_entre_campus(): void

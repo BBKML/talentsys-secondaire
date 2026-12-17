@@ -37,10 +37,15 @@ roles: comptable
 
 Chaque tarif est enregistré dès que vous quittez la case. Les frais marqués d'une étoile (*) sont obligatoires.
 
+Le montant de la case **Tous niveaux · Tous statuts** s'applique à tous les élèves : les autres cases l'affichent en grisé. Saisissez un montant seulement dans les cases qui diffèrent (un niveau, un statut) ; videz une case pour qu'elle reprenne le montant grisé. Une case grisée montre ce que paient les élèves qu'elle concerne, et au survol d'où vient ce montant ; elle affiche **Variable** quand ces élèves ne paient pas tous la même chose (selon le statut, le niveau ou le régime), le détail au survol.
+
+Une case **orange** (« sans effet ») a un montant que plus aucun élève ne paie : des cases plus précises le remplacent pour tous. Exemple : 30 000 dans Tous statuts, 20 000 dans Affecté et 15 000 dans Non affecté ; tout élève est affecté ou non affecté, personne ne paie 30 000. Videz cette case, ou gardez-la si vous comptez vider plus tard les cases plus précises.
+
 ## ⚠️ Attention
 
-- **La case la plus précise s'applique à l'élève.** Une case vide n'est pas un tarif.
+- **La case la plus précise s'applique à l'élève.** Une case grisée reprend le montant d'une case plus générale ; une case vide sans montant grisé n'a pas de tarif. Une case orange n'est payée par personne.
 - Un frais **obligatoire** doit avoir un tarif pour qu'on puisse inscrire un élève.
+- Une grille modifiée ne change rien pour les élèves déjà inscrits. L'onglet **Réappliquer la grille** montre d'abord **Ce qui change** : une ligne par frais (ancien → nouveau montant, nombre d'élèves, écart total). Dessous, **Élèves concernés** donne une ligne par élève ; cherchez un élève par son nom ou son matricule, filtrez par classe ou par frais, et cliquez sur **Détail** pour voir ses frais. Un frais obligatoire sans tarif et les élèves à vérifier (déjà réglé plus que le nouveau montant) sont signalés en haut. Rien ne change avant que vous cliquiez sur **Appliquer** ; ensuite, un message vert dit combien de changements ont été faits, et la page indique **La grille est appliquée à tous les élèves inscrits** : c'est normal, il ne reste plus d'écart.
 - Hors espèces, la **référence** de l'opération est exigée et ne peut pas servir deux fois. Un virement ou un chèque demande aussi la banque.
 - L'**Imputation** range les paiements : l'inscription est payée d'abord.
 

@@ -182,7 +182,7 @@ final class ClotureAnnee
     {
         $contenu = Storage::disk('local')->get($rapport->pdf_chemin);
         if ($contenu === null || hash('sha256', $contenu) !== $rapport->empreinte_sha256) {
-            throw new RegleMetierException('Le fichier du rapport est introuvable ou a été modifié : restaurez-le depuis une sauvegarde.');
+            throw new RegleMetierException('Le fichier du rapport est introuvable ou a été modifié : demandez à votre technicien de le restaurer depuis la sauvegarde de l’hébergement.');
         }
 
         return $contenu;

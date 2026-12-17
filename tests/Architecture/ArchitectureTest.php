@@ -4,7 +4,6 @@ namespace Tests\Architecture;
 
 use App\Domaine\Socle\Concerns\AppartientAuGroupeOuAUneEntite;
 use App\Domaine\Socle\Concerns\AppartientAUneEntite;
-use App\Domaine\Socle\Sauvegardes\Sauvegardes;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -65,25 +64,6 @@ class ArchitectureTest extends TestCase
 
             $this->assertSame($aEntite, $cloisonne, "$classe : la table $table ".($aEntite ? 'porte' : 'ne porte pas').' entite_id, un trait de cloisonnement (AppartientAUneEntite ou AppartientAuGroupeOuAUneEntite) doit '.($aEntite ? '' : 'ne pas ').'être utilisé.');
         }
-    }
-
-    /** Audit B-01 : la restauration contrôle chaque colonne chiffrée ; aucune ne doit lui échapper. */
-    public function test_la_sauvegarde_connait_toutes_les_colonnes_chiffrees(): void
-    {
-        $chiffrees = [];
-        foreach ($this->modeles() as $classe) {
-            $modele = new $classe;
-            foreach ($modele->getCasts() as $colonne => $cast) {
-                if (str_starts_with((string) $cast, 'encrypted')) {
-                    $chiffrees[$modele->getTable()][] = $colonne;
-                }
-            }
-        }
-        ksort($chiffrees);
-        $attendues = Sauvegardes::COLONNES_CHIFFREES;
-        ksort($attendues);
-
-        $this->assertSame($chiffrees, $attendues, 'Une colonne chiffrée (cast « encrypted ») manque dans Sauvegardes::COLONNES_CHIFFREES, ou y est en trop.');
     }
 
     /**

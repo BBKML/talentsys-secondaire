@@ -7,7 +7,10 @@
     $feminin = $contrat->personnel->sexe === 'F';
     $partie = $vacation ? ($feminin ? 'la vacataire' : 'le vacataire') : ($feminin ? 'la salariée' : 'le salarié');
     $Partie = ucfirst($partie);
-    $titre = $entite->signataire_titre ?? 'Le chef d’établissement';
+    // Signataire de Paramètres › Signatures pour les contrats s'il y en a un, sinon celui du campus.
+    $signature ??= null;
+    $titre = $signature['fonction'] ?? ($entite->signataire_titre ?? 'Le chef d’établissement');
+    $nomSignataire = $signature['nom'] ?? $entite->signataire_nom;
     $fonctionSignataire = mb_strtolower((string) preg_replace('/^(Le|La|L’|L\')\s*/u', '', $titre));
     $qualite = match ($contrat->personnel->fonction) {
         \App\Domaine\Pedagogie\Enums\FonctionPersonnel::Enseignant => $feminin ? 'd’enseignante' : 'd’enseignant',
@@ -39,7 +42,7 @@
     <div class="titre-contrat">{{ $contrat->type->titreDuContrat() }}</div>
 
     <h2 style="margin-top: 0;">Entre les soussignés</h2>
-    <p><strong>{{ $entite->nom }}</strong>@if ($entite->adresse), {{ $entite->adresse }}@endif@if ($entite->telephone), téléphone {{ $entite->telephone }}@endif, représenté par {{ $entite->signataire_nom ?? '..............................' }}, {{ $fonctionSignataire }}, ci-après « l’établissement » ;</p>
+    <p><strong>{{ $entite->nom }}</strong>@if ($entite->adresse), {{ $entite->adresse }}@endif@if ($entite->telephone), téléphone {{ $entite->telephone }}@endif, représenté par {{ $nomSignataire ?? '..............................' }}, {{ $fonctionSignataire }}@if ($signature && $signature['delegation']){{ ', par délégation du chef d’établissement' }}@endif, ci-après « l’établissement » ;</p>
     <p>et <strong>{{ $contrat->personnel->nomComplet() }}</strong>, matricule {{ $contrat->personnel->matricule }}@if ($contrat->personnel->telephone), téléphone {{ $contrat->personnel->telephone }}@endif, ci-après « {{ $partie }} ».</p>
     <p>Il a été convenu ce qui suit.</p>
 
@@ -94,9 +97,7 @@
             </td>
             <td>
                 <strong>Pour l’établissement</strong><br>
-                {{ $titre }}
-                <div style="height: 46pt;"></div>
-                {{ $entite->signataire_nom }}
+                @include('pdf.partiels.signature', ['signature' => $signature, 'cachet' => $signature ? ($cachet ?? null) : null, 'titre' => $titre, 'nom' => $nomSignataire, 'hauteur' => 46])
             </td>
         </tr>
     </table>

@@ -35,8 +35,9 @@
         <x-ui.bouton type="submit" chargement="seConnecter" class="h-11">Se connecter</x-ui.bouton>
     </form>
 
+    {{-- Aucune réinitialisation par e-mail (demande du responsable, 17/12/2026) : on se présente à l'administration. --}}
     <p class="text-courant text-texte-2">
-        <a href="{{ route('mot-de-passe.oublie') }}" class="font-semibold text-encre-700 no-underline" wire:navigate>Mot de passe oublié ?</a>
-        Recevez un lien par e-mail. Sans adresse e-mail, l'administrateur de l'établissement vous donnera un mot de passe temporaire.
+        <span class="font-semibold text-encre-700">Mot de passe oublié ?</span>
+        Présentez-vous à l’administration de l’établissement : elle vous remettra un mot de passe temporaire, à remplacer dès votre connexion.
     </p>
 </div>

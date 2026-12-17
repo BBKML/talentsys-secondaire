@@ -93,5 +93,6 @@
         </div>
     @endforelse
 
+    @include('portail.partiels.reunions')
     @include('portail.partiels.annonces')
 @endsection

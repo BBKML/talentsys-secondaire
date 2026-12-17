@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Domaine\Socle\Documents\Pdf;
+use App\Domaine\Socle\Enums\DocumentSigne;
 use App\Domaine\Socle\Modeles\Entite;
+use App\Domaine\Socle\Services\Signatures;
 use App\Domaine\VieScolaire\Modeles\Absence;
 use App\Domaine\VieScolaire\Modeles\DemandeJustification;
 use App\Domaine\VieScolaire\Services\JustificationsEnLigne;
@@ -22,6 +24,7 @@ class VieScolaireController extends Controller
         return response($pdf->depuisVue('pdf.vie-scolaire.billet', [
             'retard' => $retard,
             'entite' => Entite::query()->findOrFail($retard->entite_id),
+            'signature' => app(Signatures::class)->pour(DocumentSigne::BilletEntree, $retard->entite_id),
         ], 'portrait', [0, 0, 226.77, 283.46], false), 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'inline; filename="billet-entree-'.$retard->id.'.pdf"',

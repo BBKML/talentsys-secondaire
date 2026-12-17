@@ -13,6 +13,7 @@ use App\Domaine\Finances\Services\Encaissements;
 use App\Domaine\Finances\Services\SessionsCaisse;
 use App\Domaine\Socle\Services\Parametres;
 use App\Domaine\Socle\Support\Montant;
+use App\Livewire\Eleves\FinancesEleve;
 use App\Livewire\Finances\Caisse;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -165,5 +166,21 @@ class CaisseGuichetTest extends ElevesTestCase
         Livewire::test(Caisse::class)->assertSee('Imprimer le rapport de caisse');
         $this->get(route('rapports.imprimer', ['rapport' => 'journal', 'session' => $session->id]))
             ->assertOk()->assertSee('Journal de caisse')->assertSee('Espèces attendues')->assertSee('Espèces comptées');
+    }
+
+    /**
+     * Demande du responsable du 17/12/2026 : dans la fiche, chaque frais dit d'un coup d'œil ce qui est
+     * réglé, ce qui reste et son état ; chaque paiement, ce qu'il a réglé.
+     */
+    public function test_la_fiche_dit_par_frais_ce_qui_est_regle_et_ce_qui_reste(): void
+    {
+        $inscription = $this->inscrire();
+        app(Encaissements::class)->encaisser($inscription, ModePaiement::query()->where('code', 'ESP')->firstOrFail(), 40000, (string) Str::uuid(), $this->caissier);
+        $f = fn (int $montant) => Montant::formater($montant, false);
+
+        $this->connecter($this->creerUtilisateur($this->entite, 'comptable'), $this->entite);
+        Livewire::test(FinancesEleve::class, ['inscriptionId' => $inscription->id])
+            ->assertSeeInOrder(['Inscription', $f(25000), $f(25000), '0', 'Soldé', 'Scolarité', $f(150000), $f(15000), $f(135000), 'En retard'])
+            ->assertSeeInOrder(['Payé pour', 'Inscription', Montant::formater(25000), 'Scolarité', Montant::formater(15000), Montant::formater(40000)]);
     }
 }

@@ -11,8 +11,8 @@ use Throwable;
 
 /**
  * Finalisation de l'envoi des e-mails (Phase 2, module 8) : réglages lus dans .env, vérification
- * de la connexion au serveur SMTP avec un message compréhensible, et état de la file d'envoi.
- * Rien n'est enregistré : les identifiants du serveur restent dans .env, hors des sauvegardes.
+ * de la connexion au serveur SMTP avec un message compréhensible, et échecs d'envoi récents.
+ * Rien n'est enregistré : les identifiants du serveur restent dans .env, hors de la base.
  */
 final class DiagnosticEmail
 {
@@ -87,10 +87,10 @@ final class DiagnosticEmail
     }
 
     /**
-     * File d'envoi : messages qui attendent depuis plus de 10 minutes (la tâche planifiée ne
-     * tourne pas ?) et échecs des 7 derniers jours.
+     * Échecs des 7 derniers jours (serveur d'e-mails qui refuse, adresse fausse…). Les e-mails en
+     * attente ne sont plus signalés : ils repartent d'eux-mêmes (demande du client du 17/12/2026).
      *
-     * @return array{en_retard: int, echecs: int, derniere_erreur: ?string}
+     * @return array{echecs: int, derniere_erreur: ?string}
      */
     public function file(): array
     {
@@ -98,7 +98,6 @@ final class DiagnosticEmail
         $dernier = $emails()->whereIn('statut', [MessageSortant::ECHEC, MessageSortant::ABANDONNE])->where('updated_at', '>=', now()->subDays(7))->latest('id')->first();
 
         return [
-            'en_retard' => $emails()->where('statut', MessageSortant::EN_ATTENTE)->where('created_at', '<', now()->subMinutes(10))->count(),
             'echecs' => $emails()->whereIn('statut', [MessageSortant::ECHEC, MessageSortant::ABANDONNE])->where('updated_at', '>=', now()->subDays(7))->count(),
             'derniere_erreur' => $dernier?->derniere_erreur !== null ? self::traduire($dernier->derniere_erreur) : null,
         ];

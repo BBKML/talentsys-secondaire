@@ -15,6 +15,7 @@ use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Services\AnneesScolaires;
 use App\Domaine\Socle\Services\EntiteCourante;
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Auth\Authenticatable as UserContract;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -42,8 +43,26 @@ abstract class FeatureTestCase extends TestCase
         parent::setUp();
 
         $this->withoutVite();
+        // Ce qui partirait après l'affichage de la page (EnvoiAutomatique) part tout de suite, comme
+        // la file d'attente synchrone d'avant le 17/12/2026 ; withDefer() rend le comportement réel.
+        $this->withoutDefer();
         // D18 (v1.1) : les messages aux familles partent par e-mail ; la passerelle SMS est désactivée.
         $this->canalFamilles('email');
+    }
+
+    /**
+     * Compte connecté avec toutes ses colonnes, comme en vrai (la session le relit en entier) : celui
+     * de la fabrique n'a que celles qu'elle remplit, et Laravel le connecte comme un compte déjà en base,
+     * si bien que lire sa photo dans le menu lèverait une erreur. Le contrôle de la double authentification
+     * le rechargeait à chaque page jusqu'au 15/12/2026 ; il ne le fait plus quand le code n'est pas demandé.
+     */
+    public function be(UserContract $user, $guard = null)
+    {
+        if ($user instanceof User && $user->exists && ! array_key_exists('photo_chemin', $user->getAttributes())) {
+            $user->refresh();
+        }
+
+        return parent::be($user, $guard);
     }
 
     /** Défaut du canal des messages aux familles (les clés des paramètres contiennent des points). */

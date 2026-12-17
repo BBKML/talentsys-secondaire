@@ -11,8 +11,10 @@ use App\Domaine\Evaluations\Services\Notes;
 use App\Domaine\Pedagogie\Modeles\Matiere;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Services\Parametres;
+use App\Livewire\Parametres\Evaluations as ParametresEvaluations;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Livewire\Livewire;
 
 /** EVA-02 à EVA-04, RG-EVA-01 à RG-EVA-03, RG-EVA-05, CA-EVA-02 : évaluations et saisie des notes. */
 class SaisieDesNotesTest extends EvaluationsTestCase
@@ -73,6 +75,22 @@ class SaisieDesNotesTest extends EvaluationsTestCase
 
         // Un autre enseignant ne note pas cette évaluation.
         $this->refus(fn () => $notes->saisir($evaluation, $adou, '10', $this->professeur2), 'Vous n’enseignez pas');
+    }
+
+    /** L'exemple affiché sous « Une note se saisit au » suit le choix et dit vrai. */
+    public function test_l_exemple_du_pas_de_saisie_suit_le_choix(): void
+    {
+        $this->connecter($this->creerUtilisateur($this->entite, 'administrateur', ['doit_changer_mdp' => false]), $this->entite);
+        $notes = app(Notes::class);
+
+        foreach (['0.25' => ['12,25', '12,3'], '0.5' => ['12,5', '12,25'], '1' => ['12', '12,5']] as $pas => [$accepte, $refuse]) {
+            Livewire::test(ParametresEvaluations::class)->set('pas', (string) $pas)
+                ->assertSee("{$accepte} accepté ; {$refuse} refusé.")
+                ->call('enregistrerReglages')->assertHasNoErrors();
+
+            $this->assertSame(EtatNote::Notee, $notes->lire($accepte, '20', $this->entite->id)[0]);
+            $this->refus(fn () => $notes->lire($refuse, '20', $this->entite->id), 'point près');
+        }
     }
 
     public function test_les_eleves_notes_suivent_l_option_les_changements_de_classe_et_les_departs(): void

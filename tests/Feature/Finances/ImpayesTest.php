@@ -110,9 +110,25 @@ class ImpayesTest extends ElevesTestCase
             ->assertSee("175\u{202F}000")
             ->call('envoyer')
             ->assertHasNoErrors()
-            ->assertDispatched('notifier');
+            ->assertDispatched('notifier', message: '1 relance(s) envoyée(s).');
 
         $this->assertSame(1, Relance::query()->count());
+    }
+
+    /** L'écran annonce ce qui est vraiment parti, pas ce qui partira juste après la page. */
+    public function test_une_relance_pas_encore_partie_n_est_pas_annoncee_envoyee(): void
+    {
+        $this->withDefer();
+        config(['talensys.general.envoi_direct.actif' => false]);
+        $inscription = $this->inscriptionEchue();
+        $this->connecter($this->creerUtilisateur($this->entite, 'comptable', ['doit_changer_mdp' => false]), $this->entite);
+
+        Livewire::test(EcranImpayes::class)
+            ->set('inscriptionsSelectionnees', [$inscription->id])
+            ->call('previsualiser')
+            ->call('envoyer')
+            ->assertHasNoErrors()
+            ->assertDispatched('notifier', message: '0 relance(s) envoyée(s), 1 en cours d’envoi.');
     }
 
     public function test_p_cpt_4_d21_une_famille_sans_adresse_est_listee_a_part_avec_sa_lettre(): void

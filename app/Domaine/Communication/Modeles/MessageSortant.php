@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $destinataire
  * @property string|null $sujet
  * @property string $contenu
+ * @property string|null $secret chiffré ; remplace MARQUEUR_SECRET à l'envoi, effacé une fois le message parti
  * @property string|null $piece_jointe chemin sur le disque privé
  * @property string|null $piece_jointe_nom
  * @property int|null $nb_sms
@@ -56,26 +57,44 @@ class MessageSortant extends Model
 
     public const PREPARE = 'prepare';
 
+    /**
+     * Place du secret dans le texte (mot de passe temporaire des nouveaux accès, 17/12/2026) : le
+     * texte gardé en base porte ce marqueur, jamais le mot de passe lui-même.
+     */
+    public const MARQUEUR_SECRET = '{mot_de_passe}';
+
     protected $table = 'messages_sortants';
 
     /**
      * Texte montré dans les journaux (Phase 2, module 8) : les liens d'activation et de nouveau mot
      * de passe y sont masqués, sinon qui consulte le journal pourrait les utiliser à la place du
-     * destinataire. Le message envoyé, lui, garde le lien complet.
+     * destinataire. Le message envoyé, lui, garde le lien complet. Le mot de passe temporaire n'y
+     * figure jamais (MARQUEUR_SECRET).
      */
     public function contenuAffichable(): string
     {
-        return (string) preg_replace('#/(activation|mot-de-passe)/[A-Za-z0-9]{48}#', '/$1/••••••', (string) $this->contenu);
+        $texte = (string) preg_replace('#/(activation|mot-de-passe)/[A-Za-z0-9]{48}#', '/$1/••••••', (string) $this->contenu);
+
+        return str_replace(self::MARQUEUR_SECRET, '••••••', $texte);
+    }
+
+    /** Le texte tel qu'il part : le secret, gardé chiffré à part, prend la place de son marqueur. */
+    public function texteAEnvoyer(): string
+    {
+        return $this->secret === null ? (string) $this->contenu : str_replace(self::MARQUEUR_SECRET, $this->secret, (string) $this->contenu);
     }
 
     protected $fillable = [
-        'entite_id', 'canal', 'destinataire', 'sujet', 'contenu', 'piece_jointe', 'piece_jointe_nom', 'nb_sms', 'statut', 'tentatives',
+        'entite_id', 'canal', 'destinataire', 'sujet', 'contenu', 'secret', 'piece_jointe', 'piece_jointe_nom', 'nb_sms', 'statut', 'tentatives',
         'derniere_erreur', 'ref_fournisseur', 'origine_type', 'origine_id', 'envoye_le', 'prepare_par',
     ];
+
+    protected $hidden = ['secret'];
 
     protected function casts(): array
     {
         return [
+            'secret' => 'encrypted',
             'envoye_le' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
         ];

@@ -46,9 +46,7 @@
         <table class="signature"><tr>
             <td style="width: 50%;">Fait le {{ $le->translatedFormat('j F Y') }}</td>
             <td style="width: 50%; text-align: center;">
-                <div style="font-weight: 600;">{{ $entite->signataire_titre ?? 'Le chef d’établissement' }}</div>
-                @if ($cachet)<img src="{{ $cachet }}" alt="" style="max-height: 80pt; max-width: 160pt; margin: 4pt 0;">@else<div style="height: 60pt;"></div>@endif
-                <div>{{ $entite->signataire_nom }}</div>
+                @include('pdf.partiels.signature', ['signature' => $signature ?? null, 'cachet' => $cachet, 'titre' => $entite->signataire_titre ?? 'Le chef d’établissement', 'nom' => $entite->signataire_nom, 'hauteur' => 70])
             </td>
         </tr></table>
     @endunless
