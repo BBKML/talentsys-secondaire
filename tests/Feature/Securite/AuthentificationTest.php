@@ -33,7 +33,6 @@ class AuthentificationTest extends FeatureTestCase
         $entite = $this->creerEntite();
         $compte = $this->creerUtilisateur($entite, 'comptable');
         $service = app(DoubleAuthentification::class);
-        $service->definirRolesObligatoires(['comptable']);
         $secret = $service->commencer($compte);
         // Jamais dans les deux dernières secondes d'une demi-minute : le code précédent resterait hors délai.
         if (time() % 30 >= 28) {
@@ -123,7 +122,7 @@ class AuthentificationTest extends FeatureTestCase
         // Double authentification faite : la photo est servie (ici, aucune photo).
         $this->withSession([DoubleAuthentification::CLE_SESSION => $compte->id])->get(route('profil.photo', $compte->id))->assertNotFound();
 
-        // Un compte dont le rôle n'est pas coché n'est pas arrêté.
+        // Un compte sans double authentification (facultative) n'est pas arrêté.
         $sans = $this->creerUtilisateur($this->creerEntite(), 'secretaire');
         $this->actingAs(User::query()->findOrFail($sans->id))->get(route('profil.photo', $sans->id))->assertNotFound();
     }

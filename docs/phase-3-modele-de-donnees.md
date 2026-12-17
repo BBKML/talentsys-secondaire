@@ -1376,7 +1376,7 @@ Les taux de la paie (cotisations CNPS, impôt sur salaire, barèmes) sont dans `
 
 Migrations additives 000048 à 000055. Colonnes ajoutées à des tables existantes : `entites.siege_unique`,
 `responsable_id`, `desactivee_le`, `desactivee_par`, `motif_desactivation` (multi-campus) ;
-`jetons_activation.nature` (activation, invitation ; « mot de passe oublié » plus émis ni accepté depuis le 17/12/2026) ; `messages_sortants.secret` (migration 000071 : mot de passe temporaire des nouveaux accès, chiffré, effacé après l'envoi) ; `users.photo_chemin`
+`jetons_activation.nature` (activation, invitation, mot de passe oublié) ; `users.photo_chemin`
 (photo de profil, disque privé).
 
 ```dbml

@@ -31,7 +31,7 @@
             </div>
             <div class="flex flex-col gap-5 overflow-y-auto px-3 pt-1 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
                 @if ($entitesCoquille->count() > 1)
-                    <div class="px-1"><x-coquille.campus :entites="$entitesCoquille" :active="$entiteActiveCoquille" :changer="$choixEtablissementCoquille ?? null" id="entite-plus" /></div>
+                    <div class="px-1"><x-coquille.campus :entites="$entitesCoquille" :active="$entiteActiveCoquille" id="entite-plus" /></div>
                     @can('entites.administrer')
                         <a href="{{ route('campus') }}" wire:navigate class="px-1 text-sm font-semibold text-encre-700">Tous les campus</a>
                     @endcan

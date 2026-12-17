@@ -58,9 +58,7 @@ class PhotosPartoutTest extends EvaluationsTestCase
 
         $administrateur = $this->creerUtilisateur($this->entite, 'administrateur', ['doit_changer_mdp' => false]);
         $this->connecter($administrateur, $this->entite);
-        // Utilisateurs montre le personnel d'abord ; les parents ont leur liste (15/12/2026).
-        $this->get(route('utilisateurs'))->assertOk()->assertSee($photoProfesseur, false);
-        $this->get(route('utilisateurs', ['comptes' => 'parents']))->assertOk()->assertSee($photoParent, false);
+        $this->get(route('utilisateurs'))->assertOk()->assertSee($photoProfesseur, false)->assertSee($photoParent, false);
         $this->get(route('classes.personnel'))->assertOk()->assertSee($photoProfesseur, false);
 
         $this->connecter($this->secretaire, $this->entite);

@@ -35,13 +35,6 @@
 
     <table style="width: 100%; margin-top: 28pt; font-size: 10pt;"><tr>
         <td style="width: 50%;">Le responsable de l'élève<br><span class="discret">(signature)</span></td>
-        <td style="width: 50%; text-align: right;">
-            @if ($signature ?? null)
-                <span class="discret">le {{ $le->format('d/m/Y') }}</span>
-                @include('pdf.partiels.signature', ['signature' => $signature, 'cachet' => null, 'titre' => 'Le secrétariat', 'nom' => '', 'hauteur' => 40])
-            @else
-                Le secrétariat<br><span class="discret">le {{ $le->format('d/m/Y') }}</span>
-            @endif
-        </td>
+        <td style="width: 50%; text-align: right;">Le secrétariat<br><span class="discret">le {{ $le->format('d/m/Y') }}</span></td>
     </tr></table>
 @endsection

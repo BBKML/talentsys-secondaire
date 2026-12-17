@@ -32,7 +32,7 @@
 
         @if ($reserves !== [])
             <p class="text-sm text-texte-2">
-                Droits réservés de ce rôle, gardés tels quels (comptes, rôles, sécurité, établissements) :
+                Droits réservés de ce rôle, gardés tels quels (comptes, rôles, sécurité, établissements, sauvegardes) :
                 {{ implode(' · ', $reserves) }}.
             </p>
         @endif

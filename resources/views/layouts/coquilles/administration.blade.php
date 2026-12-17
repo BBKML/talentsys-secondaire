@@ -14,7 +14,7 @@
                     <span class="text-sm text-texte-3">{{ ($espaceCoquille ?? 'administration') === 'enseignant' ? 'Espace enseignant' : 'Secondaire' }}</span>
                 </span>
             </a>
-            <x-coquille.campus :entites="$entitesCoquille" :active="$entiteActiveCoquille" :changer="$choixEtablissementCoquille ?? null" id="entite-coquille" />
+            <x-coquille.campus :entites="$entitesCoquille" :active="$entiteActiveCoquille" id="entite-coquille" />
             @can('entites.administrer')
                 <a href="{{ route('campus') }}" wire:navigate class="-mt-2 px-1 text-sm font-semibold text-encre-700 hover:underline">Tous les campus</a>
             @endcan

@@ -21,9 +21,7 @@ use App\Domaine\Finances\Services\Tarifs;
 use App\Domaine\Pedagogie\Modeles\Niveau;
 use App\Domaine\Pedagogie\Modeles\Serie;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
-use App\Domaine\Socle\Support\Montant;
 use App\Livewire\Finances\Caisse;
-use App\Livewire\Finances\EcartsGrille;
 use App\Livewire\Finances\GrillesTarifaires;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -203,54 +201,6 @@ class TarifsEtObligationsTest extends ElevesTestCase
         $this->assertSame(165000, $obligation->refresh()->montant_brut);
     }
 
-    /**
-     * Demande du responsable du 17/12/2026 (10 frais, des centaines d'élèves) : ce qui change, une ligne
-     * par frais ; puis une ligne par élève, avec recherche et filtres ; un tarif manquant dit une fois.
-     */
-    public function test_l_apercu_resume_par_frais_puis_liste_les_eleves(): void
-    {
-        $kouassi = $this->inscrire();
-        $this->inscrire(['identite' => ['nom' => 'Traoré', 'prenoms' => 'Serge', 'sexe' => 'M']]);
-        // Kouassi a déjà tout réglé de sa scolarité : la baisse ne s'applique pas à lui.
-        Obligation::query()->where('inscription_id', $kouassi->id)->where('type_frais_id', $this->type('SCO')->id)->sole()
-            ->echeances()->update(['montant_regle' => DB::raw('montant'), 'etat' => 'soldee']);
-        $this->tarifsDeBase($this->annee, $this->entite, 30000, 100000);
-        TypeFrais::query()->where('code', 'ASS')->update(['obligatoire' => true]);
-        $f = fn (int $montant) => Montant::formater($montant);
-
-        $this->connecter($this->creerUtilisateur($this->entite, 'comptable'), $this->entite);
-        $ecran = Livewire::test(EcartsGrille::class)
-            ->assertSeeInOrder(['Frais obligatoires sans tarif dans la grille', 'Assurance', '6e 1 (2 élèves)', 'Compléter la grille tarifaire'])
-            ->assertSee('1 élève à vérifier')
-            ->assertSeeInOrder(['Ce qui change', 'Appliquer 3 changements',
-                'Inscription', $f(25000).' → '.$f(30000), '2', '+ '.$f(10000),
-                'Scolarité', $f(150000).' → '.$f(100000), '1', '− '.$f(50000),
-                'Total', '− '.$f(40000)])
-            ->assertSeeInOrder(['Élèves concernés (2)', 'KOUASSI Aya', 'À vérifier', 'TRAORÉ Serge'])
-            ->assertDontSee('Tarif manquant dans la grille');
-        $this->assertSame(1, substr_count($ecran->html(), 'KOUASSI Aya</span>'));
-
-        $ecran->call('filtrer', null, true)->assertSee('KOUASSI Aya')->assertDontSee('TRAORÉ Serge')->assertSee('1 élève sur 2');
-        $ecran->call('filtrer')->set('recherche', 'serge trao')->assertSee('TRAORÉ Serge')->assertDontSee('KOUASSI Aya');
-        $ecran->set('recherche', 'Inconnu')->assertSee('Aucun élève ne correspond');
-    }
-
-    /** Après « Appliquer », la page dit ce qui a été fait au lieu d'un simple « Aucun écart » (responsable, 17/12/2026). */
-    public function test_appliquer_laisse_un_bilan_visible(): void
-    {
-        $this->inscrire();
-        $this->tarifsDeBase($this->annee, $this->entite, 30000, 165000);
-        $this->connecter($this->creerUtilisateur($this->entite, 'comptable'), $this->entite);
-
-        Livewire::test(EcartsGrille::class)->assertDontSee('changements appliqués')
-            ->call('appliquer')
-            ->assertSee('2 changements appliqués à')
-            ->assertSee('onglet Finances')
-            ->assertSee('La grille est appliquée à tous les élèves inscrits')
-            ->assertDontSee('Aucun écart')
-            ->assertDontSee('laissé de côté');
-    }
-
     public function test_le_depart_annule_les_echeances_futures_et_la_reintegration_les_retablit(): void
     {
         $this->planScolarite6e();
@@ -319,53 +269,6 @@ class TarifsEtObligationsTest extends ElevesTestCase
         $this->assertSame(['appliques' => 2, 'ecartes' => 0], app(Obligations::class)->reappliquerGrille($this->annee, $comptable));
         $this->assertSame(2, $inscription->obligations()->count());
         Livewire::test(GrillesTarifaires::class)->assertDontSee('aucun frais');
-    }
-
-    /**
-     * Demande du client du 17/12/2026 : un montant « pour tous » remplit toute la grille, en grisé ; seules
-     * les exceptions se saisissent. Une case grisée montre ce que paient les élèves qu'elle concerne
-     * (classes de l'année : 6e 1, 6e 2, Terminale D) ; un montant que personne ne paie est « sans effet ».
-     */
-    public function test_les_cases_vides_montrent_ce_que_paient_les_eleves(): void
-    {
-        $this->connecter($this->creerUtilisateur($this->entite, 'comptable'), $this->entite);
-        $transport = $this->type('TRA');
-        $sixieme = 'n'.$this->niveau('6e')->id;
-        $ecran = Livewire::test(GrillesTarifaires::class)->set('typeId', $transport->id)
-            ->assertSee('les cases grisées montrent ce que paient les élèves concernés')->assertDontSeeHtml('placeholder="20 000"');
-        $voir = fn (string $texte) => $this->assertStringContainsString($texte, $ecran->html());
-
-        $ecran->call('enregistrerCellule', 'tous', '', '20000')
-            ->assertSeeHtml('value="20 000"')->assertSeeHtml('placeholder="20 000"')
-            ->assertSeeHtml('title="Repris de « Tous niveaux · Tous statuts ». Tapez un montant pour faire une exception."');
-
-        // Une exception (6e, affecté) : saisie ; la 6e non affectée paie toujours le montant pour tous ;
-        // « Tous statuts » de la 6e et « Affecté » de tous les niveaux deviennent variables.
-        $ecran->call('enregistrerCellule', $sixieme, 'affecte', '15000');
-        $this->assertSame(1, substr_count($ecran->html(), 'value="15 000"'));
-        $voir('Sixième, Non affecté, Tous régimes, montant repris : 20 000 (Tous niveaux · Tous statuts)');
-        $voir('Sixième, Tous statuts, Tous régimes, montant selon les élèves : 15 000 ou 20 000');
-        $voir('Tous niveaux, Affecté, Tous régimes, montant selon les élèves : 15 000 ou 20 000');
-        $ecran->assertSeeHtml('placeholder="Variable"');
-
-        // Le niveau entier passe avant le statut, comme pour un élève (Tarifs::ligneApplicable).
-        $ecran->call('enregistrerCellule', $sixieme, '', '18000');
-        $voir('Sixième, Non affecté, Tous régimes, montant repris : 18 000 (Sixième · Tous statuts)');
-
-        // Autre régime : la grille « tous régimes » est reprise, provenance dite.
-        $ecran->set('regime', Regime::Interne->value);
-        $voir('Terminale, Tous statuts, Interne, montant repris : 20 000 (Tous niveaux · Tous statuts · tous régimes)');
-
-        // Vider l'exception : la case revient au montant repris.
-        $ecran->set('regime', '')->call('enregistrerCellule', $sixieme, 'affecte', '');
-        $voir('Sixième, Affecté, Tous régimes, montant repris : 18 000 (Sixième · Tous statuts)');
-        $ecran->assertDontSee('aucun élève ne paie ce montant');
-
-        // Affectés et non affectés ont chacun leur montant : celui de « Tous statuts » ne sert plus à personne.
-        $ecran->call('enregistrerCellule', 'tous', 'affecte', '21000')->call('enregistrerCellule', 'tous', 'non_affecte', '22000');
-        $voir('Tous niveaux, Tous statuts, Tous régimes, sans effet, aucun élève ne paie ce montant');
-        $ecran->assertSee('Sans effet : aucun élève ne paie ce montant');
-        $voir('Terminale, Affecté, Tous régimes, montant repris : 21 000 (Tous niveaux · Affecté)');
     }
 
     public function test_un_frais_ajoute_en_cours_d_annee_puis_annule(): void

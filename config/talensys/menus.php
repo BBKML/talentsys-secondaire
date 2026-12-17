@@ -62,8 +62,6 @@ return [
     ['cle' => 'coges', 'libelle' => 'COGES', 'route' => 'coges', 'icone' => 'balance', 'section' => 'finances', 'permission' => 'coges.voir'],
     // ETB-02 : réunions (parents, personnel, conseil d'enseignement, assemblée générale du COGES).
     ['cle' => 'reunions', 'libelle' => 'Réunions', 'route' => 'reunions', 'icone' => 'reunion', 'section' => 'etablissement', 'permission' => 'reunions.voir'],
-    // Réunions en ligne (17/12/2026) : celles où la personne est convoquée, à rejoindre depuis son espace.
-    ['cle' => 'mes-reunions', 'libelle' => 'Mes réunions', 'route' => 'mes-reunions', 'icone' => 'visio', 'section' => 'etablissement', 'permission' => null, 'personnel' => true],
     // ETB-03, ETB-04 : clubs et activités scolaires.
     ['cle' => 'clubs', 'libelle' => 'Clubs et activités', 'route' => 'clubs', 'icone' => 'etoile', 'section' => 'etablissement', 'permission' => 'clubs.voir'],
     // GES-01 à GES-05 : stock et inventaires.
@@ -83,6 +81,7 @@ return [
     ['cle' => 'rapports-ministere', 'libelle' => 'Rapports au ministère', 'route' => 'rapports.ministere', 'icone' => 'ministere', 'section' => 'eleves', 'permission' => 'rapports.ministere'],
     ['cle' => 'utilisateurs', 'libelle' => 'Utilisateurs', 'route' => 'utilisateurs', 'icone' => 'utilisateurs', 'section' => 'administration', 'permission' => 'utilisateurs.voir'],
     ['cle' => 'roles', 'libelle' => 'Rôles', 'route' => 'utilisateurs.roles', 'icone' => 'role', 'section' => 'administration', 'permission' => 'roles.gerer'],
+    ['cle' => 'sauvegardes', 'libelle' => 'Sauvegardes', 'route' => 'sauvegardes', 'icone' => 'sauvegarde', 'section' => 'administration', 'permission' => 'sauvegardes.voir'],
     ['cle' => 'audit', 'libelle' => "Journal d'audit", 'route' => 'audit', 'icone' => 'journal', 'section' => 'administration', 'permission' => 'audit.voir'],
     // Bibliothèque (décision du client du 06/12/2026) : ouverte à tout compte connecté, dans tous les
     // espaces ; en dernier, pour que les rôles sans menu fixé gardent leurs écrans de travail en tête.

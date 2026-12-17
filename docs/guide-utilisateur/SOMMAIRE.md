@@ -18,7 +18,7 @@ Colonnes :
 |---|---|---|---|---|---|
 | 0-01 | [Se connecter](partie-0/0-01-se-connecter.md) | Tous | Page d'accueil publique > **Administration**, **Enseignant** ou **Élève / Parent** > **Connexion** | 🖥️ 📱 | ✅ |
 | 0-02 | [Activer la double authentification](partie-0/0-02-double-authentification.md) | Tous les comptes du personnel | Menu du compte > **Double authentification** | 🖥️ | ✅ |
-| 0-03 | [Mot de passe oublié](partie-0/0-03-mot-de-passe-oublie.md) | Tous | Se présenter à l'administration (aucun lien par e-mail) | 🖥️ | ✅ |
+| 0-03 | [Mot de passe oublié](partie-0/0-03-mot-de-passe-oublie.md) | Tous | **Connexion** > **Mot de passe oublié ?** | 🖥️ | ✅ |
 | 0-04 | [Changer son mot de passe](partie-0/0-04-changer-mot-de-passe.md) | Tous | Menu du compte > **Mot de passe** | 🖥️ | ✅ |
 | 0-05 | [Se déconnecter et déconnexion automatique](partie-0/0-05-se-deconnecter.md) | Tous | Menu du compte > **Se déconnecter** | 🖥️ | ✅ |
 | 0-06 | [L'accueil et « Que voulez-vous faire ? »](partie-0/0-06-accueil.md) | Tous les comptes du personnel | **Accueil** | 🖥️ 📱 | ✅ |
@@ -49,7 +49,7 @@ Colonnes :
 | 1-15 | [Créer les comptes du personnel](partie-1/1-15-comptes-du-personnel.md) | Administrateur | **Utilisateurs** | 🖥️ | ✅ |
 | 1-16 | [Rôles et droits ; donner un rôle à un compte](partie-1/1-16-roles-et-droits.md) | Administrateur ; droits des rôles : super administrateur, Gestion des rôles (délégation) | **Utilisateurs**, **Rôles** | 🖥️ | ✅ |
 | 1-17 | [Rendre la double authentification obligatoire](partie-1/1-17-double-authentification-obligatoire.md) | Administrateur | **Paramètres** > Sécurité | 🖥️ | ✅ |
-| 1-19 | [Déposer les signatures des documents (qui signe quoi)](partie-1/1-19-signatures-des-documents.md) | Administrateur, directeur | **Paramètres** > Signatures | 🖥️ | ⏳ |
+| 1-18 | [Sauvegardes](partie-1/1-18-sauvegardes.md) | Administrateur, directeur (consultation) | **Sauvegardes** | 🖥️ | ✅ |
 
 ## Partie 2 — La rentrée
 

@@ -1,9 +1,9 @@
-// Partie 1 — Configurer l'établissement : captures des fiches 1-01 à 1-19 (1-18 retirée).
-// Ce qui est créé pour l'exemple (année 2027-2028, salle, compte, plan de paiement, signature) est supprimé
+// Partie 1 — Configurer l'établissement : captures des fiches 1-01 à 1-18.
+// Ce qui est créé pour l'exemple (année 2027-2028, salle, compte, plan de paiement) est supprimé
 // avant et après, et les réglages enregistrés le sont avec des valeurs stables : le script se
 // relance autant de fois qu'il faut. Fiches choisies : GUIDE_FICHES=1-05,1-11 (toutes par défaut).
 
-import { COMPTES, artisan, attendre, capturer, nouvellePage, ouvrir, seConnecter, tinker } from './outils.mjs';
+import { ADRESSE, COMPTES, artisan, attendre, capturer, nouvellePage, ouvrir, seConnecter, tinker } from './outils.mjs';
 
 const P = 'partie-1';
 const TEL_EXEMPLE = '+2250707009990';
@@ -15,12 +15,8 @@ const bouton = (zone, nom) => zone.getByRole('button', { name: nom, exact: true 
 
 /** Retire ce que les captures créent, pour repartir de l'état du jeu de démonstration. */
 function nettoyer() {
+    tinker("DB::table('jobs')->where('payload', 'like', '%LancerSauvegarde%')->delete();");
     tinker(`
-        foreach (DB::table('signatures')->where('nom', 'Bintou TOURÉ')->get() as $s) {
-            DB::table('signatures_documents')->where('signature_id', $s->id)->delete();
-            DB::table('signatures')->where('id', $s->id)->delete();
-            Illuminate\\Support\\Facades\\Storage::disk('local')->delete($s->image_chemin);
-        }
         $a = App\\Domaine\\Socle\\Modeles\\AnneeScolaire::query()->where('libelle', '2027-2028')->first();
         if ($a) { DB::table('periodes')->where('annee_scolaire_id', $a->id)->delete(); $a->delete(); }
         DB::table('salles')->where('nom', 'Salle 12')->delete();
@@ -41,9 +37,8 @@ function nettoyer() {
 const FICHES = {
     '1-01': etablissement, '1-02': entete, '1-03': annees, '1-04': matieres, '1-05': salles, '1-06': pieces,
     '1-07': evaluations, '1-08': vieScolaire, '1-09': finances, '1-10': frais, '1-11': plans, '1-12': communication,
-    '1-13': apparence, '1-14': modules, '1-15': comptes, '1-16': roles, '1-17': securite, '1-19': signatures,
+    '1-13': apparence, '1-14': modules, '1-15': comptes, '1-16': roles, '1-17': securite, '1-18': sauvegardes,
 };
-// 1-18 Sauvegardes : fiche retirée le 17/12/2026 (TalentSys ne fait plus de sauvegarde, demande du client).
 
 export async function executer(navigateur, mdp) {
     const choix = process.env.GUIDE_FICHES ? process.env.GUIDE_FICHES.split(',') : Object.keys(FICHES);
@@ -70,14 +65,12 @@ async function etablissement(navigateur, mdp) {
     await menu.click();
     await page.waitForURL(/parametres/);
     await attendre(page, 500);
-    // Depuis le 15/12/2026, la page ne montre que la fiche du campus ouvert, avec « Modifier » dans l'en-tête.
-    const carte = page.locator('main article').filter({ hasText: 'DEMO-C' }).first();
-    const modifier = bouton(page.locator('main'), 'Modifier');
+    const carte = page.locator('main section, main li, main article').filter({ hasText: 'DEMO-C' }).filter({ has: page.getByRole('button', { name: 'Modifier' }) }).last();
     await capturer(page, `${P}/1-01-2.png`, { zone: { x: 280, y: 64, width: 1086, height: 600 }, defiler: false, marques: [
         { cible: onglet(page, 'Établissement'), n: 2, pastille: 'haut' },
-        { cible: modifier, n: 3 },
+        { cible: bouton(carte, 'Modifier'), n: 3 },
     ] });
-    await modifier.click();
+    await bouton(carte, 'Modifier').click();
     await attendre(page, 500);
     const p = panneau(page);
     await p.locator('#champ-form-signataire_nom').fill('Bintou TOURÉ');
@@ -376,7 +369,7 @@ async function apparence(navigateur, mdp) {
     await capturer(page, `${P}/1-13-1.png`, { zone: logo, marques: [{ cible: logo.getByText('Choisir un logo').first(), n: 1, pastille: 'haut' }] });
     const couleur = section(page, 'Couleur principale');
     await capturer(page, `${P}/1-13-2.png`, { zone: couleur, marques: [
-        { cible: couleur.getByText('Nuancier').first(), n: 2 },
+        { cible: couleur.getByText('Teintes proposées').first(), n: 2 },
         { cible: bouton(couleur, 'Enregistrer la couleur'), n: 3 },
     ] });
     const accueil = section(page, 'Page d’accueil');
@@ -510,51 +503,23 @@ async function securite(navigateur, mdp) {
     await page.context().close();
 }
 
-// 1-19 Signatures des documents -------------------------------------------------------------------
-async function signatures(navigateur, mdp) {
-    const page = await session(navigateur, 'administrateur', mdp, '/parametres/entete');
-    await capturer(page, `${P}/1-19-1.png`, { zone: { x: 280, y: 64, width: 1086, height: 260 }, defiler: false, marques: [
-        { cible: onglet(page, 'Signatures'), n: 1, pastille: 'haut' },
-    ] });
-    await onglet(page, 'Signatures').click();
-    await page.waitForURL(/parametres\/signatures/);
+// 1-18 Sauvegardes -----------------------------------------------------------------------------
+async function sauvegardes(navigateur, mdp) {
+    const page = await session(navigateur, 'administrateur', mdp);
+    const menu = page.locator('aside nav').getByRole('link', { name: 'Sauvegardes' });
+    await menu.click();
+    await page.waitForURL(/sauvegardes/);
     await attendre(page, 600);
-    const main = page.locator('main');
-    const ajouter = bouton(main, 'Ajouter une signature');
-    await capturer(page, `${P}/1-19-2.png`, { zone: { x: 280, y: 64, width: 1086, height: 600 }, defiler: false, marques: [{ cible: ajouter, n: 2 }] });
-    await ajouter.click();
-    await attendre(page, 500);
-    const p = panneau(page);
-    await p.getByLabel('Nom du signataire').fill('Bintou TOURÉ');
-    await p.getByLabel('Fonction').fill('La Directrice');
-    // Une signature tracée dans le navigateur, déposée comme un fichier PNG.
-    const image = await page.evaluate(() => {
-        const toile = document.createElement('canvas');
-        toile.width = 600; toile.height = 200;
-        const c = toile.getContext('2d');
-        c.strokeStyle = '#1b2c6e'; c.lineWidth = 6; c.lineCap = 'round';
-        c.beginPath(); c.moveTo(40, 130);
-        for (let x = 40; x <= 520; x += 8) c.lineTo(x, 110 + 50 * Math.sin(x / 38) * Math.cos(x / 140));
-        c.moveTo(70, 170); c.lineTo(540, 150); c.stroke();
-        return toile.toDataURL('image/png').split(',')[1];
-    });
-    await p.locator('input[type=file]').setInputFiles({ name: 'signature.png', mimeType: 'image/png', buffer: Buffer.from(image, 'base64') });
-    await attendre(page, 1200);
-    const certificat = p.getByRole('checkbox', { name: /^Certificat de scolarité/ });
-    const bulletin = p.getByRole('checkbox', { name: /^Bulletin de notes/ });
-    await certificat.check();
-    await bulletin.check();
-    await p.getByLabel('Nom du signataire').scrollIntoViewIfNeeded();
-    await capturer(page, `${P}/1-19-3.png`, { zone: p, marge: 0, defiler: false, marques: [
-        { cible: p.getByLabel('Nom du signataire'), n: 3, pastille: 'haut' },
-        { cible: p.getByLabel('Fonction'), n: 4, pastille: 'haut' },
-        { cible: p.getByText('Remplacer l’image').first(), n: 5, pastille: 'droite' },
-        { cible: certificat.locator('xpath=ancestor::label[1]'), n: 6, pastille: 'droite' },
-    ] });
-    const enregistrer = bouton(p, 'Enregistrer');
-    await capturer(page, `${P}/1-19-4.png`, { zone: p, marge: 0, defiler: false, marques: [{ cible: enregistrer, n: 7, pastille: 'haut' }] });
-    await enregistrer.click();
-    await attendre(page, 1200);
-    await capturer(page, `${P}/1-19-resultat.png`, { zone: { x: 280, y: 64, width: 1086, height: 700 }, defiler: false });
+    const lancer = bouton(page.locator('main'), 'Sauvegarder maintenant');
+    await capturer(page, `${P}/1-18-1.png`, { zone: { x: 0, y: 0, width: 1366, height: 600 }, defiler: false, marques: [{ cible: menu, n: 1 }, { cible: lancer, n: 2 }] });
+    await lancer.click();
+    await attendre(page, 800);
+    await capturer(page, `${P}/1-18-2.png`, { zone: page.locator('[aria-live=polite] > div').first(), marge: 16, defiler: false });
+    // La sauvegarde reste dans la file d'attente : elle n'est pas exécutée ici (elle écrirait une archive
+    // dans le dossier storage du poste) ; nettoyer() la retire. On montre le réglage automatique.
+    const auto = page.getByLabel('Sauvegarde automatique');
+    await auto.scrollIntoViewIfNeeded();
+    await capturer(page, `${P}/1-18-3.png`, { zone: auto.locator('xpath=..'), marge: 20, marques: [{ cible: auto, n: 3, pastille: 'droite' }] });
     await page.context().close();
+    void ADRESSE;
 }

@@ -191,9 +191,7 @@ class SecuriteComptesTest extends FeatureTestCase
     public function test_6_le_super_administrateur_consulte_et_gere_tous_les_campus(): void
     {
         $this->connecter($this->super, $this->campus2);
-        // Depuis le 15/12/2026, la page s'ouvre sur le campus choisi ; « Tous les campus » montre le reste.
-        $this->get(route('utilisateurs'))->assertOk()->assertSee('KONE')->assertDontSee('TRAORE');
-        $this->get(route('utilisateurs', ['campus' => 'tous']))->assertOk()->assertSee('KONE')->assertSee('TRAORE')->assertSee('YAO');
+        $this->get(route('utilisateurs'))->assertOk()->assertSee('KONE')->assertSee('TRAORE')->assertSee('YAO');
 
         $composant = Livewire::test(ListeUtilisateurs::class)->call('reinitialiser', $this->prof3->id);
         $this->assertTrue(Hash::check($composant->get('motDePasseAffiche'), $this->prof3->fresh()->password));

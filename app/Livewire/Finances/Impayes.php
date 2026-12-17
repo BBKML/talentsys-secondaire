@@ -2,13 +2,11 @@
 
 namespace App\Livewire\Finances;
 
-use App\Domaine\Communication\Modeles\MessageSortant;
 use App\Domaine\Communication\Services\Messagerie;
 use App\Domaine\Communication\Services\ModelesMessages;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Finances\Modeles\Relance;
-use App\Domaine\Finances\Modeles\TypeFrais;
 use App\Domaine\Finances\Services\Impayes as ServiceImpayes;
 use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
@@ -35,9 +33,6 @@ class Impayes extends Component
 
     public string $anciennete = 'toutes';
 
-    /** Un type de frais, ou tous (demande du responsable, 17/12/2026). */
-    public string $typeFraisId = '';
-
     /** @var list<int|string> */
     public array $inscriptionsSelectionnees = [];
 
@@ -59,11 +54,6 @@ class Impayes extends Component
     }
 
     public function updatedClasseId(): void
-    {
-        $this->resetPage();
-    }
-
-    public function updatedTypeFraisId(): void
     {
         $this->resetPage();
     }
@@ -152,7 +142,7 @@ class Impayes extends Component
 
         $erreurs = [];
         $apercusRestants = [];
-        $messages = [];
+        $envoyees = 0;
         $annee = AnneeScolaire::active();
         if ($annee === null) {
             $this->addError('envoi', 'Aucune année scolaire active. Activez une année dans Paramètres avant d’envoyer une relance.');
@@ -172,21 +162,16 @@ class Impayes extends Component
             }
 
             try {
-                $relance = $impayes->envoyerEmail($inscription, $this->auteur(), $apercu['message'], $modeles, $messagerie, $entite);
-                $messages[] = $relance->message_sortant_id;
+                $impayes->envoyerEmail($inscription, $this->auteur(), $apercu['message'], $modeles, $messagerie, $entite);
+                $envoyees++;
             } catch (RegleMetierException $erreur) {
                 $erreurs[] = $apercu['nom'].': '.$erreur->getMessage();
                 $apercusRestants[$id] = $apercu;
             }
         }
 
-        if ($messages !== []) {
-            // Les premières partent pendant l'action, les autres juste après la page : on annonce ce qui est vraiment parti.
-            $parties = MessageSortant::query()->whereKey($messages)->where('statut', MessageSortant::ENVOYE)->count();
-            $attente = count($messages) - $parties;
-            $this->dispatch('notifier', message: $attente === 0
-                ? "$parties relance(s) envoyée(s)."
-                : "$parties relance(s) envoyée(s), $attente en cours d’envoi.");
+        if ($envoyees > 0) {
+            $this->dispatch('notifier', message: "$envoyees relance(s) mise(s) dans la file d’envoi.");
         }
         if ($erreurs !== []) {
             $this->addError('envoi', implode(' ', $erreurs));
@@ -247,16 +232,12 @@ class Impayes extends Component
     {
         $annee = AnneeScolaire::active();
 
-        $types = TypeFrais::query()->actifs()->get();
-        $frais = $this->typeFraisId !== '' ? $types->firstWhere('id', (int) $this->typeFraisId) : null;
-        $toutes = $impayes->liste($this->classeId !== '' ? (int) $this->classeId : null, $this->anciennete, $frais?->id);
+        $toutes = $impayes->liste($this->classeId !== '' ? (int) $this->classeId : null, $this->anciennete);
         $page = min($this->getPage(), max(1, (int) ceil($toutes->count() / self::PAR_PAGE)));
 
         return view('livewire.finances.impayes', [
             'lignes' => new LengthAwarePaginator($toutes->forPage($page, self::PAR_PAGE)->values(), $toutes->count(), self::PAR_PAGE, $page),
             'totalEchu' => $toutes->sum('total'),
-            'types' => $types,
-            'fraisChoisi' => $frais,
             'classes' => $annee === null ? collect() : Classe::query()
                 ->where('annee_scolaire_id', $annee->id)->orderBy('nom')->get(),
             'relances' => Relance::query()->with(['inscription.eleve', 'auteur', 'messageSortant'])

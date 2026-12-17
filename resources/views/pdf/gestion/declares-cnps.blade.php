@@ -19,10 +19,5 @@
             @endforelse
         </tbody>
     </table>
-    @if ($signature ?? null)
-        <p style="margin-top: 24pt;">Certifié exact, le {{ now()->format('d/m/Y') }}.</p>
-        <div style="width: 45%;">@include('pdf.partiels.signature', ['signature' => $signature, 'cachet' => $cachet ?? null, 'titre' => 'Le directeur', 'nom' => '', 'hauteur' => 50])</div>
-    @else
-        <p style="margin-top: 24pt;">Certifié exact, le {{ now()->format('d/m/Y') }}.<br><br>Le directeur</p>
-    @endif
+    <p style="margin-top: 24pt;">Certifié exact, le {{ now()->format('d/m/Y') }}.<br><br>Le directeur</p>
 @endsection

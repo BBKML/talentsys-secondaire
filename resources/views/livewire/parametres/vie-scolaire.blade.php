@@ -5,19 +5,20 @@
     <form wire:submit="enregistrer" class="flex flex-col gap-6">
         <x-ui.panneau titre="L’appel">
             <div class="flex flex-col gap-4 px-5 pt-1 pb-5">
+                <p class="text-courant text-texte-2">Par demi-journée, l’appel se fait le matin et l’après-midi (souvent par l’éducateur). Par séance, l’enseignant indique l’heure de son cours, en attendant l’emploi du temps.</p>
                 <div class="max-w-xs">
-                    <x-ui.selecteur libelle="Mode d’appel" nom="modeAppel" wire:model.live="modeAppel">
+                    <x-ui.selecteur libelle="Mode d’appel" nom="modeAppel" wire:model="modeAppel">
                         <option value="demi_journee">Par demi-journée</option>
                         <option value="seance">Par séance</option>
                     </x-ui.selecteur>
                 </div>
-                @if ($modeAppel === 'seance')
-                    <p class="max-w-2xl text-courant text-texte-2">Chaque enseignant fait l’appel à son cours. Si l’emploi du temps est publié, il donne l’heure et la durée du cours. Sinon, l’enseignant les indique en faisant l’appel : 1, 2, 3 ou 4 heures de cours.</p>
-                    @include('livewire.parametres.partiels.heure-de-cours')
-                @else
-                    <p class="max-w-2xl text-courant text-texte-2">L’appel se fait une fois le matin et une fois l’après-midi, souvent par l’éducateur. Les durées disent combien d’heures compter à un élève absent.</p>
-                    @include('livewire.parametres.partiels.horaires-journee')
-                @endif
+                <div class="grid max-w-2xl grid-cols-3 gap-4 max-sm:grid-cols-1">
+                    <x-ui.champ libelle="Début du matin" nom="debutMatin" type="time" wire:model="debutMatin" />
+                    <x-ui.champ libelle="Durée du matin (minutes)" nom="minutesMatin" type="number" min="30" max="480" wire:model="minutesMatin" />
+                    <x-ui.champ libelle="Durée d’une séance (minutes)" nom="minutesSeance" type="number" min="15" max="240" wire:model="minutesSeance" />
+                    <x-ui.champ libelle="Début de l’après-midi" nom="debutApresMidi" type="time" wire:model="debutApresMidi" />
+                    <x-ui.champ libelle="Durée de l’après-midi (minutes)" nom="minutesApresMidi" type="number" min="30" max="480" wire:model="minutesApresMidi" />
+                </div>
                 <div class="max-w-xs"><x-ui.champ libelle="Appel en retard : jours accordés à l’enseignant" nom="joursAppelRetard" type="number" min="0" max="30" wire:model="joursAppelRetard" aide="Pour recopier une liste d’appel papier (coupure, pas de connexion). 0 : le jour même seulement. La vie scolaire, elle, saisit à toute date." /></div>
                 <fieldset class="flex flex-col gap-2">
                     <legend class="mb-1 text-sm font-semibold text-texte">Jours de classe</legend>
@@ -28,17 +29,6 @@
                     </div>
                     @error('jours') <p class="text-sm text-erreur">{{ $message }}</p> @enderror
                 </fieldset>
-            </div>
-        </x-ui.panneau>
-        <x-ui.panneau titre="Autres horaires">
-            <div class="flex flex-col gap-4 px-5 pt-1 pb-5">
-                @if ($modeAppel === 'seance')
-                    <p class="max-w-2xl text-courant text-texte-2">Ces horaires ne changent pas les heures comptées à l’appel. Ils servent aux retards à l’entrée et aux élèves que l’infirmerie renvoie chez eux.</p>
-                    @include('livewire.parametres.partiels.horaires-journee')
-                @else
-                    <p class="max-w-2xl text-courant text-texte-2">Cette durée ne sert pas à l’appel par demi-journée. Elle est proposée dans le cahier de textes et pour les rattrapages des enseignants.</p>
-                    @include('livewire.parametres.partiels.heure-de-cours')
-                @endif
             </div>
         </x-ui.panneau>
         <x-ui.panneau titre="Retards">

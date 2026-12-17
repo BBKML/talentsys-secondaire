@@ -45,9 +45,7 @@ return [
             'port' => env('MAIL_PORT', 2525),
             'username' => env('MAIL_USERNAME'),
             'password' => env('MAIL_PASSWORD'),
-            // Envoi direct : sans internet, l'action attend au plus ce délai (en secondes) avant que
-            // l'e-mail ne reste dans la file (sans valeur, PHP attendait 60 secondes).
-            'timeout' => (int) env('MAIL_TIMEOUT', 10),
+            'timeout' => null,
             'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
         ],
 

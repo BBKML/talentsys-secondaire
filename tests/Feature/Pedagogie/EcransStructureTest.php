@@ -3,7 +3,6 @@
 namespace Tests\Feature\Pedagogie;
 
 use App\Domaine\Pedagogie\Modeles\Classe;
-use App\Domaine\Pedagogie\Modeles\Cycle;
 use App\Domaine\Pedagogie\Modeles\Matiere;
 use App\Domaine\Pedagogie\Modeles\Niveau;
 use App\Domaine\Pedagogie\Modeles\Salle;
@@ -129,14 +128,6 @@ class EcransStructureTest extends FeatureTestCase
         $premiere = Niveau::query()->where('code', '1ère')->firstOrFail();
 
         $this->get(route('parametres.niveaux'))->assertOk()->assertSee('Sciences expérimentales')->assertSee('LV2 Espagnol');
-
-        // Défaut du 15/12/2026 : ouvrir un niveau plantait (cycle chargé en cachette, interdit hors production).
-        $examen = (string) Cycle::query()->whereKey($premiere->cycle_id)->value('examen');
-        $this->assertNotSame('', $examen);
-        Livewire::test(NiveauxSeries::class)
-            ->call('editerNiveau', $premiere->id)
-            ->assertSet('panneau', 'niveau')
-            ->assertSee("Niveau d'examen ({$examen})", false);
 
         Livewire::test(NiveauxSeries::class)
             ->call('creerSerie')

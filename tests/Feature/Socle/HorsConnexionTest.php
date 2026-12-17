@@ -2,10 +2,12 @@
 
 namespace Tests\Feature\Socle;
 
+use App\Domaine\Communication\Jobs\EnvoyerMessage;
 use App\Domaine\Communication\Modeles\MessageSortant;
 use App\Domaine\Communication\Services\Messagerie;
 use App\Domaine\Socle\Services\EntiteCourante;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Queue;
 use Tests\FeatureTestCase;
 
 /**
@@ -31,6 +33,7 @@ class HorsConnexionTest extends FeatureTestCase
 
     public function test_les_emails_abandonnes_pendant_la_coupure_repartent_au_retour_de_la_connexion(): void
     {
+        Queue::fake();
         $messagerie = app(Messagerie::class);
         $recent = $messagerie->email('parent@example.test', 'Absence', 'Votre enfant était absent.');
         $ancien = $messagerie->email('vieux@example.test', 'Ancien', 'Message ancien.');
@@ -38,13 +41,14 @@ class HorsConnexionTest extends FeatureTestCase
         $recent->update(['statut' => MessageSortant::ABANDONNE]);
         $ancien->update(['statut' => MessageSortant::ABANDONNE]);
         $ancien->forceFill(['created_at' => now()->subHours(73)])->save();
-        $recent->forceFill(['created_at' => now()->subHours(2), 'tentatives' => 5])->save();
         $envoye->update(['statut' => MessageSortant::ENVOYE]);
+        Queue::fake();
 
-        $this->artisan('talensys:relancer-emails')->expectsOutputToContain('1 e-mail(s) abandonné(s) relancé(s) ; 1 e-mail(s) parti(s).')->assertSuccessful();
+        $this->artisan('talensys:relancer-emails')->expectsOutputToContain('1 e-mail(s) remis dans la file.')->assertSuccessful();
 
+        Queue::assertPushed(EnvoyerMessage::class, 1);
         $statuts = app(EntiteCourante::class)->sansCloisonnement(fn () => MessageSortant::query()->orderBy('id')->pluck('statut')->all());
-        $this->assertSame([MessageSortant::ENVOYE, MessageSortant::ABANDONNE, MessageSortant::ENVOYE], $statuts,
+        $this->assertSame([MessageSortant::EN_ATTENTE, MessageSortant::ABANDONNE, MessageSortant::ENVOYE], $statuts,
             'Au-delà de 72 heures, l’adresse est sans doute fausse : le message reste abandonné.');
     }
 }

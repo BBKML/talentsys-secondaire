@@ -38,7 +38,9 @@
     <table class="signature"><tr>
         <td style="width: 55%;">Arrêtée à {{ count($lignes) }} candidat(s), le {{ now()->format('d/m/Y') }}</td>
         <td style="text-align: center;">
-            @include('pdf.partiels.signature', ['signature' => $signature ?? null, 'cachet' => $cachet, 'titre' => $entite->signataire_titre ?? 'Le chef d’établissement', 'nom' => $entite->signataire_nom, 'hauteur' => 60])
+            <div style="font-weight: 600;">{{ $entite->signataire_titre ?? 'Le chef d’établissement' }}</div>
+            @if ($cachet)<img src="{{ $cachet }}" alt="" style="max-height: 70pt; max-width: 150pt; margin: 4pt 0;">@else<div style="height: 50pt;"></div>@endif
+            <div>{{ $entite->signataire_nom }}</div>
         </td>
     </tr></table>
 </body>

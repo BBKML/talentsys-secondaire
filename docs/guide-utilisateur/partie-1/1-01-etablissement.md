@@ -20,9 +20,9 @@ roles: administrateur
    ![Menu Paramètres](../images/partie-1/1-01-1.png)
 
 2. Restez sur l'onglet **Établissement**.
-3. La page montre la fiche du campus ouvert dans le menu. Cliquez sur **Modifier**, en haut à droite.
+3. Sur la carte de votre campus, cliquez sur **Modifier**.
 
-   ![Fiche du campus et bouton Modifier](../images/partie-1/1-01-2.png)
+   ![Carte du campus et bouton Modifier](../images/partie-1/1-01-2.png)
 
 4. Complétez les champs : **Nom**, **Sigle**, **Code**, **Adresse**, **Téléphone**, **E-mail**, **Numéro d'autorisation**.
 5. Descendez jusqu'à **Signataire (facultatif)**. Tapez le nom de la personne qui signe, par exemple « Bintou TOURÉ ».
@@ -30,24 +30,23 @@ roles: administrateur
 
    ![Signataire et titre du signataire](../images/partie-1/1-01-3.png)
 
-7. Plus bas, sous **Logo des documents** et **Cachet et signature**, cliquez sur **Choisir une image** pour ajouter chaque image. Pour imprimer la signature de chaque signataire sur ses documents, déposez seulement le cachet ici et les signatures dans l'onglet **Signatures** (fiche [1-19](1-19-signatures-des-documents.md)).
+7. Plus bas, sous **Logo des documents** et **Cachet et signature**, cliquez sur **Choisir une image** pour ajouter chaque image.
 8. Cliquez sur **Enregistrer**.
 
    ![Bouton Enregistrer du panneau](../images/partie-1/1-01-4.png)
 
 ## Résultat
 
-Le message « Campus modifié. » s'affiche en bas à gauche. La fiche du campus montre le signataire.
+Le message « Entité modifiée. » s'affiche en bas à gauche. La carte du campus montre le signataire.
 
-![Fiche du campus avec le signataire](../images/partie-1/1-01-resultat.png)
+![Carte du campus avec le signataire](../images/partie-1/1-01-resultat.png)
 
 ## ⚠️ Attention
 
 - Le nom, le signataire et le numéro d'autorisation **apparaissent sur les documents officiels**. Vérifiez l'orthographe et les accents.
-- Une information marquée « à compléter » ou « à désigner » manque encore.
-- Vous gérez plusieurs campus ? Choisissez d'abord le campus dans le menu de gauche : la page ne montre et ne modifie que celui-là.
+- Une carte qui affiche « à compléter » ou « à désigner » indique une information manquante.
 - **Responsable du campus** doit être un compte qui a déjà un rôle dans ce campus. Créez d'abord le compte (fiche [1-15](1-15-comptes-du-personnel.md)).
 
 ## 💡 Astuce
 
-Chaque campus a sa fiche, son signataire et son cachet. Pour ajouter un campus, en désactiver un, changer le siège du groupe ou saisir les temps de trajet entre campus, le super administrateur passe par la page **Tous les campus** (lien sous le nom du campus, dans le menu).
+Vous avez plusieurs campus ? Cliquez sur **Ajouter un campus** en haut à droite. Chaque campus a sa carte, son signataire et son cachet.

@@ -13,12 +13,10 @@ use App\Domaine\Gestion\Modeles\BulletinPaie;
 use App\Domaine\Gestion\Modeles\Contrat;
 use App\Domaine\Gestion\Paie\Calcul;
 use App\Domaine\Socle\Documents\Pdf;
-use App\Domaine\Socle\Enums\DocumentSigne;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Services\EntiteCourante;
 use App\Domaine\Socle\Services\Modules;
-use App\Domaine\Socle\Services\Signatures;
 use App\Domaine\Socle\Support\Montant;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
@@ -50,7 +48,6 @@ final class Paie
         private readonly TauxPaie $taux,
         private readonly Calcul $calcul,
         private readonly Pdf $pdf,
-        private readonly Signatures $signatures,
     ) {}
 
     /**
@@ -524,16 +521,11 @@ final class Paie
     {
         $fiche->loadMissing(['personnel', 'contrat', 'remplace']);
 
-        $entite = Entite::query()->findOrFail($fiche->entite_id);
-
         return [
             'fiche' => $fiche,
-            'entite' => $entite,
+            'entite' => Entite::query()->findOrFail($fiche->entite_id),
             'mois' => $this->moisEnTexte($fiche->mois),
             'directeur' => $directeur,
-            // Apposée à la validation, comme au Supérieur : le PDF est figé à ce moment.
-            'signature' => $this->signatures->pour($fiche->estVacation() ? DocumentSigne::FicheVacation : DocumentSigne::BulletinPaie, $entite->id),
-            'cachet' => $this->signatures->cachet($entite),
         ];
     }
 

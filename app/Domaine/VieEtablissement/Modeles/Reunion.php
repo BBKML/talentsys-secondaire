@@ -24,10 +24,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $titre
  * @property CarbonImmutable $debut_le
  * @property string|null $lieu
- * @property bool $en_ligne
- * @property int $duree_minutes
- * @property string|null $salle
- * @property string|null $lien_externe
  * @property string|null $ordre_du_jour
  * @property StatutReunion $statut
  * @property CarbonImmutable|null $convoquee_le
@@ -46,7 +42,7 @@ class Reunion extends Model
     use Journalise;
 
     protected $fillable = [
-        'entite_id', 'type', 'titre', 'debut_le', 'lieu', 'en_ligne', 'duree_minutes', 'salle', 'lien_externe', 'ordre_du_jour', 'statut', 'convoquee_le',
+        'entite_id', 'type', 'titre', 'debut_le', 'lieu', 'ordre_du_jour', 'statut', 'convoquee_le',
         'pv_contenu', 'pv_chemin', 'pv_version', 'pv_valide_le', 'pv_valide_par', 'pv_motif_correction', 'motif_annulation', 'creee_par',
     ];
 
@@ -59,8 +55,6 @@ class Reunion extends Model
             'convoquee_le' => 'immutable_datetime',
             'pv_valide_le' => 'immutable_datetime',
             'pv_version' => 'integer',
-            'en_ligne' => 'boolean',
-            'duree_minutes' => 'integer',
         ];
     }
 
@@ -80,12 +74,6 @@ class Reunion extends Model
     public function personnels(): BelongsToMany
     {
         return $this->belongsToMany(Personnel::class, 'reunion_personnel');
-    }
-
-    /** Fin prévue de la réunion (début + durée). */
-    public function finPrevue(): CarbonImmutable
-    {
-        return $this->debut_le->addMinutes($this->duree_minutes);
     }
 
     /** @return BelongsTo<User, $this> */

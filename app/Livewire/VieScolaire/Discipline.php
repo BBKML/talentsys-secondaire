@@ -68,10 +68,6 @@ class Discipline extends Component
     /** @var list<array{nom: string, qualite: string}> */
     public array $membres = [];
 
-    /** @var array<string, string> qualité => nom proposé, pour savoir quel nom l'utilisateur a remplacé */
-    #[Locked]
-    public array $nomsProposes = [];
-
     public string $decision = '';
 
     public bool $avecSanction = false;
@@ -132,9 +128,6 @@ class Discipline extends Component
         abort_unless($this->elevesPermis()->whereKey($inscriptionId)->exists(), 404);
         $this->inscriptionId = $inscriptionId;
         $this->recherche = '';
-        if ($this->panneau === 'convoquer') {
-            $this->reproposer();
-        }
     }
 
     public function enregistrerSanction(Sanctions $sanctions): void
@@ -200,37 +193,23 @@ class Discipline extends Component
         $this->authorize('sanctions.prononcer');
         $this->resetErrorBag();
         $this->recherche = '';
-        $this->inscriptionId = $inscriptionId !== null && $this->elevesPermis()->whereKey($inscriptionId)->exists() ? $inscriptionId : null;
+        $this->inscriptionId = $inscriptionId;
         $this->convocation = [
             'motif_disciplinaire_id' => MotifDisciplinaire::query()->where('actif', true)->orderBy('libelle')->value('id'),
             'faits' => '', 'date' => CarbonImmutable::today()->addWeek()->toDateString(), 'heure' => '10:00',
         ];
-        $this->membres = $this->compositionProposee();
-        $this->nomsProposes = array_column($this->membres, 'nom', 'qualite');
+        $this->membres = [
+            ['nom' => '', 'qualite' => 'Chef d’établissement, président'],
+            ['nom' => '', 'qualite' => 'Censeur'],
+            ['nom' => '', 'qualite' => 'Professeur principal'],
+            ['nom' => '', 'qualite' => 'Représentant des parents'],
+        ];
         $this->panneau = 'convoquer';
     }
 
     public function ajouterMembre(): void
     {
         $this->membres[] = ['nom' => '', 'qualite' => ''];
-    }
-
-    public function retirerMembre(int $rang): void
-    {
-        unset($this->membres[$rang]);
-        $this->membres = array_values($this->membres);
-    }
-
-    /** Un nom choisi dans la liste remplit la qualité restée vide (fonction de la personne, ou qualité au dernier conseil). */
-    public function updatedMembres(mixed $valeur, string $cle): void
-    {
-        if (! preg_match('/^(\d+)\.nom$/', $cle, $trouve) || trim((string) ($this->membres[(int) $trouve[1]]['qualite'] ?? 'x')) !== '') {
-            return;
-        }
-        $qualite = app(ConseilsDiscipline::class)->suggestions()['noms'][trim((string) $valeur)] ?? null;
-        if ($qualite !== null) {
-            $this->membres[(int) $trouve[1]]['qualite'] = $qualite;
-        }
     }
 
     public function convoquer(ConseilsDiscipline $conseils): void
@@ -317,36 +296,6 @@ class Discipline extends Component
         return $requete;
     }
 
-    /** @return list<array{nom: string, qualite: string}> */
-    private function compositionProposee(): array
-    {
-        $inscription = $this->inscriptionId ? Inscription::query()->find($this->inscriptionId) : null;
-
-        return app(ConseilsDiscipline::class)->compositionProposee(app(EntiteCourante::class)->principale(), $inscription);
-    }
-
-    /**
-     * L'élève choisi après l'ouverture : les noms propres à sa classe (professeur principal, éducateur,
-     * représentant des parents) remplacent ceux proposés, jamais un nom que l'utilisateur a changé.
-     */
-    private function reproposer(): void
-    {
-        $proposition = $this->compositionProposee();
-        foreach ($proposition as $propose) {
-            foreach ($this->membres as $rang => $membre) {
-                if ($membre['qualite'] !== $propose['qualite']) {
-                    continue;
-                }
-                $actuel = trim($membre['nom']);
-                if ($actuel === '' || $actuel === ($this->nomsProposes[$propose['qualite']] ?? null)) {
-                    $this->membres[$rang]['nom'] = $propose['nom'];
-                }
-                break;
-            }
-        }
-        $this->nomsProposes = array_column($proposition, 'nom', 'qualite');
-    }
-
     private function dateHeure(string $date, string $heure): ?CarbonImmutable
     {
         if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || ! preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $heure)) {
@@ -407,7 +356,6 @@ class Discipline extends Component
             'typesConseil' => TypeSanction::query()->where('actif', true)->orderBy('gravite')->get(),
             'motifs' => MotifDisciplinaire::query()->where('actif', true)->orderBy('libelle')->get(),
             'exclusionTemporaire' => TypeSanction::query()->where('code', TypeSanction::EXCLUSION_TEMPORAIRE)->value('id'),
-            'suggestionsMembres' => in_array($this->panneau, ['convoquer', 'tenir'], true) ? app(ConseilsDiscipline::class)->suggestions() : ['noms' => [], 'qualites' => []],
         ]);
     }
 }

@@ -19,19 +19,12 @@ class EnTetesSecurite
         $nonce = Vite::useCspNonce();
         $reponse = $suite($requete);
 
-        // Salle d'une réunion en ligne (SalleReunionController) : le serveur Jitsi est admis sur cette
-        // page seule, pour son script, sa fenêtre intégrée, le micro, la caméra et le partage d'écran.
-        $visio = $requete->attributes->get('origine_visio');
-        $visio = is_string($visio) && preg_match('#^https://[a-z0-9.-]+(:\d+)?$#', $visio) ? $visio : null;
-
-        $reponse->headers->set('Content-Security-Policy', $this->politique($nonce, $visio));
+        $reponse->headers->set('Content-Security-Policy', $this->politique($nonce));
 
         $reponse->headers->set('X-Content-Type-Options', 'nosniff');
         $reponse->headers->set('X-Frame-Options', 'SAMEORIGIN');
         $reponse->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
-        $reponse->headers->set('Permissions-Policy', $visio === null
-            ? 'geolocation=(), microphone=(), camera=(self)'
-            : "geolocation=(), microphone=(self \"$visio\"), camera=(self \"$visio\"), display-capture=(self \"$visio\"), fullscreen=(self \"$visio\")");
+        $reponse->headers->set('Permissions-Policy', 'geolocation=(), microphone=(), camera=(self)');
         $reponse->headers->set('X-Robots-Tag', 'noindex, nofollow');
 
         if ($requete->isSecure()) {
@@ -47,7 +40,7 @@ class EnTetesSecurite
      * n'est pas retenue (livewire.csp_safe). 'wasm-unsafe-eval' : décodeurs d'images de pdf.js.
      * Styles en ligne admis : @livewireStyles et les attributs style posés par Alpine (x-show).
      */
-    private function politique(string $nonce, ?string $visio = null): string
+    private function politique(string $nonce): string
     {
         $developpement = [];
         if (Vite::isRunningHot()) {
@@ -58,14 +51,14 @@ class EnTetesSecurite
 
         return implode('; ', [
             "default-src 'self'",
-            'script-src '.$sources(array_filter(["'self'", "'nonce-{$nonce}'", "'unsafe-eval'", "'wasm-unsafe-eval'", $visio])),
+            'script-src '.$sources(["'self'", "'nonce-{$nonce}'", "'unsafe-eval'", "'wasm-unsafe-eval'"]),
             'style-src '.$sources(["'self'", "'unsafe-inline'"]),
             "img-src 'self' data: blob:",
             "media-src 'self' blob:",
             "font-src 'self' data:",
             'connect-src '.$sources(["'self'"]),
             "worker-src 'self' blob:",
-            "frame-src 'self' ".implode(' ', array_filter([...self::CADRES_VIDEO, $visio])),
+            "frame-src 'self' ".implode(' ', self::CADRES_VIDEO),
             "object-src 'none'",
             "base-uri 'self'",
             "form-action 'self'",

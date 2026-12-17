@@ -172,15 +172,10 @@ class Apparence extends Component
     public function render()
     {
         $normalisee = ServiceApparence::normaliser($this->couleur);
-        // Famille => [nuance => nom lu par les lecteurs d'écran].
-        $nuancier = collect(ServiceApparence::NUANCIER)->map(fn (array $nuances, string $famille) => collect($nuances)
-            ->mapWithKeys(fn (string $hex, int $rang) => [$hex => ServiceApparence::nomNuance($famille, $rang, $hex)])->all())->all();
 
         return view('livewire.parametres.apparence', [
             'entite' => $this->entite(),
-            'nuancier' => $nuancier,
-            // Les noms des familles ne sont plus écrits sur la grille : celui de la nuance choisie l'est dessous.
-            'nomChoisi' => $normalisee === null ? null : (array_merge(...array_values($nuancier))[$normalisee] ?? null),
+            'proposees' => ServiceApparence::PROPOSEES,
             'espaces' => ServiceApparence::ESPACES,
             'suitPrincipale' => $this->espace !== 'administration' && app(ServiceApparence::class)->propre($this->entite()->id, $this->espace) === null,
             'apercu' => $normalisee,

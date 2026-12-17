@@ -48,7 +48,7 @@ export function environnement() {
         MAIL_MAILER: 'log',
         QUEUE_CONNECTION: 'database',
         APP_URL: ADRESSE,
-        // mysqldump et mysql (copie de la base de démonstration) : ceux de Laragon s'ils ne sont pas déjà dans le PATH.
+        // mysqldump et mysql (sauvegardes) : ceux de Laragon s'ils ne sont pas déjà dans le PATH.
         PATH: [process.env.PATH, process.env.TALENSYS_MYSQL_BIN ?? 'C:/laragon/bin/mysql/mysql-8.4.3-winx64/bin'].filter(Boolean).join(process.platform === 'win32' ? ';' : ':'),
     };
 }

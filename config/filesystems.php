@@ -33,7 +33,7 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            // S-07 : aucune route /storage/{path} sur le disque privé (pièces, photos) ;
+            // S-07 : aucune route /storage/{path} sur le disque privé (pièces, photos, sauvegardes) ;
             // l'application sert ses fichiers par ses contrôleurs, après vérification des droits.
             'serve' => false,
             'throw' => false,

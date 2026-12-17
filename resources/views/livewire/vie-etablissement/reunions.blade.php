@@ -29,14 +29,7 @@
                                 <tr wire:key="reunion-{{ $reunion->id }}">
                                     <td class="whitespace-nowrap tabular-nums">{{ $reunion->debut_le->format('d/m/Y H\hi') }}</td>
                                     <td><a href="{{ route('reunions.fiche', $reunion->id) }}" wire:navigate class="font-semibold hover:text-encre-700">{{ $reunion->titre }}</a><span class="block text-sm text-texte-2">{{ $reunion->type->libelle() }}</span></td>
-                                    <td>
-                                        @if ($reunion->en_ligne)
-                                            <x-ui.etiquette ton="info">En ligne</x-ui.etiquette>
-                                            @if ($reunion->lieu)<span class="block text-sm text-texte-2">ou {{ $reunion->lieu }}</span>@endif
-                                        @else
-                                            {{ $reunion->lieu ?? '—' }}
-                                        @endif
-                                    </td>
+                                    <td>{{ $reunion->lieu ?? '—' }}</td>
                                     <td class="tabular-nums">{{ $reunion->convoquee_le ? $reunion->participants_count : 'Pas encore' }}</td>
                                     <td>
                                         @if ($reunion->statut->value === 'annulee')
@@ -70,23 +63,8 @@
                 <x-ui.champ libelle="Titre" nom="saisie.titre" wire:model="saisie.titre" facultatif aide="Par défaut, le type de réunion." />
                 <div class="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
                     <x-ui.champ libelle="Date et heure" nom="saisie.debut_le" type="datetime-local" wire:model="saisie.debut_le" />
-                    <x-ui.selecteur libelle="Durée" nom="saisie.duree_minutes" wire:model="saisie.duree_minutes">
-                        @foreach (['30' => '30 minutes', '45' => '45 minutes', '60' => '1 heure', '90' => '1 h 30', '120' => '2 heures', '180' => '3 heures', '240' => '4 heures'] as $minutes => $libelleDuree)
-                            <option value="{{ $minutes }}">{{ $libelleDuree }}</option>
-                        @endforeach
-                    </x-ui.selecteur>
+                    <x-ui.champ libelle="Lieu" nom="saisie.lieu" wire:model="saisie.lieu" facultatif />
                 </div>
-                {{-- Réunions en ligne (17/12/2026, comme TalentSys Supérieur) : chacun rejoint depuis son espace. --}}
-                <div class="flex flex-col gap-3 rounded-panneau border border-trait bg-fond p-4">
-                    <label class="flex items-start gap-2.5 text-courant">
-                        <input type="checkbox" wire:model.live="saisie.en_ligne" class="mt-0.5 size-[18px] shrink-0 accent-encre-600">
-                        <span class="flex flex-col"><span class="font-semibold">Réunion en ligne</span><span class="text-sm text-texte-2">Chacun la rejoint depuis son espace : le personnel dans « Mes réunions », les parents sur l’accueil du portail. La salle ouvre 30 minutes avant.</span></span>
-                    </label>
-                    @if ($saisie['en_ligne'] ?? false)
-                        <x-ui.champ libelle="Lien d’une autre plateforme" nom="saisie.lien_externe" wire:model="saisie.lien_externe" facultatif placeholder="https://meet.google.com/…" aide="Google Meet, Zoom, Teams… Sans lien, la salle de TalentSys (Jitsi Meet) est utilisée." />
-                    @endif
-                </div>
-                <x-ui.champ libelle="Lieu" nom="saisie.lieu" wire:model="saisie.lieu" facultatif :aide="($saisie['en_ligne'] ?? false) ? 'Pour une réunion à la fois sur place et en ligne.' : null" />
                 <div class="flex flex-col gap-1.5">
                     <label for="ordre-du-jour" class="text-sm font-semibold">Ordre du jour <span class="font-normal text-texte-2">(facultatif)</span></label>
                     <textarea id="ordre-du-jour" wire:model="saisie.ordre_du_jour" rows="4" class="rounded-champ border border-trait-fort px-3 py-2 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>

@@ -36,7 +36,6 @@ Vous trouvez chaque écran en un ou deux clics. Le nom de l'établissement et l'
 ## ⚠️ Attention
 
 - **Un écran dont vous avez besoin n'est pas dans le menu ?** Regardez d'abord dans **Aussi** (ou **Plus** sur téléphone). S'il n'y est pas, votre rôle n'y a pas accès : demandez à l'administrateur.
-- Si vous travaillez dans **plusieurs établissements**, le haut du menu indique « Vous travaillez dans » suivi du nom de l'établissement ouvert : vérifiez-le avant d'enregistrer. Pour passer dans l'autre, cliquez sur **Changer d'établissement** juste en dessous (sur téléphone, dans **Plus**) : la page de choix s'ouvre, avec votre rôle dans chaque établissement.
 - Si vous avez **plusieurs rôles**, par exemple enseignant et censeur, connectez-vous par **Administration** : vous y trouvez les écrans de tous vos rôles. Ceux qui ne tiennent pas dans le menu sont dans **Aussi**.
 
 ## 💡 Astuce

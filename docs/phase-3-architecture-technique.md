@@ -216,7 +216,7 @@ La source de vérité est `routes/console.php`. Trois tâches prévues ici n'ont
 - L'assistant web n'est disponible que si `storage/installe.lock` est absent, et avec le jeton affiché en console.
 - **Livraison :** une archive contenant `vendor/` et `public/build/`. L'établissement n'a besoin ni de Composer ni de Node.
 
-**Sauvegardes (SOC-09).** **Retirées le 17/12/2026** (demande du client, comme TalentSys Supérieur ; voir le tableau des écarts de `docs/README.md`) : ce qui suit décrit la conception d'origine. La sauvegarde de l'hébergeur protège désormais les données, et `talensys:mettre-a-jour` ne sauvegarde plus.
+**Sauvegardes (SOC-09).**
 
 - `talensys:sauvegarder` produit une archive ZIP de l'export SQL (`mysqldump --single-transaction`) et de `storage/app/prive`.
 - Options : chiffrement AES-256 par mot de passe, rotation (7 quotidiennes, 4 hebdomadaires, 12 mensuelles), copie vers un chemin externe. Chaque sauvegarde est tracée dans la table `sauvegardes`, avec son empreinte SHA-256.

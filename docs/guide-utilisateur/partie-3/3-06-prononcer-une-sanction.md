@@ -42,5 +42,3 @@ Le message « Sanction prononcée. » s'affiche. La sanction apparaît dans **Sa
 ## 💡 Astuce
 
 L'onglet **Élèves à risque** montre les élèves qui cumulent absences et sanctions. Consultez-le avant chaque conseil de classe.
-
-Pour un manquement grave, **Convoquer un conseil** ouvre la convocation avec ses membres déjà remplis : le chef d'établissement, le censeur, puis, dès que vous choisissez l'élève, le professeur principal et l'éducateur de sa classe, et le représentant des parents (celui du conseil de classe, sinon du dernier conseil de discipline). Pour remplacer un nom ou une qualité, tapez par-dessus ou choisissez dans la liste proposée ; **Retirer** enlève une ligne. Dans une ligne ajoutée, un nom choisi dans la liste remplit aussi sa qualité.

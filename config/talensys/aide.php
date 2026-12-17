@@ -44,8 +44,7 @@ return [
         'titre' => 'Faire l’appel',
         'guide' => 'surveillant.md',
         'etapes' => [
-            'Choisissez la classe et le moment (matin, après-midi, ou heure du cours).',
-            'Cours sans emploi du temps : indiquez sa durée en haut de la liste (2 heures : un seul appel).',
+            'Choisissez la classe et le moment (matin, après-midi).',
             'Cochez les absents et les retards, puis validez.',
             'Juste après la validation, « Annuler » remet les choses comme avant pendant 10 secondes.',
             'Les parents sont prévenus par e-mail, aussitôt ou le soir selon le réglage de l’établissement.',

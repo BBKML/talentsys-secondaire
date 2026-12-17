@@ -2,19 +2,14 @@
     $annulee = $reunion->statut->value === 'annulee';
     $figee = $reunion->pv_valide_le !== null;
     $gerer = auth()->user()->can('reunions.gerer') && ! $annulee;
-    // Salle ouverte : rejoindre devient l'action principale de l'écran.
-    $salleOuverte = $salle !== null && $salle['etat'] === 'ouverte' && $salle['peutEntrer'];
 @endphp
 <div class="flex flex-col gap-6">
-    <x-ui.en-tete :titre="$reunion->titre" :sous-titre="$reunion->type->libelle().' · '.$reunion->debut_le->translatedFormat('l j F Y').' à '.$reunion->debut_le->format('H\hi').($reunion->en_ligne ? ' · En ligne' : '').($reunion->lieu ? ' · '.$reunion->lieu : '')">
+    <x-ui.en-tete :titre="$reunion->titre" :sous-titre="$reunion->type->libelle().' · '.$reunion->debut_le->translatedFormat('l j F Y').' à '.$reunion->debut_le->format('H\hi').($reunion->lieu ? ' · '.$reunion->lieu : '')">
         <x-slot:actions>
             <x-ui.bouton variante="secondaire" :href="route('reunions')">Toutes les réunions</x-ui.bouton>
             @if ($gerer && ! $passee)
                 <x-ui.bouton variante="secondaire" wire:click="ouvrir('annulation')">Annuler la réunion</x-ui.bouton>
-                <x-ui.bouton :variante="$salleOuverte ? 'secondaire' : 'principal'" wire:click="convoquer" chargement="convoquer">{{ $reunion->convoquee_le ? 'Convoquer de nouveau' : 'Envoyer les convocations' }}</x-ui.bouton>
-            @endif
-            @if ($salleOuverte)
-                <x-ui.bouton :href="route('reunions.salle', $reunion->id)" icone="visio">Rejoindre la réunion</x-ui.bouton>
+                <x-ui.bouton wire:click="convoquer" chargement="convoquer">{{ $reunion->convoquee_le ? 'Convoquer de nouveau' : 'Envoyer les convocations' }}</x-ui.bouton>
             @endif
         </x-slot:actions>
     </x-ui.en-tete>
@@ -23,27 +18,6 @@
         <x-ui.alerte ton="erreur">Réunion annulée : {{ $reunion->motif_annulation }}</x-ui.alerte>
     @elseif ($reunion->convoquee_le)
         <x-ui.alerte ton="info">Convocations envoyées le {{ $reunion->convoquee_le->format('d/m/Y à H:i') }}.</x-ui.alerte>
-    @endif
-
-    @if ($salle !== null && ! $annulee)
-        <x-ui.panneau titre="Réunion en ligne" class="pb-4">
-            <div class="flex flex-wrap items-center justify-between gap-3 px-5">
-                <div class="flex flex-col gap-1">
-                    <p class="text-courant">{{ $reunion->lien_externe ? 'Sur '.parse_url($reunion->lien_externe, PHP_URL_HOST) : 'Salle de TalentSys (Jitsi Meet)' }}, ouverte le {{ $salle['creneau']['ouvre_le']->format('d/m/Y') }} de {{ $salle['creneau']['ouvre_le']->format('H\hi') }} à {{ $salle['creneau']['ferme_le']->format('H\hi') }}.</p>
-                    <p class="text-sm text-texte-2">Le personnel convoqué la rejoint depuis « Mes réunions », les parents depuis l’accueil du portail. Leur connexion coche leur présence.</p>
-                </div>
-                @switch ($salle['etat'])
-                    @case('ouverte')
-                        <x-ui.etiquette ton="succes">Salle ouverte</x-ui.etiquette>
-                        @break
-                    @case('a_venir')
-                        <x-ui.etiquette ton="info">Pas encore ouverte</x-ui.etiquette>
-                        @break
-                    @default
-                        <x-ui.etiquette ton="neutre">Salle fermée</x-ui.etiquette>
-                @endswitch
-            </div>
-        </x-ui.panneau>
     @endif
 
     @if ($reunion->ordre_du_jour)
@@ -84,14 +58,7 @@
                                             Non convoqué
                                         @endif
                                     </td>
-                                    <td>
-                                        <span class="flex items-center gap-2">
-                                            <input type="checkbox" wire:model="presences.{{ $participant->id }}" @disabled(! $gerer || ! $passee || $figee) class="size-[18px] accent-encre-600" aria-label="Présence de {{ $participant->nom }}">
-                                            @if ($participant->connecte_le)
-                                                <span class="text-sm text-texte-2">En ligne à {{ $participant->connecte_le->format('H\hi') }}</span>
-                                            @endif
-                                        </span>
-                                    </td>
+                                    <td><input type="checkbox" wire:model="presences.{{ $participant->id }}" @disabled(! $gerer || ! $passee || $figee) class="size-[18px] accent-encre-600" aria-label="Présence de {{ $participant->nom }}"></td>
                                 </tr>
                             @endforeach
                         </tbody>

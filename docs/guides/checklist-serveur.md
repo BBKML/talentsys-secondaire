@@ -1,6 +1,6 @@
 # Checklist du serveur — jour de l'installation
 
-À imprimer, cocher et ranger. Détails : [installation.md](installation.md), § 5 à 7.
+À imprimer, cocher et ranger avec le mot de passe des sauvegardes. Détails : [installation.md](installation.md), § 5 à 7.
 
 Établissement : ............................................  Date : ....../....../..........  Technicien : ..............................
 
@@ -21,9 +21,12 @@
 - [ ] Test par le compte SYSTEM : « Tout est en ordre pour ce compte » (`talensys:verifier-serveur`)
 - [ ] Service « TalentSysFile » (NSSM) : `SERVICE_RUNNING`, démarrage automatique
 
-## Sauvegardes (hors de TalentSys)
+## Sauvegardes
 
-- [ ] TalentSys ne fait aucune sauvegarde (17/12/2026) : sauvegarde automatique de la base et du dossier `storage/` activée chez l'hébergeur ou sur le serveur
+- [ ] `TALENSYS_SAUVEGARDE_MOT_DE_PASSE` renseigné, **noté sur papier et mis au coffre**
+- [ ] `TALENSYS_SAUVEGARDE_COPIE` sur un disque externe ou un partage réseau
+- [ ] Première sauvegarde lancée à la main et visible sur l'écran « Sauvegardes »
+- [ ] Restauration essayée une fois sur un autre poste
 
 ## Réglages
 
@@ -34,7 +37,7 @@
 
 ## Le lendemain
 
-- [ ] La sauvegarde de l'hébergeur (ou du serveur) de la nuit existe
+- [ ] La sauvegarde de 22 h figure sur l'écran « Sauvegardes »
 - [ ] L'accueil du super administrateur ne montre **aucune alerte rouge**
 
 Signature du technicien : ...............................   Signature du chef d'établissement : ...............................

@@ -20,13 +20,6 @@
     <p>Veuillez agréer, Madame, Monsieur, nos salutations distinguées.</p>
     <table style="width: 100%; margin-top: 22pt;"><tr>
         <td style="width: 50%;" class="discret">Signature du parent, précédée de « Lu et pris connaissance » :</td>
-        @if ($signature ?? null)
-            <td style="text-align: center;">
-                @include('pdf.partiels.signature', ['signature' => $signature, 'cachet' => $cachet ?? null, 'titre' => 'La vie scolaire', 'nom' => '', 'hauteur' => 45])
-                <div>{{ $entite->nom }}</div>
-            </td>
-        @else
-            <td style="text-align: right;">La vie scolaire<br>{{ $entite->nom }}</td>
-        @endif
+        <td style="text-align: right;">La vie scolaire<br>{{ $entite->nom }}</td>
     </tr></table>
 @endsection

@@ -5,7 +5,7 @@ roles: administrateur
 
 # A-08 Mémo de l'administrateur
 
-**Votre menu :** Accueil · Paramètres · Élèves · Classes · Utilisateurs · Journal d'audit.
+**Votre menu :** Accueil · Paramètres · Élèves · Classes · Utilisateurs · Sauvegardes · Journal d'audit.
 
 ## Une fois, à l'installation
 
@@ -16,6 +16,7 @@ roles: administrateur
 
 ## Chaque jour
 
+- Vérifier que la sauvegarde automatique de la veille (22 h) a réussi : **Sauvegardes** (fiche 1-18).
 - Aider un collègue qui a perdu son mot de passe (fiche 0-03).
 
 ## Quand c'est nécessaire
@@ -29,5 +30,6 @@ roles: administrateur
 
 ## ⚠️ Attention
 
-- Après la clôture, plus rien ne se modifie dans l'année. Vérifiez tout avant de clôturer.
+- Après la clôture, plus rien ne se modifie dans l'année. Faites une sauvegarde juste avant.
+- Gardez une copie des sauvegardes hors de l'ordinateur de l'établissement.
 - Ne partagez jamais votre compte : chaque personne a le sien.

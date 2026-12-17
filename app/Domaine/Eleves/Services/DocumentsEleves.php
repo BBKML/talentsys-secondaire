@@ -10,13 +10,11 @@ use App\Domaine\Eleves\Modeles\DocumentDelivre;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\EmploisDuTemps\Services\EmploisDuTemps;
 use App\Domaine\Socle\Documents\Pdf;
-use App\Domaine\Socle\Enums\DocumentSigne;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Services\EnteteDocuments;
 use App\Domaine\Socle\Services\JournalAudit;
 use App\Domaine\Socle\Services\Sequences;
-use App\Domaine\Socle\Services\Signatures;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -36,7 +34,6 @@ final class DocumentsEleves
         private readonly EmploisDuTemps $emploisDuTemps,
         private readonly JournalAudit $journal,
         private readonly Parcours $parcours,
-        private readonly Signatures $signatures,
     ) {}
 
     public function delivrer(Inscription $inscription, TypeDocument $type, User $auteur): DocumentDelivre
@@ -165,8 +162,6 @@ final class DocumentsEleves
             'entete' => app(EnteteDocuments::class)->pour($entite),
             'logo' => $image($entite->logo_chemin, 'image/png'),
             'cachet' => $image($entite->cachet_chemin, 'image/png'),
-            // Paramètres › Signatures : le signataire de ce document, s'il y en a un (sinon signature à la main).
-            'signature' => ($document = DocumentSigne::tryFrom($type->value)) !== null ? $this->signatures->pour($document, $entite->id) : null,
             'photo' => $image($inscription->eleve->photo_chemin, 'image/jpeg'),
             'adresseVerification' => $adresse,
             'qr' => 'data:image/svg+xml;base64,'.base64_encode((string) QrCode::format('svg')->size(240)->margin(0)->errorCorrection('M')->generate($adresse)),

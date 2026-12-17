@@ -1,5 +1,5 @@
 <div class="flex flex-col gap-6">
-    <x-ui.en-tete :titre="$roleId ? 'Modifier le rôle' : 'Composer un rôle'" sous-titre="Cochez les droits du rôle, module par module. Les droits sur les comptes, les rôles, la sécurité et les établissements restent réservés aux administrateurs.">
+    <x-ui.en-tete :titre="$roleId ? 'Modifier le rôle' : 'Composer un rôle'" sous-titre="Cochez les droits du rôle, module par module. Les droits sur les comptes, les rôles, la sécurité, les établissements et les sauvegardes restent réservés aux administrateurs.">
         <x-slot:actions>
             <x-ui.bouton variante="secondaire" :href="route('utilisateurs.roles')" wire:navigate>Annuler</x-ui.bouton>
             <x-ui.bouton type="submit" form="form-role" chargement="enregistrer">{{ $roleId ? 'Enregistrer' : 'Créer le rôle' }}</x-ui.bouton>

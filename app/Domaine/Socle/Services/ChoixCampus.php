@@ -4,22 +4,17 @@ namespace App\Domaine\Socle\Services;
 
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Comptes\Services\Comptes;
-use App\Domaine\Comptes\Services\RolesEtPermissions;
 use App\Domaine\Eleves\Enums\EtatInscription;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Modeles\Entite;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Choix de l'établissement à chaque connexion, dès que le compte en a plusieurs. Le super
- * administrateur passe par la page « Campus » (décision du client du 09/12/2026), avec les chiffres et
- * la gestion des campus. Les autres comptes passent par « Choisir l'établissement » (demande du
- * responsable du 17/12/2026, pour ne pas travailler dans le mauvais établissement) : leurs
- * établissements et leurs rôles, sans chiffres ni actions ; le menu ne change plus d'établissement
- * qu'en revenant à cette page. Lecture seule (la création et la (dés)activation passent par Entites).
- * L'argent se calcule comme au tableau de bord du groupe (TableauGroupe::finances).
+ * Page « Campus » du super administrateur (décision du client du 09/12/2026) : à chaque connexion,
+ * dès que le groupe compte plusieurs campus, il choisit celui où il entre. Les autres comptes vont
+ * droit à leur espace et changent de campus par le sélecteur du menu (campus de leur compte seulement).
+ * Lecture seule. L'argent se calcule comme au tableau de bord du groupe (TableauGroupe::finances).
  */
 final class ChoixCampus
 {
@@ -27,31 +22,9 @@ final class ChoixCampus
         private readonly TableauGroupe $tableauGroupe,
     ) {}
 
-    public function doitChoisir(int $nombreCampus): bool
+    public function doitChoisir(User $utilisateur, int $nombreCampus): bool
     {
-        return $nombreCampus > 1;
-    }
-
-    /** Nom de la route où le compte choisit son établissement. */
-    public function pageDeChoix(User $utilisateur): string
-    {
-        return $this->estSuperAdministrateur($utilisateur) ? 'campus' : 'etablissement.choix';
-    }
-
-    /**
-     * Établissements actifs du compte (siège d'abord, puis par nom), avec ses rôles dans chacun.
-     *
-     * @return list<array{entite: Entite, roles: list<string>}>
-     */
-    public function etablissements(User $utilisateur): array
-    {
-        $attributions = $utilisateur->attributions();
-
-        return $utilisateur->entites()->where('actif', true)->orderByDesc('siege_unique')->orderBy('nom')->get()
-            ->map(fn (Entite $entite): array => [
-                'entite' => $entite,
-                'roles' => array_values(array_map(fn (string $role) => RolesEtPermissions::libelleRole($role), $attributions->get($entite->id, []))),
-            ])->values()->all();
+        return $nombreCampus > 1 && $this->estSuperAdministrateur($utilisateur);
     }
 
     /** La page est au seul super administrateur : aucun rôle métier ne l'ouvre, d'où ce contrôle plutôt qu'une permission. */
@@ -107,13 +80,8 @@ final class ChoixCampus
         ];
     }
 
-    /**
-     * Campus désactivés du groupe, à réactiver depuis la page « Campus ».
-     *
-     * @return Collection<int, Entite>
-     */
-    public function desactives(): Collection
+    public function desactives(): int
     {
-        return Entite::query()->where('actif', false)->orderBy('nom')->get()->toBase();
+        return Entite::query()->where('actif', false)->count();
     }
 }

@@ -55,16 +55,6 @@ class Appel extends Model
         return $this->hasMany(Absence::class);
     }
 
-    /** « 08:00 à 09:50 » pour une séance, null pour une demi-journée. */
-    public function horaire(): ?string
-    {
-        if ($this->heure_debut === null) {
-            return null;
-        }
-
-        return substr($this->heure_debut, 0, 5).' à '.CarbonImmutable::parse($this->heure_debut)->addMinutes($this->minutes)->format('H:i');
-    }
-
     public function libelleCreneau(): string
     {
         return $this->heure_debut !== null ? 'Séance de '.substr($this->heure_debut, 0, 5) : $this->demi_journee->libelle();

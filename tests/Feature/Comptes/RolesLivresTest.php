@@ -124,10 +124,10 @@ class RolesLivresTest extends FeatureTestCase
     {
         // Les droits réservés ne se donnent pas par ce biais…
         $this->refuse(fn () => $this->service()->ajuster('comptable', $this->comptableAvec(['utilisateurs.creer']), $this->super), 'réservés');
-        // … et ne se retirent pas : l'administrateur sans aucun droit ordinaire garde ses comptes.
+        // … et ne se retirent pas : l'administrateur sans aucun droit ordinaire garde ses comptes et ses sauvegardes.
         $this->service()->ajuster('administrateur', [], $this->super);
         $this->assertTrue($this->peut($this->admin, 'utilisateurs.creer'));
-        $this->assertTrue($this->peut($this->admin, 'securite.parametrer'));
+        $this->assertTrue($this->peut($this->admin, 'sauvegardes.lancer'));
         $this->assertFalse($this->peut($this->admin, 'classes.creer'));
 
         foreach ([Comptes::SUPER_ADMINISTRATEUR, Comptes::GESTIONNAIRE_ROLES, 'parent', 'eleve'] as $role) {

@@ -48,8 +48,7 @@ rôles, injections SQL, XSS, fichiers envoyés, jetons. Aucune dépendance n'a d
   jeton de 32 caractères ; reçu par URL signée. Mots de passe provisoires de 10 caractères tirés
   par `random_int`.
 - **Mot de passe oublié** : même réponse que le compte existe ou non ; 5 demandes par minute et
-  par adresse IP. *(Fonction retirée le 17/12/2026 à la demande du responsable : réinitialisation
-  par l'administration seulement.)*
+  par adresse IP.
 - **Session** : régénérée à la connexion, invalidée à la déconnexion, chiffrée, `HttpOnly`,
   `SameSite=Lax` ; jeton CSRF sur toutes les actions.
 - **En-têtes** : CSP avec nonce, `X-Frame-Options`, `nosniff`, `Referrer-Policy`,
@@ -105,7 +104,7 @@ rôles, injections SQL, XSS, fichiers envoyés, jetons. Aucune dépendance n'a d
   puis le même verrouillage après 5 échecs, compté en cache) et un mot de passe est toujours
   vérifié, compte verrouillé compris : même temps de réponse. Le verrouillage du compte est gardé
   (il arrête un essai réparti sur plusieurs adresses) ; un utilisateur verrouillé à tort en sort
-  par la réinitialisation de l'administrateur, qui lève le verrou (« Mot de passe oublié » retiré le 17/12/2026).
+  par « Mot de passe oublié » ou par la réinitialisation de l'administrateur, qui lèvent le verrou.
 - **S-08** : `/profil/photo/{utilisateur}` passe par `deuxfacteurs` ; un compte sans double
   authentification (familles, personnel quand elle est facultative) n'est pas arrêté.
 - Tests : `tests/Feature/Securite/AuthentificationTest`.

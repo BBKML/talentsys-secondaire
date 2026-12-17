@@ -17,10 +17,8 @@ use App\Domaine\Portail\Support\MenuPortail;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\VieEtablissement\Modeles\DemandeClub;
-use App\Domaine\VieEtablissement\Modeles\Reunion;
 use App\Domaine\VieEtablissement\Services\AdhesionsClub;
 use App\Domaine\VieEtablissement\Services\ClubsEtActivites;
-use App\Domaine\VieEtablissement\Services\ReunionsEnLigne;
 use App\Domaine\VieScolaire\Services\JustificationsEnLigne;
 use App\Domaine\VieScolaire\Services\MotsParents;
 use App\Http\Controllers\Concerns\SertUnFichierPrive;
@@ -47,7 +45,7 @@ class PortailController extends Controller
 {
     use SertUnFichierPrive;
 
-    public function accueil(Request $requete, Portail $portail, Annonces $annonces, ReunionsEnLigne $enLigne): View|RedirectResponse
+    public function accueil(Request $requete, Portail $portail, Annonces $annonces): View|RedirectResponse
     {
         $parent = $this->parent($requete);
         $enfants = $portail->enfants($parent);
@@ -59,14 +57,6 @@ class PortailController extends Controller
             'pourEleve' => $portail->estEleve($parent),
             'enfants' => array_map(fn (array $enfant) => $enfant + ['carte' => $portail->carte($enfant)], $enfants),
             'annonces' => $annonces->pour(collect($enfants)->pluck('inscription'), 5),
-            // Réunions des classes de ses enfants (17/12/2026), à rejoindre d'ici quand elles sont en ligne ;
-            // ni pour l'élève, ni dans l'aperçu du super administrateur (pas de salle).
-            'reunions' => $portail->estEleve($parent) ? collect() : $enLigne->pourLeCompte($parent)->map(fn (Reunion $reunion) => [
-                'reunion' => $reunion,
-                'etat' => $enLigne->etat($reunion),
-                'creneau' => $enLigne->creneau($reunion),
-                'peutEntrer' => $parent->exists,
-            ]),
         ]);
     }
 

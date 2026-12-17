@@ -6,11 +6,6 @@ use App\Domaine\Communication\Services\MessagesFamilles;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Eleves\Enums\EtatInscription;
 use App\Domaine\Eleves\Modeles\Inscription;
-use App\Domaine\Evaluations\Enums\QualiteMembre;
-use App\Domaine\Evaluations\Modeles\ConseilClasse;
-use App\Domaine\Evaluations\Modeles\MembreConseil;
-use App\Domaine\Pedagogie\Modeles\Classe;
-use App\Domaine\Pedagogie\Modeles\Personnel;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\VieScolaire\Enums\StatutConseilDiscipline;
@@ -19,7 +14,6 @@ use App\Domaine\VieScolaire\Modeles\MembreConseilDiscipline;
 use App\Domaine\VieScolaire\Modeles\MotifDisciplinaire;
 use App\Domaine\VieScolaire\Modeles\Sanction;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -29,22 +23,6 @@ use Illuminate\Support\Facades\DB;
  */
 final class ConseilsDiscipline
 {
-    public const PRESIDENT = 'Chef d’établissement, président';
-
-    public const CENSEUR = 'Censeur';
-
-    public const PROFESSEUR_PRINCIPAL = 'Professeur principal';
-
-    public const EDUCATEUR = 'Éducateur';
-
-    public const PARENTS = 'Représentant des parents';
-
-    /** Qualités proposées à la saisie, en plus de celles déjà employées sur le campus. */
-    public const QUALITES = [
-        self::PRESIDENT, self::CENSEUR, self::PROFESSEUR_PRINCIPAL, self::EDUCATEUR, self::PARENTS,
-        'Surveillant général', 'Représentant des enseignants', 'Délégué des élèves', 'Conseiller d’orientation', 'Secrétaire de séance',
-    ];
-
     public function __construct(
         private readonly Sanctions $sanctions,
         private readonly MessagesFamilles $familles,
@@ -148,67 +126,6 @@ final class ConseilsDiscipline
     }
 
     /**
-     * Composition proposée à la convocation ; chaque nom et chaque qualité se remplacent. Le chef
-     * d'établissement est le compte « directeur » du campus (à défaut, le signataire de ses documents),
-     * le censeur son compte « censeur » ; le professeur principal et l'éducateur sont ceux de la classe
-     * de l'élève ; le représentant des parents, celui du dernier conseil de classe de la classe. Un nom
-     * introuvable reprend celui de la même qualité au dernier conseil de discipline du campus (hors
-     * professeur principal et éducateur, propres à la classe).
-     *
-     * @return list<array{nom: string, qualite: string}>
-     */
-    public function compositionProposee(?int $entiteId, ?Inscription $inscription): array
-    {
-        $entiteId = $inscription->entite_id ?? $entiteId;
-        if ($entiteId === null) {
-            return array_map(fn (string $qualite) => ['nom' => '', 'qualite' => $qualite], array_slice(self::QUALITES, 0, 5));
-        }
-        $classe = $inscription?->classe()->with(['professeurPrincipal', 'educateur'])->first();
-        $precedents = $this->nomsDesDerniersConseils($entiteId);
-        $signataire = trim((string) Entite::query()->whereKey($entiteId)->value('signataire_nom'));
-        $actif = fn (?Personnel $personnel) => $personnel !== null && $personnel->actif ? $personnel->nomComplet() : null;
-        $noms = [
-            self::PRESIDENT => $this->personnelsDuRole('directeur', $entiteId)->first()?->nomComplet() ?? ($signataire !== '' ? $signataire : null),
-            self::CENSEUR => $this->personnelsDuRole('censeur', $entiteId)->first()?->nomComplet(),
-            self::PROFESSEUR_PRINCIPAL => $actif($classe?->professeurPrincipal),
-            self::EDUCATEUR => $actif($classe?->educateur),
-            self::PARENTS => $classe !== null ? $this->representantDesParents($classe) : null,
-        ];
-
-        $composition = [];
-        foreach ($noms as $qualite => $nom) {
-            if ($nom === null && ! in_array($qualite, [self::PROFESSEUR_PRINCIPAL, self::EDUCATEUR], true)) {
-                $nom = $precedents[$this->cle($qualite)] ?? null;
-            }
-            $composition[] = ['nom' => (string) $nom, 'qualite' => $qualite];
-        }
-
-        return $composition;
-    }
-
-    /**
-     * De quoi remplacer un nom ou une qualité : le personnel actif du campus avec sa fonction, les
-     * personnes déjà convoquées à un conseil de discipline avec leur qualité, les qualités habituelles.
-     *
-     * @return array{noms: array<string, string>, qualites: list<string>} noms : nom => qualité proposée
-     */
-    public function suggestions(): array
-    {
-        $noms = [];
-        foreach (Personnel::query()->deLEntiteCourante()->where('actif', true)->orderBy('nom')->orderBy('prenoms')->get() as $personnel) {
-            $noms[$personnel->nomComplet()] ??= $personnel->fonction->libelle();
-        }
-        $dejaConvoques = MembreConseilDiscipline::query()->orderByDesc('id')->limit(300)->get(['nom', 'qualite']);
-        foreach ($dejaConvoques as $membre) {
-            $noms[$membre->nom] ??= (string) $membre->qualite;
-        }
-        $qualites = collect(self::QUALITES)->merge($dejaConvoques->pluck('qualite')->filter()->map(fn ($q) => (string) $q))
-            ->unique(fn (string $q) => $this->cle($q))->values()->all();
-
-        return ['noms' => $noms, 'qualites' => $qualites];
-    }
-
-    /**
      * Les membres convoqués, pour préremplir la liste des présents le jour de la séance.
      *
      * @return list<array{nom: string, qualite: string}>
@@ -243,46 +160,6 @@ final class ConseilsDiscipline
         }
 
         return $liste;
-    }
-
-    /** @return Collection<int, Personnel> comptes actifs du rôle sur le campus, liés à une fiche du personnel */
-    private function personnelsDuRole(string $role, int $entiteId): Collection
-    {
-        $comptes = DB::table('model_has_roles')->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
-            ->where('roles.name', $role)->where('model_has_roles.entite_id', $entiteId)
-            ->where('model_has_roles.model_type', (new User)->getMorphClass())->pluck('model_id');
-
-        return Personnel::query()->where('actif', true)
-            ->whereIn('id', User::query()->whereIn('id', $comptes)->where('actif', true)->whereNotNull('personnel_id')->pluck('personnel_id'))
-            ->orderBy('nom')->orderBy('prenoms')->get()->toBase();
-    }
-
-    /** Le représentant des parents du dernier conseil de classe de la classe, s'il est connu. */
-    private function representantDesParents(Classe $classe): ?string
-    {
-        $membre = MembreConseil::query()->with('tuteur')->where('qualite', QualiteMembre::RepresentantParents)->whereNotNull('tuteur_id')
-            ->whereIn('conseil_classe_id', ConseilClasse::query()->where('classe_id', $classe->id)->select('id'))
-            ->orderByDesc('conseil_classe_id')->orderByDesc('id')->first();
-
-        return $membre?->tuteur?->nomComplet();
-    }
-
-    /** @return array<string, string> qualité (clé) => nom, le plus récent des cinq derniers conseils du campus */
-    private function nomsDesDerniersConseils(int $entiteId): array
-    {
-        $conseils = ConseilDiscipline::query()->where('entite_id', $entiteId)->orderByDesc('id')->limit(5)->pluck('id');
-        $noms = [];
-        foreach (MembreConseilDiscipline::query()->whereIn('conseil_discipline_id', $conseils)->where('convoque', true)
-            ->orderByDesc('conseil_discipline_id')->orderBy('ordre')->get(['nom', 'qualite']) as $membre) {
-            $noms[$this->cle((string) $membre->qualite)] ??= $membre->nom;
-        }
-
-        return $noms;
-    }
-
-    private function cle(string $texte): string
-    {
-        return mb_strtolower((string) preg_replace('/\s+/u', ' ', str_replace("'", '’', trim($texte))));
     }
 
     /** @param  list<array{nom: string, qualite: string}>  $presents */

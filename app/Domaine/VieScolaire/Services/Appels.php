@@ -16,6 +16,7 @@ use App\Domaine\Socle\Services\Parametres;
 use App\Domaine\VieScolaire\Enums\DemiJournee;
 use App\Domaine\VieScolaire\Enums\StatutAbsence;
 use App\Domaine\VieScolaire\Enums\TypeAbsence;
+use App\Domaine\VieScolaire\Jobs\PrevenirAbsents;
 use App\Domaine\VieScolaire\Modeles\Absence;
 use App\Domaine\VieScolaire\Modeles\Appel;
 use Carbon\CarbonImmutable;
@@ -24,20 +25,14 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Appel (VIE-01, P-ENS-2) : par demi-journée, ou par séance. L'emploi du temps publié donne
- * l'heure et la durée de la séance ; sans lui, l'enseignant choisit l'heure (D16) et la durée,
- * en heures de cours. Tous présents par défaut ;
+ * Appel (VIE-01, P-ENS-2) : par demi-journée, ou par séance dont l'enseignant choisit
+ * l'heure (pas d'emploi du temps avant le lot L6, D16). Tous présents par défaut ;
  * l'appel n'a d'effet qu'une fois validé (RG-VIE-01). L'enseignant le fait et le corrige
  * jusqu'à « vie_scolaire.jours_appel_retard » jours après (appel papier recopié) ; ensuite,
  * seule la vie scolaire le peut.
  */
 final class Appels
 {
-    /** Durées proposées faute d'emploi du temps : de 1 à 4 heures de cours, 5 heures d'horloge au plus. */
-    private const HEURES_DE_COURS = 4;
-
-    private const MINUTES_MAX = 300;
-
     public function __construct(
         private readonly Evaluations $evaluations,
         private readonly Absences $absences,
@@ -122,8 +117,7 @@ final class Appels
             $valeurs = ['demi_journee' => $demiJournee, 'heure_debut' => null, 'minutes' => $this->absences->duree($demiJournee, $entiteId)];
         } elseif ($this->mode($entiteId) === 'seance' && preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $creneau)) {
             $valeurs = ['demi_journee' => $this->absences->demiJourneeA($creneau, $entiteId), 'heure_debut' => $creneau.':00',
-                'minutes' => $seance?->creneau->minutes() ?? $this->emplois->dureeDeLaSeance($classe, $date, $creneau)
-                    ?? $this->parametres->entier('vie_scolaire.minutes_seance', $entiteId)]
+                'minutes' => $seance?->creneau->minutes() ?? $this->parametres->entier('vie_scolaire.minutes_seance', $entiteId)]
                 + ($seance !== null ? ['matiere_id' => $seance->matiere_id] : []);
             // D-EDT-22, C1 : deux options en parallèle (LV2) ont chacune leur appel, sans se rouvrir l'un l'autre.
             $optionId = $seance !== null ? $this->emplois->optionDe($classe, $seance->matiere_id) : null;
@@ -135,80 +129,6 @@ final class Appels
             ['classe_id' => $classe->id, 'date_appel' => $date->toDateString(), 'creneau' => $creneau, 'option_id' => $optionId],
             $valeurs + ['entite_id' => $entiteId, 'fait_par' => $auteur->id, 'personnel_id' => $auteur->personnel_id],
         );
-    }
-
-    /**
-     * Durées proposées quand l'emploi du temps ne dit pas celle du cours : « 2 heures de cours (1 h 50) ».
-     *
-     * @return array<int, string> minutes => libellé
-     */
-    public function durees(?int $entiteId): array
-    {
-        $heure = $this->parametres->entier('vie_scolaire.minutes_seance', $entiteId);
-        $durees = [];
-        for ($nombre = 1; $nombre <= self::HEURES_DE_COURS && ($nombre === 1 || $nombre * $heure <= self::MINUTES_MAX); $nombre++) {
-            $durees[$nombre * $heure] = $nombre.($nombre > 1 ? ' heures' : ' heure').' de cours ('.Absences::dureeEnClair($nombre * $heure).')';
-        }
-
-        return $durees;
-    }
-
-    /** L'enseignant choisit la durée d'une séance que l'emploi du temps ne connaît pas. */
-    public function dureeAuChoix(Appel $appel): bool
-    {
-        $appel->loadMissing('classe');
-
-        return $appel->heure_debut !== null && $appel->matiere_id === null
-            && $this->emplois->dureeDeLaSeance($appel->classe, $appel->date_appel, $appel->heure_debut) === null;
-    }
-
-    /**
-     * Durée du cours choisie sur la feuille d'appel : c'est elle qui est comptée à un élève absent.
-     * Un appel déjà validé est revalidé à l'identique, ses absences prennent la nouvelle durée.
-     */
-    public function changerDuree(Appel $appel, int $minutes, User $auteur): void
-    {
-        $this->exigerModifiable($appel, $auteur);
-        if (! $this->dureeAuChoix($appel)) {
-            throw new RegleMetierException('La durée de cette séance vient de l’emploi du temps : elle ne se change pas ici.');
-        }
-        if (! array_key_exists($minutes, $this->durees($appel->entite_id))) {
-            throw new RegleMetierException('Choisissez la durée du cours dans la liste.');
-        }
-        $feuille = $appel->valide_le !== null ? $this->feuille($appel) : [];
-        foreach ($feuille as $ligne) {
-            if ($ligne['statut'] === 'retard' && $ligne['minutes'] > $minutes) {
-                throw new RegleMetierException($ligne['inscription']->eleve->prenoms.' a '.$ligne['minutes'].' minutes de retard à ce cours : corrigez d’abord ce retard, puis la durée du cours.');
-            }
-        }
-
-        DB::transaction(function () use ($appel, $minutes, $auteur, $feuille) {
-            $appel->update(['minutes' => $minutes]);
-            if ($feuille !== []) {
-                $this->valider($appel, collect($feuille)->mapWithKeys(fn (array $l) => [$l['inscription']->id => ['statut' => $l['statut'], 'minutes' => $l['minutes']]])->all(), $auteur);
-            }
-        });
-    }
-
-    /**
-     * Un autre appel validé de la classe qui couvre déjà une partie de ce cours : un élève absent aux
-     * deux serait compté deux fois. Deux options en parallèle (LV2) n'ont pas les mêmes élèves.
-     */
-    public function appelEnDouble(Appel $appel): ?Appel
-    {
-        if ($appel->heure_debut === null) {
-            return null;
-        }
-        $debut = CarbonImmutable::parse($appel->heure_debut);
-
-        return Appel::query()->where('classe_id', $appel->classe_id)->where('date_appel', $appel->date_appel->toDateString())
-            ->whereKeyNot($appel->id)->whereNotNull('heure_debut')->whereNotNull('valide_le')->orderBy('heure_debut')->get()
-            ->reject(fn (Appel $autre) => $autre->option_id !== null && $appel->option_id !== null)
-            ->first(function (Appel $autre) use ($appel, $debut) {
-                $sien = CarbonImmutable::parse((string) $autre->heure_debut);
-
-                return $sien->lt($debut->addMinutes($appel->minutes)) && $debut->lt($sien->addMinutes($autre->minutes));
-            });
     }
 
     /**
@@ -250,7 +170,10 @@ final class Appels
      */
     public function valider(Appel $appel, array $saisies, User $auteur): array
     {
-        $this->exigerModifiable($appel, $auteur);
+        $appel->loadMissing('classe');
+        if (! $this->peutFaire($auteur, $appel->classe, $appel->date_appel)) {
+            throw new RegleMetierException('Vous ne pouvez plus modifier cet appel'.($this->joursDeRetard($appel->entite_id) > 0 ? ' (saisie possible jusqu’à '.$this->joursDeRetard($appel->entite_id).' jour(s) après)' : '').' : la vie scolaire le corrige.');
+        }
         $feuille = $this->feuille($appel);
         $compte = ['absents' => 0, 'retards' => 0];
 
@@ -297,8 +220,10 @@ final class Appels
         });
 
         // Avis immédiat aux parents : il part après le délai d'annulation de l'appel (UX-07), sur
-        // l'état de ce moment-là, à la page suivante de n'importe quel utilisateur
-        // (NotificationsAbsences::prevenirApresLesAppels) ; un appel annulé ne prévient donc personne.
+        // l'état de ce moment-là ; un appel annulé ne prévient donc personne.
+        if ($compte['absents'] > 0 && $this->parametres->valeur('vie_scolaire.avis_absence', $appel->entite_id) === 'immediat') {
+            PrevenirAbsents::dispatch($appel->entite_id, $appel->date_appel->toDateString())->delay(now()->addSeconds(20))->afterCommit();
+        }
 
         return $compte;
     }
@@ -306,14 +231,13 @@ final class Appels
     /**
      * UX-07 : état d'un appel avant sa validation (lignes d'absence brutes), pour pouvoir l'annuler.
      *
-     * @return array{valide_le: string|null, fait_par: int|null, minutes: int, absences: list<array<string, mixed>>}
+     * @return array{valide_le: string|null, fait_par: int|null, absences: list<array<string, mixed>>}
      */
     public function instantane(Appel $appel): array
     {
         return [
             'valide_le' => $appel->getRawOriginal('valide_le'),
             'fait_par' => $appel->getRawOriginal('fait_par'),
-            'minutes' => (int) $appel->getRawOriginal('minutes'),
             'absences' => DB::table('absences')->where('appel_id', $appel->id)->orderBy('id')->get()->map(fn ($l) => (array) $l)->all(),
         ];
     }
@@ -324,32 +248,27 @@ final class Appels
      * directe (lignes brutes remises à l'identique), notée au journal : qui a annulé, combien
      * d'absences ont disparu (audit B-05).
      *
-     * @param  array{valide_le: string|null, fait_par: int|null, minutes: int, absences: list<array<string, mixed>>}  $avant
+     * @param  array{valide_le: string|null, fait_par: int|null, absences: list<array<string, mixed>>}  $avant
      */
     public function restaurer(Appel $appel, array $avant, User $auteur): void
     {
-        $this->exigerModifiable($appel, $auteur);
+        $appel->loadMissing('classe');
+        if (! $this->peutFaire($auteur, $appel->classe, $appel->date_appel)) {
+            throw new RegleMetierException('Vous ne pouvez plus modifier cet appel'.($this->joursDeRetard($appel->entite_id) > 0 ? ' (saisie possible jusqu’à '.$this->joursDeRetard($appel->entite_id).' jour(s) après)' : '').' : la vie scolaire le corrige.');
+        }
 
         DB::transaction(function () use ($appel, $avant) {
             $annulees = DB::table('absences')->where('appel_id', $appel->id)->delete();
             if ($avant['absences'] !== []) {
                 DB::table('absences')->insert($avant['absences']);
             }
-            DB::table('appels')->where('id', $appel->id)->update(['valide_le' => $avant['valide_le'], 'fait_par' => $avant['fait_par'], 'minutes' => $avant['minutes']]);
+            DB::table('appels')->where('id', $appel->id)->update(['valide_le' => $avant['valide_le'], 'fait_par' => $avant['fait_par']]);
             $this->journal->noter($appel, 'annulation_appel', null, [
                 'absences_retirees' => $annulees,
                 'absences_remises' => count($avant['absences']),
                 'valide_le' => $avant['valide_le'],
             ]);
         });
-    }
-
-    private function exigerModifiable(Appel $appel, User $auteur): void
-    {
-        $appel->loadMissing('classe');
-        if (! $this->peutFaire($auteur, $appel->classe, $appel->date_appel)) {
-            throw new RegleMetierException('Vous ne pouvez plus modifier cet appel'.($this->joursDeRetard($appel->entite_id) > 0 ? ' (saisie possible jusqu’à '.$this->joursDeRetard($appel->entite_id).' jour(s) après)' : '').' : la vie scolaire le corrige.');
-        }
     }
 
     /** @return Builder<Affectation> */

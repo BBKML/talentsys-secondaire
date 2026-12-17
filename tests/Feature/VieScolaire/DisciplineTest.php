@@ -6,7 +6,6 @@ use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Comptes\Support\Menu;
 use App\Domaine\Eleves\Enums\EtatInscription;
 use App\Domaine\Eleves\Enums\TypeDepart;
-use App\Domaine\Pedagogie\Services\Personnels;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\DemandeValidation;
 use App\Domaine\Socle\Services\DemandesValidation;
@@ -15,7 +14,6 @@ use App\Domaine\VieScolaire\Enums\StatutAbsence;
 use App\Domaine\VieScolaire\Enums\StatutConseilDiscipline;
 use App\Domaine\VieScolaire\Enums\StatutSanction;
 use App\Domaine\VieScolaire\Modeles\Absence;
-use App\Domaine\VieScolaire\Modeles\ConseilDiscipline;
 use App\Domaine\VieScolaire\Modeles\MembreConseilDiscipline;
 use App\Domaine\VieScolaire\Modeles\MotifDisciplinaire;
 use App\Domaine\VieScolaire\Modeles\Sanction;
@@ -278,67 +276,6 @@ class DisciplineTest extends EvaluationsTestCase
 
         $this->connecter($this->secretaire, $this->entite)->get(route('discipline'))->assertForbidden();
         $this->connecter($this->directeur, $this->entite)->get(route('discipline'))->assertOk();
-    }
-
-    /**
-     * Demande du 17/12/2026 : à la convocation, noms et qualités se remplissent seuls et restent
-     * modifiables ; le choix de l'élève complète ce qui dépend de sa classe sans écraser une saisie.
-     */
-    public function test_les_membres_du_conseil_se_remplissent_et_se_remplacent(): void
-    {
-        $personnels = app(Personnels::class);
-        $fiche = ['sexe' => 'M', 'statut_contrat' => 'permanent', 'charge_statutaire' => '18'];
-        $proviseur = $personnels->creer(['nom' => 'Koné', 'prenoms' => 'Ibrahim', 'telephone' => '0102030401', 'fonction' => 'direction'] + $fiche, []);
-        $censeur = $personnels->creer(['nom' => 'Yao', 'prenoms' => 'Marie', 'telephone' => '0102030402', 'fonction' => 'administratif', 'sexe' => 'F'] + $fiche, []);
-        $educateur = $personnels->creer(['nom' => 'Diallo', 'prenoms' => 'Moussa', 'telephone' => '0102030403', 'fonction' => 'educateur'] + $fiche, []);
-        $this->directeur->forceFill(['personnel_id' => $proviseur->id])->save();
-        $this->censeur->forceFill(['personnel_id' => $censeur->id])->save();
-        $this->sixieme1->update(['professeur_principal_id' => $this->kouassi->id, 'educateur_id' => $educateur->id]);
-        $this->sixieme2->update(['professeur_principal_id' => $this->bamba->id]);
-        $autre = $this->inscrire(['identite' => ['nom' => 'Diomande', 'prenoms' => 'Lou', 'date_naissance' => '2014-04-04'], 'responsables' => [['telephone' => '0701010104']]], $this->sixieme2);
-        $this->travelTo(CarbonImmutable::parse('2026-09-07 08:30'));
-        app(ConseilsDiscipline::class)->convoquer($this->eleves[2], (int) MotifDisciplinaire::query()->value('id'), 'Insolence grave envers un professeur', CarbonImmutable::parse('2026-09-14 10:00'),
-            [['nom' => 'A', 'qualite' => 'P'], ['nom' => 'B', 'qualite' => 'C'], ['nom' => 'M. N’Guessan Paul', 'qualite' => 'Représentant des parents']], $this->surveillant);
-
-        $this->connecter($this->surveillant, $this->entite);
-        $ecran = Livewire::test(Discipline::class)->call('ouvrirConvocation')
-            ->assertSet('membres', [
-                ['nom' => $proviseur->nomComplet(), 'qualite' => 'Chef d’établissement, président'],
-                ['nom' => $censeur->nomComplet(), 'qualite' => 'Censeur'],
-                ['nom' => '', 'qualite' => 'Professeur principal'],
-                ['nom' => '', 'qualite' => 'Éducateur'],
-                ['nom' => 'M. N’Guessan Paul', 'qualite' => 'Représentant des parents'],
-            ])
-            ->assertSeeHtml('<option value="'.e($proviseur->nomComplet()).'">Direction</option>')
-            ->assertSeeHtml('<option value="Délégué des élèves"></option>')
-            ->call('choisirEleve', $this->eleves[0]->id)
-            ->assertSet('membres.2.nom', $this->kouassi->nomComplet())
-            ->assertSet('membres.3.nom', $educateur->nomComplet());
-
-        // Un nom remplacé à la main reste quand on change d'élève ; un nom proposé suit la classe.
-        $ecran->set('membres.3.nom', 'M. Ouattara Seydou')
-            ->set('inscriptionId', null)->call('choisirEleve', $autre->id)
-            ->assertSet('membres.2.nom', $this->bamba->nomComplet())
-            ->assertSet('membres.3.nom', 'M. Ouattara Seydou')
-            ->call('choisirEleve', $this->eleves[0]->id)->assertSet('membres.2.nom', $this->kouassi->nomComplet());
-
-        // Une ligne ajoutée prend la fonction de la personne choisie ; une qualité saisie n'est pas touchée.
-        $ecran->call('ajouterMembre')->set('membres.5.nom', $this->bamba->nomComplet())->assertSet('membres.5.qualite', 'Enseignant')
-            ->set('membres.1.qualite', 'Censeur, rapporteur')->set('membres.1.nom', 'Mme Koffi Ama')->assertSet('membres.1.qualite', 'Censeur, rapporteur')
-            ->call('ajouterMembre')->set('membres.6.nom', 'Inconnu')->assertSet('membres.6.qualite', '')
-            ->call('retirerMembre', 4)->assertCount('membres', 6)
-            ->set('convocation.faits', 'Bagarre dans la cour avec un camarade blessé')
-            ->call('convoquer')->assertHasNoErrors()->assertSet('panneau', null);
-
-        $conseil = app(ConseilsDiscipline::class);
-        $this->assertSame([
-            ['nom' => $proviseur->nomComplet(), 'qualite' => 'Chef d’établissement, président'],
-            ['nom' => 'Mme Koffi Ama', 'qualite' => 'Censeur, rapporteur'],
-            ['nom' => $this->kouassi->nomComplet(), 'qualite' => 'Professeur principal'],
-            ['nom' => 'M. Ouattara Seydou', 'qualite' => 'Éducateur'],
-            ['nom' => $this->bamba->nomComplet(), 'qualite' => 'Enseignant'],
-            ['nom' => 'Inconnu', 'qualite' => ''],
-        ], $conseil->convoques(ConseilDiscipline::query()->where('inscription_id', $this->eleves[0]->id)->firstOrFail()));
     }
 
     public function test_l_enseignant_propose_depuis_l_ecran(): void

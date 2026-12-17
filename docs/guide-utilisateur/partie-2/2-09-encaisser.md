@@ -48,5 +48,3 @@ Le paiement apparaît aussi dans le cadre **Derniers reçus** de la caisse. Les 
 ## 💡 Astuce
 
 Si l'élève a des frères et sœurs inscrits, le panneau les affiche avec leur montant échu : cliquez sur **Encaisser** à côté de leur prénom pour enchaîner.
-
-Pour savoir ce qu'un élève a payé et ce qu'il lui reste : **Élèves**, tapez son nom ou son matricule, ouvrez sa fiche, onglet **Finances**. Chaque frais y tient sur une ligne (montant, réglé, reste) avec son état : **Soldé**, **En cours**, **En retard** ou **À venir**. Cliquez sur **3 échéances** pour voir les tranches et leurs dates. Plus bas, **Paiements** dit ce que chaque reçu a réglé (par exemple « Inscription 25 000 · Scolarité, 1re tranche 15 000 »).
