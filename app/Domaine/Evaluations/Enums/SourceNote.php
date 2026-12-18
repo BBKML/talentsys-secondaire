@@ -10,6 +10,7 @@ enum SourceNote: string
     case HorsConnexion = 'hors_connexion';
     case Import = 'import';
     case Correction = 'correction';
+    case Elearning = 'elearning';
 
     public function libelle(): string
     {
@@ -19,6 +20,7 @@ enum SourceNote: string
             self::HorsConnexion => 'saisie hors connexion envoyée au retour du réseau',
             self::Import => 'fichier Excel',
             self::Correction => 'correction du censeur',
+            self::Elearning => 'report d’une interrogation ou d’un devoir en ligne',
         };
     }
 

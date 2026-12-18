@@ -20,8 +20,9 @@ const ressourcesPdfJs = {
 export default defineConfig({
     plugins: [
         laravel({
-            // lecteur.js : lecteur PDF du portail des familles, qui n'a pas le bundle de l'application.
-            input: ['resources/css/app.css', 'resources/js/app.js', 'resources/js/lecteur.js', 'resources/js/salle-reunion.js'],
+            // lecteur.js : lecteur PDF du portail des familles, qui n'a pas le bundle de l'application ;
+            // chrono.js : compte à rebours d'une interrogation en ligne, sur le portail aussi.
+            input: ['resources/css/app.css', 'resources/js/app.js', 'resources/js/lecteur.js', 'resources/js/chrono.js', 'resources/js/salle-reunion.js'],
             refresh: true,
         }),
         tailwindcss(),

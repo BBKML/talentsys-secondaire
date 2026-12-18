@@ -43,6 +43,11 @@ return [
     ['cle' => 'heures-enseignants', 'libelle' => 'Heures des enseignants', 'route' => 'heures-enseignants', 'icone' => 'horloge', 'section' => 'enseignement', 'permission' => 'heures.voir'],
     ['cle' => 'absences-enseignants', 'libelle' => 'Absences des enseignants', 'route' => 'heures-enseignants', 'icone' => 'horloge', 'section' => 'enseignement', 'permission' => 'absences-personnel.gerer'],
     ['cle' => 'cahiers-textes', 'libelle' => 'Cahiers de textes', 'route' => 'cahiers-textes', 'icone' => 'cahier-vise', 'section' => 'enseignement', 'permission' => 'cahier-textes.voir'],
+    // E-learning : l'enseignant publie, le censeur et le directeur suivent ; une seule entrée par compte.
+    ['cle' => 'elearning', 'libelle' => 'Cours en ligne', 'route' => 'elearning', 'icone' => 'lecture', 'section' => 'enseignement', 'permission' => 'elearning.publier', 'personnel' => true],
+    ['cle' => 'elearning-suivi', 'libelle' => 'Cours en ligne', 'route' => 'elearning', 'icone' => 'lecture', 'section' => 'enseignement', 'permission' => 'elearning.suivre'],
+    // Administration (18/12/2026) : publie pour toutes les classes, sans fiche du personnel.
+    ['cle' => 'elearning-gestion', 'libelle' => 'Cours en ligne', 'route' => 'elearning', 'icone' => 'lecture', 'section' => 'enseignement', 'permission' => 'elearning.gerer'],
     ['cle' => 'conseils', 'libelle' => 'Conseils de classe', 'route' => 'conseils', 'icone' => 'conseil', 'section' => 'enseignement', 'permission' => 'conseils.gerer'],
     ['cle' => 'conseils-classe', 'libelle' => 'Conseils de classe', 'route' => 'conseils', 'icone' => 'conseil', 'section' => 'enseignement', 'permission' => 'conseils.voir'],
     ['cle' => 'resultats', 'libelle' => 'Résultats', 'route' => 'resultats', 'icone' => 'podium', 'section' => 'enseignement', 'permission' => 'resultats.voir'],

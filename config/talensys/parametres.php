@@ -155,4 +155,7 @@ return [
     'examens.candidats.colonnes' => [],
     // S2-10 : modules désactivés de l'établissement (Paramètres › Modules) ; vide = tout est actif.
     'modules.desactives' => [],
+    // Modules « sur demande » (config/talensys/modules.php) activés dans l'établissement ; vide =
+    // aucun (E-learning, demande du 18/12/2026 : le super administrateur choisit de l'ouvrir).
+    'modules.actives' => [],
 ];

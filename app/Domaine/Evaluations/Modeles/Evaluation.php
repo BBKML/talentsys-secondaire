@@ -31,6 +31,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property EtatEvaluation $etat
  * @property CarbonImmutable|null $terminee_le
  * @property string|null $composition_ref
+ * @property int|null $exercice_en_ligne_id interrogation ou devoir en ligne d'où viennent les notes (18/12/2026)
  * @property int $creee_par
  */
 class Evaluation extends Model
@@ -42,7 +43,7 @@ class Evaluation extends Model
 
     protected $fillable = [
         'entite_id', 'periode_id', 'classe_id', 'matiere_id', 'type_evaluation_id', 'personnel_id', 'titre',
-        'date_evaluation', 'bareme', 'coefficient', 'etat', 'terminee_le', 'composition_ref', 'creee_par',
+        'date_evaluation', 'bareme', 'coefficient', 'etat', 'terminee_le', 'composition_ref', 'exercice_en_ligne_id', 'creee_par',
     ];
 
     protected function casts(): array

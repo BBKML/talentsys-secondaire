@@ -19,6 +19,7 @@ roles: parent
 - Lire les annonces de l'établissement et le carnet de correspondance (fiche 7-05).
 - Consulter l'emploi du temps et le travail à faire (fiche 7-06).
 - Changer votre mot de passe ; ouvrir la bibliothèque (fiche 7-07).
+- Lire les cours en ligne, faire les exercices, les interrogations et les devoirs avec votre enfant (fiche 7-08).
 
 ## ⚠️ Attention
 

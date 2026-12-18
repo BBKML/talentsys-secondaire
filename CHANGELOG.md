@@ -23,6 +23,78 @@ mettre à jour.
   `storage/app/sauvegardes` (guide d'exploitation) ; la table `sauvegardes` reste pour l'historique.
 
 ### Fonctions
+- **E-learning : cours en ligne et exercices corrigés** (demande du responsable, 17/12/2026) :
+  nouveau module « E-learning », **désactivé tant que le super administrateur ne l'a pas activé**
+  (demande du 18/12/2026) dans le nouvel onglet Paramètres › E-learning : ce que le module apporte,
+  qui publie et qui suit, date et auteur de la dernière activation, chiffres de l'année. Droit
+  réservé `elearning.activer` (aucun rôle, ni livré ni personnalisé, ne peut le recevoir) ; le
+  directeur voit l'onglet sans pouvoir le changer, et Paramètres › Modules montre son état avec un
+  renvoi vers l'onglet. Module « sur demande » (nouveau paramètre `modules.actives`) ; il a besoin du
+  portail des familles, et le préréglage « Démarrage pilote » le laisse désactivé. L'enseignant met
+  en ligne, pour ses classes et ses matières, des cours (texte de la leçon, fichier PDF, photo, son ou vidéo MP4, lien YouTube, Vimeo ou Dailymotion, rattachés au
+  besoin à une leçon de la progression) et des exercices QCM (1 à 30 questions, 2 à 6 réponses, une
+  ou plusieurs justes, explication facultative, 1 à 3 essais, date limite facultative) ; écran
+  « Cours en ligne » (droit `elearning.publier`, enseignant et professeur principal). Brouillon, mise
+  en ligne et retrait : rien ne s'efface. Sur le portail, la rubrique « Cours en ligne » apparaît dès
+  qu'un contenu est en ligne pour la classe ; l'élève, ou le parent avec lui, lit le cours dans la
+  page et fait l'exercice sans JavaScript ; la note sur 20 (tronquée) et « Juste » ou « Faux » par
+  question s'affichent aussitôt, les bonnes réponses et les explications après le dernier essai ou la
+  date limite. Après un premier essai, les questions et les réponses ne changent plus (les
+  explications, si). L'onglet « Résultats » donne la meilleure note de chaque élève, la moyenne de la
+  classe et la réussite par question. Le censeur et le directeur suivent tout, sans modifier (droit
+  `elearning.suivre`). Ces notes ne comptent pas dans les bulletins. La bibliothèque et l'e-learning
+  partagent désormais le même lecteur et le même contrôle des fichiers. Migration additive
+  `2027_01_16_000074`. Guide : fiches 1-20, 8-11 et 7-08 (captures à faire).
+  Demande du 18/12/2026 : l'administration publie aussi, pour toutes les classes et toutes les
+  matières, sans être enseignant (droit `elearning.gerer`, donné à l'administrateur et à tout rôle
+  choisi dans Utilisateurs › Rôles) : matières du programme du niveau et de la série, ou affectées ;
+  il modifie, met en ligne et retire aussi les contenus des enseignants, qui gardent la main sur ceux
+  de leurs classes. Sans fiche du personnel, l'auteur affiché est son compte : migration additive
+  `2027_01_17_000075` (fiche de l'auteur facultative).
+  Demande du 18/12/2026 (design et contenus) : **une carte par matière**, chez l'élève comme chez
+  l'enseignant et l'administration. La carte donne le nombre de cours et d'exercices ; chez l'élève,
+  « à faire » et « nouveaux » ; chez l'enseignant, les copies à corriger. Un clic ouvre la matière
+  avec ses cours et ses exercices, et un filtre par classe s'il y a plusieurs classes. Sur le portail,
+  « À faire » liste en tête les exercices pas encore faits, le plus pressé d'abord. **Plusieurs
+  supports par cours** : jusqu'à dix fichiers et liens ensemble (PDF, photos, son, vidéo, YouTube…),
+  chacun avec son titre facultatif. Ils se lisent les uns sous les autres dans la page du cours, avec
+  un sommaire « Dans ce cours ». **Quatre types de questions** :
+  - choix multiple ;
+  - réponse courte (définitions, dates ; plusieurs façons justes ; sans tenir compte des majuscules,
+    des accents ni de la ponctuation finale) ;
+  - nombre (12,5, 12.5 ou 3/4, écart accepté facultatif) ;
+  - rédaction.
+
+  Chaque question a un **barème en points** (plus de 0 et 100 au plus, par exemple 1,5) et peut avoir une **image** (JPG ou PNG,
+  2 Mo). La note est ramenée sur 20. Une rédaction est **corrigée par l'enseignant** dans le nouvel
+  onglet « Résultats et copies » : points par question, commentaire, note recalculée. D'ici là,
+  l'élève voit « en attente de la correction ». Les essais déjà faits gardent leur note (un point par
+  question). Migration additive `2027_01_18_000076` : tables `elearning_supports` et
+  `elearning_corrections`, colonnes de type, barème, écart et image sur les questions, points et date
+  de correction sur les essais. Les fichiers et liens des cours existants deviennent leurs premiers
+  supports. Guide : fiches 8-11 et 7-08 réécrites (captures à refaire).
+  Demande du 18/12/2026 (suite) : **interrogations et devoirs en ligne**. Une épreuve a désormais une
+  nature :
+  - exercice d'entraînement, comme avant ;
+  - interrogation en temps limité : jour, heure et durée (5 à 240 minutes), questions cachées avant
+    l'heure, ordre des questions et des réponses propre à chaque élève, compte à rebours qui envoie la
+    copie à la fin (seul JavaScript de la page), 2 minutes de grâce ;
+  - devoir à rendre : date limite, 10 minutes de grâce.
+
+  Interrogation et devoir n'ont qu'une copie. Une question sans réponse y vaut 0 point (la copie part
+  même incomplète). Nouveau type de question **« Copie à rendre »** : l'élève envoie jusqu'à 5 photos
+  ou PDF de son travail sur papier (10 Mo chacun), avec un mot s'il veut ; l'enseignant les ouvre dans
+  le panneau de correction. Le sujet d'une question peut être un PDF. Les notes restent cachées aux
+  élèves jusqu'à **« Montrer les notes aux élèves »** (après la fin, toutes les copies corrigées).
+  **« Reporter dans le cahier de notes »** : l'enseignant de la classe crée, d'un geste, l'évaluation
+  de chaque classe (type, barème, coefficient), avec la note de chaque copie ramenée au barème et
+  arrondie au pas du cahier. L'élève sans copie est noté absent ou zéro, au choix ; un élève dispensé
+  de la matière n'est pas noté. Une classe ne se reporte qu'une fois ; ses copies ne se corrigent
+  ensuite plus en ligne, et ses notes se changent dans Notes, avec l'historique (nouvelle source
+  « report d'une interrogation ou d'un devoir en ligne »). Raccourcis « Nouvelle interrogation » et
+  « Nouveau devoir » dans la matière. Migration additive `2027_01_19_000077` : nature, ouverture,
+  durée et publication des notes sur `elearning_exercices`, table `elearning_fichiers_rendus`,
+  `evaluations.exercice_en_ligne_id`. Guide : nouvelle fiche 8-12, fiches 8-11 et 7-08 complétées.
 - **Signatures des documents** (demande du responsable, 17/12/2026, sur le modèle de Paramétrage ›
   Signatures électroniques de TalentSys Supérieur) : nouvel onglet Paramètres › Signatures
   (administrateur, directeur ; droits `signatures.voir` et `signatures.gerer`). Chaque signataire a
@@ -254,6 +326,16 @@ mettre à jour.
   réunion ou d'une activité est noté au journal. La mise à jour reprend les données existantes (B-07).
 - **Fiches d'une activité, d'un club et d'une réunion** : l'identifiant de la fiche ne peut plus
   être modifié depuis le navigateur pour atteindre celle d'un autre établissement (B-10).
+
+### Exploitation
+- **Pages plus rapides en production** (diagnostic des lenteurs du 18/12/2026) :
+  `talensys:installer` et `talensys:mettre-a-jour` gardent désormais en cache la configuration, les
+  événements, les routes et les vues (`php artisan optimize`) quand `APP_ENV=production` ; hors
+  production, rien n'est gardé (le `.env` et les routes modifiés restent lus). Si la mise en cache
+  échoue, la mise à jour retire les caches et rouvre l'application quand même, avec un avertissement.
+  **Après toute modification du `.env` en production : `php artisan optimize`** (au lieu de
+  `config:clear`). Les tests ignorent les caches du poste (`phpunit.xml`), qui leur feraient lire la
+  base du `.env`.
 
 ### Sécurité
 - **Mot de passe oublié** : plus de lien par e-mail (demande du responsable, 17/12/2026). La

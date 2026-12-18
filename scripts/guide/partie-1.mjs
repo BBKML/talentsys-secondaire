@@ -1,4 +1,4 @@
-// Partie 1 — Configurer l'établissement : captures des fiches 1-01 à 1-19 (1-18 retirée).
+// Partie 1 — Configurer l'établissement : captures des fiches 1-01 à 1-20 (1-18 retirée).
 // Ce qui est créé pour l'exemple (année 2027-2028, salle, compte, plan de paiement, signature) est supprimé
 // avant et après, et les réglages enregistrés le sont avec des valeurs stables : le script se
 // relance autant de fois qu'il faut. Fiches choisies : GUIDE_FICHES=1-05,1-11 (toutes par défaut).
@@ -42,6 +42,7 @@ const FICHES = {
     '1-01': etablissement, '1-02': entete, '1-03': annees, '1-04': matieres, '1-05': salles, '1-06': pieces,
     '1-07': evaluations, '1-08': vieScolaire, '1-09': finances, '1-10': frais, '1-11': plans, '1-12': communication,
     '1-13': apparence, '1-14': modules, '1-15': comptes, '1-16': roles, '1-17': securite, '1-19': signatures,
+    '1-20': elearning,
 };
 // 1-18 Sauvegardes : fiche retirée le 17/12/2026 (TalentSys ne fait plus de sauvegarde, demande du client).
 
@@ -557,4 +558,29 @@ async function signatures(navigateur, mdp) {
     await attendre(page, 1200);
     await capturer(page, `${P}/1-19-resultat.png`, { zone: { x: 280, y: 64, width: 1086, height: 700 }, defiler: false });
     await page.context().close();
+}
+
+// 1-20 E-learning (super administrateur, demande du 18/12/2026) ----------------------------------------
+async function elearning(navigateur, mdp) {
+    // Départ : E-learning désactivé (module « sur demande »), pour montrer le bouton d'activation.
+    // Il reste activé ensuite, comme le veulent les fiches 7-08 et 8-11.
+    tinker(`app(App\\Domaine\\Socle\\Services\\Parametres::class)->definir('modules.actives', [], 1); echo 'ok';`);
+    artisan(['talensys:super-administrateur', COMPTES.administrateur], { silencieux: true });
+    try {
+        const page = await session(navigateur, 'administrateur', mdp);
+        await page.getByText('Entrer', { exact: true }).first().click();
+        await attendre(page, 1000);
+        await ouvrir(page, '/parametres/elearning');
+        const activer = bouton(page.locator('main'), 'Activer l’E-learning');
+        await capturer(page, `${P}/1-20-1.png`, { zone: { x: 280, y: 64, width: 1086, height: 704 }, defiler: false, marques: [
+            { cible: onglet(page, 'E-learning'), n: 1, pastille: 'haut' },
+            { cible: activer, n: 2, pastille: 'haut' },
+        ] });
+        await activer.click();
+        await attendre(page, 900);
+        await capturer(page, `${P}/1-20-resultat.png`, { zone: page.locator('[aria-live=polite] > div').first(), marge: 16, defiler: false });
+        await page.context().close();
+    } finally {
+        artisan(['talensys:super-administrateur', COMPTES.administrateur, '--retirer'], { silencieux: true });
+    }
 }

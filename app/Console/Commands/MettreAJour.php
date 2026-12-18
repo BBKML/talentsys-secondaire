@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Commands\Concerns\ReconstruitLesCaches;
 use App\Domaine\Socle\Support\GardeBase;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Storage;
@@ -10,12 +11,14 @@ use Throwable;
 
 /**
  * Application d'une nouvelle version chez l'établissement (SOC-14), après remplacement
- * des fichiers : maintenance, migrations, droits, caches, remise en service. Plus de sauvegarde
- * par TalentSys depuis le 17/12/2026 (demande du client, comme TalentSys Supérieur) : celle de
- * l'hébergement protège les données.
+ * des fichiers : maintenance, migrations, droits, caches (vidés, puis reconstruits en production),
+ * remise en service. Plus de sauvegarde par TalentSys depuis le 17/12/2026 (demande du client, comme
+ * TalentSys Supérieur) : celle de l'hébergement protège les données.
  */
 class MettreAJour extends Command
 {
+    use ReconstruitLesCaches;
+
     protected $signature = 'talensys:mettre-a-jour';
 
     protected $description = 'Applique une nouvelle version : mise à jour de la base, des droits et des caches';
@@ -50,7 +53,8 @@ class MettreAJour extends Command
         $this->callSilently('talensys:roles');
         $this->components->twoColumnDetail('Rôles et permissions', 'synchronisés');
         $this->callSilently('optimize:clear');
-        $this->components->twoColumnDetail('Caches', 'vidés');
+        $this->components->twoColumnDetail('Anciens caches', 'vidés');
+        $this->reconstruireLesCaches();
         $this->callSilently('up');
 
         $this->components->info('TalentSys est à jour (version '.config('talensys.general.version').') et de nouveau accessible.');

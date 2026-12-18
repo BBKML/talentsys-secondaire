@@ -11,6 +11,7 @@ use App\Http\Controllers\DeconnexionController;
 use App\Http\Controllers\DisciplineController;
 use App\Http\Controllers\DocumentEleveController;
 use App\Http\Controllers\DonneesPersonnellesController;
+use App\Http\Controllers\ElearningController;
 use App\Http\Controllers\ElevesController;
 use App\Http\Controllers\EmploiDuTempsController;
 use App\Http\Controllers\FichierAnnonceController;
@@ -32,6 +33,7 @@ use App\Http\Controllers\PieceDepenseController;
 use App\Http\Controllers\PieceDossierController;
 use App\Http\Controllers\PortailBibliothequeController;
 use App\Http\Controllers\PortailController;
+use App\Http\Controllers\PortailElearningController;
 use App\Http\Controllers\PortailProfilController;
 use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\RapportClotureController;
@@ -69,6 +71,9 @@ use App\Livewire\Comptes\Connexion;
 use App\Livewire\Comptes\DeuxFacteurs;
 use App\Livewire\Comptes\Profil;
 use App\Livewire\Documents\RegistreDocuments;
+use App\Livewire\Elearning\CoursEtExercices;
+use App\Livewire\Elearning\EditeurExercice;
+use App\Livewire\Elearning\LectureCours;
 use App\Livewire\Eleves\Bourses;
 use App\Livewire\Eleves\FicheEleve;
 use App\Livewire\Eleves\ListeEleves;
@@ -114,6 +119,7 @@ use App\Livewire\Parametres\Apparence as ParametresApparence;
 use App\Livewire\Parametres\Cloture;
 use App\Livewire\Parametres\Communication;
 use App\Livewire\Parametres\DoubleAuthentification as PolitiqueDoubleAuthentification;
+use App\Livewire\Parametres\Elearning as ParametresElearning;
 use App\Livewire\Parametres\EnteteDocuments as ParametresEntete;
 use App\Livewire\Parametres\Etablissement;
 use App\Livewire\Parametres\Evaluations as ParametresEvaluations;
@@ -213,6 +219,13 @@ Route::middleware('auth')->group(function () {
             Route::get('/portail/bibliotheque', [PortailBibliothequeController::class, 'index'])->name('portail.bibliotheque');
             Route::get('/portail/bibliotheque/{ressource}/lire', [PortailBibliothequeController::class, 'lire'])->name('portail.bibliotheque.lire')->whereNumber('ressource');
             Route::get('/portail/bibliotheque/{ressource}/fichier', [PortailBibliothequeController::class, 'fichier'])->name('portail.bibliotheque.fichier')->whereNumber('ressource');
+            // E-learning (demande du 17/12/2026) : cours en ligne et exercices de la classe de l'enfant.
+            Route::get('/portail/enfants/{eleve}/cours-en-ligne/{cours}', [PortailElearningController::class, 'cours'])->name('portail.elearning.cours')->whereNumber(['eleve', 'cours']);
+            Route::get('/portail/enfants/{eleve}/cours-en-ligne/{cours}/fichiers/{support}', [PortailElearningController::class, 'fichier'])->name('portail.elearning.fichier')->whereNumber(['eleve', 'cours', 'support']);
+            Route::get('/portail/enfants/{eleve}/exercices/{exercice}/images/{question}', [PortailElearningController::class, 'image'])->name('portail.elearning.image')->whereNumber(['eleve', 'exercice', 'question']);
+            Route::get('/portail/enfants/{eleve}/exercices/{exercice}/copie/{fichier}', [PortailElearningController::class, 'rendu'])->name('portail.elearning.rendu')->whereNumber(['eleve', 'exercice', 'fichier']);
+            Route::get('/portail/enfants/{eleve}/exercices/{exercice}', [PortailElearningController::class, 'exercice'])->name('portail.elearning.exercice')->whereNumber(['eleve', 'exercice']);
+            Route::post('/portail/enfants/{eleve}/exercices/{exercice}', [PortailElearningController::class, 'repondre'])->name('portail.elearning.repondre')->whereNumber(['eleve', 'exercice'])->middleware('throttle:20,1');
         });
 
         Route::livewire('/mot-de-passe', ChangerMotDePasse::class)->name('mot-de-passe');
@@ -235,6 +248,15 @@ Route::middleware('auth')->group(function () {
             Route::livewire('/bibliotheque', Bibliotheque::class)->name('bibliotheque');
             Route::livewire('/bibliotheque/{ressource}/lire', Lecture::class)->name('bibliotheque.lire')->whereNumber('ressource');
             Route::get('/bibliotheque/{ressource}/fichier', [BibliothequeController::class, 'fichier'])->name('bibliotheque.fichier')->whereNumber('ressource');
+            // E-learning (demande du 17/12/2026) : l'enseignant publie (elearning.publier), le censeur et le directeur
+            // suivent (elearning.suivre) ; chaque écran vérifie l'un ou l'autre droit.
+            Route::livewire('/cours-en-ligne', CoursEtExercices::class)->name('elearning');
+            Route::livewire('/cours-en-ligne/exercices/nouveau', EditeurExercice::class)->name('elearning.exercice.nouveau');
+            Route::livewire('/cours-en-ligne/exercices/{exercice}', EditeurExercice::class)->name('elearning.exercice')->whereNumber('exercice');
+            Route::livewire('/cours-en-ligne/cours/{cours}', LectureCours::class)->name('elearning.cours')->whereNumber('cours');
+            Route::get('/cours-en-ligne/cours/{cours}/fichiers/{support}', [ElearningController::class, 'fichier'])->name('elearning.cours.fichier')->whereNumber(['cours', 'support']);
+            Route::get('/cours-en-ligne/exercices/{exercice}/images/{question}', [ElearningController::class, 'image'])->name('elearning.question.image')->whereNumber(['exercice', 'question']);
+            Route::get('/cours-en-ligne/exercices/{exercice}/copies/{fichier}', [ElearningController::class, 'copie'])->name('elearning.copie.fichier')->whereNumber(['exercice', 'fichier']);
 
             Route::livewire('/parametres', Etablissement::class)->name('parametres')->middleware('can:parametres.voir');
             Route::livewire('/parametres/securite', PolitiqueDoubleAuthentification::class)->name('parametres.securite')->middleware('can:securite.parametrer');
@@ -252,6 +274,7 @@ Route::middleware('auth')->group(function () {
             Route::livewire('/parametres/signatures', ParametresSignatures::class)->name('parametres.signatures')->middleware('can:signatures.voir');
             Route::get('/parametres/signatures/{signature}/image', ImageSignatureController::class)->name('parametres.signatures.image')->whereNumber('signature')->middleware('can:signatures.voir');
             Route::livewire('/parametres/modules', ParametresModules::class)->name('parametres.modules')->middleware('can:modules.gerer');
+            Route::livewire('/parametres/elearning', ParametresElearning::class)->name('parametres.elearning')->middleware('can:modules.gerer');
             Route::livewire('/parametres/finances', ParametresFinances::class)->name('parametres.finances')->middleware('can:finances.parametrer');
             Route::livewire('/parametres/evaluations', ParametresEvaluations::class)->name('parametres.evaluations')->middleware('can:evaluations.parametrer');
             Route::livewire('/parametres/vie-scolaire', ParametresVieScolaire::class)->name('parametres.vie-scolaire')->middleware('can:vie-scolaire.parametrer');

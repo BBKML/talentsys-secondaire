@@ -50,6 +50,7 @@ Colonnes :
 | 1-16 | [Rôles et droits ; donner un rôle à un compte](partie-1/1-16-roles-et-droits.md) | Administrateur ; droits des rôles : super administrateur, Gestion des rôles (délégation) | **Utilisateurs**, **Rôles** | 🖥️ | ✅ |
 | 1-17 | [Rendre la double authentification obligatoire](partie-1/1-17-double-authentification-obligatoire.md) | Administrateur | **Paramètres** > Sécurité | 🖥️ | ✅ |
 | 1-19 | [Déposer les signatures des documents (qui signe quoi)](partie-1/1-19-signatures-des-documents.md) | Administrateur, directeur | **Paramètres** > Signatures | 🖥️ | ⏳ |
+| 1-20 | [Activer ou désactiver l'E-learning](partie-1/1-20-activer-le-elearning.md) | Super administrateur (le directeur consulte) | **Paramètres** > E-learning | 🖥️ | ⏳ |
 
 ## Partie 2 — La rentrée
 
@@ -139,6 +140,7 @@ Colonnes :
 | 7-05 | [Lire les annonces et le carnet de correspondance](partie-7/7-05-annonces-et-carnet.md) | Parent | Portail | 📱 | ✅ |
 | 7-06 | [Emploi du temps et cahier de textes](partie-7/7-06-cours-et-devoirs.md) | Parent, élève | Portail > enfant | 📱 | ✅ |
 | 7-07 | [Profil, mot de passe et bibliothèque](partie-7/7-07-profil-et-bibliotheque.md) | Parent, élève | Portail > profil, bibliothèque | 📱 | ✅ |
+| 7-08 | [Cours en ligne, exercices, interrogations et devoirs](partie-7/7-08-cours-en-ligne.md) | Élève, parent | Portail > enfant > Cours en ligne | 📱 | ⏳ |
 
 ## Partie 8 — Les modules complémentaires
 
@@ -154,6 +156,8 @@ Colonnes :
 | 8-08 | [Bibliothèque](partie-8/8-08-bibliotheque.md) | Bibliothécaire, enseignant, tous | **Bibliothèque** | 🖥️ | ✅ |
 | 8-09 | [Vue d'ensemble du groupe (plusieurs établissements)](partie-8/8-09-groupe.md) | Directeur, super administrateur | **Groupe** | 🖥️ | ✅ |
 | 8-10 | [Journal d'audit : qui a fait quoi](partie-8/8-10-journal-d-audit.md) | Administrateur, directeur | **Journal d'audit** | 🖥️ | ✅ |
+| 8-11 | [Cours en ligne et exercices (e-learning)](partie-8/8-11-cours-en-ligne.md) | Enseignant ; administrateur (toutes les classes) ; censeur, directeur (suivi) | **Cours en ligne** | 🖥️ | ⏳ |
+| 8-12 | [Interrogations et devoirs en ligne, report au cahier de notes](partie-8/8-12-interrogations-et-devoirs-en-ligne.md) | Enseignant ; censeur, directeur (suivi) | **Cours en ligne** | 🖥️ | ⏳ |
 
 ## Annexes
 

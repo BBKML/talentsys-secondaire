@@ -22,6 +22,8 @@ roles: enseignant
 - Créer une évaluation (fiche 4-01), puis saisir les notes (fiche 4-02).
 - Élève absent ou dispensé : fiche 4-03. Corriger une note : fiche 4-04.
 - Imprimer le relevé de notes (fiche 4-05).
+- Mettre en ligne vos leçons (texte, PDF, photos, vidéo, son, liens) et des exercices notés (choix multiple, réponse courte, nombre, rédaction), puis corriger les rédactions : **Cours en ligne**, une carte par matière (fiche 8-11).
+- Faire une interrogation en temps limité ou un devoir à rendre en ligne (copie en photo), corriger les copies, puis reporter les notes dans le cahier de notes (fiche 8-12).
 
 ## Avant le conseil de classe
 

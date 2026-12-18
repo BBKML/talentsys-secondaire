@@ -14,6 +14,10 @@
 |   restent celles qu'un code impose (justification au-dessus de chacune).
 | - obligatoire : ne se désactive pas (le reste de l'application en dépend).
 | - pilote : activé par le préréglage « Démarrage pilote » à la création d'un établissement.
+| - sur_demande : désactivé tant qu'on ne l'a pas activé (paramètre « modules.actives ») ; les
+|   autres modules sont actifs par défaut.
+| - droit : seul ce droit l'active ou le désactive (à la place de « modules.gerer »), dans son
+|   onglet (route « onglet ») ; Paramètres › Modules montre alors son état et renvoie à l'onglet.
 |
 | Hors modules (toujours actifs) : accueil, paramètres, utilisateurs, classes et personnel,
 | calendrier, documents, courriers, journal d'audit.
@@ -157,5 +161,21 @@ return [
         'dependances' => [],
         'permissions' => ['bibliotheque.*'],
         'routes' => ['bibliotheque'],
+    ],
+    'elearning' => [
+        'libelle' => 'E-learning',
+        'description' => 'Cours en ligne et exercices notés, que les élèves suivent depuis le portail.',
+        // Imposée : les élèves lisent les cours et font les exercices sur le portail (comptes ouverts
+        // par le module « Portail des familles ») ; sans lui, personne ne les verrait.
+        'dependances' => ['portail'],
+        // Demande du 18/12/2026 : l'établissement choisit d'ouvrir l'E-learning ou non. Désactivé tant
+        // que le super administrateur ne l'a pas activé dans Paramètres › E-learning ; lui seul le bascule.
+        'sur_demande' => true,
+        'droit' => 'elearning.activer',
+        'onglet' => 'parametres.elearning',
+        // Liste fermée : « elearning.activer » reste hors du module, sinon on ne pourrait plus l'activer.
+        'permissions' => ['elearning.publier', 'elearning.gerer', 'elearning.suivre'],
+        // L'écran se protège dans le composant (publier ou suivre) : son adresse est déclarée ici.
+        'routes' => ['elearning'],
     ],
 ];

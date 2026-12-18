@@ -34,6 +34,7 @@ Le changement est immédiat. Le message dit par exemple « « Bibliothèque » e
 - Désactiver un module retire ses écrans du menu, de l'accueil et des recherches, et arrête ses tâches automatiques.
 - **Élèves et inscriptions** est **toujours actif**.
 - Certains modules en demandent un autre : la ligne l'indique, par exemple « A besoin de : Frais scolaires ».
+- **E-learning** n'a pas de case ici : il est désactivé par défaut et seul le super administrateur l'active, dans l'onglet **E-learning** (fiche [1-20](1-20-activer-le-elearning.md)).
 
 ## 💡 Astuce
 

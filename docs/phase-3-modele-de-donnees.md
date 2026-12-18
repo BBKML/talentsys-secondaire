@@ -1483,6 +1483,179 @@ Table bibliotheque_emprunts {
 }
 ```
 
+### E-learning : cours en ligne et exercices (migrations 000074 à 000077, 17–18/12/2026)
+
+Module « elearning » (dépend du portail). Un cours ou un exercice vaut pour une matière, un niveau et
+des classes de l'enseignant, ou de n'importe quelle classe pour qui a le droit `elearning.gerer`
+(administration) : son compte peut n'avoir aucune fiche du personnel, `personnel_id` est alors vide
+et l'auteur affiché est le compte `cree_par` (migration 000075) ; il est retiré (`retire_le`), jamais effacé. Questions, réponses
+proposées et réponses cochées n'ont pas d'`entite_id` : elles se lisent par leur exercice ou leur
+essai. Après le premier essai, les questions et les réponses proposées ne changent plus (seule
+l'explication se corrige) : les réponses cochées pointent vers elles.
+
+Migration 000076 (18/12/2026) : un cours réunit jusqu'à dix **supports** (fichiers et liens, dans
+l'ordre choisi) ; les colonnes `fichier_*` et `lien` du cours, recopiées dans `elearning_supports`,
+restent vides. Une question a un **type** (`choix`, `courte`, `nombre`, `redaction`), un **barème** en
+points et une image facultative. Pour une réponse courte ou un nombre, les réponses acceptées sont
+des lignes `elearning_choix` toutes justes (comparées sans majuscules, accents ni ponctuation finale ;
+un nombre à l'écart `tolerance` près). Chaque essai a une ligne `elearning_corrections` par question :
+texte écrit, points obtenus, commentaire de l'enseignant. Un essai avec une rédaction attend la
+correction : `points`, `note` et `corrigee_le` restent vides jusque-là. Supports et corrections n'ont
+pas d'`entite_id` : ils se lisent par leur cours ou leur essai.
+
+Migration 000077 (18/12/2026) : une épreuve a une **nature** (`exercice` d'entraînement, `interrogation`
+en temps limité, `devoir` à rendre). Une interrogation a son heure d'ouverture `ouvre_le` et sa `duree`
+en minutes ; sa fin est la `date_limite`. Interrogation et devoir n'ont qu'une copie ; leurs notes restent
+cachées aux élèves jusqu'à `resultats_publies_le`. Une question de type `copie` reçoit les photos ou le
+PDF du travail de l'élève (`elearning_fichiers_rendus`, table enfant lue par la réponse, donc par
+l'essai) ; la pièce jointe d'une question peut être un PDF (le sujet). Le report au cahier de notes crée
+une évaluation par classe qui garde l'épreuve d'origine (`evaluations.exercice_en_ligne_id`, unique avec
+la classe) : effacer cette évaluation défait simplement le lien.
+
+```dbml
+Table elearning_cours {
+  id bigint [pk]
+  entite_id bigint [ref: > entites.id]
+  annee_scolaire_id bigint [ref: > annees_scolaires.id]
+  matiere_id bigint [ref: > matieres.id]
+  niveau_id bigint [ref: > niveaux.id]
+  chapitre_id bigint [ref: > chapitres.id, note: 'leçon de la progression, facultative']
+  titre varchar(150)
+  contenu text [note: 'texte de la leçon, 20 000 caractères au plus']
+  fichier_chemin varchar(255) [note: 'vide depuis 000076 : voir elearning_supports']
+  fichier_nom varchar(160)
+  fichier_taille bigint
+  fichier_type varchar(60)
+  lien varchar(500) [note: 'vide depuis 000076']
+  publie_le datetime
+  retire_le datetime
+  retire_par bigint [ref: > users.id]
+  personnel_id bigint [ref: > personnels.id, note: 'auteur ; vide si publié par l administration sans fiche']
+  cree_par bigint [ref: > users.id]
+  modifie_par bigint [ref: > users.id]
+}
+
+Table elearning_supports {
+  id bigint [pk]
+  cours_id bigint [ref: > elearning_cours.id]
+  ordre smallint
+  titre varchar(150) [note: 'facultatif ; sinon le nom du fichier ou le site du lien']
+  fichier_chemin varchar(255) [note: 'PDF, JPG, PNG, TXT, MP3 ou MP4']
+  fichier_nom varchar(160)
+  fichier_taille int
+  fichier_type varchar(60)
+  lien varchar(500) [note: 'un fichier ou un lien par support']
+  indexes { (cours_id, ordre) }
+}
+
+Table elearning_cours_classe {
+  cours_id bigint [ref: > elearning_cours.id, note: 'CASCADE']
+  classe_id bigint [ref: > classes.id, note: 'CASCADE']
+  indexes { (cours_id, classe_id) [pk] }
+}
+
+Table elearning_exercices {
+  id bigint [pk]
+  entite_id bigint [ref: > entites.id]
+  annee_scolaire_id bigint [ref: > annees_scolaires.id]
+  matiere_id bigint [ref: > matieres.id]
+  niveau_id bigint [ref: > niveaux.id]
+  cours_id bigint [ref: > elearning_cours.id, note: 'facultatif']
+  nature varchar(20) [note: 'exercice, interrogation ou devoir']
+  titre varchar(150)
+  consigne text
+  essais tinyint [note: '1 à 3, la meilleure note compte ; 1 pour une interrogation ou un devoir']
+  ouvre_le datetime [note: 'interrogation : début']
+  duree smallint [note: 'interrogation : minutes, 5 à 240']
+  date_limite datetime [note: 'fin de l interrogation, ou date limite']
+  resultats_publies_le datetime [note: 'notes montrées aux élèves (interrogation, devoir)']
+  resultats_publies_par bigint [ref: > users.id]
+  publie_le datetime
+  retire_le datetime
+  retire_par bigint [ref: > users.id]
+  personnel_id bigint [ref: > personnels.id, note: 'facultatif, comme pour les cours']
+  cree_par bigint [ref: > users.id]
+  modifie_par bigint [ref: > users.id]
+}
+
+Table elearning_exercice_classe {
+  exercice_id bigint [ref: > elearning_exercices.id, note: 'CASCADE']
+  classe_id bigint [ref: > classes.id, note: 'CASCADE']
+  indexes { (exercice_id, classe_id) [pk] }
+}
+
+Table elearning_questions {
+  id bigint [pk]
+  exercice_id bigint [ref: > elearning_exercices.id]
+  ordre smallint
+  type varchar(20) [note: 'choix, courte, nombre ou redaction']
+  points decimal(5,2) [note: 'barème, 1 par défaut, 100 au plus']
+  tolerance decimal(12,4) [note: 'écart accepté pour un nombre']
+  enonce text
+  explication text [note: 'corrigé ou éléments attendus pour une rédaction']
+  image_chemin varchar(255) [note: 'JPG ou PNG, 2 Mo au plus']
+  image_nom varchar(160)
+  image_taille int
+  image_type varchar(60)
+}
+
+Table elearning_choix {
+  id bigint [pk]
+  question_id bigint [ref: > elearning_questions.id]
+  ordre tinyint
+  libelle varchar(255)
+  correct boolean
+}
+
+Table elearning_tentatives {
+  id bigint [pk]
+  entite_id bigint [ref: > entites.id]
+  exercice_id bigint [ref: > elearning_exercices.id]
+  eleve_id bigint [ref: > eleves.id]
+  inscription_id bigint [ref: > inscriptions.id]
+  numero tinyint
+  bonnes smallint
+  total smallint
+  points decimal(7,2) [note: 'vide tant qu une rédaction attend la correction']
+  points_total decimal(7,2) [note: 'barème de l exercice']
+  note decimal(4,2) [note: 'points × 20 / points_total, tronquée ; vide en attente de correction ; ne compte dans aucune moyenne']
+  corrigee_le datetime
+  fait_par bigint [ref: > users.id, note: 'l’élève ou son parent']
+  indexes { (exercice_id, eleve_id, numero) [unique] }
+}
+
+Table elearning_reponses {
+  id bigint [pk]
+  tentative_id bigint [ref: > elearning_tentatives.id]
+  question_id bigint [ref: > elearning_questions.id]
+  choix_id bigint [ref: > elearning_choix.id]
+  indexes { (tentative_id, choix_id) [unique] }
+}
+
+Table elearning_fichiers_rendus {
+  id bigint [pk]
+  correction_id bigint [ref: > elearning_corrections.id]
+  ordre smallint
+  fichier_chemin varchar(255) [note: 'photo JPG ou PNG, ou PDF, 10 Mo au plus ; 5 par réponse']
+  fichier_nom varchar(160)
+  fichier_taille int
+  fichier_type varchar(60)
+  indexes { (correction_id, ordre) }
+}
+
+Table elearning_corrections {
+  id bigint [pk]
+  tentative_id bigint [ref: > elearning_tentatives.id]
+  question_id bigint [ref: > elearning_questions.id]
+  texte text [note: 'réponse écrite de l élève (réponse courte, nombre, rédaction)']
+  points decimal(5,2) [note: 'vide tant qu une rédaction n est pas corrigée']
+  commentaire text
+  corrige_par bigint [ref: > users.id]
+  corrige_le datetime
+  indexes { (tentative_id, question_id) [unique] }
+}
+```
+
 ## 9. Valeurs des états
 
 | Enum PHP | Valeurs |
@@ -1512,7 +1685,7 @@ Table bibliotheque_emprunts {
 
 ## 10. Clés étrangères en `CASCADE` (liste fermée)
 
-`entite_user`, `entite_personnel`, `matiere_personnel`, `niveau_serie`, `inscription_option`, `bibliotheque_ressource_classe` (tables pivots) et `tranches_plan` vers `plans_paiement` (configuration enfant). **Toutes les autres clés étrangères sont en `RESTRICT`.** Un test de migration lit `information_schema` et échoue si une autre `CASCADE` apparaît.
+`entite_user`, `entite_personnel`, `matiere_personnel`, `niveau_serie`, `inscription_option`, `bibliotheque_ressource_classe`, `elearning_cours_classe`, `elearning_exercice_classe` (tables pivots) et `tranches_plan` vers `plans_paiement` (configuration enfant). **Toutes les autres clés étrangères sont en `RESTRICT`.** Un test de migration lit `information_schema` et échoue si une autre `CASCADE` apparaît.
 
 ## 11. Ce qui est calculé, jamais stocké
 
