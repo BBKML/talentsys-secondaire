@@ -20,7 +20,7 @@ use Illuminate\Support\Str;
  *   n'est gardée), montrée partout où la personne apparaît (peutVoirPhoto) ; elle ne remplace
  *   jamais la photo officielle d'un élève, qui reste celle des écrans et des documents ;
  * - téléphone et e-mail, après le mot de passe actuel (ils servent à se connecter et à
- *   recevoir le lien « mot de passe oublié ») ; ils sont recopiés sur la fiche du parent ou
+ *   recevoir les messages de l'établissement) ; ils sont recopiés sur la fiche du parent ou
  *   du membre du personnel, pour que l'établissement le joigne à la bonne adresse.
  * Le nom et les prénoms restent tenus par l'établissement (ils figurent sur les documents).
  */

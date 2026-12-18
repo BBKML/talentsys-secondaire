@@ -69,7 +69,12 @@
     </table>
 
     <table style="width: 100%; margin-top: 24pt;"><tr>
-        <td>Validé le {{ $fiche->valide_le?->format('d/m/Y à H:i') }}<br>par {{ $directeur->nomComplet() }}</td>
+        <td>
+            Validé le {{ $fiche->valide_le?->format('d/m/Y à H:i') }}<br>par {{ $directeur->nomComplet() }}
+            @if ($signature ?? null)
+                <div style="margin-top: 6pt; text-align: center; width: 60%;">@include('pdf.partiels.signature', ['signature' => $signature, 'cachet' => $cachet ?? null, 'titre' => '', 'nom' => '', 'hauteur' => 40])</div>
+            @endif
+        </td>
         <td style="text-align: right;">Signature du salarié<br><br><br></td>
     </tr></table>
 @endsection

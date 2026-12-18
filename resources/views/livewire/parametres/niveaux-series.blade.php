@@ -111,7 +111,7 @@
                     <x-ui.champ libelle="Libellé" nom="libelle" wire:model="libelle" />
                     <label class="flex items-center gap-2.5 text-courant">
                         <input type="checkbox" wire:model="estExamen" class="size-[18px] accent-encre-600">
-                        Niveau d'examen ({{ $niveauEdite?->cycle?->examen ?? 'examen de fin de cycle' }})
+                        Niveau d'examen ({{ $cycles->firstWhere('id', $niveauEdite?->cycle_id)?->examen ?? 'examen de fin de cycle' }})
                     </label>
                     <x-ui.selecteur libelle="Les admis passent en" nom="niveauSuivantId" wire:model="niveauSuivantId" aide="Niveau proposé à la réinscription des élèves admis.">
                         <option value="">Aucun : fin de scolarité</option>

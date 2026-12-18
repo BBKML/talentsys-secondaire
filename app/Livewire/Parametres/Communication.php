@@ -72,15 +72,21 @@ class Communication extends Component
         $variables = ['etablissement' => $entite?->sigle ?: $entite?->nom];
 
         try {
-            $messagerie->email(trim($this->adresseTest), $familles->sujet('test', $variables), $modeles->rendre('test', $variables, $entiteId), null, $entiteId);
+            $message = $messagerie->email(trim($this->adresseTest), $familles->sujet('test', $variables), $modeles->rendre('test', $variables, $entiteId), null, $entiteId);
         } catch (RegleMetierException $erreur) {
             $this->addError('adresseTest', $erreur->getMessage());
 
             return;
         }
 
+        // Envoi direct : le résultat est déjà connu (sauf si l'envoi direct est désactivé).
+        $message->refresh();
         $this->adresseTest = '';
-        $this->dispatch('notifier', message: 'E-mail de test mis dans la file d’envoi. Son état apparaît dans le journal ci-dessous.');
+        match (true) {
+            $message->statut === MessageSortant::ENVOYE => $this->dispatch('notifier', message: 'E-mail de test envoyé à '.$message->destinataire.'. S’il n’arrive pas, regardez aussi dans les courriers indésirables.'),
+            $message->derniere_erreur !== null => $this->dispatch('notifier', ton: 'erreur', message: 'Le serveur d’e-mails n’a pas accepté l’envoi : '.mb_strimwidth($message->derniere_erreur, 0, 160, '…').' L’application réessaiera d’elle-même dans quelques minutes.'),
+            default => $this->dispatch('notifier', message: 'E-mail de test en cours d’envoi. Son état apparaît dans le journal ci-dessous.'),
+        };
     }
 
     public function enregistrerPlafond(Parametres $parametres, EntiteCourante $entiteCourante): void
@@ -120,7 +126,7 @@ class Communication extends Component
         }
 
         $this->numeroTest = '';
-        $this->dispatch('notifier', message: 'SMS de test mis dans la file d’envoi. Son état apparaît dans le journal ci-dessous.');
+        $this->dispatch('notifier', message: 'SMS de test en cours d’envoi. Son état apparaît dans le journal ci-dessous.');
     }
 
     public function editer(string $cle, ModelesMessages $modeles, EntiteCourante $entiteCourante): void

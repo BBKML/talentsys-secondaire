@@ -26,7 +26,11 @@
         <tr><td>Arrivée</td><td><strong>{{ substr((string) $retard->heure_arrivee, 0, 5) }}</strong></td></tr>
         <tr><td>Retard</td><td><strong>{{ $retard->minutes }} min</strong></td></tr>
     </table>
-    <div class="visa">Visa de la vie scolaire</div>
+    <div class="visa">Visa de la vie scolaire
+        @if ($signature ?? null)
+            <div style="text-align: center; margin-top: 2pt;">@include('pdf.partiels.signature', ['signature' => $signature, 'cachet' => null, 'titre' => '', 'nom' => '', 'hauteur' => 26])</div>
+        @endif
+    </div>
     <p class="discret centre" style="margin-top: 28pt;">À présenter à l’enseignant pour entrer en classe.</p>
 </body>
 </html>

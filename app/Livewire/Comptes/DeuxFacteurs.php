@@ -7,6 +7,7 @@ use App\Domaine\Comptes\Services\Connexion as ServiceConnexion;
 use App\Domaine\Comptes\Services\DoubleAuthentification as ServiceDoubleAuthentification;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -17,6 +18,10 @@ use Livewire\Component;
 #[Title('Double authentification')]
 class DeuxFacteurs extends Component
 {
+    /** Codes de secours pas encore notés : gardés (chiffrés) dans la session jusqu'à « J'ai noté mes codes ». */
+    private const CLE_CODES = 'deux_facteurs_codes_a_noter';
+
+    /** libre (code pas demandé pour les rôles du compte), configuration, codes (codes de secours à noter), verification ou gestion. */
     #[Locked]
     public string $mode = 'configuration';
 
@@ -25,57 +30,82 @@ class DeuxFacteurs extends Component
 
     public string $code = '';
 
-    /** @var list<string> Codes affichés une seule fois après l'activation. */
+    /** Confirme le retrait du téléphone associé. */
+    public string $motDePasse = '';
+
+    /** @var list<string> Codes affichés après l'activation, jusqu'à ce que la personne dise les avoir notés. */
     #[Locked]
     public array $codesSecours = [];
 
     public function mount(ServiceDoubleAuthentification $doubleAuthentification): void
     {
         $utilisateur = $this->utilisateur();
+        if (! $doubleAuthentification->estObligatoire($utilisateur)) {
+            $this->mode = 'libre';
+
+            return;
+        }
 
         if ($doubleAuthentification->estActive($utilisateur)) {
             $this->mode = (int) session()->get(ServiceDoubleAuthentification::CLE_SESSION) === $utilisateur->id
                 ? 'gestion'
                 : 'verification';
+            if ($this->mode === 'gestion' && ($codes = $this->codesANoter($utilisateur)) !== []) {
+                $this->mode = 'codes';
+                $this->codesSecours = $codes;
+            }
 
             return;
         }
 
-        if ($doubleAuthentification->estObligatoire($utilisateur)) {
-            $this->mode = 'configuration';
-            $this->secret = $doubleAuthentification->commencer($utilisateur);
-        } elseif ($secret = $doubleAuthentification->secretEnCours($utilisateur)) {
-            $this->mode = 'configuration';
-            $this->secret = $secret;
+        $this->secret = $doubleAuthentification->commencer($utilisateur);
+    }
+
+    public function nouvelleCle(ServiceDoubleAuthentification $doubleAuthentification): void
+    {
+        try {
+            $this->secret = $doubleAuthentification->renouvelerCle($this->utilisateur());
+        } catch (RegleMetierException $erreur) {
+            $this->dispatch('notifier', ton: 'erreur', message: $erreur->getMessage());
+
+            return;
         }
-    }
-
-    public function demarrer(ServiceDoubleAuthentification $doubleAuthentification): void
-    {
-        $this->secret = $doubleAuthentification->commencer($this->utilisateur());
-        $this->mode = 'configuration';
+        $this->code = '';
         $this->resetErrorBag();
+        $this->dispatch('notifier', message: 'Nouvelle clé créée. Si vous aviez déjà ajouté TalentSys dans l’application, supprimez-le, puis scannez le nouveau QR code.');
     }
 
-    public function activer(ServiceDoubleAuthentification $doubleAuthentification, ServiceConnexion $connexion): mixed
+    public function activer(ServiceDoubleAuthentification $doubleAuthentification, ServiceConnexion $connexion): void
     {
-        $this->validate(['code' => ['required', 'regex:/^\d{6}$/D']]);
+        $this->code = $this->sansEspaces($this->code);
+        $this->validate(['code' => ['required', 'regex:/^\d{6}$/D']], ['code.*' => 'Tapez les 6 chiffres affichés par l’application de votre téléphone.']);
 
         try {
             $this->codesSecours = $doubleAuthentification->activer($this->utilisateur(), $this->code);
         } catch (RegleMetierException $erreur) {
             $this->addError('code', $erreur->getMessage());
 
-            return null;
+            return;
         }
 
         $this->sessionValidee($connexion, 'double_authentification_activee');
+        session()->put(self::CLE_CODES, Crypt::encryptString((string) json_encode(['compte' => $this->utilisateur()->id, 'codes' => $this->codesSecours])));
+        $this->secret = null;
+        $this->mode = 'codes';
+    }
+
+    /** « J'ai noté mes codes » : ils ne seront plus jamais affichés. */
+    public function codesNotes(): mixed
+    {
+        session()->forget(self::CLE_CODES);
+        $this->codesSecours = [];
 
         return $this->redirectIntended(route('accueil'));
     }
 
     public function verifier(ServiceDoubleAuthentification $doubleAuthentification, ServiceConnexion $connexion): mixed
     {
+        $this->code = $this->sansEspaces($this->code);
         $this->validate(['code' => ['required', 'string', 'max:20']]);
         // Audit de sécurité S-04 : plafond par compte, quelle que soit l'adresse (et non plus par adresse).
         $cle = 'deux-facteurs:'.$this->utilisateur()->id;
@@ -106,29 +136,45 @@ class DeuxFacteurs extends Component
         return $this->redirectIntended(route('accueil'));
     }
 
-    public function desactiver(ServiceDoubleAuthentification $doubleAuthentification): void
+    public function retirerTelephone(ServiceDoubleAuthentification $doubleAuthentification): void
     {
-        $this->validate(['code' => ['required', 'string', 'max:20']]);
+        $this->validate(['motDePasse' => ['required', 'string']], [], ['motDePasse' => 'mot de passe']);
 
         try {
-            $doubleAuthentification->desactiver($this->utilisateur(), $this->code);
+            $doubleAuthentification->retirerTelephone($this->utilisateur(), $this->motDePasse);
         } catch (RegleMetierException $erreur) {
-            $this->addError('code', $erreur->getMessage());
+            $this->addError('motDePasse', $erreur->getMessage());
 
             return;
+        } finally {
+            $this->motDePasse = '';
         }
 
-        session()->forget(ServiceDoubleAuthentification::CLE_SESSION);
-        $this->mode = 'configuration';
-        $this->code = '';
-        $this->dispatch('notifier', message: 'Double authentification désactivée.');
+        session()->forget([ServiceDoubleAuthentification::CLE_SESSION, self::CLE_CODES]);
+        $this->dispatch('notifier', message: 'Téléphone retiré. Supprimez aussi TalentSys de l’application.');
     }
 
-    public function render()
+    public function render(ServiceDoubleAuthentification $doubleAuthentification)
     {
         return view('livewire.comptes.deux-facteurs', [
-            'obligatoire' => app(ServiceDoubleAuthentification::class)->estObligatoire($this->utilisateur()),
+            'telephoneAssocie' => $doubleAuthentification->estActive($this->utilisateur()),
+            'qr' => $this->secret !== null ? $doubleAuthentification->qrCode($this->utilisateur(), $this->secret) : null,
         ]);
+    }
+
+    /** Les applications affichent « 123 456 », et les codes de secours sont montrés en deux groupes. */
+    private function sansEspaces(string $code): string
+    {
+        return (string) preg_replace('/\s+/u', '', $code);
+    }
+
+    /** @return list<string> */
+    private function codesANoter(User $utilisateur): array
+    {
+        $chiffre = session()->get(self::CLE_CODES);
+        $donnees = is_string($chiffre) ? json_decode(Crypt::decryptString($chiffre), true) : null;
+
+        return is_array($donnees) && ($donnees['compte'] ?? null) === $utilisateur->id ? $donnees['codes'] : [];
     }
 
     private function sessionValidee(ServiceConnexion $connexion, string $evenement): void

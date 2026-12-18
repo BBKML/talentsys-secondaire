@@ -88,6 +88,7 @@ final class ModelesMessages
             'contenu' => 'La réunion des parents de 6e aura lieu samedi à 9 h.',
             'titre' => 'Réunion des parents',
             'code' => 'K7m4Pq9X2a',
+            'mot_de_passe' => 'K7m4Pq9X2a',
             'adresse' => rtrim((string) config('app.url'), '/').'/portail',
             'lien' => rtrim((string) config('app.url'), '/').'/activation/…',
             'identifiant' => 'votre adresse e-mail',
@@ -113,6 +114,11 @@ final class ModelesMessages
         $inconnus = array_diff($marqueurs[1], $definition['variables']);
         if ($inconnus !== []) {
             throw new RegleMetierException('Marqueur inconnu : {'.implode('}, {', $inconnus).'}. Marqueurs possibles : {'.implode('}, {', $definition['variables']).'}.');
+        }
+        // Un marqueur sans lequel le message ne sert à rien (mot de passe des nouveaux accès) ne s'enlève pas.
+        $manquants = array_diff($definition['obligatoires'] ?? [], $marqueurs[1]);
+        if ($manquants !== []) {
+            throw new RegleMetierException('Gardez le marqueur {'.implode('}, {', $manquants).'} : sans lui, le message ne sert à rien.');
         }
 
         return ModeleMessage::query()->updateOrCreate(

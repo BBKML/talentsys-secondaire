@@ -9,6 +9,7 @@ use App\Http\Middleware\ExigerCompteValide;
 use App\Http\Middleware\ExigerDeuxFacteurs;
 use App\Http\Middleware\ExpirerInactivite;
 use App\Http\Middleware\JournaliserExport;
+use App\Http\Middleware\TravauxAutomatiques;
 use App\Http\Middleware\VerifierModule;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -27,6 +28,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(EnTetesSecurite::class);
+        // E-mails en échec et avis d'absence repris après les pages, sans tâche planifiée (17/12/2026).
+        $middleware->append(TravauxAutomatiques::class);
 
         $middleware->alias([
             'compte' => ExigerCompteValide::class,

@@ -227,7 +227,7 @@
                     @endif
                     <p class="text-sm text-texte-2">Une exclusion prend effet après la validation du directeur ; l’exclusion définitive enregistre alors le départ de l’élève.</p>
                 @endif
-                @include('livewire.vie-scolaire.partiels.membres', ['titreMembres' => 'Membres présents'])
+                @include('livewire.vie-scolaire.partiels.membres', ['titreMembres' => 'Membres présents', 'aideMembres' => 'La liste reprend les convoqués : retirez les absents, ajoutez une personne présente qui n’était pas convoquée.'])
             </form>
             <x-slot:pied>
                 <x-ui.bouton variante="secondaire" wire:click="fermerPanneau">Annuler</x-ui.bouton>

@@ -37,11 +37,15 @@ class DefinirEntiteCourante
         $choisie = (int) $requete->session()->get('entite_id');
         if (! in_array($choisie, $accessibles, true)) {
             $choisie = $accessibles[0];
-            // Super administrateur et plusieurs campus : il choisit d'abord le sien sur la page « Campus ».
-            if (! $this->choixCampus->doitChoisir($utilisateur, count($accessibles))) {
+            // Plusieurs établissements : le compte choisit d'abord le sien, sur la page « Campus » (super
+            // administrateur) ou « Choisir l'établissement » (les autres, demande du 17/12/2026).
+            if (! $this->choixCampus->doitChoisir(count($accessibles))) {
                 $requete->session()->put('entite_id', $choisie);
-            } elseif ($requete->isMethodSafe() && ! $requete->hasHeader('X-Livewire') && ! $requete->routeIs('campus')) {
-                return redirect()->route('campus');
+            } elseif ($requete->isMethodSafe() && ! $requete->hasHeader('X-Livewire')) {
+                $page = $this->choixCampus->pageDeChoix($utilisateur);
+                if (! $requete->routeIs($page)) {
+                    return redirect()->route($page);
+                }
             }
         }
 

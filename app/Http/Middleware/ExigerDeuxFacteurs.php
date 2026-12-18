@@ -19,15 +19,13 @@ class ExigerDeuxFacteurs
             abort(403);
         }
 
-        if (! $this->doubleAuthentification->estActive($utilisateur)) {
-            if ($this->doubleAuthentification->estObligatoire($utilisateur)) {
-                return redirect()->route('securite.deux-facteurs');
-            }
-
+        // Les rôles cochés dans Paramètres › Sécurité décident seuls : décoché, le mot de passe suffit.
+        if (! $this->doubleAuthentification->estObligatoire($utilisateur)) {
             return $suite($requete);
         }
 
-        if ((int) $requete->session()->get(DoubleAuthentification::CLE_SESSION) !== $utilisateur->id) {
+        if (! $this->doubleAuthentification->estActive($utilisateur)
+            || (int) $requete->session()->get(DoubleAuthentification::CLE_SESSION) !== $utilisateur->id) {
             return redirect()->route('securite.deux-facteurs');
         }
 

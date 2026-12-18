@@ -23,16 +23,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property CarbonImmutable|null $convoque_le
  * @property int|null $message_sortant_id
  * @property bool|null $present
+ * @property CarbonImmutable|null $connecte_le première connexion à la salle en ligne
  */
 class ParticipantReunion extends Model
 {
     protected $table = 'reunion_participants';
 
-    protected $fillable = ['reunion_id', 'user_id', 'tuteur_id', 'personnel_id', 'membre_coges_id', 'nom', 'convoque_le', 'message_sortant_id', 'present'];
+    protected $fillable = ['reunion_id', 'user_id', 'tuteur_id', 'personnel_id', 'membre_coges_id', 'nom', 'convoque_le', 'message_sortant_id', 'present', 'connecte_le'];
 
     protected function casts(): array
     {
-        return ['convoque_le' => 'immutable_datetime', 'present' => 'boolean'];
+        return ['convoque_le' => 'immutable_datetime', 'present' => 'boolean', 'connecte_le' => 'immutable_datetime'];
     }
 
     public function surPapier(): bool

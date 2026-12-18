@@ -24,6 +24,7 @@ class JetonActivation extends Model
 {
     public const ACTIVATION = 'activation';
 
+    /** Lien « mot de passe oublié » : plus émis ni accepté depuis le 17/12/2026 ; d'anciennes lignes en gardent la trace. */
     public const REINITIALISATION = 'reinitialisation';
 
     protected $table = 'jetons_activation';

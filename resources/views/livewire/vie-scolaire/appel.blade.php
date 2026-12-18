@@ -58,7 +58,7 @@
         <div wire:key="appel-{{ $appel->id }}" x-data="appel(@js($etatsInitiaux))" class="flex flex-col gap-4">
             <div class="flex flex-wrap items-center justify-between gap-3 rounded-panneau border border-trait bg-white px-5 py-4 shadow-pose">
                 <div class="flex min-w-0 flex-col">
-                    <h2 class="text-fenetre font-semibold">{{ $appel->classe->nom }} · {{ $appel->libelleCreneau() }}</h2>
+                    <h2 class="text-fenetre font-semibold">{{ $appel->classe->nom }} · {{ $appel->horaire() ? 'Séance de '.$appel->horaire() : $appel->libelleCreneau() }}</h2>
                     <p class="text-sm text-texte-2">{{ ucfirst($appel->date_appel->translatedFormat('l j F Y')) }}{{ $appel->valide_le ? ' · validé à '.$appel->valide_le->format('H:i').', modifiable' : '' }}</p>
                 </div>
                 @if ($feuille !== [])
@@ -69,7 +69,24 @@
                     </div>
                 @endif
                 <x-ui.bouton variante="discret" wire:click="changer">Changer de classe</x-ui.bouton>
+                @if ($durees !== [])
+                    <div class="flex w-full flex-wrap items-end gap-x-4 gap-y-2 border-t border-trait pt-4">
+                        <div class="w-64 max-sm:w-full">
+                            <x-ui.selecteur libelle="Durée du cours" nom="dureeCours" wire:model.live="dureeCours">
+                                @foreach ($durees as $minutes => $libelle)
+                                    <option value="{{ $minutes }}">{{ $libelle }}</option>
+                                @endforeach
+                            </x-ui.selecteur>
+                        </div>
+                        <p class="text-sm text-texte-2 sm:pb-2.5">Un élève absent est compté {{ $dureeComptee }}. Un seul appel suffit pour tout le cours.</p>
+                    </div>
+                @elseif ($appel->horaire())
+                    <p class="w-full text-sm text-texte-2">Un élève absent est compté {{ $dureeComptee }}, d’après l’emploi du temps.</p>
+                @endif
             </div>
+            @if ($appelEnDouble)
+                <x-ui.alerte>Un autre appel validé de cette classe couvre déjà une partie de ce cours (séance de {{ $appelEnDouble->horaire() }}) : un élève absent aux deux serait compté deux fois. Corrigez la durée du cours, ou rouvrez cet autre appel pour le compléter.</x-ui.alerte>
+            @endif
 
             @if ($feuille === [])
                 <x-ui.panneau><x-ui.etat-vide titre="Aucun élève" texte="Aucun élève n’est inscrit dans cette classe ce jour-là." /></x-ui.panneau>

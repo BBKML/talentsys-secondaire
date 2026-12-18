@@ -179,6 +179,26 @@ class EmploisDuTempsTest extends EvaluationsTestCase
         $this->assertSame(['08:25:00', 55, $this->espagnol->id], [$appel->heure_debut, $appel->minutes, $appel->matiere_id]);
     }
 
+    public function test_l_emploi_du_temps_donne_la_duree_de_l_appel_meme_si_l_heure_est_tapee_a_la_main(): void
+    {
+        $parametres = app(Parametres::class);
+        $parametres->definir('vie_scolaire.mode_appel', 'seance', $this->entite->id);
+        $parametres->definir('vie_scolaire.minutes_seance', 60, $this->entite->id);
+        $this->placer($this->sixieme1->id, $this->maths->id, 1, 0);
+        $this->service->publier($this->emploi, $this->censeur);
+
+        // Le lendemain, l'appel papier du lundi est recopié : 7 h 30 est à l'emploi du temps (55 min), pas 17 h 30.
+        $this->travelTo(CarbonImmutable::parse('2026-09-08 10:00'));
+        $this->connecter($this->professeur, $this->entite);
+        $ecran = Livewire::test(FaireAppel::class)->set('date', '2026-09-07')->set('classe', $this->sixieme1->id)->set('creneau', '07:30')->call('ouvrir')
+            ->assertSet('dureeCours', 55)->assertDontSee('Durée du cours')->assertSee('Un élève absent est compté 55 min, d’après l’emploi du temps.')
+            ->set('dureeCours', 120)->assertSet('dureeCours', 55);
+        $this->assertSame(55, Appel::query()->sole()->minutes);
+
+        $ecran->call('changer')->set('creneau', '17:30')->call('ouvrir')->assertSet('dureeCours', 60)->assertSee('2 heures de cours (2 h)')
+            ->set('dureeCours', 120)->assertSee('Séance de 17:30 à 19:30');
+    }
+
     public function test_un_cours_de_deux_heures_se_place_d_un_coup_du_debut_a_la_fin(): void
     {
         // Lundi, maths de 7 h 30 à 9 h 20 : deux séances, chacune comptée à l'appel et au bilan.

@@ -2,7 +2,6 @@
 
 namespace App\Domaine\Communication\Services;
 
-use App\Domaine\Communication\Jobs\EnvoyerMessage;
 use App\Domaine\Communication\Modeles\MessageSortant;
 use App\Domaine\Communication\Sms\CompteurSms;
 use App\Domaine\Comptes\Support\Telephone;
@@ -10,17 +9,31 @@ use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Services\Parametres;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Point d'entrée unique de tout e-mail (ou SMS, si la passerelle est réactivée) sortant (SOC-11) : le message est
- * tracé, puis envoyé par la file d'attente, avec nouvelles tentatives. Une
- * coupure d'internet ne bloque donc jamais l'action qui l'a déclenché.
+ * tracé, puis envoyé tout de suite, pendant l'action (envoi direct, demande du client du 15/12/2026).
+ * Au-delà de quelques-uns, ils partent juste après l'affichage de la page ; s'il ne part pas (serveur
+ * d'e-mails injoignable…), il est réessayé de lui-même au fil des visites (EnvoiAutomatique, demande du
+ * client du 17/12/2026 : ni file d'attente ni tâche planifiée). L'action elle-même n'échoue jamais.
+ * Une instance par requête (liaison « scoped ») : elle compte les envois directs de l'action.
  */
 final class Messagerie
 {
+    /** E-mails confiés à l'envoi direct pendant cette action (au-delà du plafond : après la page). */
+    private int $envoisDirects = 0;
+
+    /** Temps déjà passé à envoyer pendant cette action, en secondes. */
+    private float $dureeDirecte = 0.0;
+
+    /** Un envoi direct a échoué : le serveur d'e-mails est sans doute injoignable, on n'insiste pas. */
+    private bool $directInterrompu = false;
+
     public function __construct(
         private readonly CompteurSms $compteur,
         private readonly Parametres $parametres,
+        private readonly EnvoiAutomatique $automatique,
     ) {}
 
     /** POR-05 : SMS facturés ce mois-ci par l'établissement (hors SMS retenus par le plafond). */
@@ -60,14 +73,22 @@ final class Messagerie
         return $this->creer('sms', $numero, null, $texte, $this->compteur->compter($texte)['sms'], $origine, $entiteId);
     }
 
-    /** @param  array{chemin: string, nom: string}|null  $pieceJointe  fichier du disque privé, joint à l'envoi */
-    public function email(string $adresse, string $sujet, string $texte, ?Model $origine = null, ?int $entiteId = null, ?array $pieceJointe = null): MessageSortant
+    /**
+     * @param  array{chemin: string, nom: string}|null  $pieceJointe  fichier du disque privé, joint à l'envoi
+     * @param  bool  $direct  false : toujours après la page (le temps de réponse ne doit pas dépendre de l'envoi)
+     * @param  string|null  $secret  mot de passe temporaire : gardé chiffré, placé à l'envoi là où le texte porte
+     *                               MessageSortant::MARQUEUR_SECRET, effacé une fois le message parti
+     */
+    public function email(string $adresse, string $sujet, string $texte, ?Model $origine = null, ?int $entiteId = null, ?array $pieceJointe = null, bool $direct = true, ?string $secret = null): MessageSortant
     {
         if (! filter_var($adresse, FILTER_VALIDATE_EMAIL)) {
             throw new RegleMetierException('Adresse e-mail invalide pour l’envoi du message.');
         }
+        if ($secret !== null && ! str_contains($texte, MessageSortant::MARQUEUR_SECRET)) {
+            throw new RegleMetierException('Le texte du message doit contenir le marqueur '.MessageSortant::MARQUEUR_SECRET.'.');
+        }
 
-        return $this->creer('email', mb_strtolower($adresse), $sujet, $texte, null, $origine, $entiteId, $pieceJointe);
+        return $this->creer('email', mb_strtolower($adresse), $sujet, $texte, null, $origine, $entiteId, $pieceJointe, $direct, $secret);
     }
 
     /**
@@ -90,27 +111,15 @@ final class Messagerie
 
     /**
      * CA-SOC-02 : après une coupure d'internet, les e-mails abandonnés repartent d'eux-mêmes. Ceux
-     * créés depuis moins du délai paramétré reprennent la file (5 nouvelles tentatives).
+     * créés depuis moins du délai paramétré repartent pour 5 nouveaux essais.
      */
     public function relancerAbandonnes(): int
     {
-        $heures = (int) config('talensys.general.relance_emails_heures', 72);
-        if ($heures <= 0) {
-            return 0;
-        }
-
-        $ids = MessageSortant::query()->where('canal', 'email')->where('statut', MessageSortant::ABANDONNE)
-            ->where('created_at', '>=', now()->subHours($heures))->pluck('id');
-        foreach ($ids as $id) {
-            MessageSortant::query()->whereKey($id)->update(['statut' => MessageSortant::EN_ATTENTE]);
-            EnvoyerMessage::dispatch($id);
-        }
-
-        return $ids->count();
+        return $this->automatique->relancerAbandonnes();
     }
 
     /** @param  array{chemin: string, nom: string}|null  $pieceJointe */
-    private function creer(string $canal, string $destinataire, ?string $sujet, string $texte, ?int $nbSms, ?Model $origine, ?int $entiteId, ?array $pieceJointe = null): MessageSortant
+    private function creer(string $canal, string $destinataire, ?string $sujet, string $texte, ?int $nbSms, ?Model $origine, ?int $entiteId, ?array $pieceJointe = null, bool $direct = false, ?string $secret = null): MessageSortant
     {
         // POR-05 : au-delà du plafond mensuel, le SMS est gardé mais ne part pas.
         $plafond = $canal === 'sms' && $entiteId !== null ? $this->parametres->entier('communication.plafond_sms_mensuel', $entiteId) : 0;
@@ -122,6 +131,7 @@ final class Messagerie
             'destinataire' => $destinataire,
             'sujet' => $sujet,
             'contenu' => $texte,
+            'secret' => $secret,
             'nb_sms' => $nbSms,
             'piece_jointe' => $pieceJointe['chemin'] ?? null,
             'piece_jointe_nom' => $pieceJointe['nom'] ?? null,
@@ -131,10 +141,43 @@ final class Messagerie
             'origine_id' => $origine?->getKey(),
         ]);
 
-        if (! $retenu) {
-            EnvoyerMessage::dispatch($message->id)->afterCommit();
+        if ($retenu) {
+            return $message;
+        }
+
+        // Après l'enregistrement de l'action : jamais d'e-mail pour une action annulée.
+        if ($direct && config('talensys.general.envoi_direct.actif') && $this->envoisDirects < (int) config('talensys.general.envoi_direct.par_action')) {
+            $this->envoisDirects++;
+            DB::afterCommit(fn () => $this->envoyerDirectement($message->id));
+        } else {
+            DB::afterCommit(fn () => $this->automatique->apresReponse($message->id));
         }
 
         return $message;
+    }
+
+    /**
+     * Envoi pendant l'action (tentative comptée, état tracé). S'il échoue, le message redevient
+     * « en attente » (dernière erreur gardée) et il est réessayé de lui-même une minute plus tard :
+     * l'action qui l'a créé n'est jamais en erreur. Après un échec, ou au-delà de la durée permise,
+     * les suivants partent après l'affichage de la page : l'action doit finir avant la limite de temps
+     * de PHP (souvent 30 secondes).
+     */
+    private function envoyerDirectement(int $messageId): void
+    {
+        if ($this->directInterrompu || $this->dureeDirecte >= (int) config('talensys.general.envoi_direct.secondes')) {
+            $this->automatique->apresReponse($messageId);
+
+            return;
+        }
+
+        $debut = microtime(true);
+        try {
+            if (! $this->automatique->essayer($messageId)) {
+                $this->directInterrompu = true;
+            }
+        } finally {
+            $this->dureeDirecte += microtime(true) - $debut;
+        }
     }
 }

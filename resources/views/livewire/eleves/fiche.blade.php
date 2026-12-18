@@ -274,7 +274,7 @@
                                         @if ($fiche->email)
                                             Un nouveau lien d’activation part par e-mail à {{ $fiche->email }} ; {{ $fiche->nomComplet() }} y choisira un nouveau mot de passe. L’ancien lien ne fonctionnera plus.
                                         @else
-                                            Un nouveau code provisoire s’affichera ici, à remettre à {{ $fiche->nomComplet() }} ; l’ancien ne fonctionnera plus.
+                                            Un nouveau code provisoire s’affichera ici, à remettre à {{ $fiche->nomComplet() }} ; l’ancien ne fonctionnera plus et le compte sera déconnecté de tous les appareils où il est ouvert.
                                         @endif
                                     </x-ui.confirmation>
                                     <x-ui.confirmation titre="Fermer l’accès au portail ?" confirmer="Fermer l’accès" action="fermerPortail({{ $responsabilite->id }})" variante="danger">

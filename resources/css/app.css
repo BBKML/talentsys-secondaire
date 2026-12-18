@@ -335,7 +335,7 @@
     --color-encre-700: #ffffff;
 }
 
-/* Champ affiché dans le menu (choix du campus) : translucide, texte blanc, comme le menu. */
+/* Champ affiché dans le menu (choix du campus, ou établissement ouvert) : translucide, texte blanc, comme le menu. */
 .menu-colore .champ-menu {
     border-color: rgb(255 255 255 / 0.4);
     background-color: rgb(255 255 255 / 0.12);

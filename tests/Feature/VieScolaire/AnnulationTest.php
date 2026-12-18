@@ -5,10 +5,8 @@ namespace Tests\Feature\VieScolaire;
 use App\Domaine\Communication\Modeles\MessageSortant;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Evaluations\Enums\EtatEvaluation;
-use App\Domaine\Socle\Services\EntiteCourante;
 use App\Domaine\Socle\Services\Parametres;
 use App\Domaine\VieScolaire\Enums\StatutAbsence;
-use App\Domaine\VieScolaire\Jobs\PrevenirAbsents;
 use App\Domaine\VieScolaire\Modeles\Absence;
 use App\Domaine\VieScolaire\Modeles\Appel;
 use App\Domaine\VieScolaire\Modeles\MotifAbsence;
@@ -19,7 +17,6 @@ use App\Livewire\VieScolaire\FaireAppel;
 use App\Livewire\VieScolaire\VueDuJour;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Queue;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Spatie\Permission\PermissionRegistrar;
@@ -53,7 +50,6 @@ class AnnulationTest extends EvaluationsTestCase
 
     public function test_annuler_la_validation_d_un_appel_le_ramene_a_son_etat_et_ne_previent_personne(): void
     {
-        Queue::fake();
         app(Parametres::class)->definir('vie_scolaire.avis_absence', 'immediat', $this->entite->id);
         $appel = app(Appels::class)->ouvrir($this->sixieme1, CarbonImmutable::today(), 'matin', $this->professeur);
         $this->connecter($this->professeur, $this->entite);
@@ -61,7 +57,7 @@ class AnnulationTest extends EvaluationsTestCase
         $ecran = Livewire::test(FaireAppel::class)->set('classe', $this->sixieme1->id)->set('creneau', 'matin')->call('ouvrir')->assertSet('appelId', $appel->id)
             ->call('valider', [$this->eleves[0]->id => ['statut' => 'absent']]);
         $this->assertSame(1, Absence::query()->count());
-        Queue::assertPushed(PrevenirAbsents::class, fn (PrevenirAbsents $t) => $t->delay !== null);
+        $this->assertSame(0, app(NotificationsAbsences::class)->prevenirApresLesAppels(), 'Pendant le délai d’annulation, personne n’est prévenu.');
 
         $ecran->call('annuler', $this->jeton($ecran))->assertDispatched('notifier', message: 'Validation annulée : l’appel est revenu à son état précédent.');
         $this->assertSame(0, Absence::query()->count());
@@ -74,7 +70,8 @@ class AnnulationTest extends EvaluationsTestCase
         $this->assertEquals(['absences_retirees' => 1, 'absences_remises' => 0, 'valide_le' => null], json_decode((string) $trace->apres, true));
 
         // L'avis différé part sur l'état du moment : personne n'est prévenu.
-        (new PrevenirAbsents($this->entite->id, '2026-09-07'))->handle(app(NotificationsAbsences::class), app(EntiteCourante::class));
+        $this->travel(NotificationsAbsences::DELAI_ANNULATION_SECONDES + 1)->seconds();
+        $this->assertSame(0, app(NotificationsAbsences::class)->prevenirApresLesAppels());
         $this->assertSame(0, MessageSortant::query()->withoutGlobalScopes()->count());
     }
 

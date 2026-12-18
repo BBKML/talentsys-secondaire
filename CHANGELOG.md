@@ -9,9 +9,48 @@ fonction ajoutée, corrective pour une correction. La version installée s'affic
 ## [Non publié] — future 1.1.0
 
 Fonctions ajoutées sans action demandée à l'établissement : `php artisan talensys:mettre-a-jour`
-applique les migrations (additives) et resynchronise les droits.
+applique les migrations (additives) et resynchronise les droits. **Une action est demandée** : les
+sauvegardes sont retirées de TalentSys (voir « Retiré ») ; activer celles de l'hébergeur avant de
+mettre à jour.
+
+### Retiré
+- **Sauvegardes** (demande du responsable, 17/12/2026, comme TalentSys Supérieur) : plus d'écran
+  « Sauvegardes », de sauvegarde de 22 h, de commandes `talensys:sauvegarder` et
+  `talensys:restaurer`, de mot de passe des sauvegardes à l'installation, ni d'alerte de
+  sauvegarde ; `talensys:mettre-a-jour` ne sauvegarde plus avant de migrer. Les données restent
+  enregistrées dans la base à chaque action ; leur protection repose sur la sauvegarde de
+  l'hébergeur (base et dossier `storage/`). Les archives déjà faites restent dans
+  `storage/app/sauvegardes` (guide d'exploitation) ; la table `sauvegardes` reste pour l'historique.
 
 ### Fonctions
+- **Signatures des documents** (demande du responsable, 17/12/2026, sur le modèle de Paramétrage ›
+  Signatures électroniques de TalentSys Supérieur) : nouvel onglet Paramètres › Signatures
+  (administrateur, directeur ; droits `signatures.voir` et `signatures.gerer`). Chaque signataire a
+  son nom, sa fonction telle qu'elle s'imprime, la mention « par délégation » s'il y a lieu, l'image
+  de sa signature et les documents qu'il signe ; un document n'a qu'un signataire, le cadre « Qui
+  signe quoi » le montre. 15 documents : certificats de scolarité et de sortie, attestation de
+  fréquentation, parcours scolaire, carnet, fiche d'inscription, bulletin, liste des candidats,
+  convocation et lettre de sanction du conseil de discipline, billet d'entrée, contrat, bulletin de
+  paie, fiche de vacation, déclaration CNPS. Ils impriment la fonction, le cachet et la signature
+  côte à côte, puis le nom ; « Je soussigné » reprend le signataire. Le bulletin fige son signataire
+  à la génération. Une signature se désactive (plus imprimée) et se réactive, rien ne s'efface. Sans
+  signature déposée, rien ne change. Migration additive `2027_01_15_000073`. Guide : fiche 1-19
+  (captures à refaire).
+- **Réunions en ligne** (demande du responsable, 17/12/2026, sur le modèle de TalentSys Supérieur) :
+  une réunion se programme « en ligne », avec sa durée, dans la salle de TalentSys (Jitsi Meet) ou
+  par le lien d'une autre plateforme (Google Meet, Zoom, Teams…). Chacun la rejoint depuis son
+  espace avec « Rejoindre la réunion » : l'organisateur sur la page de la réunion, le personnel
+  convoqué dans le nouvel écran « Mes réunions » et sur son accueil, les parents des classes
+  convoquées sur l'accueil du portail. La salle ouvre 30 minutes avant et ferme 30 minutes après
+  la fin prévue ; seuls les convoqués et les organisateurs y entrent ; la connexion coche la
+  présence. La convocation dit comment rejoindre. Réglage conseillé : un compte JaaS (8x8) dans
+  `.env` (`TALENSYS_JAAS_*`, guide d'installation) ; sans lui, la salle meet.jit.si s'ouvre dans un
+  nouvel onglet. Migration additive `2027_01_14_000072`.
+- **E-mails automatiques** (demande du responsable, 17/12/2026) : plus aucun e-mail n'attend la
+  tâche planifiée. Au-delà des premiers, ils partent juste après l'affichage de la page ; ceux qui
+  échouent (serveur d'e-mails injoignable) sont réessayés d'eux-mêmes après les pages suivantes,
+  et les avis d'absence « immédiats » partent 20 secondes après la validation de l'appel.
+  L'avertissement « e-mail(s) en attente » de Paramètres › Communication est retiré.
 - **Contrat à imprimer** : « Imprimer le contrat » (Personnel et paie) produit un contrat pré-rempli
   d'une page, prêt à signer : établissement et signataire, personne, fonction, durée selon le type
   (indéterminée, déterminée, vacation), salaire et primes fixes ou taux horaire, numéro CNPS. Pour
@@ -20,7 +59,7 @@ applique les migrations (additives) et resynchronise les droits.
 - **Phase 2** : fiches et exports des parents ; annuaires des élèves et du personnel ; rôles
   personnalisés et délégation de leur gestion ; gestion multi-campus (siège, responsable,
   désactivation) ; tableau de bord consolidé du groupe ; logo et couleur de chaque campus ;
-  invitations du personnel par e-mail ; mot de passe oublié par e-mail.
+  invitations du personnel par e-mail.
 - **Logo dans l'onglet du navigateur** : le logo du campus (mis au carré, sans déformation)
   s'affiche dans l'onglet, à la connexion, dans l'interface et dans le portail ; sans logo, la
   marque TalentSys (le fichier `favicon.ico` livré était vide).
@@ -76,6 +115,67 @@ applique les migrations (additives) et resynchronise les droits.
   ou pour l'année (onglets « Mon cahier » pour l'enseignant, « Par enseignant » pour le suivi).
 
 ### Changements visibles
+- **Choisir l'établissement à la connexion** (demande du responsable, 17/12/2026, pour ne pas
+  travailler dans le mauvais établissement) : un compte rattaché à plusieurs établissements
+  (administrateur dans l'un, enseignant dans l'autre…) passe à chaque connexion par la nouvelle page
+  « Choisissez votre établissement » (`/choisir-etablissement`), comme le super administrateur par
+  « Campus », mais sans chiffres ni actions : une carte par établissement avec son rôle, « Entrer ». Le
+  menu n'a plus de liste qui change d'établissement d'un geste : il affiche « Vous travaillez dans … »
+  et le lien « Changer d'établissement » vers cette page ; à l'arrivée, le message « Vous travaillez
+  dans … » le confirme (aussi pour le super administrateur, dont la page « Campus » et la liste du menu
+  ne changent pas). Un compte d'un seul établissement y entre directement, comme avant.
+- **Conseil de discipline : membres remplis d'avance** (demande du responsable, 17/12/2026) : à la
+  convocation, les noms se remplissent seuls — chef d'établissement (compte « directeur », sinon le
+  signataire des documents du campus), censeur (compte « censeur »), professeur principal et
+  éducateur de la classe dès que l'élève est choisi (nouvelle ligne « Éducateur »), représentant des
+  parents du dernier conseil de classe de la classe ; à défaut, le nom de la même qualité au dernier
+  conseil de discipline du campus. Noms et qualités restent modifiables, avec une liste de
+  suggestions (personnel du campus et sa fonction, personnes déjà convoquées, qualités habituelles) ;
+  un nom choisi dans une ligne ajoutée remplit sa qualité, changer d'élève ne remplace jamais un nom
+  saisi à la main, et un bouton « Retirer » enlève une ligne (aussi pour noter un absent le jour de
+  la séance). Nom et qualité s'affichent l'un sous l'autre, en entier.
+- **Impayés : icône WhatsApp seule** (demande du responsable, 17/12/2026) : le texte « Envoyer par
+  WhatsApp », répété sur chaque ligne, laisse la place à l'icône WhatsApp (nouvelle icône `whatsapp`,
+  option `icone-seule` de `x-ui.bouton-whatsapp`) ; « Rappel par WhatsApp à la famille de … » reste lu
+  par les lecteurs d'écran et s'affiche au survol. Les autres écrans gardent leur bouton avec texte.
+- **Liste des élèves qui doivent, à imprimer ou en Excel** (demande du responsable, 17/12/2026, pour
+  des contrôles fréquents) : nouveau rapport « Élèves qui doivent » (Rapports, et boutons « Imprimer
+  la liste » / « Excel » dans Impayés, qui reprennent la classe choisie). Récapitulatif par classe
+  (élèves qui doivent, inscrits, montant dû), puis une page par classe (une feuille Excel par classe) :
+  N°, élève, matricule, téléphone du responsable financier, frais impayés en détail, montant dû,
+  depuis le, colonne « Observation » vide pour le contrôle. Au choix : en retard à ce jour (par
+  défaut) ou tout le reste de l'année ; arriérés des années précédentes compris. Filtre par type de
+  frais dans Impayés (colonne « Échu (Scolarité) », total du frais seul), repris par la liste imprimée,
+  l'export Excel et le rapport ; les relances rappellent toujours le total dû par la famille.
+- **Fiche de l'élève › Finances plus lisible** (demande du responsable, 17/12/2026) : chaque frais
+  tient sur une ligne avec son montant, le réglé, le reste, une barre de progression et un état
+  (Soldé, En cours, En retard avec le montant échu, À venir, Annulé). Un frais payé en une fois ne se
+  répète plus sur deux lignes ; un frais en plusieurs tranches se déplie (« 3 échéances », prochaine
+  date à venir), ouvert d'office tant qu'il n'est pas soldé. Les paiements disent ce qu'ils ont réglé
+  (« Inscription 25 000 · Scolarité, 1re tranche 15 000 »).
+- **Réappliquer la grille, refait pour les grands effectifs** (demande du responsable, 17/12/2026) :
+  au lieu d'une ligne par élève et par frais (nom répété, des milliers de lignes pour 10 frais),
+  « Ce qui change » résume une ligne par frais (ancien → nouveau montant, nombre d'élèves, écart
+  total, détail des montants quand ils varient, « Voir les élèves ») et porte le bouton Appliquer ;
+  « Élèves concernés » donne une ligne par élève (totaux actuel / selon la grille / écart, détail de
+  ses frais à la demande), avec recherche par nom ou matricule (la même que la liste des élèves),
+  filtres par classe, par frais et « À vérifier seulement », 25 par page. Les frais obligatoires sans
+  tarif et les élèves à vérifier sont signalés une seule fois, en haut. Après « Appliquer », un
+  bilan reste affiché (« 47 changements appliqués à 10h32… ») et la page vide dit « La grille est
+  appliquée à tous les élèves inscrits » au lieu d'un « Aucun écart » qui laissait croire à un échec.
+- **Grilles tarifaires plus simples** (demande du responsable, 17/12/2026) : le montant saisi pour
+  « Tous niveaux · Tous statuts » s'affiche en grisé dans toutes les cases qui le reprennent, avec sa
+  provenance au survol. Une case grisée montre ce que paient réellement les élèves qu'elle concerne
+  (classes de l'année, même règle qu'à l'inscription), ou « Variable » si le montant dépend du statut,
+  du niveau ou du régime. Un montant saisi que plus aucun élève ne paie (par exemple « Tous statuts »
+  quand Affecté et Non affecté ont chacun le leur) est signalé en orange, « sans effet ». On ne saisit
+  plus que les exceptions ; vider une case la ramène au montant repris ; un montant enregistré
+  s'affiche aussitôt avec ses espaces (30 000).
+- **Nuancier complet** dans Paramètres › Apparence (demande du responsable, 17/12/2026) : les
+  8 teintes proposées deviennent 80 nuances, 16 familles de couleurs (rouge, rose, prune, violet,
+  indigo, bleu, azur, turquoise, sarcelle, vert, olive, or, orange, brun, ardoise, gris) en 5
+  nuances chacune. Toutes gardent le texte blanc lisible ; une couleur trop claire reste refusée.
+  Les couleurs déjà choisies ne changent pas.
 - **Calcul des moyennes comme sur le bulletin** : les moyennes sont arrondies par défaut
   (tronquées) à 2 décimales ; moyenne générale, points, bilans des groupes, moyenne annuelle et
   statistiques se calculent sur les moyennes imprimées. Les deux règles se changent dans
@@ -156,6 +256,15 @@ applique les migrations (additives) et resynchronise les droits.
   être modifié depuis le navigateur pour atteindre celle d'un autre établissement (B-10).
 
 ### Sécurité
+- **Mot de passe oublié** : plus de lien par e-mail (demande du responsable, 17/12/2026). La
+  personne se présente à l'administration, qui lui remet un mot de passe temporaire à changer à
+  la connexion ; la page de connexion le dit. La réinitialisation déconnecte le compte de tous les
+  appareils où il était ouvert. Depuis « Utilisateurs », un compte qui a une adresse e-mail reçoit
+  ses nouveaux accès par e-mail ; le mot de passe n'est pas montré à l'administrateur ni gardé dans
+  le journal des messages (migration 000071, à appliquer par `talensys:mettre-a-jour`). Les liens déjà envoyés ne fonctionnent plus. Pour le
+  seul super administrateur ou le dernier administrateur : `php artisan
+  talensys:reinitialiser-mot-de-passe` sur le serveur.
+
 Audit de sécurité du 13/12/2026 (`docs/audits/AUDIT-SECURITE.md`), lots A, B et C.
 - **Fiche élève** : un secrétaire ne peut plus modifier, retirer ou fermer le portail d'un
   responsable d'un élève d'un autre campus en changeant ce que son navigateur envoie, ni renommer

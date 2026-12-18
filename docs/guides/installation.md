@@ -7,7 +7,9 @@
 
 - PHP 8.3 ou plus récent, avec les extensions `pdo_mysql`, `mbstring`, `intl`, `gd`, `zip`,
   `sodium`, `bcmath` et `fileinfo`.
-- MySQL 8 ou MariaDB 10.6, avec l'outil `mysqldump` (il sert aux sauvegardes).
+- MySQL 8 ou MariaDB 10.6.
+- Une sauvegarde automatique de la base et du dossier `storage/` par l'hébergeur (ou sur le
+  serveur) : TalentSys n'en fait pas (décision du client du 17/12/2026, comme TalentSys Supérieur).
 - Composer 2 et Node.js 20 ou plus récent (uniquement pour préparer l'application).
 - Un serveur web : Apache ou Nginx sous Linux ; Laragon convient sous Windows.
 
@@ -23,8 +25,8 @@
    ```
 
 3. Copiez `.env.example` en `.env`, puis générez la clé : `php artisan key:generate`. Recopiez la
-   ligne `APP_KEY` obtenue et rangez-la au coffre avec le mot de passe des sauvegardes : sans elle,
-   une sauvegarde restaurée sur un autre serveur perd la santé des élèves et l'infirmerie.
+   ligne `APP_KEY` obtenue et rangez-la au coffre : sans elle, une base restaurée (sauvegarde de
+   l'hébergeur) sur un autre serveur perd la santé des élèves et l'infirmerie.
 4. Le site web doit pointer sur le dossier `public/`. Le compte du serveur web doit pouvoir écrire
    dans `storage/` et `bootstrap/cache/`.
 
@@ -37,18 +39,15 @@
 | `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | La base créée pour TalentSys et son compte |
 | `MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | Le serveur d'envoi des e-mails : `MAIL_MAILER=smtp`, port 465 = SSL, 587 = STARTTLS. Pour Gmail ou Outlook, un « mot de passe d'application » |
 | `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | L'adresse et le nom d'expéditeur : une adresse de l'établissement, autorisée par ce serveur |
-| `TALENSYS_MYSQLDUMP` | Chemin complet de `mysqldump` s'il n'est pas trouvé tout seul |
-| `TALENSYS_SAUVEGARDE_COPIE` | Un second dossier (disque externe, partage réseau) qui reçoit une copie de chaque sauvegarde. Fortement conseillé : sans lui, l'état du système affiche une alerte |
-| `TALENSYS_SAUVEGARDE_MOT_DE_PASSE` | Mot de passe qui chiffre les archives de sauvegarde, **12 caractères au moins, obligatoire**. `talensys:installer` le demande ou en génère un ; en production, aucune sauvegarde n'est faite sans lui |
 | `TALENSYS_SMS_*` | Passerelle SMS, si l'établissement en a une ; sinon laissez `TALENSYS_SMS_ACTIF=false` |
+| `TALENSYS_JAAS_APP_ID`, `TALENSYS_JAAS_CLE_ID`, `TALENSYS_JAAS_CLE_PRIVEE` | Réunions en ligne (Jitsi Meet), recommandé : un compte JaaS (8x8, console.8x8.vc › API Keys). La salle s'affiche dans TalentSys et se ferme à la fin de la réunion. La clé privée est le chemin d'un fichier `.pem` placé hors du dossier `public`. Sans clés : `TALENSYS_VISIO_DOMAINE`, le serveur Jitsi Meet de l'établissement, sinon `meet.jit.si`, le service public, ouvert dans un nouvel onglet (le premier organisateur arrivé y ouvre la salle avec un compte Google, GitHub ou Facebook) |
 
 Laissez `APP_ENV=production` et `APP_DEBUG=false` sur un serveur réel.
 
 Après le réglage des e-mails : `php artisan config:clear`, puis dans **Paramètres → Communication**,
 cliquez sur « Vérifier la connexion au serveur » (elle n'envoie rien et explique l'erreur, le cas
-échéant), puis envoyez un e-mail d'essai. Les invitations du personnel et le « mot de passe oublié »
-en dépendent. Les identifiants du serveur restent dans `.env` : ils ne figurent ni dans la base ni
-dans les sauvegardes.
+échéant), puis envoyez un e-mail d'essai. Les invitations du personnel et les liens d'activation du portail
+en dépendent. Les identifiants du serveur restent dans `.env` : ils ne figurent pas dans la base.
 
 ## 4. Installer
 
@@ -63,13 +62,6 @@ administrateur et la première année scolaire, et charge les référentiels (ni
 Elle affiche un **mot de passe temporaire** : notez-le, l'administrateur devra le changer à sa
 première connexion. L'identifiant de connexion est le numéro de téléphone.
 
-**Mot de passe des sauvegardes.** Si `TALENSYS_SAUVEGARDE_MOT_DE_PASSE` n'est pas déjà dans `.env`,
-la commande le demande (12 caractères au moins). Laissez la réponse vide pour qu'elle en génère un au
-hasard. Dans les deux cas, elle l'inscrit dans `.env` et l'affiche **une seule fois**.
-**Notez-le sur papier et rangez-le au coffre de l'établissement** : sans lui, aucune archive ne peut
-être restaurée, même par le prestataire. En installation automatisée, passez-le avec
-`--mot-de-passe-sauvegarde=...`, ou laissez la commande le générer.
-
 Sans questions (installation automatisée) :
 
 ```bash
@@ -83,14 +75,17 @@ Une seconde installation est refusée : pour une nouvelle version, voir le
 
 ## 5. Planifier les tâches automatiques
 
-Les sauvegardes, les e-mails, les alertes aux parents et la génération des emplois du temps
-dépendent de deux mécanismes :
+La génération des bulletins et des emplois du temps, le récapitulatif quotidien des absences et
+les rappels programmés dépendent de deux mécanismes :
 
 - le **planificateur** (`php artisan schedule:run`), qui doit tourner **chaque minute** ;
 - la **file d'attente** (`php artisan queue:work`), qui exécute les tâches mises en attente.
 
-S'ils s'arrêtent, rien ne prévient l'utilisateur : les e-mails ne partent plus, les sauvegardes
-ne se font plus. L'accueil du super administrateur et le panneau « État du système » le signalent
+Les e-mails n'en dépendent plus (17/12/2026) : ils partent pendant l'action qui les crée, ou juste
+après l'affichage de la page, et ceux qui échouent sont réessayés après les pages suivantes. Les
+avis d'absence « immédiats » aussi.
+
+S'ils s'arrêtent, rien ne prévient l'utilisateur : les bulletins ne se génèrent plus. L'accueil du super administrateur et le panneau « État du système » le signalent
 en rouge après 5 minutes sans planificateur et 10 minutes sans traitement de la file.
 
 - Linux (cron) : `* * * * * cd /var/www/talensys && php artisan schedule:run >> /dev/null 2>&1`,
@@ -113,7 +108,7 @@ Ouvrez une **invite de commandes en administrateur** pour toutes les commandes q
 
 Laragon ne démarre MySQL et Apache **qu'à l'ouverture d'une session** Windows. Après une coupure de
 courant, le serveur redémarre sur l'écran de connexion : tant que personne ne tape le mot de passe,
-TalentSys reste injoignable, et les sauvegardes et les e-mails ne partent pas. Sur un serveur d'école,
+TalentSys reste injoignable, et les e-mails ne partent pas. Sur un serveur d'école,
 installez donc MySQL et Apache comme **services Windows**, qui démarrent tout seuls.
 
 Dans une invite de commandes **en administrateur** (adaptez les numéros de version à vos dossiers
@@ -154,7 +149,7 @@ powercfg /hibernate off
 ```
 
 Puis Paramètres › Windows Update › Options avancées › **Heures d'activité** : de **6 h à 23 h** (les
-cours et la sauvegarde de 22 h). Windows ne redémarre alors pour ses mises à jour qu'en dehors de ces
+cours et les tâches du soir). Windows ne redémarre alors pour ses mises à jour qu'en dehors de ces
 heures. Après un redémarrage, l'accueil du super administrateur l'indique une fois (« Le serveur a
 redémarré le … ») : vérifiez qu'aucune alerte rouge ne suit.
 
@@ -167,11 +162,9 @@ schtasks /Create /TN "TalentSys planificateur" /SC MINUTE /MO 1 /RU SYSTEM /RL H
 ```
 
 Vérification : `schtasks /Query /TN "TalentSys planificateur" /V /FO LIST` doit indiquer un
-« Dernier résultat » égal à 0. Le compte SYSTEM ne voit pas les chemins de l'utilisateur : renseignez
-`TALENSYS_MYSQLDUMP` (et `TALENSYS_MYSQL`) avec le chemin complet, par exemple
-`C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysqldump.exe`.
+« Dernier résultat » égal à 0.
 
-**Vérifier que le compte SYSTEM trouve PHP et `mysqldump`.** Faites lancer la commande de contrôle
+**Vérifier que le compte SYSTEM trouve PHP et peut écrire dans `storage`.** Faites lancer la commande de contrôle
 par le compte SYSTEM lui-même, puis lisez son résultat :
 
 ```bat
@@ -216,9 +209,8 @@ Le planificateur lance lui-même :
 
 | Tâche | Quand |
 |---|---|
-| Envoi des e-mails et traitements en attente | chaque minute |
-| Relance des e-mails bloqués par une coupure d'internet (pendant 72 h, proposé) | chaque heure |
-| Sauvegarde complète | chaque soir à 22 h (ou toutes les 6 heures, au choix sur l'écran Sauvegardes) |
+| Traitements en attente (bulletins, calcul des emplois du temps) | chaque minute |
+| Relance des e-mails bloqués par une coupure d'internet (pendant 72 h, proposé ; aussi faite après les pages) | chaque heure |
 | Récapitulatif des absences aux parents | à l'heure choisie par chaque établissement |
 | Rappel des mots aux parents non lus | chaque jour à 8 h |
 | Alerte des contrats qui se terminent dans 30 jours | chaque jour à 7 h 30 |
@@ -228,7 +220,7 @@ Le planificateur lance lui-même :
 1. Connectez-vous avec le compte administrateur et changez le mot de passe.
 2. Suivez le [guide de l'administrateur](roles/administrateur.md) : établissement, année, classes,
    comptes du personnel.
-3. Lancez une première sauvegarde depuis l'écran « Sauvegardes » et vérifiez qu'elle apparaît.
+3. Vérifiez que la sauvegarde automatique de l'hébergeur (base et dossier `storage/`) est activée.
 
 ## 7. Liste de contrôle avant la mise en service
 
@@ -237,13 +229,10 @@ Une version **d'une page, à imprimer et à cocher le jour de l'installation** :
 
 - [ ] `.env` : `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` en `https://` si l'application est
       ouverte hors de l'établissement, sans ligne `SESSION_SECURE_COOKIE=false`.
-- [ ] `TALENSYS_SAUVEGARDE_MOT_DE_PASSE` renseigné (12 caractères au moins) et **noté sur papier, au coffre**.
-- [ ] `TALENSYS_SAUVEGARDE_COPIE` pointe sur un disque externe ou un partage réseau ; une restauration
-      a été essayée une fois sur un autre poste.
+- [ ] Sauvegarde automatique de l'hébergeur (base et `storage/`) activée ; `APP_KEY` notée au coffre.
 - [ ] Planificateur de tâches : « TalentSys planificateur » chaque minute, dernier résultat 0.
 - [ ] Service de la file d'attente « TalentSysFile » démarré, en démarrage automatique.
-- [ ] **Le lendemain** : la sauvegarde de 22 h figure sur l'écran « Sauvegardes » et l'état du
-      système ne montre aucune alerte rouge.
+- [ ] **Le lendemain** : l'état du système ne montre aucune alerte rouge.
 - [ ] **Onduleur** sur le serveur (et sur le commutateur réseau) : une coupure de courant pendant une
       écriture peut abîmer la base de données. Réglez l'arrêt propre de Windows quand la batterie faiblit.
 - [ ] Serveur d'e-mails testé depuis « Paramètres → Communication ».

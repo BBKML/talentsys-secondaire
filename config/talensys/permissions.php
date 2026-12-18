@@ -15,11 +15,14 @@
 
 return [
     'parametres.voir' => ['module' => 'parametres', 'libelle' => "Voir les paramètres et l'état du système"],
-    'entites.creer' => ['module' => 'parametres', 'libelle' => 'Créer une entité'],
+    'entites.creer' => ['module' => 'parametres', 'libelle' => 'Ajouter un campus (super administrateur, page « Tous les campus »)'],
     'entites.modifier' => ['module' => 'parametres', 'libelle' => "Modifier les informations d'une entité"],
     'entites.administrer' => ['module' => 'parametres', 'libelle' => 'Désactiver ou réactiver un campus, désigner le siège (super administrateur)'],
     'apparence.modifier' => ['module' => 'parametres', 'libelle' => 'Personnaliser le logo et la couleur du campus'],
     'etablissement.entete' => ['module' => 'parametres', 'libelle' => 'Régler l’en-tête officiel des documents (DRENA, code MENA, lignes d’en-tête)'],
+    // Signatures des documents (demande du 17/12/2026, comme Paramétrage › Signatures électroniques du Supérieur).
+    'signatures.voir' => ['module' => 'parametres', 'libelle' => 'Voir les signatures des documents et qui signe quoi'],
+    'signatures.gerer' => ['module' => 'parametres', 'libelle' => 'Ajouter, modifier, désactiver une signature et choisir les documents qu’elle signe'],
     'modules.gerer' => ['module' => 'parametres', 'libelle' => 'Activer ou désactiver les modules de l’établissement'],
     'groupe.voir' => ['module' => 'groupe', 'libelle' => 'Voir le tableau de bord consolidé du groupe (campus où ce droit est donné)'],
     'groupe.exporter' => ['module' => 'groupe', 'libelle' => 'Exporter le tableau de bord du groupe'],
@@ -38,10 +41,6 @@ return [
     'utilisateurs.activer' => ['module' => 'utilisateurs', 'libelle' => 'Activer ou désactiver un compte'],
     'utilisateurs.reinitialiser' => ['module' => 'utilisateurs', 'libelle' => 'Réinitialiser un mot de passe'],
     'roles.gerer' => ['module' => 'utilisateurs', 'libelle' => 'Composer les rôles personnalisés (super administrateur, ou par sa délégation)'],
-
-    'sauvegardes.voir' => ['module' => 'sauvegardes', 'libelle' => 'Voir les sauvegardes'],
-    'sauvegardes.lancer' => ['module' => 'sauvegardes', 'libelle' => 'Lancer une sauvegarde'],
-    'sauvegardes.parametrer' => ['module' => 'sauvegardes', 'libelle' => 'Régler la fréquence des sauvegardes automatiques'],
 
     'communication.voir' => ['module' => 'parametres', 'libelle' => 'Voir les modèles de messages et le journal des envois'],
     'communication.modifier' => ['module' => 'parametres', 'libelle' => 'Modifier le texte des modèles de messages'],
