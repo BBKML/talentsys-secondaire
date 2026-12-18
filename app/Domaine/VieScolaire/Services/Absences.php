@@ -222,12 +222,6 @@ final class Absences
         return $cumuls;
     }
 
-    /** Une durée à lire dans une phrase : « 55 min », « 1 h 50 ». */
-    public static function dureeEnClair(int $minutes): string
-    {
-        return $minutes > 0 && $minutes < 60 ? $minutes.' min' : self::heures($minutes);
-    }
-
     /** « 2 h 30 », « 4 h », « 0 h ». */
     public static function heures(int $minutes): string
     {

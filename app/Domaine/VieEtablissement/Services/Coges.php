@@ -356,7 +356,7 @@ final class Coges
         if ($budget?->rapport_chemin !== null) {
             $contenu = Storage::disk('local')->get($budget->rapport_chemin);
             if ($contenu === null || hash('sha256', $contenu) !== $budget->rapport_empreinte) {
-                throw new RegleMetierException('Le fichier du rapport visé est introuvable ou a été modifié : demandez à votre technicien de le restaurer depuis la sauvegarde de l’hébergement.');
+                throw new RegleMetierException('Le fichier du rapport visé est introuvable ou a été modifié : restaurez-le depuis une sauvegarde.');
             }
 
             return $contenu;

@@ -7,13 +7,12 @@ use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\VieEtablissement\Modeles\ParticipantReunion;
 use App\Domaine\VieEtablissement\Modeles\Reunion;
 use App\Domaine\VieEtablissement\Services\Reunions;
-use App\Domaine\VieEtablissement\Services\ReunionsEnLigne;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
-/** Une réunion (ETB-02) : convocation, salle en ligne, présences, procès-verbal et ses versions (RG-ETB-03). */
+/** Une réunion (ETB-02) : convocation, présences, procès-verbal et ses versions (RG-ETB-03). */
 #[Title('Réunion')]
 class FicheReunion extends Component
 {
@@ -119,15 +118,10 @@ class FicheReunion extends Component
         $this->panneau = null;
     }
 
-    public function render(Reunions $reunions, ReunionsEnLigne $enLigne)
+    public function render(Reunions $reunions)
     {
         $reunion = $this->reunion();
         $participants = ParticipantReunion::query()->with('message')->where('reunion_id', $reunion->id)->orderBy('nom')->get();
-        // Un participant entré dans la salle en ligne depuis l'ouverture de la page : sa présence
-        // (cochée à la connexion) rejoint le formulaire, pour ne pas être décochée à l'enregistrement.
-        foreach ($participants as $participant) {
-            $this->presences[$participant->id] ??= (bool) $participant->present;
-        }
 
         return view('livewire.vie-etablissement.fiche-reunion', [
             'reunion' => $reunion,
@@ -135,12 +129,6 @@ class FicheReunion extends Component
             'papier' => $participants->filter(fn (ParticipantReunion $p) => $p->surPapier())->values(),
             'versions' => $reunions->versionsValidees($reunion),
             'passee' => $reunion->debut_le->isPast(),
-            // Réunion en ligne (17/12/2026) : état de la salle ; l'organisateur la rejoint d'ici.
-            'salle' => $reunion->en_ligne ? [
-                'etat' => $enLigne->etat($reunion),
-                'creneau' => $enLigne->creneau($reunion),
-                'peutEntrer' => $enLigne->concerne($reunion, $this->utilisateur()),
-            ] : null,
         ])->title($reunion->titre);
     }
 

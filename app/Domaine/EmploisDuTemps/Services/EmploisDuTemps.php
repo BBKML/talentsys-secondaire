@@ -507,16 +507,6 @@ final class EmploisDuTemps
             ->sortBy(fn (CoursPlanifie $c) => $c->creneau->heure_debut)->values()->toBase();
     }
 
-    /** Durée (minutes) de la séance que la classe a ce jour-là à cette heure (« 08:25 ») ; null si l'emploi du temps publié n'en dit rien. */
-    public function dureeDeLaSeance(Classe $classe, CarbonImmutable $jour, string $heure): ?int
-    {
-        $emploi = $this->publieLe($classe->entite_id, $jour);
-
-        return $emploi?->cours()->with('creneau')->where('classe_id', $classe->id)->where('jour', $jour->dayOfWeekIso)
-            ->where(fn (Builder $q) => $q->whereNull('semaine')->orWhere('semaine', $emploi->semaineDe($jour)))->get()
-            ->first(fn (CoursPlanifie $c) => $c->creneau->debut() === substr($heure, 0, 5))?->creneau->minutes();
-    }
-
     /**
      * Les cours d'une grille : d'une classe, d'un enseignant ou d'une salle.
      *

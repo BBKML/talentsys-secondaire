@@ -23,5 +23,5 @@ roles: parent
 ## ⚠️ Attention
 
 - Ne donnez votre mot de passe à personne, même à quelqu'un qui dit appeler de l'établissement.
-- Mot de passe oublié : présentez-vous au secrétariat, qui vous remet un mot de passe temporaire ou, si votre adresse e-mail est enregistrée, vous envoie un lien pour en choisir un (fiche 0-03).
+- Mot de passe oublié : touchez **Mot de passe oublié ?** sur la page de connexion (fiche 0-03), ou demandez un nouveau code au secrétariat.
 - Si plusieurs de vos enfants sont dans l'établissement, touchez la carte de l'enfant sur l'accueil du portail.

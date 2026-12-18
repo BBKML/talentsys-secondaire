@@ -28,8 +28,7 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * Réunions de l'établissement (ETB-02) : programmation, convocation par e-mail et notification,
- * présences, procès-verbal en PDF. Une réunion peut se tenir en ligne (17/12/2026) : voir
- * ReunionsEnLigne pour qui entre dans la salle, et quand. CA-ETB-02 : les parents sont convoqués par leur contact
+ * présences, procès-verbal en PDF. CA-ETB-02 : les parents sont convoqués par leur contact
  * prioritaire ; ceux qui n'ont pas d'adresse reçoivent un courrier papier (« Courriers aux
  * familles », D21). RG-ETB-03 : un PV validé est figé ; une correction crée une nouvelle version.
  */
@@ -54,7 +53,6 @@ final class Reunions
 
         return DB::transaction(function () use ($valeurs, $classes, $personnels, $auteur) {
             $reunion = Reunion::query()->create($valeurs + [
-                'salle' => $valeurs['en_ligne'] ? self::nouvelleSalle() : null,
                 'entite_id' => $this->entiteCourante->pourSaisie(),
                 'statut' => StatutReunion::Prevue,
                 'creee_par' => $auteur->id,
@@ -75,8 +73,7 @@ final class Reunions
         }
         [$valeurs, $classes, $personnels] = $this->valeurs($donnees);
         DB::transaction(function () use ($reunion, $valeurs, $classes, $personnels) {
-            // La salle garde son nom : les convocations déjà parties restent justes.
-            $reunion->update($valeurs + ['salle' => $valeurs['en_ligne'] ? ($reunion->salle ?? self::nouvelleSalle()) : $reunion->salle]);
+            $reunion->update($valeurs);
             $avant = $this->public($reunion);
             $reunion->classes()->sync($classes);
             $reunion->personnels()->sync($personnels);
@@ -125,7 +122,7 @@ final class Reunions
                 'titre' => $reunion->titre,
                 'date' => $reunion->debut_le->translatedFormat('l j F Y'),
                 'heure' => $reunion->debut_le->format('H\hi'),
-                'lieu' => $this->lieu($reunion),
+                'lieu' => $reunion->lieu ?: 'l’établissement',
                 'ordre_du_jour' => $reunion->ordre_du_jour ?: '—',
                 'etablissement' => $entite->sigle ?: $entite->nom,
             ];
@@ -173,8 +170,7 @@ final class Reunions
                     }
                     $compte = $personnel->compte;
                     if ($compte !== null && $compte->actif) {
-                        // « Mes réunions » : le personnel convoqué n'a pas toujours l'écran des réunions.
-                        $compte->notify(new NotificationInterne('Convocation : '.$reunion->titre, $variables['date'].' à '.$variables['heure'].', '.($reunion->en_ligne ? 'en ligne' : $variables['lieu']).'.', 'mes-reunions'));
+                        $compte->notify(new NotificationInterne('Convocation : '.$reunion->titre, $variables['date'].' à '.$variables['heure'].', '.$variables['lieu'].'.', 'reunions'));
                         $bilan['notifies']++;
                     }
                     if ($message === null && ($compte === null || ! $compte->actif)) {
@@ -295,7 +291,7 @@ final class Reunions
         if ($version !== null && ($version < $reunion->pv_version || $reunion->pv_valide_le !== null)) {
             $contenu = Storage::disk('local')->get($this->cheminPv($reunion, $version));
             if ($contenu === null) {
-                throw new RegleMetierException('Cette version du procès-verbal est introuvable : demandez à votre technicien de la restaurer depuis la sauvegarde de l’hébergement.');
+                throw new RegleMetierException('Cette version du procès-verbal est introuvable : restaurez-la depuis une sauvegarde.');
             }
 
             return $contenu;
@@ -315,27 +311,6 @@ final class Reunions
     // --- Interne ----------------------------------------------------------------------------------
 
     /**
-     * Lieu dans la convocation (« … le {date} à {heure}, à {lieu}. ») : la salle, l'établissement,
-     * ou, en ligne, comment rejoindre la réunion depuis son espace.
-     */
-    private function lieu(Reunion $reunion): string
-    {
-        if (! $reunion->en_ligne) {
-            return $reunion->lieu ?: 'l’établissement';
-        }
-        $acces = 'distance, en ligne : connectez-vous à votre espace TalentSys et cliquez sur « Rejoindre la réunion » (la salle ouvre '
-            .ReunionsEnLigne::AVANCE_MINUTES.' minutes avant)';
-
-        return $reunion->lieu ? $reunion->lieu.', ou à '.$acces : $acces;
-    }
-
-    /** Nom de salle impossible à deviner : 128 bits tirés au hasard. */
-    private static function nouvelleSalle(): string
-    {
-        return 'talensys-'.bin2hex(random_bytes(16));
-    }
-
-    /**
      * @param  array<string, mixed>  $donnees
      * @return array{0: array<string, mixed>, 1: list<int>, 2: list<int>} colonnes de la réunion, classes et personnel convoqués
      */
@@ -353,21 +328,10 @@ final class Reunions
         if ($type === TypeReunion::Parents && $classes === []) {
             throw new RegleMetierException('Choisissez au moins une classe dont les parents sont convoqués.');
         }
-        $duree = trim((string) ($donnees['duree_minutes'] ?? '60'));
-        if (! ctype_digit($duree) || (int) $duree < 15 || (int) $duree > 480) {
-            throw new RegleMetierException('Indiquez une durée de 15 à 480 minutes (8 heures).');
-        }
-        // Réunion en ligne (17/12/2026) : salle intégrée, ou lien d'une autre plateforme.
-        $enLigne = filter_var($donnees['en_ligne'] ?? false, FILTER_VALIDATE_BOOL);
-        $lien = $enLigne ? trim((string) ($donnees['lien_externe'] ?? '')) : '';
-        if ($lien !== '' && (mb_strlen($lien) > 500 || ! filter_var($lien, FILTER_VALIDATE_URL) || ! str_starts_with(strtolower($lien), 'https://'))) {
-            throw new RegleMetierException('Le lien de la réunion doit être une adresse complète qui commence par https://, par exemple https://meet.google.com/abc-defg-hij.');
-        }
 
         return [[
             'type' => $type, 'titre' => mb_substr($titre, 0, 150), 'debut_le' => $debut,
             'lieu' => mb_substr(trim((string) ($donnees['lieu'] ?? '')), 0, 120) ?: null,
-            'en_ligne' => $enLigne, 'duree_minutes' => (int) $duree, 'lien_externe' => $lien !== '' ? $lien : null,
             'ordre_du_jour' => trim((string) ($donnees['ordre_du_jour'] ?? '')) ?: null,
         ], $classes, $personnels];
     }

@@ -13,7 +13,5 @@
     .nombre { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
     tfoot td { font-weight: 700; border-top: 2px solid #c9d2df; }
     .annule { color: #9c2f35; text-decoration: line-through; }
-    th.large { width: 22%; }
-    @media print { .saut { break-before: page; } }
     @media print { @page { size: A4 portrait; margin: 12mm; } body { background: #fff; } .toolbar { display: none; } .page { width: auto; min-height: 0; margin: 0; padding: 0; border: 0; } }
 </style>

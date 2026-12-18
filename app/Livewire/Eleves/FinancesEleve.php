@@ -246,8 +246,7 @@ class FinancesEleve extends Component
                     ->values()
                 : collect(),
             'typesRemise' => TypeRemise::cases(),
-            // Ce que chaque paiement a réglé (frais et échéance), lu par le paiement de l'élève.
-            'paiements' => Encaissement::query()->with(['modePaiement', 'caissier', 'allocations.echeance.obligation'])->where('inscription_id', $inscription->id)
+            'paiements' => Encaissement::query()->with(['modePaiement', 'caissier'])->where('inscription_id', $inscription->id)
                 ->orderByDesc('encaisse_le')->get(),
             'echeanciersEnAttente' => Echeancier::query()->whereIn('obligation_id', $situation['obligations']->pluck('id'))
                 ->where('statut', StatutEcheancier::Demande)->pluck('obligation_id'),

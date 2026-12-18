@@ -92,18 +92,6 @@
         </div>
     @endif
 
-    {{-- Réunions en ligne (17/12/2026) des prochaines 24 heures : on les rejoint d'ici quand la salle est ouverte. --}}
-    @if ($reunionsEnLigne->isNotEmpty())
-        <section aria-labelledby="titre-reunions-en-ligne" class="flex flex-col gap-3">
-            <h2 id="titre-reunions-en-ligne" class="text-intertitre font-semibold">Réunions en ligne</h2>
-            <div class="divide-y divide-trait-doux overflow-hidden rounded-panneau border border-trait bg-white shadow-pose">
-                @foreach ($reunionsEnLigne as $ligne)
-                    <x-reunions.carte :reunion="$ligne['reunion']" :etat="$ligne['etat']" :creneau="$ligne['creneau']" :salle="route('reunions.salle', $ligne['reunion']->id)" wire:key="accueil-reunion-{{ $ligne['reunion']->id }}" />
-                @endforeach
-            </div>
-        </section>
-    @endif
-
     {{-- S3-05 : les tâches les plus fréquentes du rôle, en grandes tuiles (icône et libellé). --}}
     @if ($taches !== [])
         <section aria-labelledby="titre-taches" class="flex flex-col gap-3">

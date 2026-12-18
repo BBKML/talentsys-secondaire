@@ -40,7 +40,7 @@ class RapportFinancierController extends Controller
         return array_key_exists($cle, RapportsFinanciers::RAPPORTS) ? $cle : 'encaissements';
     }
 
-    /** @return array{du: ?string, au: ?string, session: ?int, jours: ?int, classe: ?int, dette: ?string, frais: ?int} */
+    /** @return array{du: ?string, au: ?string, session: ?int, jours: ?int} */
     private function filtres(Request $requete): array
     {
         return [
@@ -48,9 +48,6 @@ class RapportFinancierController extends Controller
             'au' => $requete->query('au') ? (string) $requete->query('au') : null,
             'session' => $requete->query('session') ? (int) $requete->query('session') : null,
             'jours' => $requete->query('jours') ? (int) $requete->query('jours') : null,
-            'classe' => $requete->query('classe') ? (int) $requete->query('classe') : null,
-            'dette' => $requete->query('dette') === 'reste' ? 'reste' : null,
-            'frais' => $requete->query('frais') ? (int) $requete->query('frais') : null,
         ];
     }
 }

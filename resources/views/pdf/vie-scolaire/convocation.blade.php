@@ -13,12 +13,5 @@
     </table>
     <p style="margin-top: 10pt;">Votre présence, ainsi que celle de votre enfant, est vivement souhaitée. Vous pouvez présenter vos observations, par écrit ou oralement, et vous faire assister de la personne de votre choix.</p>
     <p>Veuillez agréer, Madame, Monsieur, nos salutations distinguées.</p>
-    @if ($signature ?? null)
-        <table style="width: 100%; margin-top: 18pt;"><tr><td style="width: 50%;"></td><td style="text-align: center;">
-            @include('pdf.partiels.signature', ['signature' => $signature, 'cachet' => $cachet ?? null, 'titre' => 'Le chef d’établissement', 'nom' => '', 'hauteur' => 50])
-            <div>{{ $entite->nom }}</div>
-        </td></tr></table>
-    @else
-        <p style="margin-top: 22pt; text-align: right;">Le chef d’établissement<br>{{ $entite->nom }}</p>
-    @endif
+    <p style="margin-top: 22pt; text-align: right;">Le chef d’établissement<br>{{ $entite->nom }}</p>
 @endsection

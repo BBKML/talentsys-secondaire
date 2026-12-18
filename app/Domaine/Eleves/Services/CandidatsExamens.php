@@ -7,14 +7,12 @@ use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Pedagogie\Modeles\Serie;
 use App\Domaine\Socle\Documents\Pdf;
-use App\Domaine\Socle\Enums\DocumentSigne;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Services\EnteteDocuments;
 use App\Domaine\Socle\Services\EntiteCourante;
 use App\Domaine\Socle\Services\Parametres;
-use App\Domaine\Socle\Services\Signatures;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
@@ -61,7 +59,6 @@ final class CandidatsExamens
         private readonly EntiteCourante $entiteCourante,
         private readonly EnteteDocuments $entetes,
         private readonly Pdf $pdf,
-        private readonly Signatures $signatures,
     ) {}
 
     /**
@@ -246,7 +243,6 @@ final class CandidatsExamens
             'entete' => $this->entetes->pour($entite),
             'logo' => $image($entite->logo_chemin),
             'cachet' => $image($entite->cachet_chemin),
-            'signature' => $this->signatures->pour(DocumentSigne::ListeCandidats, $entite->id),
             'titres' => array_map(fn (string $c) => self::COLONNES[$c], $colonnes),
             'lignes' => $this->lignes($this->candidats($examen, $serieId), $colonnes),
         ], 'landscape');

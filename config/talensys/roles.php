@@ -10,9 +10,10 @@ return [
     'administrateur' => [
         'libelle' => 'Administrateur',
         'permissions' => [
-            'parametres.voir', 'entites.modifier', 'apparence.modifier', 'etablissement.entete', 'signatures.voir', 'signatures.gerer', 'rapports.ministere',
+            'parametres.voir', 'entites.creer', 'entites.modifier', 'apparence.modifier', 'etablissement.entete', 'rapports.ministere',
             'annees.creer', 'annees.modifier', 'annees.activer', 'annees.cloturer', 'annees.rouvrir',
             'utilisateurs.voir', 'utilisateurs.creer', 'utilisateurs.modifier', 'utilisateurs.activer', 'utilisateurs.reinitialiser',
+            'sauvegardes.voir', 'sauvegardes.lancer', 'sauvegardes.parametrer',
             'communication.voir', 'communication.modifier', 'communication.tester', 'communication.parametrer',
             'referentiels.modifier', 'salles.modifier',
             'classes.voir', 'classes.creer', 'classes.modifier', 'programme.modifier', 'affectations.modifier',
@@ -26,13 +27,13 @@ return [
             'securite.parametrer',
             'audit.voir',
         ],
-        // Menu fixé à ses écrans d'administration ; la bibliothèque et ses autres écrans sont dans « Aussi ».
-        'menu' => ['accueil', 'parametres', 'eleves', 'classes', 'utilisateurs', 'audit'],
+        // Menu fixé à ses 7 écrans d'administration ; la bibliothèque et ses autres écrans sont dans « Aussi ».
+        'menu' => ['accueil', 'parametres', 'eleves', 'classes', 'utilisateurs', 'sauvegardes', 'audit'],
     ],
     'directeur' => [
         'libelle' => 'Directeur',
         'permissions' => [
-            'parametres.voir', 'etablissement.entete', 'signatures.voir', 'signatures.gerer', 'modules.gerer', 'eleves.dispenser', 'rapports.ministere', 'utilisateurs.voir', 'communication.voir', 'classes.voir', 'personnel.voir', 'personnel.exporter',
+            'parametres.voir', 'etablissement.entete', 'modules.gerer', 'eleves.dispenser', 'rapports.ministere', 'utilisateurs.voir', 'sauvegardes.voir', 'communication.voir', 'classes.voir', 'personnel.voir', 'personnel.exporter',
             'eleves.voir', 'eleves.voir_sante', 'eleves.exporter', 'eleves.donnees_personnelles', 'parents.voir', 'parents.exporter', 'documents.annuler', 'audit.voir',
             // Finances : lecture et validation (remises, plus tard annulations et dépenses).
             'finances.voir', 'remises.valider', 'validations.voir',
@@ -49,7 +50,7 @@ return [
             'groupe.voir', 'groupe.exporter',
         ],
         // Menu du cahier des charges (§3, décision du client du 02/12/2026) ; ses autres écrans
-        // (paramètres, utilisateurs, journal, classes) restent dans « Aussi ».
+        // (paramètres, utilisateurs, sauvegardes, journal, classes) restent dans « Aussi ».
         'menu' => ['accueil', 'validations', 'eleves', 'impayes', 'resultats', 'vie-scolaire', 'rapports'],
     ],
     // Pilotage pédagogique : classes, programme, affectations (§3 du cahier des charges).

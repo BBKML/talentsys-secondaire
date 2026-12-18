@@ -13,12 +13,7 @@ use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Throwable;
 
-/**
- * Un essai d'envoi d'un message tracé. Appelée directement (EnvoiAutomatique : pendant l'action,
- * après la page, puis au fil des visites : 5 essais espacés, puis abandon) ; elle ne passe plus par
- * la file d'attente depuis le 17/12/2026. ShouldQueue, $tries et failed() restent pour les tâches
- * mises en file avant cette date, qu'un ouvrier traiterait encore.
- */
+/** Envoi d'un message tracé ; 5 tentatives espacées, puis abandon signalé dans le journal. */
 class EnvoyerMessage implements ShouldQueue
 {
     use Dispatchable;
@@ -44,13 +39,6 @@ class EnvoyerMessage implements ShouldQueue
         if ($message === null || $message->statut === MessageSortant::ENVOYE || $message->canal === MessageSortant::CANAL_COURRIER) {
             return;
         }
-        // Nouveaux accès dont le mot de passe a été effacé entre-temps : rien ne part, sans lui le message ne sert à rien.
-        if ($message->secret === null && str_contains((string) $message->contenu, MessageSortant::MARQUEUR_SECRET)) {
-            $message->update(['statut' => MessageSortant::ABANDONNE,
-                'derniere_erreur' => 'Mot de passe temporaire indisponible : réinitialisez de nouveau le mot de passe depuis « Utilisateurs ».']);
-
-            return;
-        }
 
         $message->increment('tentatives');
 
@@ -59,7 +47,7 @@ class EnvoyerMessage implements ShouldQueue
 
         try {
             if ($message->canal === 'sms') {
-                $reference = $passerelle->envoyer($message->destinataire, $message->texteAEnvoyer());
+                $reference = $passerelle->envoyer($message->destinataire, $message->contenu);
             } else {
                 $this->envoyerEmail($message);
             }
@@ -74,8 +62,6 @@ class EnvoyerMessage implements ShouldQueue
             'ref_fournisseur' => $reference,
             'derniere_erreur' => null,
             'envoye_le' => now(),
-            // Mot de passe temporaire : parti, il n'est plus gardé nulle part dans l'application.
-            'secret' => null,
         ]);
     }
 
@@ -87,7 +73,7 @@ class EnvoyerMessage implements ShouldQueue
 
     private function envoyerEmail(MessageSortant $message): void
     {
-        Mail::raw($message->texteAEnvoyer(), function ($courriel) use ($message) {
+        Mail::raw($message->contenu, function ($courriel) use ($message) {
             $courriel->to($message->destinataire)->subject((string) $message->sujet);
             // P-CPT-3 : reçu en PDF. Un fichier disparu fait échouer l'envoi (nouvel essai), il n'est pas omis.
             if ($message->piece_jointe !== null) {

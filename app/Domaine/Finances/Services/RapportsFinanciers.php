@@ -2,10 +2,8 @@
 
 namespace App\Domaine\Finances\Services;
 
-use App\Domaine\Comptes\Support\Telephone;
 use App\Domaine\Eleves\Enums\EtatInscription;
 use App\Domaine\Eleves\Modeles\Inscription;
-use App\Domaine\Eleves\Modeles\Responsabilite;
 use App\Domaine\Finances\Enums\EtatEcheance;
 use App\Domaine\Finances\Enums\EtatObligation;
 use App\Domaine\Finances\Enums\StatutDepense;
@@ -17,7 +15,6 @@ use App\Domaine\Finances\Modeles\Encaissement;
 use App\Domaine\Finances\Modeles\MouvementCaisse;
 use App\Domaine\Finances\Modeles\Obligation;
 use App\Domaine\Finances\Modeles\SessionCaisse;
-use App\Domaine\Finances\Modeles\TypeFrais;
 use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Support\Montant;
@@ -40,7 +37,6 @@ final class RapportsFinanciers
         'journal' => 'Journal de caisse',
         'recouvrement' => 'Recouvrement par classe',
         'echeances' => 'Échéances à venir',
-        'debiteurs' => 'Élèves qui doivent',
         'depenses' => 'Dépenses par catégorie',
     ];
 
@@ -114,7 +110,7 @@ final class RapportsFinanciers
     /**
      * Rapport prêt à afficher ou à exporter.
      *
-     * @param  array{du?: ?string, au?: ?string, session?: ?int, jours?: ?int, classe?: ?int, dette?: ?string, frais?: ?int}  $filtres
+     * @param  array{du?: ?string, au?: ?string, session?: ?int, jours?: ?int}  $filtres
      * @return array{titre: string, sous_titre: string, tableaux: list<array{titre: string, colonnes: list<array{libelle: string, montant?: bool}>, lignes: list<list<int|string|null>>, total: ?list<int|string|null>}>}
      */
     public function rapport(string $cle, array $filtres, ?AnneeScolaire $annee): array
@@ -131,8 +127,6 @@ final class RapportsFinanciers
                 'tableaux' => $annee ? [$this->tableauRecouvrement($annee)] : [],
             ],
             'echeances' => $this->echeances(max(1, min(180, (int) ($filtres['jours'] ?? 30)))),
-            'debiteurs' => $this->debiteurs($annee, $filtres['classe'] ?? null, ($filtres['dette'] ?? 'echu') === 'reste',
-                isset($filtres['frais']) ? TypeFrais::query()->find($filtres['frais']) : null),
             'depenses' => ['titre' => self::RAPPORTS['depenses'], 'sous_titre' => $periode, 'tableaux' => $this->depenses($du, $au)],
             default => throw new \InvalidArgumentException("Rapport inconnu : $cle"),
         };
@@ -305,107 +299,6 @@ final class RapportsFinanciers
                 'total' => ['Total', null, null, null, (int) $echeances->sum(fn (Echeance $e) => $e->reste())],
             ]],
         ];
-    }
-
-    /**
-     * Élèves qui doivent (demande du responsable du 17/12/2026, pour les contrôles en classe) : un
-     * récapitulatif par classe, puis une feuille par classe — élève, matricule, téléphone du
-     * responsable, frais impayés, montant dû, depuis quand, colonne d'observation laissée vide.
-     * Dû = échu à ce jour (par défaut) ou tout le reste de l'année ; arriérés des années
-     * précédentes compris, comme dans les impayés. Totaux calculés dans la base (2 000 élèves).
-     *
-     * @return array{titre: string, sous_titre: string, tableaux: list<array<string, mixed>>}
-     */
-    private function debiteurs(?AnneeScolaire $annee, ?int $classeId, bool $toutLeReste, ?TypeFrais $frais = null): array
-    {
-        $titre = self::RAPPORTS['debiteurs'];
-        if ($annee === null) {
-            return ['titre' => $titre, 'sous_titre' => 'Aucune année active', 'tableaux' => []];
-        }
-        $aujourdhui = CarbonImmutable::today();
-        $reste = '(echeances.montant - echeances.montant_regle - echeances.montant_annule)';
-        $inscrits = fn () => Inscription::query()->actives()->where('annee_scolaire_id', $annee->id)
-            ->when($classeId, fn ($requete) => $requete->where('classe_id', $classeId));
-        $echeances = fn () => Echeance::query()
-            ->join('obligations', 'obligations.id', '=', 'echeances.obligation_id')
-            ->join('inscriptions', 'inscriptions.id', '=', 'obligations.inscription_id')
-            ->where('echeances.etat', '!=', EtatEcheance::Annulee->value)
-            ->where('obligations.etat', EtatObligation::Active->value)
-            ->whereRaw("$reste >= 1")
-            ->when($frais, fn ($requete) => $requete->where('obligations.type_frais_id', $frais?->id))
-            ->when(! $toutLeReste, fn ($requete) => $requete->where('echeances.date_limite', '<=', $aujourdhui->toDateString()));
-
-        // Année en cours : ce que doit chaque élève, frais par frais.
-        $dus = $echeances()->whereIn('inscriptions.id', $inscrits()->select('id'))
-            ->groupBy('inscriptions.id', 'obligations.id', 'obligations.libelle')
-            ->selectRaw("inscriptions.id AS inscription_id, obligations.libelle, SUM($reste) AS du, MIN(echeances.date_limite) AS depuis")
-            ->orderBy('obligations.id')
-            ->toBase()->get()->groupBy('inscription_id');
-        // Années précédentes : arriérés par élève.
-        $arrieres = $echeances()->join('annees_scolaires', 'annees_scolaires.id', '=', 'inscriptions.annee_scolaire_id')
-            ->where('annees_scolaires.date_debut', '<', $annee->date_debut->toDateString())
-            ->whereIn('inscriptions.eleve_id', $inscrits()->select('eleve_id'))
-            ->groupBy('inscriptions.eleve_id')
-            ->selectRaw("inscriptions.eleve_id, SUM($reste) AS du")
-            ->toBase()->pluck('du', 'eleve_id');
-
-        $debiteurs = $inscrits()->where(fn ($requete) => $requete->whereIn('id', $dus->keys()->all())->orWhereIn('eleve_id', $arrieres->keys()->all()))
-            ->with(['eleve.responsabilites.tuteur', 'classe.niveau'])->get()
-            ->map(function (Inscription $inscription) use ($dus, $arrieres) {
-                $frais = collect($dus->get($inscription->id, []));
-                $arriere = (int) $arrieres->get($inscription->eleve_id, 0);
-                $detail = $frais->map(fn (object $f) => $f->libelle.' '.Montant::formater((int) $f->du, false))->all();
-                if ($arriere > 0) {
-                    $detail[] = 'Arriérés '.Montant::formater($arriere, false);
-                }
-                // Pour l'argent, le responsable financier d'abord (comme les relances).
-                $liens = $inscription->eleve->responsabilites;
-                $responsable = ($liens->first(fn (Responsabilite $r) => $r->responsable_financier)
-                    ?? $liens->first(fn (Responsabilite $r) => $r->contact_prioritaire) ?? $liens->first())?->tuteur;
-                $depuis = $frais->min('depuis');
-
-                return [
-                    'inscription' => $inscription,
-                    'telephone' => $responsable ? Telephone::formater($responsable->telephone) : null,
-                    'detail' => implode(' · ', $detail),
-                    'du' => (int) $frais->sum('du') + $arriere,
-                    'depuis' => $depuis ? CarbonImmutable::parse($depuis)->format('d/m/Y') : 'Années précédentes',
-                ];
-            })
-            ->sortBy(fn (array $l) => $l['inscription']->eleve->nom.' '.$l['inscription']->eleve->prenoms, SORT_NATURAL | SORT_FLAG_CASE)
-            ->groupBy(fn (array $l) => $l['inscription']->classe_id)
-            ->sortBy(fn ($lignes) => sprintf('%05d', $lignes->first()['inscription']->classe->niveau->ordre).' '.$lignes->first()['inscription']->classe->nom, SORT_NATURAL);
-
-        $effectifs = $inscrits()->selectRaw('classe_id, COUNT(*) AS n')->groupBy('classe_id')->pluck('n', 'classe_id');
-        $sousTitre = ($toutLeReste ? 'Tout ce qui reste à payer pour l’année '.$annee->libelle : 'Montants échus au '.$aujourdhui->format('d/m/Y').', année '.$annee->libelle)
-            .', arriérés des années précédentes compris'.($frais ? '. Frais : '.$frais->libelle : '');
-        if ($debiteurs->isEmpty()) {
-            return ['titre' => $titre, 'sous_titre' => $sousTitre.'. Aucun élève ne doit.', 'tableaux' => []];
-        }
-
-        $tableaux = [[
-            'titre' => 'Par classe',
-            'colonnes' => [['libelle' => 'Classe'], ['libelle' => 'Élèves qui doivent'], ['libelle' => 'Inscrits'], ['libelle' => 'Montant dû', 'montant' => true]],
-            'lignes' => $debiteurs->map(fn ($lignes) => [$lignes->first()['inscription']->classe->nom, $lignes->count(),
-                (int) $effectifs->get($lignes->first()['inscription']->classe_id, 0), (int) $lignes->sum('du')])->values()->all(),
-            'total' => ['Total', $debiteurs->sum(fn ($lignes) => $lignes->count()), (int) $effectifs->sum(), (int) $debiteurs->sum(fn ($lignes) => $lignes->sum('du'))],
-        ]];
-        foreach ($debiteurs as $lignes) {
-            $tableaux[] = [
-                'titre' => $lignes->first()['inscription']->classe->nom,
-                // À l'impression, une page par classe pour le contrôle en salle.
-                'saut_de_page' => $debiteurs->count() > 1,
-                'colonnes' => [['libelle' => 'N°'], ['libelle' => 'Élève'], ['libelle' => 'Matricule'], ['libelle' => 'Téléphone du responsable'],
-                    ['libelle' => 'Frais impayés'], ['libelle' => 'Montant dû', 'montant' => true], ['libelle' => 'Depuis le'],
-                    // Colonne vide, large à l'impression, pour noter pendant le contrôle (reçu montré, renvoyé…).
-                    ['libelle' => 'Observation', 'large' => true]],
-                'lignes' => $lignes->values()->map(fn (array $l, int $i) => [$i + 1, $l['inscription']->eleve->nomComplet(), $l['inscription']->eleve->matricule,
-                    $l['telephone'], $l['detail'], $l['du'], $l['depuis'], null])->all(),
-                'total' => [null, $lignes->count().' élève'.($lignes->count() > 1 ? 's' : ''), null, null, null, (int) $lignes->sum('du'), null, null],
-            ];
-        }
-
-        return ['titre' => $titre, 'sous_titre' => $sousTitre, 'tableaux' => $tableaux];
     }
 
     /** @return list<array<string, mixed>> */

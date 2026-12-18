@@ -33,4 +33,4 @@ roles: directeur
 ## ⚠️ Attention
 
 - Une validation engage votre nom : elle est inscrite au journal d'audit (fiche 8-10).
-- Demandez à l'administrateur de protéger votre rôle par la double authentification (fiches 1-17 et 0-02).
+- Activez la double authentification sur votre compte (fiche 0-02).

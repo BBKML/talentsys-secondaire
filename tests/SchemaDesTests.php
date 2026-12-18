@@ -2,7 +2,7 @@
 
 namespace Tests;
 
-use App\Domaine\Socle\Support\OutilsMysql;
+use App\Domaine\Socle\Sauvegardes\OutilsMysql;
 
 /**
  * S3-01 : la base de test se crée d'un coup à partir du schéma SQL

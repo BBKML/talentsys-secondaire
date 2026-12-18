@@ -162,18 +162,18 @@ class EcranCommunicationTest extends FeatureTestCase
 
         $this->get(route('accueil'))->assertOk()->assertSee('aria-label="Notifications"', false);
 
-        $admin->notify(new AlerteAdministration('Remise à valider', 'Une remise attend votre décision.', 'validations'));
+        $admin->notify(new AlerteAdministration('Sauvegarde échouée', 'La sauvegarde du 30 novembre a échoué.', 'sauvegardes'));
         $admin->notify(new AlerteAdministration('Autre alerte', 'Texte.'));
 
         $cloche = Livewire::test(Cloche::class)
             ->assertSee('Notifications, 2 non lues')
-            ->assertDontSee('Remise à valider')
+            ->assertDontSee('Sauvegarde échouée')
             ->call('basculer')
-            ->assertSee('Remise à valider')
-            ->assertSee('Une remise attend votre décision.');
+            ->assertSee('Sauvegarde échouée')
+            ->assertSee('La sauvegarde du 30 novembre a échoué.');
 
-        $notification = $admin->notifications()->where('data->titre', 'Remise à valider')->sole();
-        $cloche->call('ouvrir', $notification->id)->assertRedirect(route('validations'));
+        $notification = $admin->notifications()->where('data->titre', 'Sauvegarde échouée')->sole();
+        $cloche->call('ouvrir', $notification->id)->assertRedirect(route('sauvegardes'));
         $this->assertNotNull($notification->refresh()->read_at);
         $this->assertSame(1, $admin->unreadNotifications()->count());
 

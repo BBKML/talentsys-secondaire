@@ -62,8 +62,7 @@ return [
     'bulletins.professeurs' => true,
     'bulletins.pied' => '',
     // Vie scolaire (L5) : appel par demi-journée (éducateur) ou par séance (l'enseignant choisit
-    // l'heure et la durée, faute d'emploi du temps, D16) ; horaires et durées comptées dans les
-    // absences. « minutes_seance » : durée d'une heure de cours (un cours de 2 heures en compte deux).
+    // l'heure, faute d'emploi du temps, D16) ; horaires et durées comptées dans les absences.
     'vie_scolaire.mode_appel' => 'demi_journee',
     'vie_scolaire.debut_matin' => '07:30',
     'vie_scolaire.minutes_matin' => 240,
@@ -94,12 +93,15 @@ return [
     // confirmations de paiement) : « email » (D18). « sms » n'est pris en compte que si la passerelle
     // SMS est réactivée (talensys.general.sms.actif).
     'communication.canal_familles' => 'email',
-    // Double authentification : demandée aux rôles listés ici, et à eux seulement (Paramètres › Sécurité,
-    // décision du client du 15/12/2026, qui remplace l'activation libre du 01/12/2026). Aucun à l'installation.
+    // Double authentification facultative par défaut (cahier des charges §8, décision du client du
+    // 01/12/2026) : chacun peut l'activer ; l'administrateur peut l'imposer à des rôles (Paramètres › Sécurité).
     'securite.deux_facteurs.roles_obligatoires' => [],
     // §8 : un compte qui tient la caisse est déconnecté après ce nombre de minutes sans activité
     // (30 proposées, 0 = durée générale de la session, 2 h). La session de caisse reste ouverte.
     'securite.inactivite_caisse_minutes' => 30,
+    // §8 : fréquence de la sauvegarde automatique : « quotidienne » (22 h) ou « 6h » (4 h, 10 h,
+    // 16 h et 22 h). Proposé : quotidienne ; perte maximale de 24 h, ou de 6 h avec l'option.
+    'sauvegarde.frequence' => 'quotidienne',
     // §8 : anonymisation des anciens élèves, N années après la fin de leur dernière année suivie
     // (0 = désactivée, valeur livrée ; 10 ans proposés, à confirmer par le conseil juridique).
     'donnees.anonymisation_annees' => 0,

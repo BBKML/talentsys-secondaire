@@ -28,7 +28,7 @@
         <x-ui.panneau titre="Saisie et calcul des notes">
             <p class="px-5 text-sm text-texte-2">Les moyennes des relevés, du conseil de classe et des bulletins suivent ces réglages. Arrondi et moyenne générale sont réglés comme le bulletin officiel ivoirien.</p>
             <div class="grid gap-5 px-5 pt-3 pb-5 sm:grid-cols-2">
-                <x-ui.selecteur libelle="Une note se saisit au" nom="pas" wire:model.live="pas" :aide="$aidePas">
+                <x-ui.selecteur libelle="Une note se saisit au" nom="pas" wire:model="pas" aide="12,25 accepté au quart de point ; 12,3 refusé.">
                     <option value="0.25">quart de point près</option>
                     <option value="0.5">demi-point près</option>
                     <option value="1">point près</option>

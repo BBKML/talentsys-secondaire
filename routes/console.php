@@ -1,6 +1,7 @@
 <?php
 
 use App\Domaine\Socle\Jobs\BattementDeCoeur;
+use App\Domaine\Socle\Sauvegardes\FrequenceSauvegarde;
 use App\Domaine\Socle\Services\SurveillanceTaches;
 use Illuminate\Support\Facades\Schedule;
 
@@ -28,8 +29,14 @@ Schedule::command('talensys:edt-reprendre')
     ->everyMinute()
     ->withoutOverlapping();
 
-// Plus de sauvegarde par TalentSys (demande du client du 17/12/2026, comme TalentSys Supérieur) :
-// celle de l'hébergement protège les données.
+Schedule::command('talensys:sauvegarder')
+    ->dailyAt('22:00')
+    ->withoutOverlapping();
+// Option « toutes les 6 heures » (§8), réglée sur l'écran Sauvegardes : 4 h, 10 h et 16 h en plus.
+Schedule::command('talensys:sauvegarder')
+    ->cron('0 '.implode(',', FrequenceSauvegarde::HEURES_SUPPLEMENTAIRES).' * * *')
+    ->when(fn () => app(FrequenceSauvegarde::class)->toutesLesSixHeures())
+    ->withoutOverlapping();
 
 // VIE-05 : récapitulatif quotidien des absences aux parents, à l'heure fixée par chaque établissement.
 Schedule::command('talensys:absences-recapitulatif')

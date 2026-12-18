@@ -35,8 +35,8 @@ Ce tableau résume les droits livrés avec la version 1.3. L'administrateur peut
 | Gérer la bibliothèque | Bibliothécaire |
 | Lire la bibliothèque | Tout compte |
 | Paramètres | Administrateur, directeur |
-| Créer et modifier les comptes | Administrateur |
-| Consulter les comptes | Administrateur, directeur |
+| Créer et modifier les comptes, lancer une sauvegarde | Administrateur |
+| Consulter les comptes et les sauvegardes | Administrateur, directeur |
 | Créer et clôturer une année | Administrateur |
 | Journal d'audit | Administrateur, directeur |
 | Vue du groupe (plusieurs établissements) | Directeur |

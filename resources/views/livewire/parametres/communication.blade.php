@@ -31,6 +31,9 @@
                         @endif
                         <dt class="text-texte-2">Expéditeur</dt><dd class="break-all">{{ $reglages['expediteur'] }}</dd>
                     </dl>
+                    @if ($file['en_retard'] > 0)
+                        <x-ui.alerte ton="attention">{{ $file['en_retard'] }} e-mail(s) attendent depuis plus de 10 minutes : vérifiez que la tâche planifiée (schedule:run, chaque minute) tourne sur le serveur.</x-ui.alerte>
+                    @endif
                     @if ($file['echecs'] > 0)
                         <x-ui.alerte ton="erreur">{{ $file['echecs'] }} e-mail(s) en échec ces 7 derniers jours. Dernière erreur : {{ $file['derniere_erreur'] }}</x-ui.alerte>
                     @endif
@@ -86,7 +89,7 @@
                         </form>
                     @endcan
                 @endif
-                <p class="text-sm text-texte-2">Les messages partent d’eux-mêmes, pendant l’action ou juste après : une coupure d’internet ne bloque aucune action, et un envoi qui échoue est réessayé jusqu’à 5 fois dans l’heure et demie qui suit.</p>
+                <p class="text-sm text-texte-2">Les messages partent par la file d'attente : une coupure d'internet ne bloque aucune action, et chaque envoi est réessayé jusqu'à 5 fois.</p>
             </div>
         </x-ui.panneau>
 

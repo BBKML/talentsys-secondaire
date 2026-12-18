@@ -26,7 +26,7 @@ Votre nom est tenu par l'établissement. Pour le corriger, adressez-vous à l'ad
    ![Rubrique Photo](../images/partie-0/0-11-2.png)
 
 3. Dans **Coordonnées**, corrigez si besoin votre **Téléphone**. Il sert à vous connecter.
-4. Ajoutez votre **Adresse e-mail** (facultatif). Elle permet de vous connecter et de recevoir les messages de l'établissement.
+4. Ajoutez votre **Adresse e-mail** (facultatif). Elle permet de vous connecter et de recevoir le lien « mot de passe oublié ».
 5. Tapez votre **Mot de passe actuel** : il est obligatoire pour enregistrer une modification.
 6. Cliquez sur **Enregistrer**.
 

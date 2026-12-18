@@ -3,9 +3,13 @@
 namespace Tests\Feature\Socle;
 
 use App\Console\Commands\Installer;
+use App\Domaine\Communication\Modeles\MessageSortant;
+use App\Domaine\Socle\Modeles\Sauvegarde;
+use App\Domaine\Socle\Sauvegardes\OutilsMysql;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -14,7 +18,7 @@ use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\FeatureTestCase;
 
-/** SOC-14 : mise à jour d'une installation (sans sauvegarde par TalentSys depuis le 17/12/2026). */
+/** SOC-14 : mise à jour d'une installation, et SOC-03 : alerte si la sauvegarde échoue. */
 class MiseAJourTest extends FeatureTestCase
 {
     private string $dossier;
@@ -28,6 +32,7 @@ class MiseAJourTest extends FeatureTestCase
         // réécriture échouerait. Les erreurs d'écriture sont levées, pas ignorées.
         $this->dossier = storage_path('framework/testing/mise-a-jour-'.Str::lower(Str::random(10)));
         Storage::set('local', Storage::build(['driver' => 'local', 'root' => $this->dossier.'/local', 'throw' => true]));
+        config(['talensys.general.sauvegarde.dossier' => $this->dossier.'/sauvegardes']);
 
         // Le vrai optimize:clear vide les vues compilées et le manifeste des paquets, partagés
         // avec l'application locale : sous Windows, leur réécriture immédiate par les tests
@@ -90,11 +95,10 @@ class MiseAJourTest extends FeatureTestCase
         Role::findByName('administrateur')->revokePermissionTo('communication.tester');
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-        [$code, $sortie] = $this->lancer();
+        [$code, $sortie] = $this->lancer(['--sans-sauvegarde' => true]);
 
         $this->assertSame(0, $code, $sortie);
         $this->assertStringContainsString('TalentSys est à jour', $sortie);
-        $this->assertStringNotContainsString('Sauvegarde', $sortie);
 
         $this->assertFalse(app()->isDownForMaintenance());
         $this->assertTrue(self::$cachesVides);
@@ -109,7 +113,7 @@ class MiseAJourTest extends FeatureTestCase
         Permission::query()->whereIn('name', $nouveaux)->delete();
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-        [$code, $sortie] = $this->lancer();
+        [$code, $sortie] = $this->lancer(['--sans-sauvegarde' => true]);
         $this->assertSame(0, $code, $sortie);
 
         $this->assertSame(count($nouveaux), Permission::query()->whereIn('name', $nouveaux)->count());
@@ -122,6 +126,41 @@ class MiseAJourTest extends FeatureTestCase
                 $this->assertTrue(Role::findByName($role)->hasPermissionTo($droit), "$role doit avoir $droit après la mise à jour.");
             }
         }
+    }
+
+    public function test_sauvegarde_echouee_annule_la_mise_a_jour_et_alerte_les_administrateurs(): void
+    {
+        if (app(OutilsMysql::class)->chemin('mysqldump') === null) {
+            $this->markTestSkipped('mysqldump introuvable sur ce poste.');
+        }
+
+        $this->installer();
+        $entite = $this->creerEntite();
+        $admin = $this->creerUtilisateur($entite, 'administrateur', ['email' => 'admin@lycee-exemple.ci']);
+        $directeur = $this->creerUtilisateur($entite, 'directeur', ['email' => 'directeur@lycee-exemple.ci']);
+        $migrations = DB::table('migrations')->count();
+
+        // mysqldump vise une base inexistante : vrai échec de l'outil (la connexion du test n'est pas touchée).
+        config(['database.connections.mysql.database' => 'talensys_base_inexistante_test']);
+
+        [$code, $sortie] = $this->lancer();
+
+        $this->assertSame(1, $code, $sortie);
+        $this->assertStringContainsString('Sauvegarde échouée', $sortie);
+        $this->assertStringContainsString('Mise à jour annulée', $sortie);
+
+        $this->assertFalse(app()->isDownForMaintenance());
+        $this->assertFalse(self::$cachesVides);
+        $this->assertSame($migrations, DB::table('migrations')->count());
+        $this->assertSame(Sauvegarde::ECHOUEE, Sauvegarde::query()->sole()->statut);
+
+        // Alerte dans la cloche et par e-mail, pour les administrateurs seulement.
+        $this->assertSame('Sauvegarde échouée', $admin->unreadNotifications()->sole()->data['titre']);
+        $this->assertSame(0, $directeur->notifications()->count());
+        $courriel = MessageSortant::query()->sole();
+        $this->assertSame('admin@lycee-exemple.ci', $courriel->destinataire);
+        $this->assertStringContainsString('a échoué', $courriel->contenu);
+        $this->assertSame(MessageSortant::ENVOYE, $courriel->statut);
     }
 
     public function test_migration_echouee_laisse_l_application_en_maintenance(): void
@@ -143,7 +182,7 @@ class MiseAJourTest extends FeatureTestCase
             PHP);
         app('migrator')->path($this->dossier.'/migrations');
 
-        [$code, $sortie] = $this->lancer();
+        [$code, $sortie] = $this->lancer(['--sans-sauvegarde' => true]);
 
         $this->assertSame(1, $code, $sortie);
         $this->assertStringContainsString('Colonne déjà existante', $sortie);

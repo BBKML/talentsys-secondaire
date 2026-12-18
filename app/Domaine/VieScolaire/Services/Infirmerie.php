@@ -140,8 +140,7 @@ final class Infirmerie
 
     /**
      * Un appel validé après un renvoi est justifié, tout en consommant les minutes
-     * déjà portées par l'absence partielle créée lors du passage à l'infirmerie. Revalidé,
-     * il ne consomme que la différence : le total justifié de la demi-journée ne bouge pas.
+     * déjà portées par l'absence partielle créée lors du passage à l'infirmerie.
      */
     public function justifierAppelApresRenvoi(Inscription $inscription, Appel $appel, User $auteur): bool
     {
@@ -161,10 +160,7 @@ final class Infirmerie
             ->where('type', TypeAbsence::Absence)->where('statut', StatutAbsence::Justifiee)
             ->where('motif_absence_id', $motif->id)->lockForUpdate()->first();
         $existante = Absence::query()->where('appel_id', $appel->id)->where('inscription_id', $inscription->id)->lockForUpdate()->first();
-        $dejaPrises = $existante !== null && $existante->type === TypeAbsence::Absence && $existante->statut === StatutAbsence::Justifiee
-            && $existante->motif_absence_id === $motif->id ? $existante->minutes : 0;
-        $disponibles = $dejaPrises + ($absencePartielle->minutes ?? 0);
-        $minutes = $disponibles > 0 ? min($appel->minutes, $disponibles) : $appel->minutes;
+        $minutes = min($appel->minutes, $absencePartielle->minutes ?? $appel->minutes);
 
         if ($existante === null) {
             Absence::query()->create([
@@ -193,10 +189,10 @@ final class Infirmerie
         }
 
         if ($absencePartielle !== null) {
-            if ($disponibles <= $minutes) {
+            if ($absencePartielle->minutes <= $minutes) {
                 $absencePartielle->delete();
             } else {
-                $absencePartielle->update(['minutes' => $disponibles - $minutes]);
+                $absencePartielle->decrement('minutes', $minutes);
             }
         }
 

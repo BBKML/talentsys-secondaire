@@ -16,7 +16,7 @@ use Spatie\Permission\PermissionRegistrar;
  * - composés par un super administrateur, ou par la personne à qui il a délégué la gestion
  *   des rôles (rôle livré « Gestion des rôles ») ;
  * - faits de permissions du registre, jamais des permissions réservées (comptes, rôles,
- *   sécurité, établissements) ;
+ *   sécurité, établissements, sauvegardes) ;
  * - un délégué ne compose et ne modifie que des rôles faits de ses propres droits ;
  * - les rôles livrés servent de modèle ; leurs droits s'ajustent avec RolesLivres.
  */

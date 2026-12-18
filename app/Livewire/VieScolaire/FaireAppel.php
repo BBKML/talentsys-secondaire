@@ -51,9 +51,6 @@ class FaireAppel extends Component
     #[Url(except: null)]
     public ?int $seance = null;
 
-    /** Durée du cours, en minutes, quand l'emploi du temps ne la donne pas. */
-    public ?int $dureeCours = null;
-
     public function mount(Absences $absences, Appels $appels, EntiteCourante $entite): void
     {
         $this->autoriser();
@@ -93,30 +90,10 @@ class FaireAppel extends Component
             if ($seance !== null && ($seance->classe_id !== $classe->id || $seance->creneau->debut() !== $this->creneau)) {
                 $seance = null;
             }
-            $appel = $appels->ouvrir($classe, $this->jour(), $this->creneau, $this->auteur(), $seance);
-            $this->appelId = $appel->id;
-            $this->dureeCours = $appel->minutes;
+            $this->appelId = $appels->ouvrir($classe, $this->jour(), $this->creneau, $this->auteur(), $seance)->id;
         } catch (RegleMetierException $erreur) {
             $this->addError('appel', $erreur->getMessage());
         }
-    }
-
-    /** La durée choisie en haut de la feuille s'applique tout de suite, même à un appel déjà validé. */
-    public function updatedDureeCours(): void
-    {
-        $this->autoriser();
-        $appels = app(Appels::class);
-        $appel = Appel::query()->findOrFail($this->appelId);
-        try {
-            $appels->changerDuree($appel, (int) $this->dureeCours, $this->auteur());
-        } catch (RegleMetierException $erreur) {
-            $this->dureeCours = Appel::query()->findOrFail($this->appelId)->minutes;
-            $this->dispatch('notifier', ton: 'erreur', message: $erreur->getMessage());
-
-            return;
-        }
-        $this->dispatch('notifier', message: 'Durée du cours : '.$appels->durees($appel->entite_id)[$appel->minutes].'.'
-            .($appel->valide_le !== null ? ' Les absences déjà notées sont recalculées.' : ''));
     }
 
     /** @param  array<int|string, array{statut?: mixed, minutes?: mixed}>  $saisies */
@@ -138,7 +115,7 @@ class FaireAppel extends Component
     /**
      * UX-07 : l'appel retrouve son état d'avant la validation.
      *
-     * @param  array{appel: int, avant: array{valide_le: string|null, fait_par: int|null, minutes: int, absences: list<array<string, mixed>>}}  $donnees
+     * @param  array{appel: int, avant: array{valide_le: string|null, fait_par: int|null, absences: list<array<string, mixed>>}}  $donnees
      */
     protected function annulationAppel(array $donnees): void
     {
@@ -149,7 +126,6 @@ class FaireAppel extends Component
 
             return;
         }
-        $this->dureeCours = $donnees['avant']['minutes'];
         $this->dispatch('notifier', message: 'Validation annulée : l’appel est revenu à son état précédent.');
     }
 
@@ -211,12 +187,6 @@ class FaireAppel extends Component
         $appel = $this->appelId ? Appel::query()->with('classe')->find($this->appelId) : null;
         $feuille = $appel ? $appels->feuille($appel) : [];
 
-        $durees = $appel !== null && $appels->dureeAuChoix($appel) ? $appels->durees($appel->entite_id) : [];
-        if ($appel !== null && $durees !== [] && ! isset($durees[$appel->minutes])) {
-            // L'heure de cours a changé dans les réglages depuis cet appel : sa durée reste affichée.
-            $durees = [$appel->minutes => 'Durée actuelle ('.Absences::dureeEnClair($appel->minutes).')'] + $durees;
-        }
-
         return view('livewire.vie-scolaire.appel', [
             'annee' => $annee,
             'classes' => $classes,
@@ -224,9 +194,6 @@ class FaireAppel extends Component
             'demiJournees' => DemiJournee::cases(),
             'appel' => $appel,
             'feuille' => $feuille,
-            'durees' => $durees,
-            'dureeComptee' => $appel !== null ? Absences::dureeEnClair($appel->minutes) : null,
-            'appelEnDouble' => $appel !== null ? $appels->appelEnDouble($appel) : null,
             'etatsInitiaux' => [
                 'etats' => (object) collect($feuille)->mapWithKeys(fn (array $l) => [$l['inscription']->id => $l['statut']])->all(),
                 'minutes' => (object) collect($feuille)->mapWithKeys(fn (array $l) => [$l['inscription']->id => $l['minutes']])->all(),

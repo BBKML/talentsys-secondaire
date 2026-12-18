@@ -36,12 +36,7 @@
     </table>
 
     <table style="width: 100%; margin-top: 30pt;"><tr>
-        <td>
-            Validée le {{ $fiche->valide_le?->format('d/m/Y à H:i') }}<br>par {{ $directeur->nomComplet() }}
-            @if ($signature ?? null)
-                <div style="margin-top: 6pt; text-align: center; width: 60%;">@include('pdf.partiels.signature', ['signature' => $signature, 'cachet' => $cachet ?? null, 'titre' => '', 'nom' => '', 'hauteur' => 40])</div>
-            @endif
-        </td>
+        <td>Validée le {{ $fiche->valide_le?->format('d/m/Y à H:i') }}<br>par {{ $directeur->nomComplet() }}</td>
         <td style="text-align: right;">Signature du vacataire<br><br><br></td>
     </tr></table>
 @endsection

@@ -10,7 +10,6 @@ use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Livewire\Eleves\FicheEleve;
-use App\Livewire\Finances\Impayes;
 use Livewire\Livewire;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\Feature\Eleves\ElevesTestCase;
@@ -102,16 +101,5 @@ class WhatsAppTest extends ElevesTestCase
             ->assertDispatched('notifier');
 
         $this->assertSame(1, MessageSortant::query()->where('canal', 'whatsapp')->where('origine_type', 'eleve')->count());
-    }
-
-    /** Demande du responsable du 17/12/2026 : dans la liste des impayés, l'icône WhatsApp seule, sans texte. */
-    public function test_icone_seule_dans_la_liste_des_impayes(): void
-    {
-        $this->connecter($this->super, $this->entite);
-
-        Livewire::test(Impayes::class)
-            ->assertSee('aria-label="Rappel par WhatsApp à la famille de '.$this->aya->eleve->nomComplet().'"', false)
-            ->assertSee('https://wa.me/2250707123456?text=', false)
-            ->assertDontSee('Envoyer par WhatsApp');
     }
 }

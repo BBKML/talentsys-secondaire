@@ -16,7 +16,7 @@ use Spatie\Permission\PermissionRegistrar;
  * - Mêmes personnes que pour les rôles personnalisés : un super administrateur, ou son délégué
  *   pour un rôle fait de droits qu'il a lui-même.
  * - Seuls les droits ordinaires se règlent ; les droits réservés (comptes, rôles, sécurité,
- *   établissements) restent ceux de la version livrée : on ne peut ni s'enfermer
+ *   établissements, sauvegardes) restent ceux de la version livrée : on ne peut ni s'enfermer
  *   dehors, ni donner l'administration par ce biais.
  * - On garde l'écart avec la version livrée, pas la liste : une mise à jour qui donne un nouveau
  *   droit à ce rôle le lui donne aussi, sauf s'il a été retiré ici.

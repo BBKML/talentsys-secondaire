@@ -7,7 +7,7 @@
     @endphp
     <p>
         <strong>{{ $reunion->titre }}</strong> · {{ $reunion->type->libelle() }}<br>
-        Le {{ $reunion->debut_le->translatedFormat('l j F Y') }} à {{ $reunion->debut_le->format('H\hi') }}@if ($reunion->lieu), {{ $reunion->lieu }}@endif@if ($reunion->en_ligne){{ $reunion->lieu ? ' et en ligne' : ', en ligne' }}@endif.
+        Le {{ $reunion->debut_le->translatedFormat('l j F Y') }} à {{ $reunion->debut_le->format('H\hi') }}@if ($reunion->lieu), {{ $reunion->lieu }}@endif.
         <br>Version {{ $reunion->pv_version }}@if ($reunion->pv_version > 1 && $reunion->pv_motif_correction) (correction : {{ $reunion->pv_motif_correction }})@endif.
         @if ($visa)
             <br>Validé le {{ $visa['le']->format('d/m/Y à H:i') }} par {{ $visa['par']->prenoms }} {{ $visa['par']->nom }}.

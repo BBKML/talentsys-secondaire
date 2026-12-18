@@ -17,8 +17,8 @@ use RuntimeException;
  * (la base réelle d'un établissement, ou celle d'un poste de développement) :
  * - les commandes qui vident ou défont la base (migrate:fresh, refresh, reset, rollback, db:wipe)
  *   sont toujours refusées ;
- * - migrate et db:seed ne passent que par talensys:installer, talensys:mettre-a-jour ou
- *   talensys:demo (base vide), qui les appellent dans autoriser().
+ * - migrate et db:seed ne passent que par talensys:installer, talensys:mettre-a-jour (qui
+ *   sauvegarde d'abord) ou talensys:demo (base vide), qui les appellent dans autoriser().
  */
 final class GardeBase
 {
@@ -49,7 +49,7 @@ final class GardeBase
 
     /**
      * Exécute une opération qui a le droit de migrer ou de charger la base réelle
-     * (installation, mise à jour, démonstration sur base vide).
+     * (installation, mise à jour après sauvegarde, démonstration sur base vide).
      *
      * @template T
      *
@@ -82,7 +82,7 @@ final class GardeBase
 
         throw new RuntimeException($destructrice
             ? "Opération refusée : « $operation » effacerait des données de la base « $base », qui n'est pas une base de test (son nom doit finir par _test ou _test_<numéro>)."
-            : "Opération refusée : « $operation » sur la base « $base », qui n'est pas une base de test. Pour mettre à jour la base d'un établissement, lancez « php artisan talensys:mettre-a-jour » (migrations, puis droits).");
+            : "Opération refusée : « $operation » sur la base « $base », qui n'est pas une base de test. Pour mettre à jour la base d'un établissement, lancez « php artisan talensys:mettre-a-jour » (sauvegarde, puis migrations, puis droits).");
     }
 
     /** Écouteur des commandes lancées en ligne de commande (php artisan …). */

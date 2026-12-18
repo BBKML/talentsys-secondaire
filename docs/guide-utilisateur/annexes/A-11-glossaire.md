@@ -32,3 +32,4 @@ roles: tous
 - **Professeur principal** : l'enseignant qui suit une classe et écrit l'appréciation générale.
 - **Rang** : la place de l'élève dans sa classe selon sa moyenne.
 - **Relance** : un rappel envoyé à une famille en retard de paiement.
+- **Sauvegarde** : une copie de toutes les données, pour les retrouver en cas de panne.

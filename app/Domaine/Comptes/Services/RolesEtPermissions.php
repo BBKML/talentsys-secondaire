@@ -22,10 +22,10 @@ final class RolesEtPermissions
 {
     /**
      * Permissions qui ne peuvent jamais entrer dans un rôle personnalisé : comptes, rôles,
-     * sécurité, établissements. Elles restent aux rôles Administrateur et Super
+     * sécurité, établissements, sauvegardes. Elles restent aux rôles Administrateur et Super
      * administrateur (et à la délégation « Gestion des rôles » pour roles.gerer).
      */
-    public const PREFIXES_RESERVES = ['utilisateurs.', 'roles.', 'securite.', 'entites.'];
+    public const PREFIXES_RESERVES = ['utilisateurs.', 'roles.', 'securite.', 'entites.', 'sauvegardes.'];
 
     /** Colonnes de la grille des droits, par action de la clé (« domaine.action »). */
     public const ACTIONS = [

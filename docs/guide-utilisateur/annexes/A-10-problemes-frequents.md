@@ -7,10 +7,10 @@ roles: tous
 
 ## Se connecter
 
-- **« Trop de tentatives. Réessayez après … »** : après 5 erreurs, le compte est bloqué 15 minutes. Attendez l'heure indiquée, ou demandez un mot de passe temporaire à l'administration, qui débloque aussi le compte (fiche 0-03).
+- **« Trop de tentatives. Réessayez après … »** : après 5 erreurs, le compte est bloqué 15 minutes. Attendez l'heure indiquée, ou utilisez **Mot de passe oublié ?** (fiche 0-03).
 - **« Cet accès ne correspond pas à votre compte… »** : vous avez choisi le mauvais espace sur la page d'accueil. Revenez à l'**Accueil** et choisissez celui de votre fonction (fiche 0-01).
 - **« Ce compte a été désactivé… »** : seul l'administrateur peut le réactiver.
-- **J'ai perdu le téléphone de la double authentification** : tapez un de vos codes de secours, notés lors de l'activation. Sans code de secours, prévenez l'administrateur : il décoche votre rôle le temps que vous retiriez l'ancien téléphone (fiche 0-02).
+- **J'ai perdu le téléphone de la double authentification** : prévenez tout de suite l'administrateur. Dans la version 1.3, il doit faire appel au prestataire qui a installé TalentSys (fiche 0-02).
 - **On m'a déconnecté** : sans activité, la caisse se ferme après 30 minutes, les autres comptes après environ 2 heures. Reconnectez-vous (fiche 0-05).
 
 ## Je ne trouve pas un écran

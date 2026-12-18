@@ -16,7 +16,7 @@
 | - pilote : activé par le préréglage « Démarrage pilote » à la création d'un établissement.
 |
 | Hors modules (toujours actifs) : accueil, paramètres, utilisateurs, classes et personnel,
-| calendrier, documents, courriers, journal d'audit.
+| calendrier, documents, courriers, sauvegardes, journal d'audit.
 */
 
 return [
@@ -120,8 +120,7 @@ return [
         'description' => 'Convocations, présences et comptes rendus des réunions.',
         'dependances' => [],
         'permissions' => ['reunions.*'],
-        // Réunions en ligne : écran et salle du personnel convoqué, sans droit propre.
-        'routes' => ['mes-reunions', 'reunions.salle'],
+        'routes' => [],
     ],
     'clubs' => [
         'libelle' => 'Clubs et activités',

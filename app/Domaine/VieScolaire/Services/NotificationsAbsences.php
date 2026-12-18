@@ -6,8 +6,6 @@ use App\Domaine\Communication\Services\MessagesFamilles;
 use App\Domaine\Comptes\Support\Telephone;
 use App\Domaine\Eleves\Modeles\Responsabilite;
 use App\Domaine\Socle\Modeles\Entite;
-use App\Domaine\Socle\Services\EntiteCourante;
-use App\Domaine\Socle\Services\Parametres;
 use App\Domaine\VieScolaire\Enums\StatutAbsence;
 use App\Domaine\VieScolaire\Enums\TypeAbsence;
 use App\Domaine\VieScolaire\Modeles\Absence;
@@ -21,49 +19,9 @@ use Illuminate\Support\Collection;
  */
 final class NotificationsAbsences
 {
-    /** UX-07 : l'avis « immédiat » attend que l'appel ne puisse plus être annulé. */
-    public const DELAI_ANNULATION_SECONDES = 20;
-
-    /** Au-delà, un appel validé n'est plus examiné (avis déjà parti, ou parent sans contact). */
-    private const HEURES_EXAMINEES = 12;
-
     public function __construct(
         private readonly MessagesFamilles $familles,
-        private readonly EntiteCourante $entiteCourante,
-        private readonly Parametres $parametres,
     ) {}
-
-    /**
-     * VIE-05, avis « immédiat », sans file d'attente ni tâche planifiée (demande du client du
-     * 17/12/2026) : prévient les parents des absents des appels validés depuis plus du délai
-     * d'annulation. Appelé après les pages (TravauxAutomatiques) et par talensys:relancer-emails ;
-     * sans effet sur un enfant déjà prévenu ce jour-là.
-     *
-     * @return int enfants dont le parent vient d'être prévenu
-     */
-    public function prevenirApresLesAppels(): int
-    {
-        $aPrevenir = $this->entiteCourante->sansCloisonnement(fn () => Absence::query()
-            ->join('appels', 'appels.id', '=', 'absences.appel_id')
-            ->where('absences.type', TypeAbsence::Absence)->where('absences.statut', StatutAbsence::NonJustifiee)
-            ->whereNull('absences.parent_notifie_le')
-            ->where('appels.valide_le', '<=', now()->subSeconds(self::DELAI_ANNULATION_SECONDES))
-            ->where('appels.valide_le', '>=', now()->subHours(self::HEURES_EXAMINEES))
-            ->distinct()->get(['absences.entite_id', 'absences.date_absence', 'absences.inscription_id']));
-
-        $prevenus = 0;
-        foreach ($aPrevenir->groupBy(fn (Absence $absence) => $absence->entite_id.'|'.$absence->date_absence->toDateString()) as $absences) {
-            $entiteId = (int) $absences->first()->entite_id;
-            if ($this->parametres->valeur('vie_scolaire.avis_absence', $entiteId) !== 'immediat') {
-                continue;
-            }
-            $inscriptions = $absences->pluck('inscription_id')->map(fn ($id) => (int) $id)->unique()->values()->all();
-            $prevenus += $this->entiteCourante->pour($entiteId,
-                fn () => $this->notifier($entiteId, $absences->first()->date_absence, $inscriptions)['envoyes']);
-        }
-
-        return $prevenus;
-    }
 
     /**
      * @param  list<int>|null  $inscriptionIds  null : tous les absents du jour dans l'entité

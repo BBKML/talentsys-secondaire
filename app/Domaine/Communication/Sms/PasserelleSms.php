@@ -7,7 +7,7 @@ interface PasserelleSms
 {
     /**
      * Remet un SMS au fournisseur. Lève une exception si le fournisseur le
-     * refuse ou ne répond pas : l'envoi automatique fera une nouvelle tentative.
+     * refuse ou ne répond pas : la file d'attente fera une nouvelle tentative.
      *
      * @return string|null référence du fournisseur, si elle est connue
      */

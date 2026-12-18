@@ -8,9 +8,7 @@ use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Services\JournalAudit;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Spatie\Permission\PermissionRegistrar;
 
 /**
@@ -29,9 +27,6 @@ final class Comptes
 
     /** Rôles qu'un super administrateur seul attribue ou retire. */
     public const ROLES_DU_SUPER_ADMINISTRATEUR = [self::SUPER_ADMINISTRATEUR, self::GESTIONNAIRE_ROLES];
-
-    /** Listes de la page Utilisateurs (comptesDeLaListe). */
-    public const FAMILLES_DE_COMPTES = ['personnel' => 'Personnel', 'parents' => 'Parents', 'eleves' => 'Élèves'];
 
     public function __construct(private readonly JournalAudit $journal, private readonly RolesEtPermissions $roles) {}
 
@@ -152,31 +147,9 @@ final class Comptes
             'verrouille_jusqu_au' => null,
         ])->save();
 
-        // Demande du client (17/12/2026) : qui connaissait l'ancien mot de passe est déconnecté partout.
-        $fermees = $this->fermerSessions($utilisateur);
-        $this->journal->noter($utilisateur, 'reinitialisation_mdp', null, $fermees > 0 ? ['sessions_fermees' => $fermees] : []);
+        $this->journal->noter($utilisateur, 'reinitialisation_mdp');
 
         return $motDePasse;
-    }
-
-    /**
-     * Ferme les sessions ouvertes de ce compte (appareils où il est connecté), sauf celle de la
-     * requête en cours : qui réinitialise son propre mot de passe n'est pas déconnecté. Sessions en
-     * base (SESSION_DRIVER=database, réglage livré) ; avec un autre pilote, rien à fermer ici.
-     *
-     * @return int le nombre de sessions fermées
-     */
-    public function fermerSessions(User $utilisateur): int
-    {
-        $table = (string) config('session.table');
-        if ($table === '' || ! Schema::hasTable($table)) {
-            return 0;
-        }
-        $courante = request()->hasSession() ? request()->session()->getId() : null;
-
-        return DB::table($table)->where('user_id', $utilisateur->id)
-            ->when($courante !== null, fn (QueryBuilder $requete) => $requete->where('id', '!=', $courante))
-            ->delete();
     }
 
     public function changerMotDePasse(User $utilisateur, string $nouveau): void
@@ -315,52 +288,6 @@ final class Comptes
             ->whereHas('entites', fn (Builder $e) => $e->whereIn('entites.id', $perimetre))
             ->orWhereIn('id', DB::table('model_has_roles')->where('model_type', (new User)->getMorphClass())
                 ->whereIn('entite_id', $perimetre)->select('model_id')));
-    }
-
-    /**
-     * Liste de la page Utilisateurs (demande du client du 15/12/2026) : les comptes que l'auteur voit,
-     * d'un seul campus (null : tous ses campus) et d'une famille. Un agent qui est aussi parent figure
-     * dans les deux listes.
-     *
-     * @return Builder<User>
-     */
-    public function comptesDeLaListe(User $auteur, ?int $entiteId, string $famille): Builder
-    {
-        $requete = $this->comptesVisibles($auteur);
-        $entites = $entiteId === null ? $this->perimetre($auteur, 'utilisateurs.voir') : [$entiteId];
-        if ($entiteId !== null) {
-            $requete->where(fn (Builder $q) => $q
-                ->whereHas('entites', fn (Builder $e) => $e->whereKey($entiteId))
-                ->orWhereIn('id', $this->titulaires([$entiteId])));
-        }
-        $famillesDuPortail = ['parent', 'eleve'];
-
-        return match ($famille) {
-            'parents' => $requete->where(fn (Builder $q) => $q->whereNotNull('tuteur_id')->orWhereIn('id', $this->titulaires($entites, ['parent']))),
-            'eleves' => $requete->where(fn (Builder $q) => $q->whereNotNull('eleve_id')->orWhereIn('id', $this->titulaires($entites, ['eleve']))),
-            // Personnel : un autre rôle que parent ou élève ; ou aucun rôle (tous retirés), sans fiche de responsable ni d'élève.
-            default => $requete->where(fn (Builder $q) => $q
-                ->whereIn('id', $this->titulaires($entites, $famillesDuPortail, sauf: true))
-                ->orWhere(fn (Builder $sansRole) => $sansRole->whereNull('tuteur_id')->whereNull('eleve_id')
-                    ->whereNotIn('id', $this->titulaires($entites, $famillesDuPortail)))),
-        };
-    }
-
-    /**
-     * Comptes qui ont un rôle dans ces établissements (null : dans n'importe lequel), parmi ces rôles,
-     * ou, avec $sauf, un autre rôle que ceux-ci.
-     *
-     * @param  list<int>|null  $entites
-     * @param  list<string>  $roles
-     */
-    private function titulaires(?array $entites, array $roles = [], bool $sauf = false): QueryBuilder
-    {
-        return DB::table('model_has_roles')
-            ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
-            ->where('model_has_roles.model_type', (new User)->getMorphClass())
-            ->when($entites !== null, fn (QueryBuilder $q) => $q->whereIn('model_has_roles.entite_id', $entites))
-            ->when($roles !== [], fn (QueryBuilder $q) => $sauf ? $q->whereNotIn('roles.name', $roles) : $q->whereIn('roles.name', $roles))
-            ->select('model_has_roles.model_id');
     }
 
     /** Établissements du compte : ceux de ses rôles et ceux où il est rattaché. */

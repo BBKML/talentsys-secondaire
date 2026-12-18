@@ -30,25 +30,6 @@
                     @endforeach
                 </x-ui.selecteur>
             </div>
-        @elseif ($rapport === 'debiteurs')
-            <div class="w-52">
-                <x-ui.selecteur libelle="Classe" nom="classe" wire:model.live="classe">
-                    <option value="">Toutes les classes</option>
-                    @foreach ($classes as $choixClasse)<option value="{{ $choixClasse->id }}">{{ $choixClasse->nom }}</option>@endforeach
-                </x-ui.selecteur>
-            </div>
-            <div class="w-52">
-                <x-ui.selecteur libelle="Frais" nom="frais" wire:model.live="frais">
-                    <option value="">Tous les frais</option>
-                    @foreach ($types as $choixType)<option value="{{ $choixType->id }}">{{ $choixType->libelle }}</option>@endforeach
-                </x-ui.selecteur>
-            </div>
-            <div class="w-72">
-                <x-ui.selecteur libelle="Montant dû" nom="dette" wire:model.live="dette">
-                    <option value="echu">En retard à ce jour (échu)</option>
-                    <option value="reste">Tout le reste de l'année</option>
-                </x-ui.selecteur>
-            </div>
         @elseif ($rapport === 'echeances')
             <div class="w-44">
                 <x-ui.selecteur libelle="Horizon" nom="jours" wire:model.live="jours">

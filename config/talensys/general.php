@@ -45,40 +45,6 @@ return [
     // est relancé chaque heure pendant ce délai, puis laissé abandonné (adresse sans doute fausse).
     'relance_emails_heures' => (int) env('TALENSYS_RELANCE_EMAILS_HEURES', 72),
 
-    // Envoi direct (demande du client du 15/12/2026) : un e-mail part pendant l'action qui le crée.
-    // Au-delà de « par_action » messages ou de « secondes » passées à envoyer dans une même action
-    // (annonce à toutes les familles, relances en masse…), ou dès un premier échec, les suivants
-    // partent juste après l'affichage de la page : l'écran ne se fige pas et PHP n'interrompt pas l'action.
-    'envoi_direct' => [
-        'actif' => (bool) env('TALENSYS_ENVOI_DIRECT', true),
-        'par_action' => (int) env('TALENSYS_ENVOI_DIRECT_PAR_ACTION', 5),
-        'secondes' => (int) env('TALENSYS_ENVOI_DIRECT_SECONDES', 10),
-    ],
-
-    // Envoi automatique (demande du client du 17/12/2026) : ni file d'attente ni tâche planifiée pour
-    // les e-mails. Après une page, au plus une fois par minute, l'application réessaie les e-mails en
-    // échec (serveur d'e-mails injoignable) et envoie les avis d'absence « immédiats ». « secondes » :
-    // temps d'envoi au plus après une page. « apres_les_pages » à false : seule la commande
-    // talensys:relancer-emails s'en charge (tests).
-    'envoi_automatique' => [
-        'apres_les_pages' => (bool) env('TALENSYS_ENVOI_APRES_LES_PAGES', true),
-        'secondes' => (int) env('TALENSYS_ENVOI_AUTOMATIQUE_SECONDES', 20),
-    ],
-
-    // Réunions en ligne (17/12/2026, comme TalentSys Supérieur) : salle Jitsi Meet.
-    // - Clés JaaS (8x8, console.8x8.vc › API Keys) : salle intégrée à la page, sur 8x8.vc, avec un
-    //   jeton signé lié à la réunion et valable jusqu'à sa fermeture (l'accès est réellement fermé).
-    // - Sinon « domaine » : un serveur Jitsi Meet de l'établissement, salle intégrée à la page.
-    // - Sinon (meet.jit.si, service public) : la salle s'ouvre dans un nouvel onglet ; le premier
-    //   arrivé y ouvre la réunion avec un compte Google, GitHub ou Facebook (règle de meet.jit.si).
-    'visio' => [
-        'domaine' => (string) env('TALENSYS_VISIO_DOMAINE', 'meet.jit.si'),
-        'jaas_app_id' => env('TALENSYS_JAAS_APP_ID'),
-        'jaas_cle_id' => env('TALENSYS_JAAS_CLE_ID'),
-        // Chemin du fichier de la clé privée (.pem), absolu ou relatif à la racine de l'application.
-        'jaas_cle_privee' => env('TALENSYS_JAAS_CLE_PRIVEE'),
-    ],
-
     // Passerelle SMS (POR-05). Désactivée depuis la version 1.1 (D18) : les messages aux familles
     // partent par e-mail. Elle reste dans le code pour un client qui la demanderait :
     // TALENSYS_SMS_ACTIF=true fait réapparaître le choix du canal dans Paramètres › Communication.
@@ -101,12 +67,15 @@ return [
         ],
     ],
 
-    // Plus de sauvegarde par TalentSys depuis le 17/12/2026 (demande du client, comme TalentSys
-    // Supérieur) : celle de l'hébergement protège les données. Chemins complets de mysqldump et mysql
-    // pour les outils de développement (talensys:schema-tests), s'ils ne sont pas dans le PATH.
-    'outils_mysql' => [
+    'sauvegarde' => [
+        'dossier' => storage_path('app/sauvegardes'),
+        'copie_externe' => env('TALENSYS_SAUVEGARDE_COPIE'),
+        'mot_de_passe' => env('TALENSYS_SAUVEGARDE_MOT_DE_PASSE'),
         'mysqldump' => env('TALENSYS_MYSQLDUMP'),
         'mysql' => env('TALENSYS_MYSQL'),
+        'retention' => ['quotidiennes' => 7, 'hebdomadaires' => 4, 'mensuelles' => 12],
+        // Au-delà, l'état du système signale en rouge l'absence de sauvegarde récente (S1-03).
+        'alerte_heures' => 36,
     ],
 
 ];

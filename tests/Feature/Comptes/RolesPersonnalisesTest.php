@@ -121,7 +121,7 @@ class RolesPersonnalisesTest extends FeatureTestCase
 
     public function test_les_permissions_reservees_et_les_noms_en_double_sont_refuses(): void
     {
-        foreach (['utilisateurs.creer', 'roles.gerer', 'securite.parametrer', 'entites.creer'] as $reservee) {
+        foreach (['utilisateurs.creer', 'roles.gerer', 'securite.parametrer', 'entites.creer', 'sauvegardes.lancer'] as $reservee) {
             $this->refuse(fn () => $this->service()->creer(['libelle' => 'Faux administrateur'], ['eleves.voir', $reservee], $this->super), 'réservés');
         }
         $this->refuse(fn () => $this->service()->creer(['libelle' => 'Inconnu'], ['n.existe.pas'], $this->super), 'inconnue');

@@ -8,13 +8,7 @@ use App\Domaine\Socle\Services\Parametres;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use LogicException;
-use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
-/**
- * Code à 6 chiffres en plus du mot de passe. Les rôles cochés dans Paramètres › Sécurité décident
- * seuls (décision du client du 15/12/2026) : coché, le code est demandé ; décoché, jamais, même à un
- * compte qui a déjà associé son téléphone (l'association reste, pour le jour où le rôle est recoché).
- */
 final class DoubleAuthentification
 {
     public const CLE_SESSION = 'deux_facteurs_verifie_pour';
@@ -53,6 +47,16 @@ final class DoubleAuthentification
         return $utilisateur->deux_facteurs_active_le !== null && $utilisateur->deux_facteurs_secret !== null;
     }
 
+    public function doitPasserParUneEtape(User $utilisateur): bool
+    {
+        return $this->estActive($utilisateur) || $this->estObligatoire($utilisateur);
+    }
+
+    public function secretEnCours(User $utilisateur): ?string
+    {
+        return $this->estActive($utilisateur) ? null : $utilisateur->deux_facteurs_secret;
+    }
+
     public function commencer(User $utilisateur): string
     {
         if ($this->estActive($utilisateur)) {
@@ -63,32 +67,6 @@ final class DoubleAuthentification
         $utilisateur->forceFill(['deux_facteurs_secret' => $secret, 'deux_facteurs_codes' => null])->save();
 
         return $secret;
-    }
-
-    /** Nouvelle clé tant que la protection n'est pas activée : l'ancienne, vue ou perdue, ne sert plus. */
-    public function renouvelerCle(User $utilisateur): string
-    {
-        if ($this->estActive($utilisateur)) {
-            throw new RegleMetierException('La double authentification est déjà activée sur ce compte.');
-        }
-        $utilisateur->forceFill(['deux_facteurs_secret' => null])->save();
-
-        return $this->commencer($utilisateur);
-    }
-
-    /** Ce que lit l'application du téléphone : le nom du logiciel, le compte et la clé (format « otpauth »). */
-    public function adresseDeLaCle(User $utilisateur, string $secret): string
-    {
-        $emetteur = rawurlencode((string) config('app.name'));
-
-        return 'otpauth://totp/'.$emetteur.':'.rawurlencode($utilisateur->email ?: (string) $utilisateur->telephone).'?secret='.$secret.'&issuer='.$emetteur;
-    }
-
-    /** QR code à scanner (image SVG en « data: ») : dessiné sur ce serveur, la clé n'est envoyée nulle part. */
-    public function qrCode(User $utilisateur, string $secret): string
-    {
-        return 'data:image/svg+xml;base64,'.base64_encode((string) QrCode::format('svg')->size(200)->margin(0)->errorCorrection('M')
-            ->generate($this->adresseDeLaCle($utilisateur, $secret)));
     }
 
     /** @return list<string> Codes de secours à montrer une seule fois à l'utilisateur. */
@@ -103,8 +81,7 @@ final class DoubleAuthentification
         $codesSecours = [];
         $hachages = [];
         for ($i = 0; $i < 10; $i++) {
-            // Dix chiffres, sans lettre : le champ de connexion ouvre le clavier numérique du téléphone.
-            $codeSecours = str_pad((string) random_int(0, 9_999_999_999), 10, '0', STR_PAD_LEFT);
+            $codeSecours = strtoupper(bin2hex(random_bytes(5)));
             $codesSecours[] = $codeSecours;
             $hachages[] = Hash::make($codeSecours);
         }
@@ -150,17 +127,13 @@ final class DoubleAuthentification
         return $pas !== null && Cache::add('deux-facteurs-utilise:'.$utilisateur->id.':'.$pas, true, now()->addMinutes(3));
     }
 
-    /**
-     * Oublie le téléphone associé (perdu, changé). Possible seulement quand le code n'est pas demandé :
-     * le mot de passe est alors la seule protection du compte, c'est donc lui qui confirme.
-     */
-    public function retirerTelephone(User $utilisateur, string $motDePasse): void
+    public function desactiver(User $utilisateur, string $code): void
     {
         if ($this->estObligatoire($utilisateur)) {
-            throw new RegleMetierException('La double authentification est obligatoire pour un de vos rôles : demandez à l’administrateur de décocher ce rôle dans Paramètres › Sécurité.');
+            throw new RegleMetierException('La double authentification est obligatoire pour un de vos rôles. Demandez à l’administrateur de modifier la politique des rôles.');
         }
-        if (! Hash::check($motDePasse, $utilisateur->password)) {
-            throw new RegleMetierException('Le mot de passe est incorrect.');
+        if (! $this->verifierEtConsommer($utilisateur, $code)) {
+            throw new RegleMetierException('Code invalide. Saisissez un code actuel ou un code de secours pour désactiver la protection.');
         }
 
         $utilisateur->forceFill([

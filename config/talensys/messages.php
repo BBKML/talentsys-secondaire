@@ -139,25 +139,19 @@ Ensuite, connectez-vous avec {identifiant}.
 
 {etablissement}',
     ],
-    // Demande du client du 17/12/2026 : mot de passe réinitialisé depuis « Utilisateurs », nouveaux accès
-    // envoyés au titulaire. {mot_de_passe} n'est jamais écrit dans le journal des messages (MessageSortant::secret).
-    'nouveaux_acces' => [
-        'libelle' => 'Nouveaux accès après une réinitialisation du mot de passe',
+    // Phase 2, module 8 : mot de passe oublié (lien valable 60 minutes, à usage unique).
+    'reinitialisation_mdp' => [
+        'libelle' => 'Mot de passe oublié',
         'canal' => 'email',
-        'sujet' => 'Vos nouveaux accès à TalentSys — {etablissement}',
-        'variables' => ['nom', 'adresse', 'identifiant', 'mot_de_passe', 'etablissement'],
-        'obligatoires' => ['mot_de_passe'],
+        'sujet' => 'Choisissez un nouveau mot de passe',
+        'variables' => ['nom', 'lien', 'minutes', 'etablissement'],
         'contenu' => 'Bonjour {nom},
 
-L’administration de {etablissement} vient de réinitialiser votre mot de passe TalentSys. Voici vos nouveaux accès :
+Une demande de nouveau mot de passe a été faite pour votre compte. Pour le choisir, ouvrez ce lien :
+{lien}
 
-Adresse : {adresse}
-Identifiant : {identifiant}
-Mot de passe temporaire : {mot_de_passe}
-
-À votre connexion, TalentSys vous demandera de le remplacer par un mot de passe que vous seul connaîtrez. Vos connexions ouvertes sur d’autres appareils ont été fermées.
-
-Si vous n’avez rien demandé, prévenez l’établissement sans attendre.
+Ce lien sert une seule fois et reste valable {minutes} minutes.
+Si vous n’avez rien demandé, ignorez ce message : votre mot de passe actuel reste valable.
 
 {etablissement}',
     ],
@@ -267,6 +261,12 @@ Adressez-vous au secrétariat si vous avez besoin d’un nouveau document.
         'contenu' => '{contenu}
 
 {etablissement}',
+    ],
+    'sauvegarde_echouee' => [
+        'libelle' => 'Sauvegarde échouée (aux administrateurs)',
+        'canal' => 'email',
+        'variables' => ['date', 'erreur'],
+        'contenu' => "La sauvegarde du {date} a échoué.\n\nErreur : {erreur}\n\nOuvrez TalentSys › Sauvegardes pour relancer une sauvegarde, puis vérifiez l’état du système.",
     ],
     // S2-08 : messages WhatsApp préparés (lien wa.me ouvert par l'utilisateur, aucun envoi
     // automatique). Pas de données sensibles (santé, détail des sanctions) dans ces modèles.

@@ -27,11 +27,8 @@ use App\Domaine\Socle\Services\DemandesValidation;
 use App\Domaine\Socle\Services\DemarrageServeur;
 use App\Domaine\Socle\Services\EntiteCourante;
 use App\Domaine\Socle\Services\EtatSysteme;
-use App\Domaine\VieEtablissement\Enums\StatutReunion;
 use App\Domaine\VieEtablissement\Modeles\Club;
-use App\Domaine\VieEtablissement\Modeles\Reunion;
 use App\Domaine\VieEtablissement\Services\AdhesionsClub;
-use App\Domaine\VieEtablissement\Services\ReunionsEnLigne;
 use App\Domaine\VieScolaire\Modeles\Appel;
 use App\Domaine\VieScolaire\Modeles\DemandeJustification;
 use App\Domaine\VieScolaire\Services\AssiduiteJour;
@@ -102,22 +99,7 @@ class Accueil extends Component
             'demandesClub' => $utilisateur->can('clubs.voir') && ($utilisateur->can('clubs.gerer') || $utilisateur->can('clubs.encadrer')) ? $this->demandesClub($utilisateur) : [],
             // Espace Enseignant : la journée (séances, appels faits) et les évaluations encore en saisie.
             'journee' => $this->journee($utilisateur),
-            // Réunions en ligne (17/12/2026) des prochaines 24 heures, où l'on est convoqué ou qu'on organise.
-            'reunionsEnLigne' => $this->reunionsEnLigne($utilisateur),
         ]);
-    }
-
-    /** @return Collection<int, array{reunion: Reunion, etat: string, creneau: array{ouvre_le: CarbonImmutable, ferme_le: CarbonImmutable}}> */
-    private function reunionsEnLigne(User $utilisateur): Collection
-    {
-        $enLigne = app(ReunionsEnLigne::class);
-        $limite = CarbonImmutable::now()->addDay();
-
-        return $enLigne->pourLeCompte($utilisateur, avecOrganisation: true, enLigneSeulement: true)
-            ->filter(fn (Reunion $reunion) => $reunion->statut !== StatutReunion::Annulee && $reunion->debut_le->lte($limite))
-            ->take(3)
-            ->map(fn (Reunion $reunion) => ['reunion' => $reunion, 'etat' => $enLigne->etat($reunion), 'creneau' => $enLigne->creneau($reunion)])
-            ->values();
     }
 
     /**

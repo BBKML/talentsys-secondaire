@@ -5,17 +5,12 @@ namespace Tests\Feature\Finances;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Finances\Modeles\ModePaiement;
-use App\Domaine\Finances\Modeles\TypeFrais;
 use App\Domaine\Finances\Services\ComptesEleves;
 use App\Domaine\Finances\Services\Encaissements;
-use App\Domaine\Finances\Services\PlansPaiement;
 use App\Domaine\Finances\Services\RapportsFinanciers;
 use App\Domaine\Finances\Services\SessionsCaisse;
-use App\Domaine\Pedagogie\Modeles\Niveau;
 use App\Domaine\Socle\Support\Montant;
-use App\Livewire\Finances\Impayes;
 use App\Livewire\Finances\Rapports;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -145,64 +140,5 @@ class RapportsTest extends ElevesTestCase
 
         $this->connecter($directeur, $this->entite)->get(route('accueil'))
             ->assertOk()->assertSee('Encaissé aujourd’hui')->assertSee('Recouvrement de l’année')->assertSee("17,1\u{202F}%");
-    }
-
-    /**
-     * Demande du responsable du 17/12/2026 : tirer la liste des élèves qui doivent, pour des contrôles
-     * fréquents — récapitulatif par classe, une feuille par classe, échu ou tout le reste de l'année.
-     */
-    public function test_la_liste_des_eleves_qui_doivent_par_classe(): void
-    {
-        $this->travelTo(CarbonImmutable::parse('2026-10-01 09:00'));
-        app(PlansPaiement::class)->enregistrer($this->annee, TypeFrais::query()->where('code', 'SCO')->firstOrFail(), Niveau::query()->where('code', '6e')->firstOrFail(), [
-            ['libelle' => '1re tranche', 'date_limite' => '2026-09-15', 'pourcentage' => '40'],
-            ['libelle' => '2e tranche', 'date_limite' => '2026-12-15', 'pourcentage' => '30'],
-            ['libelle' => '3e tranche', 'date_limite' => '2027-03-15', 'pourcentage' => '30'],
-        ]);
-        [$a, $b, $c] = $this->troisEleves();
-        $d = $this->inscrire(['identite' => ['nom' => 'Koné', 'prenoms' => 'Awa', 'date_naissance' => '2009-04-04'], 'responsables' => [['telephone' => '0708091011']]], $this->terminaleD);
-        $this->payer($a, 175000);
-        $this->payer($b, 25000);
-        $this->payer($d, 100000);
-        $rapports = app(RapportsFinanciers::class);
-
-        // Échu à ce jour : Bamba doit la 1re tranche, Yao l'inscription et la 1re tranche, Koné le reste de sa scolarité.
-        $echu = $rapports->rapport('debiteurs', [], $this->annee);
-        $this->assertSame('Élèves qui doivent', $echu['titre']);
-        $this->assertSame([['6e 1', 2, 3, 145000], [$this->terminaleD->nom, 1, 1, 75000]], $echu['tableaux'][0]['lignes']);
-        $this->assertSame(['Total', 3, 4, 220000], $echu['tableaux'][0]['total']);
-        $sixieme = $echu['tableaux'][1];
-        $this->assertSame('6e 1', $sixieme['titre']);
-        $this->assertTrue($sixieme['saut_de_page']);
-        $this->assertSame([$b->eleve->nomComplet(), $c->eleve->nomComplet()], array_column($sixieme['lignes'], 1));
-        $this->assertSame('Scolarité '.Montant::formater(60000, false), $sixieme['lignes'][0][4]);
-        $this->assertSame('Inscription '.Montant::formater(25000, false).' · Scolarité '.Montant::formater(60000, false), $sixieme['lignes'][1][4]);
-        $this->assertSame([60000, 85000], array_column($sixieme['lignes'], 5));
-        $this->assertSame('01 02 03 04 05', $sixieme['lignes'][0][3], 'Le téléphone du responsable figure sur la liste, lisible.');
-
-        // Tout le reste de l'année, pour une classe.
-        $reste = $rapports->rapport('debiteurs', ['classe' => $this->sixieme1->id, 'dette' => 'reste'], $this->annee);
-        $this->assertSame([['6e 1', 2, 3, 325000]], $reste['tableaux'][0]['lignes']);
-        $this->assertFalse($reste['tableaux'][1]['saut_de_page']);
-
-        // Imprimable, exportable (une feuille par classe), et tirée depuis les impayés.
-        $this->get(route('rapports.imprimer', ['rapport' => 'debiteurs']))->assertOk()
-            ->assertSeeInOrder(['Élèves qui doivent', 'Par classe', '6e 1', 'Observation', $c->eleve->nomComplet()]);
-        $fichier = tempnam(sys_get_temp_dir(), 'rap').'.xlsx';
-        file_put_contents($fichier, $this->get(route('rapports.export', ['rapport' => 'debiteurs']))->assertOk()->getContent());
-        $classeur = IOFactory::load($fichier);
-        unlink($fichier);
-        $this->assertSame(['Par classe', '6e 1', $this->terminaleD->nom], $classeur->getSheetNames());
-        Livewire::test(Impayes::class)->assertSee('Imprimer la liste')->assertSeeHtml('rapport=debiteurs');
-        Livewire::test(Rapports::class)->set('rapport', 'debiteurs')->assertSee('Tout le reste de l\'année', false)->assertSee('Par classe');
-
-        // Par type de frais : seule Yao doit encore son inscription.
-        $inscription = TypeFrais::query()->where('code', 'INS')->firstOrFail();
-        $parFrais = $rapports->rapport('debiteurs', ['frais' => $inscription->id], $this->annee);
-        $this->assertSame([['6e 1', 1, 3, 25000]], $parFrais['tableaux'][0]['lignes']);
-        $this->assertStringContainsString('Frais : Inscription', $parFrais['sous_titre']);
-        Livewire::test(Impayes::class)->set('typeFraisId', (string) $inscription->id)
-            ->assertSee('Échu (Inscription)')->assertSee($c->eleve->nomComplet())->assertDontSee($b->eleve->nomComplet())
-            ->assertSeeHtml('frais='.$inscription->id);
     }
 }

@@ -50,6 +50,7 @@ class DemarrageServeurTest extends FeatureTestCase
 
     public function test_commande_de_verification_du_compte_systeme(): void
     {
-        $this->artisan('talensys:verifier-serveur')->expectsOutputToContain('PHP')->expectsOutputToContain('Dossier storage')->assertSuccessful();
+        config(['talensys.general.sauvegarde.mysqldump' => null]);
+        $this->artisan('talensys:verifier-serveur')->expectsOutputToContain('PHP')->expectsOutputToContain('mysqldump');
     }
 }

@@ -18,7 +18,6 @@ use App\Http\Controllers\GroupeController;
 use App\Http\Controllers\GuideController;
 use App\Http\Controllers\HeuresEnseignantsController;
 use App\Http\Controllers\ImageEntiteController;
-use App\Http\Controllers\ImageSignatureController;
 use App\Http\Controllers\ListeClasseController;
 use App\Http\Controllers\LogoController;
 use App\Http\Controllers\ModeleImportController;
@@ -41,7 +40,6 @@ use App\Http\Controllers\ReleveCompteController;
 use App\Http\Controllers\ReleveNotesController;
 use App\Http\Controllers\ResultatsController;
 use App\Http\Controllers\ReunionsController;
-use App\Http\Controllers\SalleReunionController;
 use App\Http\Controllers\StockController;
 use App\Http\Controllers\VerificationBulletinController;
 use App\Http\Controllers\VerificationDocumentController;
@@ -67,7 +65,9 @@ use App\Livewire\Comptes\Activation;
 use App\Livewire\Comptes\ChangerMotDePasse;
 use App\Livewire\Comptes\Connexion;
 use App\Livewire\Comptes\DeuxFacteurs;
+use App\Livewire\Comptes\MotDePasseOublie;
 use App\Livewire\Comptes\Profil;
+use App\Livewire\Comptes\ReinitialisationMotDePasse;
 use App\Livewire\Documents\RegistreDocuments;
 use App\Livewire\Eleves\Bourses;
 use App\Livewire\Eleves\FicheEleve;
@@ -103,7 +103,6 @@ use App\Livewire\Gestion\PersonnelPaie;
 use App\Livewire\Gestion\Prets;
 use App\Livewire\Gestion\Stock;
 use App\Livewire\Groupe\Campus;
-use App\Livewire\Groupe\ChoixEtablissement;
 use App\Livewire\Groupe\TableauDeBord;
 use App\Livewire\Inscriptions\Import;
 use App\Livewire\Inscriptions\ListeInscriptions;
@@ -123,9 +122,9 @@ use App\Livewire\Parametres\Modules as ParametresModules;
 use App\Livewire\Parametres\NiveauxSeries;
 use App\Livewire\Parametres\PiecesDossier;
 use App\Livewire\Parametres\Salles;
-use App\Livewire\Parametres\Signatures as ParametresSignatures;
 use App\Livewire\Parametres\VieScolaire as ParametresVieScolaire;
 use App\Livewire\Rapports\Ministere as RapportsMinistere;
+use App\Livewire\Sauvegardes\ListeSauvegardes;
 use App\Livewire\Socle\Calendrier as CalendrierAnnee;
 use App\Livewire\Utilisateurs\DroitsRoleLivre;
 use App\Livewire\Utilisateurs\EditionRole;
@@ -137,7 +136,6 @@ use App\Livewire\VieEtablissement\Coges;
 use App\Livewire\VieEtablissement\FicheActivite;
 use App\Livewire\VieEtablissement\FicheClub;
 use App\Livewire\VieEtablissement\FicheReunion;
-use App\Livewire\VieEtablissement\MesReunions;
 use App\Livewire\VieEtablissement\Reunions;
 use App\Livewire\VieScolaire\CarnetCorrespondance;
 use App\Livewire\VieScolaire\Discipline;
@@ -168,6 +166,10 @@ Route::livewire('/activation/{jeton}', Activation::class)->name('activation')
 Route::get('/logo/{entite}', LogoController::class)->name('apparence.logo')->whereNumber('entite')->middleware('throttle:120,1');
 Route::get('/logo/{entite}/icone', [LogoController::class, 'icone'])->name('apparence.icone')->whereNumber('entite')->middleware('throttle:120,1');
 
+// Phase 2, module 8 : lien « mot de passe oublié » (sans connexion, débit limité).
+Route::livewire('/mot-de-passe/{jeton}', ReinitialisationMotDePasse::class)->name('mot-de-passe.reinitialiser')
+    ->where('jeton', '[A-Za-z0-9]{48}')->middleware('throttle:30,1');
+
 // Photo de fond de la page d'accueil publique (déposée par l'établissement).
 Route::get('/accueil/photo', PhotoAccueilController::class)->name('accueil.photo')->middleware('throttle:120,1');
 
@@ -176,8 +178,7 @@ Route::middleware('guest')->group(function () {
     Route::livewire('/connexion', Connexion::class)->name('connexion');
     // Une adresse par accès de la page d'accueil (décision du client du 09/12/2026) : /administration, /enseignant, /eleve, /parent.
     Route::livewire('/{espace}', Connexion::class)->whereIn('espace', array_keys(ServiceConnexion::ESPACES))->name('connexion.espace');
-    // « Mot de passe oublié » par e-mail retiré le 17/12/2026 (demande du responsable, sécurité) :
-    // l'administration de l'établissement remet un mot de passe temporaire (Comptes::reinitialiserMotDePasse).
+    Route::livewire('/mot-de-passe-oublie', MotDePasseOublie::class)->name('mot-de-passe.oublie')->middleware('throttle:30,1');
 });
 
 Route::middleware('auth')->group(function () {
@@ -200,9 +201,6 @@ Route::middleware('auth')->group(function () {
             Route::post('/portail/apercu/quitter', [PortailController::class, 'quitterApercu'])->name('portail.quitter-apercu');
             Route::post('/portail/mots/{mot}/lu', [PortailController::class, 'accuserLecture'])->name('portail.mots.lu')->whereNumber('mot');
             Route::post('/portail/activites/{participant}/autoriser', [PortailController::class, 'autoriserActivite'])->name('portail.activites.autoriser')->whereNumber('participant');
-            // Réunions en ligne (17/12/2026) : les parents convoqués rejoignent la salle depuis le portail.
-            Route::get('/portail/reunions/{reunion}/salle', [SalleReunionController::class, 'salleFamille'])->whereNumber('reunion')->name('portail.reunions.salle');
-            Route::post('/portail/reunions/{reunion}/salle/connexion', [SalleReunionController::class, 'connexionFamille'])->whereNumber('reunion')->name('portail.reunions.salle.connexion')->middleware('throttle:30,1');
             // « Mon profil » des familles (décision du 06/12/2026) : formulaires sans JavaScript.
             Route::get('/portail/guide', [GuideController::class, 'portail'])->name('portail.guide');
             Route::get('/portail/profil', [PortailProfilController::class, 'afficher'])->name('portail.profil');
@@ -249,8 +247,6 @@ Route::middleware('auth')->group(function () {
             Route::livewire('/parametres/communication', Communication::class)->name('parametres.communication')->middleware('can:communication.voir');
             Route::livewire('/parametres/apparence', ParametresApparence::class)->name('parametres.apparence')->middleware('can:apparence.modifier');
             Route::livewire('/parametres/entete', ParametresEntete::class)->name('parametres.entete')->middleware('can:etablissement.entete');
-            Route::livewire('/parametres/signatures', ParametresSignatures::class)->name('parametres.signatures')->middleware('can:signatures.voir');
-            Route::get('/parametres/signatures/{signature}/image', ImageSignatureController::class)->name('parametres.signatures.image')->whereNumber('signature')->middleware('can:signatures.voir');
             Route::livewire('/parametres/modules', ParametresModules::class)->name('parametres.modules')->middleware('can:modules.gerer');
             Route::livewire('/parametres/finances', ParametresFinances::class)->name('parametres.finances')->middleware('can:finances.parametrer');
             Route::livewire('/parametres/evaluations', ParametresEvaluations::class)->name('parametres.evaluations')->middleware('can:evaluations.parametrer');
@@ -264,9 +260,6 @@ Route::middleware('auth')->group(function () {
             // Choix du campus du super administrateur (décision du client du 09/12/2026).
             // Réservée au super administrateur (contrôle dans l'écran : aucun rôle métier ne l'ouvre).
             Route::livewire('/campus', Campus::class)->name('campus');
-            // Choix de l'établissement des autres comptes à plusieurs établissements (demande du 17/12/2026) :
-            // ouvert à tout compte connecté, il ne montre que les établissements du compte.
-            Route::livewire('/choisir-etablissement', ChoixEtablissement::class)->name('etablissement.choix');
             Route::get('/groupe/excel', [GroupeController::class, 'excel'])->name('groupe.excel')->middleware(['can:groupe.exporter', 'journal-export']);
             Route::livewire('/parents', ListeParents::class)->name('parents')->middleware('can:parents.voir');
             Route::get('/parents/excel', [ParentsController::class, 'excel'])->name('parents.excel')->middleware(['can:parents.exporter', 'journal-export']);
@@ -295,11 +288,6 @@ Route::middleware('auth')->group(function () {
             Route::livewire('/activites/{activite}', FicheActivite::class)->whereNumber('activite')->name('activites.fiche')->middleware('can:clubs.voir');
             Route::livewire('/reunions/{reunion}', FicheReunion::class)->whereNumber('reunion')->name('reunions.fiche')->middleware('can:reunions.voir');
             Route::get('/reunions/{reunion}/proces-verbal', [ReunionsController::class, 'procesVerbal'])->whereNumber('reunion')->name('reunions.pv')->middleware('can:reunions.voir');
-            // Réunions en ligne (17/12/2026) : chacun rejoint depuis son espace ; qui entre, et quand :
-            // ReunionsEnLigne (organisateurs, personnel convoqué). Module « Réunions » (modules.php, routes).
-            Route::livewire('/mes-reunions', MesReunions::class)->name('mes-reunions');
-            Route::get('/reunions/{reunion}/salle', [SalleReunionController::class, 'salle'])->whereNumber('reunion')->name('reunions.salle');
-            Route::post('/reunions/{reunion}/salle/connexion', [SalleReunionController::class, 'connexion'])->whereNumber('reunion')->name('reunions.salle.connexion')->middleware('throttle:30,1');
             Route::get('/coges/rapport/{annee}', [CogesController::class, 'rapport'])->whereNumber('annee')->name('coges.rapport')->middleware('can:coges.voir');
             Route::get('/coges/operations/{operation}/recu', [CogesController::class, 'recu'])->whereNumber('operation')->name('coges.recu')->middleware('can:coges.voir');
             Route::get('/coges/operations/{operation}/piece', [CogesController::class, 'piece'])->whereNumber('operation')->name('coges.piece')->middleware('can:coges.voir');
@@ -445,6 +433,7 @@ Route::middleware('auth')->group(function () {
             Route::livewire('/utilisateurs/roles/{role}', EditionRole::class)->name('utilisateurs.roles.modifier')->whereNumber('role')->middleware('can:roles.gerer');
             // Droits d'un rôle livré, adaptés à l'établissement (décision du client du 06/12/2026).
             Route::livewire('/utilisateurs/roles/livres/{nom}', DroitsRoleLivre::class)->name('utilisateurs.roles.livre')->where('nom', '[a-z_]+')->middleware('can:roles.gerer');
+            Route::livewire('/sauvegardes', ListeSauvegardes::class)->name('sauvegardes')->middleware('can:sauvegardes.voir');
             Route::livewire('/journal', Journal::class)->name('audit')->middleware('can:audit.voir');
         });
     });

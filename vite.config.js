@@ -21,7 +21,7 @@ export default defineConfig({
     plugins: [
         laravel({
             // lecteur.js : lecteur PDF du portail des familles, qui n'a pas le bundle de l'application.
-            input: ['resources/css/app.css', 'resources/js/app.js', 'resources/js/lecteur.js', 'resources/js/salle-reunion.js'],
+            input: ['resources/css/app.css', 'resources/js/app.js', 'resources/js/lecteur.js'],
             refresh: true,
         }),
         tailwindcss(),

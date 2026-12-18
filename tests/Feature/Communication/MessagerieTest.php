@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Communication;
 
+use App\Domaine\Communication\Jobs\EnvoyerMessage;
 use App\Domaine\Communication\Modeles\MessageSortant;
-use App\Domaine\Communication\Services\EnvoiAutomatique;
 use App\Domaine\Communication\Services\Messagerie;
 use App\Domaine\Communication\Sms\PasserelleSms;
 use App\Domaine\Communication\Sms\PiloteHttp;
@@ -11,20 +11,12 @@ use App\Domaine\Communication\Sms\PiloteJournal;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Services\EntiteCourante;
 use Illuminate\Http\Client\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 use RuntimeException;
-use Symfony\Component\Mailer\Exception\TransportException;
-use Symfony\Component\Mailer\SentMessage;
-use Symfony\Component\Mailer\Transport\AbstractTransport;
 use Tests\FeatureTestCase;
 
-/**
- * SOC-11 : tout message sortant est tracé, envoyé (pendant l'action, sinon juste après la page) et son
- * échec est visible. Envoi direct : demande du client du 15/12/2026 ; sans file d'attente ni tâche
- * planifiée, les échecs repartent d'eux-mêmes après les pages : demande du 17/12/2026.
- */
+/** SOC-11 : tout message sortant est tracé, envoyé par la file d'attente, et son échec est visible. */
 class MessagerieTest extends FeatureTestCase
 {
     protected function setUp(): void
@@ -81,27 +73,26 @@ class MessagerieTest extends FeatureTestCase
         $this->assertSame(0, $this->nombreLignes('messages_sortants'));
     }
 
-    public function test_un_message_d_entite_part_apres_la_page_sans_entite_active(): void
+    public function test_un_message_d_entite_est_envoye_par_la_tache_sans_entite_active(): void
     {
         $entite = $this->creerEntite();
-        $this->withDefer();
+        Queue::fake();
 
         $message = app(EntiteCourante::class)->pour($entite->id, fn () => app(Messagerie::class)->sms('0707123456', 'Test', null, $entite->id));
-        $this->assertCount(1, defer(), 'Le SMS part après la page.');
+        Queue::assertPushed(EnvoyerMessage::class, fn (EnvoyerMessage $tache) => $tache->messageId === $message->id);
 
-        // Après la page, la reprise n'a pas d'entité active.
+        // Comme l'ouvrier de la file d'attente : aucune entité active.
         $this->assertFalse(app(EntiteCourante::class)->estDefinie());
-        defer()->invoke();
+        (new EnvoyerMessage($message->id))->handle(app(PasserelleSms::class), app(EntiteCourante::class));
 
         $this->assertSame(MessageSortant::ENVOYE, app(EntiteCourante::class)->sansCloisonnement(fn () => $message->fresh()?->statut));
     }
 
-    /** Fournisseur injoignable : 5 essais, 1, 5, 15 puis 60 minutes après le précédent, puis abandon. */
-    public function test_un_echec_est_retente_de_plus_en_plus_tard_puis_abandonne(): void
+    public function test_un_echec_est_trace_puis_abandonne_apres_les_tentatives(): void
     {
-        $this->withDefer();
+        Queue::fake();
         $message = app(Messagerie::class)->sms('0707123456', 'Test');
-        $this->app->instance(PasserelleSms::class, new class implements PasserelleSms
+        $panne = new class implements PasserelleSms
         {
             public function envoyer(string $numero, string $texte): ?string
             {
@@ -112,27 +103,26 @@ class MessagerieTest extends FeatureTestCase
             {
                 return 'Panne';
             }
-        });
-        $envois = app(EnvoiAutomatique::class);
-        $this->assertSame([], $envois->dus(), 'Un message tout neuf part après la page, pas à la reprise.');
+        };
 
-        foreach (EnvoiAutomatique::DELAIS_MINUTES as $essai => $minutes) {
-            $this->travel($minutes * 60 - 5)->seconds();
-            $this->assertSame([], $envois->dus(), 'Essai n° '.($essai + 1)." : pas avant {$minutes} minute(s).");
-            $this->travel(5)->seconds();
-            $this->assertSame([$message->id], $envois->dus());
-            $this->assertSame(0, $envois->reprendre());
-
-            $message->refresh();
-            $this->assertSame([$essai + 1, 'Fournisseur injoignable'], [$message->tentatives, $message->derniere_erreur]);
-            $this->assertSame($essai + 1 < EnvoiAutomatique::ESSAIS ? MessageSortant::EN_ATTENTE : MessageSortant::ABANDONNE, $message->statut);
+        $tache = new EnvoyerMessage($message->id);
+        try {
+            $tache->handle($panne, app(EntiteCourante::class));
+            $this->fail('L’échec doit être relancé pour que la file d’attente réessaie.');
+        } catch (RuntimeException $erreur) {
+            $this->assertSame('Fournisseur injoignable', $erreur->getMessage());
         }
 
-        $this->travel(2)->hours();
-        $this->assertSame([], $envois->dus(), 'Abandonné : il n’est plus réessayé.');
+        $message->refresh();
+        $this->assertSame(MessageSortant::ECHEC, $message->statut);
+        $this->assertSame('Fournisseur injoignable', $message->derniere_erreur);
+        $this->assertSame(5, $tache->tries);
+
+        $tache->failed(new RuntimeException('Fournisseur injoignable'));
+        $this->assertSame(MessageSortant::ABANDONNE, $message->refresh()->statut);
     }
 
-    public function test_un_email_est_trace_puis_envoye(): void
+    public function test_un_email_est_envoye_par_la_file(): void
     {
         $message = app(Messagerie::class)->email('Direction@Exemple.ci', 'Sujet', 'Contenu du message');
 
@@ -142,134 +132,6 @@ class MessagerieTest extends FeatureTestCase
         $envoyes = app('mailer')->getSymfonyTransport()->messages();
         $this->assertCount(1, $envoyes);
         $this->assertSame('Sujet', $envoyes->first()->getOriginalMessage()->getSubject());
-    }
-
-    public function test_un_email_part_pendant_l_action(): void
-    {
-        $this->withDefer();
-
-        $message = app(Messagerie::class)->email('parent@exemple.ci', 'Sujet', 'Contenu');
-
-        $message->refresh();
-        $this->assertSame(MessageSortant::ENVOYE, $message->statut);
-        $this->assertSame(1, $message->tentatives);
-        $this->assertNotNull($message->envoye_le);
-        $this->assertCount(1, app('mailer')->getSymfonyTransport()->messages());
-        $this->assertCount(0, defer(), 'Rien n’attend la fin de la page.');
-    }
-
-    public function test_l_email_direct_part_apres_l_enregistrement_de_l_action_jamais_avant(): void
-    {
-        $this->withDefer();
-
-        $message = DB::transaction(function () {
-            $message = app(Messagerie::class)->email('parent@exemple.ci', 'Sujet', 'Contenu');
-            $this->assertSame(MessageSortant::EN_ATTENTE, $message->refresh()->statut, 'Rien ne part avant la fin de l’action.');
-            $this->assertCount(0, app('mailer')->getSymfonyTransport()->messages());
-
-            return $message;
-        });
-        $this->assertSame(MessageSortant::ENVOYE, $message->refresh()->statut);
-
-        // Action annulée : son e-mail ne part pas.
-        try {
-            DB::transaction(function () {
-                app(Messagerie::class)->email('autre@exemple.ci', 'Sujet', 'Contenu');
-                throw new RuntimeException('Action refusée');
-            });
-        } catch (RuntimeException) {
-        }
-        $this->assertCount(1, app('mailer')->getSymfonyTransport()->messages());
-        $this->assertCount(0, defer());
-    }
-
-    /** Coupure d'internet : l'action réussit, l'e-mail reste en attente et repart de lui-même. */
-    public function test_un_email_direct_qui_echoue_reste_en_attente_et_repart_de_lui_meme(): void
-    {
-        $this->withDefer();
-        Mail::extend('panne', fn () => new class extends AbstractTransport
-        {
-            protected function doSend(SentMessage $message): void
-            {
-                throw new TransportException('Connexion au serveur d’e-mails impossible');
-            }
-
-            public function __toString(): string
-            {
-                return 'panne://';
-            }
-        });
-        config(['mail.mailers.panne' => ['transport' => 'panne'], 'mail.default' => 'panne']);
-
-        $message = app(Messagerie::class)->email('parent@exemple.ci', 'Sujet', 'Contenu');
-
-        $message->refresh();
-        $this->assertSame(MessageSortant::EN_ATTENTE, $message->statut);
-        $this->assertStringContainsString('Connexion au serveur', (string) $message->derniere_erreur);
-        $this->assertSame(1, $message->tentatives);
-
-        // Les suivants de la même action n'attendent pas à leur tour le serveur injoignable : ils
-        // partiront après la page.
-        $suivant = app(Messagerie::class)->email('parent2@exemple.ci', 'Sujet', 'Contenu')->refresh();
-        $this->assertSame([MessageSortant::EN_ATTENTE, 0], [$suivant->statut, $suivant->tentatives]);
-        $this->assertCount(1, defer());
-
-        // Le serveur revient : une minute plus tard, la reprise (après n'importe quelle page) les envoie.
-        config(['mail.default' => 'array']);
-        $this->travel(61)->seconds();
-        $this->assertSame(2, app(EnvoiAutomatique::class)->reprendre());
-        $this->assertSame([MessageSortant::ENVOYE, MessageSortant::ENVOYE], [$message->refresh()->statut, $suivant->refresh()->statut]);
-    }
-
-    public function test_au_dela_de_la_duree_permise_les_emails_partent_apres_la_page(): void
-    {
-        $this->withDefer();
-        config(['talensys.general.envoi_direct.secondes' => 0]);
-
-        $message = app(Messagerie::class)->email('parent@exemple.ci', 'Sujet', 'Contenu')->refresh();
-
-        $this->assertSame([MessageSortant::EN_ATTENTE, 0], [$message->statut, $message->tentatives]);
-
-        defer()->invoke();
-        $this->assertSame(MessageSortant::ENVOYE, $message->refresh()->statut);
-    }
-
-    /** Annonce à toutes les familles : quelques e-mails partent pendant l'action, les suivants après la page. */
-    public function test_au_dela_du_plafond_d_une_action_les_emails_partent_apres_la_page(): void
-    {
-        $this->withDefer();
-        config(['talensys.general.envoi_direct.par_action' => 2]);
-        $messagerie = app(Messagerie::class);
-
-        $messages = collect(range(1, 3))->map(fn (int $n) => $messagerie->email("parent{$n}@exemple.ci", 'Annonce', 'Texte'));
-
-        $this->assertSame([MessageSortant::ENVOYE, MessageSortant::ENVOYE, MessageSortant::EN_ATTENTE],
-            $messages->map(fn (MessageSortant $message) => $message->refresh()->statut)->all());
-        defer()->invoke();
-        $this->assertSame(MessageSortant::ENVOYE, $messages->last()->refresh()->statut);
-
-        // Action suivante (nouvelle requête) : le compte repart de zéro.
-        $this->app->forgetScopedInstances();
-        $this->assertSame(MessageSortant::ENVOYE, app(Messagerie::class)->email('parent4@exemple.ci', 'Annonce', 'Texte')->refresh()->statut);
-    }
-
-    /** Sans tâche planifiée : une page visitée par n'importe qui fait repartir les e-mails en attente. */
-    public function test_apres_une_page_les_emails_en_attente_repartent_sans_tache_planifiee(): void
-    {
-        config(['talensys.general.envoi_automatique.apres_les_pages' => true]);
-        $this->withDefer();
-        $message = app(Messagerie::class)->email('parent@exemple.ci', 'Sujet', 'Contenu', direct: false);
-        // La page qui l'a créé n'a pas pu l'envoyer (serveur arrêté brutalement…).
-        $this->app->forgetScopedInstances();
-        $this->assertSame(MessageSortant::EN_ATTENTE, $message->refresh()->statut);
-
-        $this->get(route('connexion'))->assertOk();
-        $this->assertSame(MessageSortant::EN_ATTENTE, $message->refresh()->statut, 'Il attend une minute : il partait peut-être encore.');
-
-        $this->travel(61)->seconds();
-        $this->get(route('connexion'))->assertOk();
-        $this->assertSame([MessageSortant::ENVOYE, 1], [$message->refresh()->statut, $message->tentatives]);
-        $this->assertCount(1, app('mailer')->getSymfonyTransport()->messages());
     }
 
     public function test_le_pilote_est_choisi_dans_la_configuration(): void
