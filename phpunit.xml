@@ -29,6 +29,11 @@
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>
+        <!-- Caches de Laravel du poste (php artisan optimize) ignorés : ces fichiers n'existent pas, les
+             tests lisent toujours la configuration ci-dessous et les routes du code (sinon la base du .env). -->
+        <env name="APP_CONFIG_CACHE" value="bootstrap/cache/tests-config.php"/>
+        <env name="APP_ROUTES_CACHE" value="bootstrap/cache/tests-routes.php"/>
+        <env name="APP_EVENTS_CACHE" value="bootstrap/cache/tests-events.php"/>
         <env name="APP_MAINTENANCE_DRIVER" value="cache"/>
         <env name="APP_MAINTENANCE_STORE" value="array"/>
         <env name="COLUMNS" value="200"/>

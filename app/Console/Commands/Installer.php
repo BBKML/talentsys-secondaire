@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Commands\Concerns\ReconstruitLesCaches;
 use App\Domaine\Comptes\Services\Comptes;
 use App\Domaine\Comptes\Services\RolesEtPermissions;
 use App\Domaine\Socle\Enums\TypeEntite;
@@ -21,10 +22,12 @@ use function Laravel\Prompts\text;
 
 /**
  * Installation d'un établissement (SOC-01) : prérequis, base, groupe,
- * première entité, administrateur et première année. Ne s'exécute qu'une fois.
+ * première entité, administrateur et première année, puis caches en production. Ne s'exécute qu'une fois.
  */
 class Installer extends Command
 {
+    use ReconstruitLesCaches;
+
     protected $signature = 'talensys:installer
         {--entite-nom= : Nom de la première entité}
         {--entite-code= : Code court de la première entité}
@@ -98,6 +101,7 @@ class Installer extends Command
         }
 
         Storage::disk('local')->put(self::VERROU, now()->toIso8601String());
+        $this->reconstruireLesCaches();
 
         $this->newLine();
         $this->components->info("TalentSys est installé pour {$entite->nom}.");

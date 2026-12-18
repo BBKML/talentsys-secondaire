@@ -327,6 +327,16 @@ mettre à jour.
 - **Fiches d'une activité, d'un club et d'une réunion** : l'identifiant de la fiche ne peut plus
   être modifié depuis le navigateur pour atteindre celle d'un autre établissement (B-10).
 
+### Exploitation
+- **Pages plus rapides en production** (diagnostic des lenteurs du 18/12/2026) :
+  `talensys:installer` et `talensys:mettre-a-jour` gardent désormais en cache la configuration, les
+  événements, les routes et les vues (`php artisan optimize`) quand `APP_ENV=production` ; hors
+  production, rien n'est gardé (le `.env` et les routes modifiés restent lus). Si la mise en cache
+  échoue, la mise à jour retire les caches et rouvre l'application quand même, avec un avertissement.
+  **Après toute modification du `.env` en production : `php artisan optimize`** (au lieu de
+  `config:clear`). Les tests ignorent les caches du poste (`phpunit.xml`), qui leur feraient lire la
+  base du `.env`.
+
 ### Sécurité
 - **Mot de passe oublié** : plus de lien par e-mail (demande du responsable, 17/12/2026). La
   personne se présente à l'administration, qui lui remet un mot de passe temporaire à changer à

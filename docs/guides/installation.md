@@ -44,7 +44,7 @@
 
 Laissez `APP_ENV=production` et `APP_DEBUG=false` sur un serveur réel.
 
-Après le réglage des e-mails : `php artisan config:clear`, puis dans **Paramètres → Communication**,
+Après le réglage des e-mails : `php artisan optimize`, puis dans **Paramètres → Communication**,
 cliquez sur « Vérifier la connexion au serveur » (elle n'envoie rien et explique l'erreur, le cas
 échéant), puis envoyez un e-mail d'essai. Les invitations du personnel et les liens d'activation du portail
 en dépendent. Les identifiants du serveur restent dans `.env` : ils ne figurent pas dans la base.
@@ -61,6 +61,10 @@ La commande vérifie les prérequis, crée les tables, la première entité (col
 administrateur et la première année scolaire, et charge les référentiels (niveaux, séries, matières).
 Elle affiche un **mot de passe temporaire** : notez-le, l'administrateur devra le changer à sa
 première connexion. L'identifiant de connexion est le numéro de téléphone.
+
+Avec `APP_ENV=production`, elle garde enfin en cache la configuration, les routes et les vues :
+chaque page démarre plus vite. **Après toute modification du `.env`, lancez `php artisan optimize`**,
+sinon l'application continue d'utiliser l'ancien réglage.
 
 Sans questions (installation automatisée) :
 
@@ -177,7 +181,7 @@ schtasks /Delete /TN "TalentSys test SYSTEM" /F
 
 Le fichier doit indiquer le compte `SYSTEM` (ou le nom du poste suivi de `$`) et finir par « Tout est
 en ordre ». Une ligne « introuvable » : corrigez le chemin dans `.env`, lancez
-`php artisan config:clear`, puis recommencez.
+`php artisan optimize`, puis recommencez.
 
 **3. La file d'attente comme service Windows (NSSM).** Le planificateur lance déjà un traitement de
 la file chaque minute ; le service la traite sans attendre et redémarre seul après une erreur ou un

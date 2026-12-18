@@ -32,21 +32,40 @@ class MiseAJourTest extends FeatureTestCase
         // Le vrai optimize:clear vide les vues compilées et le manifeste des paquets, partagés
         // avec l'application locale : sous Windows, leur réécriture immédiate par les tests
         // suivants échoue parfois (fichier encore ouvert par l'antivirus). Témoin à la place.
-        self::$cachesVides = false;
-        $this->app->make(Kernel::class)->registerCommand(new class extends Command
+        self::$vidages = 0;
+        self::$reconstructions = 0;
+        self::$reconstructionImpossible = false;
+        $console = $this->app->make(Kernel::class);
+        $console->registerCommand(new class extends Command
         {
             protected $signature = 'optimize:clear';
 
             public function handle(): int
             {
-                MiseAJourTest::$cachesVides = true;
+                MiseAJourTest::$vidages++;
 
                 return self::SUCCESS;
             }
         });
+        // Le vrai optimize écrirait bootstrap/cache/config.php, que lirait le serveur du poste : témoin aussi.
+        $console->registerCommand(new class extends Command
+        {
+            protected $signature = 'optimize';
+
+            public function handle(): int
+            {
+                MiseAJourTest::$reconstructions++;
+
+                return MiseAJourTest::$reconstructionImpossible ? self::FAILURE : self::SUCCESS;
+            }
+        });
     }
 
-    public static bool $cachesVides = false;
+    public static int $vidages = 0;
+
+    public static int $reconstructions = 0;
+
+    public static bool $reconstructionImpossible = false;
 
     protected function tearDown(): void
     {
@@ -97,7 +116,10 @@ class MiseAJourTest extends FeatureTestCase
         $this->assertStringNotContainsString('Sauvegarde', $sortie);
 
         $this->assertFalse(app()->isDownForMaintenance());
-        $this->assertTrue(self::$cachesVides);
+        $this->assertSame(1, self::$vidages);
+        // Hors production, pas de cache gardé : le .env et les routes modifiés restent lus.
+        $this->assertSame(0, self::$reconstructions);
+        $this->assertStringContainsString('non reconstruits (hors production)', $sortie);
         $this->assertTrue(Role::findByName('administrateur')->hasPermissionTo(Permission::findByName('communication.tester')));
     }
 
@@ -122,6 +144,37 @@ class MiseAJourTest extends FeatureTestCase
                 $this->assertTrue(Role::findByName($role)->hasPermissionTo($droit), "$role doit avoir $droit après la mise à jour.");
             }
         }
+    }
+
+    /** Diagnostic du 18/12/2026 : en production, les caches de Laravel sont reconstruits à la fin. */
+    public function test_en_production_les_caches_sont_reconstruits(): void
+    {
+        $this->installer();
+        $this->app->detectEnvironment(fn () => 'production');
+
+        [$code, $sortie] = $this->lancer();
+
+        $this->assertSame(0, $code, $sortie);
+        $this->assertSame(1, self::$vidages);
+        $this->assertSame(1, self::$reconstructions);
+        $this->assertMatchesRegularExpression('/Caches\W+reconstruits/u', $sortie);
+        $this->assertFalse(app()->isDownForMaintenance());
+    }
+
+    public function test_caches_impossibles_a_reconstruire_l_application_rouvre_quand_meme(): void
+    {
+        $this->installer();
+        $this->app->detectEnvironment(fn () => 'production');
+        self::$reconstructionImpossible = true;
+
+        [$code, $sortie] = $this->lancer();
+
+        $this->assertSame(0, $code, $sortie);
+        $this->assertSame(1, self::$reconstructions);
+        // Un cache écrit à moitié est retiré : l'application marche sans.
+        $this->assertSame(2, self::$vidages);
+        $this->assertStringContainsString('n’ont pas pu être reconstruits', $sortie);
+        $this->assertFalse(app()->isDownForMaintenance());
     }
 
     public function test_migration_echouee_laisse_l_application_en_maintenance(): void

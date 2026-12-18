@@ -43,7 +43,8 @@ L'archive de livraison contient déjà `vendor/` et `public/build/` : ni Compose
 | Resynchroniser rôles et permissions | `php artisan talensys:roles` |
 | Donner à un compte toutes les permissions dans toutes les entités (super administrateur) | `php artisan talensys:super-administrateur "01 00 00 00 01"` (`--retirer` pour l'enlever) |
 | Ajouter les référentiels manquants (niveaux, séries, matières…) sans rien écraser | `php artisan talensys:referentiels` |
-| Appliquer une nouvelle version (migrations, puis rôles et droits) | `php artisan talensys:mettre-a-jour` |
+| Appliquer une nouvelle version (migrations, rôles et droits, puis caches) | `php artisan talensys:mettre-a-jour` |
+| Relire le `.env` après une modification (en production, la configuration est gardée en cache) | `php artisan optimize` |
 | Vérifier la base sans la modifier (migrations en attente ou inconnues) | `php artisan talensys:verifier-base` |
 
 ### Mise à jour vers une nouvelle version
@@ -58,12 +59,12 @@ L'archive de livraison contient déjà `vendor/` et `public/build/` : ni Compose
 Les messages aux familles partent **par e-mail** (D18, cahier des charges v1.1) ; les familles sans adresse reçoivent les courriers importants imprimés par le secrétariat (**Courriers aux familles**). Les e-mails partent d'eux-mêmes, sans file d'attente ni planificateur : pendant l'action (5 au plus), sinon juste après l'affichage de la page ; un envoi qui échoue est réessayé après les pages suivantes (1 min, 5 min, 15 min, 1 h), puis relancé chaque heure pendant 72 h : une coupure d'internet ne bloque donc aucune action. Leur état est visible dans **Paramètres › Communication**, qui permet aussi de tester le serveur d'e-mails et d'adapter le texte des messages.
 
 - E-mails : renseigner `MAIL_*` dans le `.env` (serveur SMTP). Ils servent aussi aux invitations du personnel et aux liens d'activation du portail (un mot de passe oublié se réinitialise par l'administration, jamais par e-mail). Sans serveur, les alertes restent visibles dans la cloche de l'application.
-- SMS : la passerelle est conservée mais désactivée. `TALENSYS_SMS_ACTIF=true` la réactive et fait réapparaître le choix du canal ; par défaut (`TALENSYS_SMS_PILOTE=journal`) les SMS sont seulement écrits dans `storage/logs`. Pour un vrai fournisseur : `TALENSYS_SMS_PILOTE=http` et `TALENSYS_SMS_HTTP_*` (exemples dans `.env.example`), puis `php artisan optimize:clear`.
+- SMS : la passerelle est conservée mais désactivée. `TALENSYS_SMS_ACTIF=true` la réactive et fait réapparaître le choix du canal ; par défaut (`TALENSYS_SMS_PILOTE=journal`) les SMS sont seulement écrits dans `storage/logs`. Pour un vrai fournisseur : `TALENSYS_SMS_PILOTE=http` et `TALENSYS_SMS_HTTP_*` (exemples dans `.env.example`), puis `php artisan optimize`.
 
 ### Autres points
 
 - Campus : aucune limite ; le super administrateur (ou l'administrateur) en ajoute autant que nécessaire dans Paramètres › Établissement.
-- Production : `APP_ENV=production`, `APP_DEBUG=false` (l'application refuse de démarrer sinon), `SESSION_SECURE_COOKIE=true` en HTTPS.
+- Production : `APP_ENV=production`, `APP_DEBUG=false` (l'application refuse de démarrer sinon), `SESSION_SECURE_COOKIE=true` en HTTPS. En production, l'installation et `talensys:mettre-a-jour` gardent en cache la configuration, les routes et les vues (chaque page démarre plus vite) : après toute modification du `.env`, lancer `php artisan optimize`.
 
 ## Développement
 
@@ -75,5 +76,7 @@ php vendor/bin/phpunit          # base talensys_secondaire_test
 php vendor/bin/pint
 php vendor/bin/phpstan analyse
 ```
+
+Sur un poste de développement, ne gardez pas `php artisan optimize` : il fige le `.env` et les routes (`php artisan optimize:clear` pour revenir). Les tests ignorent ces caches (`phpunit.xml`). Avec Laragon, servez l'application par Apache (dossier `public/`) plutôt que par `php artisan serve`, qui ne traite qu'une demande à la fois sous Windows.
 
 Conventions : [CLAUDE.md](CLAUDE.md). Conception : [docs/](docs/README.md).
