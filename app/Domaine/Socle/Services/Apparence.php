@@ -32,9 +32,35 @@ final class Apparence
         'eleve' => 'Portail des élèves',
     ];
 
-    /** Teintes proposées à l'écran, toutes lisibles avec du texte blanc. */
-    public const PROPOSEES = [
-        '#2552a8' => 'Encre (par défaut)',
+    /**
+     * Nuancier de l'écran (demande du client du 17/12/2026 : « tout le panel des couleurs ») :
+     * 16 familles, 5 nuances chacune, de la plus claire à la plus foncée. Toutes restent lisibles
+     * avec du texte blanc (contraste de 4,6 à 12:1) : les couleurs trop claires (jaune vif,
+     * vert pomme, pastels) ne peuvent pas servir aux boutons et au menu. Les 8 teintes proposées
+     * jusque-là y gardent leur valeur exacte (NOMS), pour qu'une couleur déjà choisie reste cochée.
+     */
+    public const NUANCIER = [
+        'Rouge' => ['#db333f', '#c8232e', '#a3302a', '#8f1921', '#6c1319'],
+        'Rose' => ['#d13976', '#be2c67', '#a42658', '#8a1c4a', '#651837'],
+        'Prune' => ['#b745b7', '#a23ea2', '#8b358b', '#732b73', '#562156'],
+        'Violet' => ['#8f5cc9', '#834ac3', '#6a3fa0', '#5e3192', '#47246e'],
+        'Indigo' => ['#686bcc', '#585bc7', '#4549c1', '#373ba5', '#292c7c'],
+        'Bleu' => ['#3d72d4', '#2c63ca', '#2552a8', '#1f468f', '#17346b'],
+        'Azur' => ['#267ab3', '#226d9e', '#1f5f8b', '#184c70', '#123954'],
+        'Turquoise' => ['#14818e', '#12727d', '#0f626c', '#0d5058', '#093c42'],
+        'Sarcelle' => ['#12846e', '#0f6e5c', '#0e6453', '#0b5244', '#083e34'],
+        'Vert' => ['#278546', '#22763e', '#1d6535', '#18532c', '#123e21'],
+        'Olive' => ['#677d24', '#5c6f20', '#4f5f1c', '#414e17', '#303a11'],
+        'Or' => ['#956f04', '#856203', '#725403', '#5e4502', '#463302'],
+        'Orange' => ['#c25405', '#b04a00', '#944004', '#7a3403', '#5c2702'],
+        'Brun' => ['#a26746', '#8f5b3d', '#7b4e35', '#65402b', '#4b3020'],
+        'Ardoise' => ['#5f7795', '#556985', '#495a72', '#3d4a5c', '#2d3746'],
+        'Gris' => ['#757575', '#676767', '#595959', '#494949', '#363636'],
+    ];
+
+    /** Nuances qui portent un nom : les teintes proposées avant le nuancier. */
+    public const NOMS = [
+        '#2552a8' => 'Encre (couleur d’origine)',
         '#0f6e5c' => 'Vert forêt',
         '#a3302a' => 'Rouge brique',
         '#6a3fa0' => 'Violet',
@@ -43,6 +69,12 @@ final class Apparence
         '#3d4a5c' => 'Ardoise',
         '#8a1c4a' => 'Bordeaux',
     ];
+
+    /** Nom d'une nuance du nuancier, pour les lecteurs d'écran et l'infobulle. */
+    public static function nomNuance(string $famille, int $rang, string $hex): string
+    {
+        return (self::NOMS[$hex] ?? $famille.', nuance '.($rang + 1).' sur 5').' ('.strtoupper($hex).')';
+    }
 
     /** Palette d'origine du thème « Encre & Craie » (resources/css/app.css). */
     private const ENCRE = [

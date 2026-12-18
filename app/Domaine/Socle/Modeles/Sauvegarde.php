@@ -8,6 +8,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
+ * Historique seulement : TalentSys ne fait plus de sauvegarde depuis le 17/12/2026 (demande du
+ * client, comme TalentSys Supérieur ; l'hébergement s'en charge). La table reste (migrations
+ * additives) et le modèle sert encore à lire les lignes du journal d'audit qui la citent.
+ *
  * @property int $id
  * @property string $fichier
  * @property int|null $taille_octets

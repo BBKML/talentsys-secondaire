@@ -78,6 +78,7 @@
 @foreach ($bulletins as $bulletin)
     @php($d = $bulletin['donnees'])
     @php($c = $d['contenu'])
+    @php($signature = $bulletin['signature'] ?? null)
     @php($complements = $c['complements'] ?? [])
     @php($annuel = ($c['type'] ?? 'periode') === 'annuel')
     @php($colonnes = 5 + (($c['colonnes']['rang'] ?? false) ? 1 : 0) + (($c['colonnes']['professeurs'] ?? false) ? 1 : 0))
@@ -171,8 +172,16 @@
                     </td>
                     <td style="text-align: center;">
                         <div>Fait le {{ $d['valide_le'] }}</div>
+                        @if ($c['etablissement']['signataire_delegation'] ?? false)<div style="font-size: 85%;">{{ \App\Domaine\Socle\Services\Signatures::DELEGATION }},</div>@endif
                         <div style="font-weight: 600;">{{ $c['etablissement']['signataire_titre'] }}</div>
-                        @if ($cachet)<img src="{{ $cachet }}" alt="" style="max-height: 40pt; max-width: 120pt;">@else<div class="place-cachet"></div>@endif
+                        @if ($cachet || ($signature['image'] ?? null))
+                            <div style="white-space: nowrap;">
+                                @if ($cachet)<img src="{{ $cachet }}" alt="" style="max-height: 40pt; max-width: 110pt; vertical-align: middle;">@endif
+                                @if ($signature['image'] ?? null)<img src="{{ $signature['image'] }}" alt="" style="max-height: 40pt; max-width: 100pt; vertical-align: middle;">@endif
+                            </div>
+                        @else
+                            <div class="place-cachet"></div>
+                        @endif
                         <div>{{ $c['etablissement']['signataire_nom'] }}</div>
                     </td>
                 </tr>
@@ -282,8 +291,16 @@
                     </td>
                     <td style="text-align: center;">
                         <div>Fait le {{ $d['valide_le'] }}</div>
+                        @if ($c['etablissement']['signataire_delegation'] ?? false)<div style="font-size: 85%;">{{ \App\Domaine\Socle\Services\Signatures::DELEGATION }},</div>@endif
                         <div style="font-weight: 600;">{{ $c['etablissement']['signataire_titre'] }}</div>
-                        @if ($cachet)<img src="{{ $cachet }}" alt="" style="max-height: 40pt; max-width: 120pt;">@else<div class="place-cachet"></div>@endif
+                        @if ($cachet || ($signature['image'] ?? null))
+                            <div style="white-space: nowrap;">
+                                @if ($cachet)<img src="{{ $cachet }}" alt="" style="max-height: 40pt; max-width: 110pt; vertical-align: middle;">@endif
+                                @if ($signature['image'] ?? null)<img src="{{ $signature['image'] }}" alt="" style="max-height: 40pt; max-width: 100pt; vertical-align: middle;">@endif
+                            </div>
+                        @else
+                            <div class="place-cachet"></div>
+                        @endif
                         <div>{{ $c['etablissement']['signataire_nom'] }}</div>
                     </td>
                 </tr>

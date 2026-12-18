@@ -43,13 +43,15 @@ Votre page d'accueil s'ouvre. Elle vous salue par votre prénom (« Bonjour, Nad
 
 Si la double authentification est activée sur votre compte, un code vous est d'abord demandé : voir la fiche [0-02](0-02-double-authentification.md).
 
+Vous travaillez dans **plusieurs établissements** (par exemple administrateur dans l'un, enseignant dans l'autre) ? La page **Choisissez votre établissement** s'ouvre d'abord, à chaque connexion. Chaque carte rappelle votre rôle dans l'établissement : cliquez sur celle où vous voulez travailler. L'accueil s'ouvre alors avec le message « Vous travaillez dans … ».
+
 ## ⚠️ Attention
 
 - **« Identifiant ou mot de passe incorrect. »** Vérifiez le numéro et le mot de passe. Attention aux majuscules et aux minuscules dans le mot de passe.
 
   ![Message Identifiant ou mot de passe incorrect](../images/partie-0/0-01-erreur.png)
 
-- **« Trop de tentatives. Réessayez après 10:45. »** Après 5 erreurs, le compte est bloqué 15 minutes. Attendez l'heure indiquée, ou utilisez **Mot de passe oublié ?** (fiche [0-03](0-03-mot-de-passe-oublie.md)).
+- **« Trop de tentatives. Réessayez après 10:45. »** Après 5 erreurs, le compte est bloqué 15 minutes. Attendez l'heure indiquée, ou faites-vous remettre un mot de passe temporaire par l'administration, qui débloque aussi le compte (fiche [0-03](0-03-mot-de-passe-oublie.md)).
 - **« Trop de tentatives depuis ce poste. Réessayez dans … secondes. »** Trop d'essais depuis le même appareil. Attendez le nombre de secondes indiqué.
 - **« Cet accès ne correspond pas à votre compte. Revenez à la page d'accueil et choisissez celui de votre fonction. »** Vous avez choisi le mauvais espace. Par exemple, un enseignant doit choisir **Enseignant**. Revenez à la page d'accueil avec le lien **Accueil** et choisissez le bon espace.
 - **« Ce compte a été désactivé. Adressez-vous à l'administrateur. »** Seul l'administrateur peut réactiver votre compte.

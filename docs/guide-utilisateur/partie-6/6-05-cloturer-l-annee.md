@@ -10,7 +10,6 @@ roles: administrateur
 ## Avant de commencer
 
 - Tous les conseils de classe de l'année sont tenus et validés.
-- Faites une sauvegarde (fiche 1-18).
 
 ## Étapes
 

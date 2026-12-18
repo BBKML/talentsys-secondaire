@@ -68,7 +68,7 @@ class Connexion extends Component
         session()->regenerate();
 
         $utilisateur = Auth::user();
-        if ($utilisateur instanceof User && $doubleAuthentification->doitPasserParUneEtape($utilisateur)) {
+        if ($utilisateur instanceof User && $doubleAuthentification->estObligatoire($utilisateur)) {
             session()->forget(DoubleAuthentification::CLE_SESSION);
 
             return $this->redirect(route('securite.deux-facteurs'));

@@ -16,8 +16,8 @@ roles: enseignant, educateur
 
 1. En bas de l'écran du téléphone, touchez **Appel**. Sur un ordinateur, cliquez sur **Appel** dans le menu.
 2. Dans **Classe**, choisissez la classe.
-3. Vérifiez la **Date** et la **Demi-journée** (Matin ou Après-midi).
-4. Touchez **Commencer l'appel**.
+3. Vérifiez la **Date** et la **Demi-journée** (Matin ou Après-midi). Si votre établissement fait l'appel par séance, vérifiez l'**Heure de la séance**.
+4. Touchez **Commencer l'appel**. Pour un cours qui n'est pas à l'emploi du temps, choisissez la **Durée du cours** en haut de la liste.
 
    ![Choix de la classe](../images/partie-3/3-01-1.png)
 
@@ -42,6 +42,7 @@ Un message confirme l'appel, par exemple « Appel validé : 1 absent(s), 1 retar
 
 - Un nom touché trois fois revient à « Présent ». Regardez bien la couleur avant de valider.
 - Un appel non validé n'est pas pris en compte : la vie scolaire le voit dans « Appels non faits ».
+- Un cours de 2 heures qui n'est pas à l'emploi du temps se fait en **un seul appel** : choisissez « 2 heures de cours ». À l'emploi du temps, faites un appel par séance.
 
 ## 💡 Astuce
 

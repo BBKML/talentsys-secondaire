@@ -29,7 +29,7 @@ class TachesDeFondTest extends FeatureTestCase
 
         $alerte = $this->alertes()['file_attente'] ?? null;
         $this->assertSame('rouge', $alerte['niveau'] ?? null);
-        $this->assertStringContainsString('Les tâches automatiques (e-mails, alertes aux parents, sauvegardes) ne fonctionnent plus.', $alerte['message']);
+        $this->assertStringContainsString('Les tâches de fond (génération des bulletins, calcul des emplois du temps) ne fonctionnent plus.', $alerte['message']);
 
         // La tâche mise en file chaque minute remet le battement à l'heure.
         (new BattementDeCoeur)->handle(app(SurveillanceTaches::class));

@@ -1,7 +1,7 @@
 # TalentSys Secondaire — conventions du projet
 
 > **Règle n° 1 : ne jamais lancer `migrate`, `db:seed` ou une commande qui écrit en base sur une base qui ne finit pas par `_test`.**
-> La garde `App\Domaine\Socle\Support\GardeBase` refuse migrations, seeders et effacements hors base `*_test` ; seuls `talensys:installer`, `talensys:mettre-a-jour` (sauvegarde d'abord) et `talensys:demo` (base vide) migrent une base réelle. Vérifier une base sans la modifier : `php artisan talensys:verifier-base`.
+> La garde `App\Domaine\Socle\Support\GardeBase` refuse migrations, seeders et effacements hors base `*_test` ; seuls `talensys:installer`, `talensys:mettre-a-jour` (sans sauvegarde depuis le 17/12/2026 : celle de l'hébergement) et `talensys:demo` (base vide) migrent une base réelle. Vérifier une base sans la modifier : `php artisan talensys:verifier-base`.
 
 Logiciel de gestion des collèges et lycées, vendu avec son code source et installé chez chaque établissement (pas de SaaS). Conception : `docs/` (audit, architecture, modèle de données) ; cahier des charges et maquettes dans Claude (liens dans `docs/README.md`).
 
@@ -57,7 +57,7 @@ Logiciel de gestion des collèges et lycées, vendu avec son code source et inst
 ## Tests et qualité
 - Suite complète : `php artisan test --parallel --processes=6` (environ 17 min ; une base par processus, `talensys_secondaire_test_test_1`, `_2`…). Un fichier seul : `php artisan test tests/Feature/...`. Le `TestCase` et `GardeBase` refusent toute base dont le nom ne finit pas par `_test` ou `_test_<numéro>`.
 - La base de test se crée d'un coup depuis `database/schema/mysql-tests-schema.sql` (structure et lignes écrites par les migrations, aucune donnée d'établissement). Après de nouvelles migrations, le régénérer : `php artisan talensys:schema-tests` avec `DB_DATABASE=talensys_secondaire_test` (sans cela, les nouvelles migrations s'exécutent quand même après le schéma, plus lentement).
-- Chaque test tourne dans une transaction annulée à la fin (`RefreshDatabase`) ; les rôles et permissions sont installés une fois par processus (`Tests\DroitsDesTests`). Seul `SauvegardeRestaurationTest` recrée la base à chaque test (`DatabaseMigrations`) : la sauvegarde et la restauration passent par `mysqldump`/`mysql`, hors de la transaction du test.
+- Chaque test tourne dans une transaction annulée à la fin (`RefreshDatabase`) ; les rôles et permissions sont installés une fois par processus (`Tests\DroitsDesTests`). Aucun test ne recrée la base (`SauvegardeRestaurationTest` a disparu avec les sauvegardes le 17/12/2026).
 - `php vendor/bin/pint` et `php vendor/bin/phpstan analyse` (niveau 5) doivent passer.
 - Fichiers dans un test : `$this->stockageIsole()` (FeatureTestCase), jamais `Storage::fake('local')` : sous Windows, le dossier factice commun se verrouille entre deux tests et l'écriture échoue sans erreur.
 - Ne jamais appeler `set_time_limit()` sans condition : en ligne de commande la limite vaut 0 (illimitée) et l'abaisser tue la suite de tests. On n'allonge qu'une limite existante (`ConseilsClasse::valider`).

@@ -67,6 +67,19 @@ class ActionsLivewireTest extends FeatureTestCase
         $this->assertStringContainsString('Créer la classe', (string) $reponse->json('components.0.effects.html'));
     }
 
+    /** La requête d'une action n'a pas la route de la page : l'onglet ouvert doit rester marqué. */
+    public function test_l_onglet_ouvert_reste_marque_apres_une_action(): void
+    {
+        $entite = $this->creerEntite();
+        $this->creerAnnee();
+        $admin = $this->creerUtilisateur($entite, 'administrateur');
+
+        $reponse = $this->action($admin, $entite, route('parametres.vie-scolaire'), 'parametres.vie-scolaire', 'enregistrer')->assertOk();
+
+        preg_match_all('/<a href="([^"]+)"[^>]*aria-current="page"/', (string) $reponse->json('components.0.effects.html'), $marques);
+        $this->assertSame([route('parametres.vie-scolaire')], $marques[1]);
+    }
+
     public function test_une_action_ecrit_dans_l_etablissement_actif(): void
     {
         $this->chargerReferentiels();

@@ -35,10 +35,11 @@ Le message « Politique de double authentification enregistrée. » s'affiche. �
 
 ## ⚠️ Attention
 
-- **Vérifiez les cases.** L'écran dit que la protection est obligatoire par défaut pour les comptables et les caissiers, mais à l'installation aucune case n'est cochée. Cochez-les vous-même.
+- **Rôle coché : le code est demandé. Rôle décoché : le mot de passe suffit**, même si la personne avait déjà associé son téléphone. Une personne qui a plusieurs rôles donne le code dès que l'un d'eux est coché.
+- **Cochez vous-même les rôles** : à l'installation, aucune case n'est cochée.
 - La politique est **commune au groupe scolaire** : elle vaut pour tous les campus.
-- Une personne qui perd son téléphone ne peut plus se connecter. Aujourd'hui, seul votre prestataire peut lever le blocage.
+- Chaque personne doit garder ses **codes de secours** : si elle perd son téléphone, un de ces codes la laisse entrer. Sans téléphone ni code, décochez son rôle le temps qu'elle retire son ancien téléphone (fiche [0-02](../partie-0/0-02-double-authentification.md)), puis recochez-le. Pendant ce temps, personne dans ce rôle ne donne de code.
 
 ## 💡 Astuce
 
-Commencez par les rôles qui touchent à l'argent (Comptable, Caissier) et l'Administrateur. Les autres rôles peuvent l'activer eux-mêmes depuis leur compte.
+Commencez par les rôles qui touchent à l'argent (Comptable, Caissier) et l'Administrateur.

@@ -20,7 +20,7 @@ roles: administrateur
 
    ![Section Logo](../images/partie-1/1-13-1.png)
 
-3. Dans **Couleur principale**, cliquez sur une des **Teintes proposées**, ou tapez votre couleur.
+3. Dans **Couleur principale**, cliquez sur une nuance du **Nuancier** (une colonne par couleur, de la nuance la plus claire en haut à la plus foncée en bas), ou tapez votre couleur. Son nom s'affiche sous le nuancier.
 4. Vérifiez l'**Aperçu**, puis cliquez sur **Enregistrer la couleur**.
 
    ![Section Couleur principale](../images/partie-1/1-13-2.png)

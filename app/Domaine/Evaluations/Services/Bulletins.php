@@ -17,11 +17,14 @@ use App\Domaine\Finances\Services\ComptesEleves;
 use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Pedagogie\Modeles\Serie;
 use App\Domaine\Socle\Documents\Pdf;
+use App\Domaine\Socle\Enums\DocumentSigne;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Modeles\Periode;
+use App\Domaine\Socle\Modeles\Signature;
 use App\Domaine\Socle\Services\EnteteDocuments;
 use App\Domaine\Socle\Services\Parametres;
+use App\Domaine\Socle\Services\Signatures;
 use App\Domaine\Socle\Support\Montant;
 use App\Domaine\Socle\Support\Nombre;
 use App\Domaine\VieScolaire\Services\Absences;
@@ -47,7 +50,11 @@ final class Bulletins
         private readonly Parametres $parametres,
         private readonly Resultats $resultats,
         private readonly ComptesEleves $comptes,
+        private readonly Signatures $signatures,
     ) {}
+
+    /** @var array<int, Signature|null> signataire des bulletins par campus, lu une fois par génération */
+    private array $signataires = [];
 
     /**
      * Fige les bulletins de période de la classe à partir des résultats du conseil.
@@ -287,6 +294,8 @@ final class Bulletins
                     // Photo officielle prise par l'établissement (seule admise sur les documents) : lue au
                     // rendu, comme le logo et le cachet, pour ne pas alourdir les données figées.
                     'photo' => $image($b->inscription->eleve->photo_chemin, 'image/jpeg'),
+                    // Signature retenue à la génération (Paramètres › Signatures), tant qu'elle est active.
+                    'signature' => $this->signatures->parId($b->donnees['contenu']['etablissement']['signature_id'] ?? null),
                 ];
             })->all(),
             'logo' => $image($entite->logo_chemin),
@@ -303,6 +312,10 @@ final class Bulletins
     private function identite(Classe $classe, Entite $entite, Inscription $inscription, int $effectif): array
     {
         $eleve = $inscription->eleve;
+        if (! array_key_exists($entite->id, $this->signataires)) {
+            $this->signataires[$entite->id] = $this->signatures->signataire(DocumentSigne::Bulletin, $entite->id);
+        }
+        $signataire = $this->signataires[$entite->id];
 
         return [
             'etablissement' => [
@@ -310,7 +323,11 @@ final class Bulletins
                 'telephone' => $entite->telephone ? Telephone::formater($entite->telephone) : null,
                 'autorisation' => $entite->numero_autorisation,
                 'code_mena' => $entite->code_mena, 'iepp' => $entite->iepp,
-                'signataire_titre' => $entite->signataire_titre ?? 'Le chef d’établissement', 'signataire_nom' => $entite->signataire_nom,
+                // Signataire figé avec le bulletin : celui de Paramètres › Signatures s'il y en a un, sinon celui du campus.
+                'signataire_titre' => $signataire->fonction ?? ($entite->signataire_titre ?? 'Le chef d’établissement'),
+                'signataire_nom' => $signataire !== null ? $signataire->nom : $entite->signataire_nom,
+                'signataire_delegation' => (bool) $signataire?->par_delegation,
+                'signature_id' => $signataire?->id,
             ],
             'entete' => app(EnteteDocuments::class)->lignes($entite),
             'annee' => $classe->anneeScolaire->libelle,

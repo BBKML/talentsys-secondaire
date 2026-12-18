@@ -82,10 +82,26 @@
 
         @if ($type)
             <x-ui.panneau>
-                <p class="px-5 pt-4 text-sm text-texte-2">
-                    {{ $type->libelle }} · {{ $type->obligatoire ? 'obligatoire' : 'facultatif' }} · {{ mb_strtolower($type->periodicite->libelle()) }}{{ $type->periodicite->value === 'mensuelle' ? ' : montant par mois' : '' }}.
-                    La case la plus précise s'applique à l'élève ; une case vide n'est pas un tarif. Exemple : « Tous niveaux » pour le cas général, puis seulement les niveaux qui diffèrent.
-                </p>
+                @php
+                    // Exemple de la légende : le montant pour tous, s'il est saisi.
+                    $exemple = number_format($cases->get('tous|') ?? 25000, 0, ',', ' ');
+                @endphp
+                {{-- Demande du client du 17/12/2026 : un montant « pour tous » remplit toute la grille ; les cases
+                     qui le reprennent sont grisées, on ne saisit que les exceptions. --}}
+                <div class="flex flex-col gap-3 px-5 pt-4 pb-1">
+                    <p class="text-sm text-texte-2">
+                        {{ $type->libelle }} · {{ $type->obligatoire ? 'obligatoire' : 'facultatif' }} · {{ mb_strtolower($type->periodicite->libelle()) }}{{ $type->periodicite->value === 'mensuelle' ? ' : montant par mois' : '' }}.
+                        Le montant de <span class="font-semibold text-texte">Tous niveaux · Tous statuts</span> s’applique à tous les élèves ; les cases grisées montrent ce que paient les élèves concernés
+                        (« Variable » : selon le statut, le niveau ou le régime). Tapez un montant seulement là où il diffère ; videz une case pour revenir au montant repris.
+                    </p>
+                    <div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-texte-2" aria-hidden="true">
+                        <span class="inline-flex items-center gap-2"><span class="inline-flex h-7 w-24 items-center justify-end rounded-champ border border-trait-fort bg-white px-2 text-texte tabular-nums">{{ $exemple }}</span>Montant saisi</span>
+                        <span class="inline-flex items-center gap-2"><span class="inline-flex h-7 w-24 items-center justify-end rounded-champ border border-dashed border-trait-fort bg-discret px-2 text-texte-3 tabular-nums">{{ $exemple }}</span>Montant repris</span>
+                        @if (collect($apercu)->contains('sans_effet', true))
+                            <span class="inline-flex items-center gap-2"><span class="inline-flex h-7 w-24 items-center justify-end rounded-champ border border-attention bg-attention-fond px-2 text-attention tabular-nums">{{ $exemple }}</span>Sans effet : aucun élève ne paie ce montant</span>
+                        @endif
+                    </div>
+                </div>
                 <div class="overflow-x-auto" x-data="grille">
                     <table class="tableau">
                         <thead>
@@ -105,17 +121,27 @@
                                             $cellule = $ligne['cle'].'|'.$cleStatut;
                                             $erreur = $erreurs[$cellule] ?? null;
                                             $valeur = $cases->get($cellule);
+                                            $vue = $apercu[$cellule] ?? null;
+                                            $herite = $valeur === null && $vue !== null;
+                                            $sansEffet = $valeur !== null && ($vue['sans_effet'] ?? false);
                                         @endphp
                                         <td class="px-1 py-1.5 text-center">
                                             <input type="text" inputmode="numeric" autocomplete="off"
-                                                wire:key="case-{{ $typeId }}-{{ $regime }}-{{ $cellule }}"
+                                                wire:key="case-{{ $typeId }}-{{ $regime }}-{{ $cellule }}-{{ $valeur ?? 'vide' }}"
                                                 value="{{ $valeur === null ? '' : number_format($valeur, 0, ',', ' ') }}"
                                                 @disabled(! $modifiable)
                                                 wire:change="enregistrerCellule('{{ $ligne['cle'] }}', '{{ $cleStatut }}', $event.target.value)"
                                                 x-on:keydown.enter.prevent="suivante($event)" data-ligne="{{ $i }}" data-colonne="{{ $j }}"
-                                                aria-label="{{ $type->libelle }}, {{ $ligne['libelle'] }}, {{ $statuts[$cleStatut] }}, {{ $regimes[$regime] }}"
-                                                @if ($erreur) aria-invalid="true" title="{{ $erreur }}" @endif
-                                                class="h-9 w-32 rounded-champ border bg-white px-2 text-right text-courant tabular-nums focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none disabled:border-trait disabled:bg-discret {{ $erreur ? 'border-erreur' : 'border-trait-fort' }}">
+                                                placeholder="{{ $herite ? $vue['repris'] : '' }}"
+                                                aria-label="{{ $type->libelle }}, {{ $ligne['libelle'] }}, {{ $statuts[$cleStatut] }}, {{ $regimes[$regime] }}{{ ($herite || $sansEffet) ? ', '.$vue['aria'] : '' }}"
+                                                @if ($erreur) aria-invalid="true" title="{{ $erreur }}" @elseif ($herite || $sansEffet) title="{{ $vue['titre'] }}" @endif
+                                                @class([
+                                                    'h-9 w-32 rounded-champ border px-2 text-right text-courant tabular-nums placeholder:text-texte-3 focus:border-solid focus:border-encre-600 focus:bg-white focus:ring-3 focus:ring-encre-100 focus:outline-none disabled:border-trait',
+                                                    'border-erreur bg-white' => $erreur,
+                                                    'border-dashed border-trait-fort bg-discret' => ! $erreur && $herite,
+                                                    'border-attention bg-attention-fond text-attention' => ! $erreur && $sansEffet,
+                                                    'border-trait-fort bg-white disabled:bg-discret' => ! $erreur && ! $herite && ! $sansEffet,
+                                                ])>
                                         </td>
                                     @endforeach
                                 </tr>
