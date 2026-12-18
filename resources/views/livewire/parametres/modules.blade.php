@@ -17,14 +17,23 @@
                             <span class="text-sm text-texte-2">A besoin de : {{ implode(', ', $module['besoins']) }}.</span>
                         @endif
                     </div>
-                    @unless ($module['obligatoire'] ?? false)
+                    @if (isset($module['droit']))
+                        {{-- Module « sur demande » (E-learning) : il se règle dans son onglet, par le super administrateur. --}}
+                        <div class="flex min-h-11 flex-col items-end justify-center gap-1 text-right">
+                            <x-ui.etiquette :ton="$module['actif'] ? 'succes' : 'neutre'">{{ $module['actif'] ? 'Activé' : 'Désactivé' }}</x-ui.etiquette>
+                            @cannot($module['droit'])
+                                <span class="text-sm text-texte-2">Choix du super administrateur</span>
+                            @endcannot
+                            <a href="{{ route($module['onglet']) }}" wire:navigate class="text-courant font-semibold text-encre-700 hover:underline">Onglet {{ $module['libelle'] }}</a>
+                        </div>
+                    @elseif (! ($module['obligatoire'] ?? false))
                         <label wire:key="interrupteur-{{ $module['cle'] }}-{{ $module['actif'] ? 1 : 0 }}" class="flex min-h-11 cursor-pointer items-center gap-2.5 text-courant">
                             <input type="checkbox" role="switch" class="size-[18px] accent-encre-600" @checked($module['actif'])
                                 wire:click="basculer('{{ $module['cle'] }}', {{ $module['actif'] ? 'false' : 'true' }})"
                                 aria-label="{{ $module['actif'] ? 'Désactiver' : 'Activer' }} {{ $module['libelle'] }}">
                             <span @class(['font-semibold', 'text-succes' => $module['actif'], 'text-texte-2' => ! $module['actif']])>{{ $module['actif'] ? 'Activé' : 'Désactivé' }}</span>
                         </label>
-                    @endunless
+                    @endif
                 </li>
             @endforeach
         </ul>

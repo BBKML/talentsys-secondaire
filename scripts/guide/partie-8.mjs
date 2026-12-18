@@ -1,10 +1,10 @@
-// Partie 8 — Les modules complémentaires : captures des fiches 8-01 à 8-10.
+// Partie 8 — Les modules complémentaires : captures des fiches 8-01 à 8-11.
 // Les fiches créent des données (opération du COGES, réunion, club, mouvement de stock…) : la base
 // de démonstration est copiée avant la première fiche et restaurée après chacune (voir aides.mjs).
 // Le jeu de démonstration n'a ni trésorier du COGES ni bibliothécaire : des comptes provisoires sont
 // créés pour ces fiches et effacés par la restauration.
 
-import { attendre, capturer, ouvrir } from './outils.mjs';
+import { attendre, capturer, ouvrir, tinker } from './outils.mjs';
 import { HAUT, allerA, bouton, compteTemporaire, confirmation, executerFiches, id, lien, panneau, sansMessages, session } from './aides.mjs';
 
 const P = 'partie-8';
@@ -12,7 +12,7 @@ const ECRAN = { x: 0, y: 0, width: 1366, height: 768 };
 
 const FICHES = {
     '8-01': coges, '8-02': reunions, '8-03': clubs, '8-04': stock, '8-05': prets,
-    '8-06': contrats, '8-07': paie, '8-08': bibliotheque, '8-09': groupe, '8-10': journal,
+    '8-06': contrats, '8-07': paie, '8-08': bibliotheque, '8-09': groupe, '8-10': journal, '8-11': coursEnLigne,
 };
 
 export async function executer(navigateur, mdp) {
@@ -318,5 +318,89 @@ async function journal(navigateur, mdp) {
     await tableau.scrollIntoViewIfNeeded();
     await attendre(page, 400);
     await capturer(page, `${P}/8-10-resultat.png`, { zone: HAUT(704), defiler: false });
+    await page.context().close();
+}
+
+// 8-11 Cours en ligne et exercices (E-learning, 17/12/2026 ; cartes des matières, supports et types de questions le 18/12/2026) ---
+async function coursEnLigne(navigateur, mdp) {
+    // E-learning « sur demande » (18/12/2026) : activé comme le ferait le super administrateur (fiche 1-20).
+    tinker(`app(App\\Domaine\\Socle\\Services\\Parametres::class)->definir('modules.actives', ['elearning'], 1); echo 'ok';`);
+    const page = await session(navigateur, 'enseignant', mdp);
+    const entree = await allerA(page, 'Cours en ligne');
+    const main = page.locator('main');
+    // Une carte par matière : l'enseignant voit aussi ses matières encore vides.
+    const carte = main.locator('ul.grid a').first();
+    await capturer(page, `${P}/8-11-1.png`, { zone: ECRAN, defiler: false, marques: [
+        { cible: entree, n: 1 },
+        { cible: carte, n: 2, pastille: 'haut' },
+    ] });
+    await carte.click();
+    await attendre(page, 1200);
+    await bouton(main, 'Nouveau cours').click();
+    await attendre(page, 900);
+    const p = panneau(page);
+    // Une seule classe dans la matière : elle est déjà cochée ; sinon, la première.
+    const classes = p.getByRole('checkbox');
+    if (await classes.count() && !(await classes.first().isChecked())) await classes.first().check();
+    await id(p, 'fiche.titre').fill('Leçon 3 : le conte africain');
+    await p.locator('#champ-contenu').fill('Le conte commence souvent par « Il était une fois ». Un personnage principal affronte une épreuve, '
+        + 'aidé ou trompé par d’autres personnages ; la fin donne une leçon de vie : la morale.');
+    // Un lien parmi les supports (un fichier se choisit avec « Ajouter des fichiers »).
+    await bouton(p, 'Ajouter un lien').click();
+    await attendre(page, 700);
+    await p.getByLabel('Adresse du lien 1').fill('https://fr.wikipedia.org/wiki/Conte');
+    await p.getByLabel('Titre du lien 1').fill('Le conte, sur Wikipédia');
+    const enregistrer = p.getByRole('button', { name: 'Enregistrer', exact: true }).last();
+    await capturer(page, `${P}/8-11-2.png`, { zone: p, marge: 0, defiler: false, marques: [
+        { cible: id(p, 'fiche.groupe'), n: 3, pastille: 'haut' },
+        { cible: id(p, 'fiche.titre'), n: 4, pastille: 'haut' },
+        { cible: p.getByText('Ajouter des fichiers', { exact: true }), n: 4, pastille: 'gauche' },
+        { cible: enregistrer, n: 5, pastille: 'haut' },
+    ] });
+    await enregistrer.click();
+    await attendre(page, 1500);
+    await bouton(main, 'Mettre en ligne').click();
+    await attendre(page, 1200);
+    await sansMessages(page);
+
+    // L'onglet porte le nombre d'exercices : « Exercices 0 ».
+    await main.getByRole('button', { name: /^Exercices\b/ }).first().click();
+    await attendre(page, 900);
+    await lien(main, 'Nouvel exercice').click();
+    await attendre(page, 1500);
+    await id(main, 'fiche.titre').fill('Le conte : vérifiez vos acquis');
+    const cases = main.locator('fieldset').first().getByRole('checkbox');
+    if (await cases.count() && !(await cases.first().isChecked())) await cases.first().check();
+    // Question 1 : choix multiple (type proposé d'abord).
+    await main.locator('#enonce-0').fill('Comment commence souvent un conte ?');
+    const reponses = ['« Il était une fois… »', '« Cher ami… »', '« Hier soir, au marché… »'];
+    for (const [rang, texte] of reponses.entries()) {
+        await main.getByLabel(`Réponse ${rang + 1} de la question 1`).fill(texte);
+    }
+    await main.getByRole('checkbox', { name: 'Réponse 1 : Bonne' }).first().check();
+    await main.locator('#explication-0').fill('« Il était une fois » place l’histoire dans un temps lointain, hors du temps réel.');
+    // Question 2 : réponse courte, sur 2 points.
+    await bouton(main, 'Réponse courte').click();
+    await attendre(page, 900);
+    await main.locator('#enonce-1').fill('Comment appelle-t-on la leçon de vie donnée à la fin d’un conte ?');
+    await main.getByLabel('Réponse attendue de la question 2').fill('la morale');
+    await main.locator('#points-1').fill('2');
+    await main.locator('#points-1').blur();
+    await attendre(page, 700);
+    await main.locator('#enonce-1').scrollIntoViewIfNeeded();
+    await attendre(page, 400);
+    const valider = bouton(main, 'Enregistrer');
+    await capturer(page, `${P}/8-11-3.png`, { zone: HAUT(704), defiler: false, marques: [
+        { cible: main.getByText('Type de question', { exact: true }).nth(1), n: 9, pastille: 'haut' },
+        { cible: main.locator('#points-1'), n: 9, pastille: 'haut' },
+    ] });
+    await valider.click();
+    await attendre(page, 2000);
+    await bouton(main, 'Mettre en ligne').click();
+    await attendre(page, 1200);
+    await sansMessages(page);
+    await main.getByRole('button', { name: /^Résultats et copies/ }).first().click();
+    await attendre(page, 900);
+    await capturer(page, `${P}/8-11-resultat.png`, { zone: HAUT(704), defiler: false });
     await page.context().close();
 }

@@ -4,6 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Comptes\Services\Comptes;
+use App\Domaine\Elearning\Services\CoursEnLigne;
+use App\Domaine\Elearning\Services\ExercicesEnLigne;
+use App\Domaine\Elearning\Services\MatieresEnLigne;
+use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Eleves\Modeles\Tuteur;
 use App\Domaine\Eleves\Services\PiecesEnLigne;
 use App\Domaine\Evaluations\Services\Bulletins;
@@ -88,7 +92,34 @@ class PortailController extends Controller
             // Démarches réservées à un vrai compte de responsable (ni l'élève, ni l'aperçu).
             'peutAgir' => ! $pourEleve && $parent->exists,
             'annonces' => $annonces->pour(collect([$enfant['inscription']]), 20),
+            // E-learning : lu seulement pour sa rubrique ; cartes des matières, puis une matière (?matiere=…).
+            'enLigne' => $rubrique === 'en-ligne' ? $this->enLigne($enfant['inscription'], $requete->integer('matiere')) : null,
         ]);
+    }
+
+    /**
+     * Rubrique « Cours en ligne » : les cartes des matières et ce qui est à faire ; avec une matière
+     * choisie (parmi celles de sa classe), ses cours et ses exercices.
+     *
+     * @return array<string, mixed> matieres (cartes), matiere (choisie ou null), cours, exercices, a_faire
+     */
+    private function enLigne(Inscription $inscription, int $matiereId): array
+    {
+        $matieres = app(MatieresEnLigne::class)->pourEleve($inscription);
+        $matiere = collect($matieres)->firstWhere('id', $matiereId);
+        $exercices = collect(app(ExercicesEnLigne::class)->pourEleve($inscription));
+
+        return [
+            'matieres' => $matieres,
+            'matiere' => $matiere,
+            'cours' => $matiere !== null ? app(CoursEnLigne::class)->pourEleve($inscription)->where('matiere_id', $matiere['id'])->values() : collect(),
+            'exercices' => $matiere !== null ? $exercices->filter(fn (array $e) => $e['exercice']->matiere_id === $matiere['id'])->values() : collect(),
+            // À faire, toutes matières : épreuves ouvertes jamais faites et interrogations à venir, la plus
+            // pressée d'abord (heure de début d'une interrogation à venir, sinon date limite).
+            'a_faire' => $exercices->filter(fn (array $e) => ($e['ouvert'] || ! $e['commence']) && $e['essais_faits'] === 0)
+                ->sortBy(fn (array $e) => ! $e['commence'] && $e['exercice']->ouvre_le !== null ? $e['exercice']->ouvre_le->timestamp
+                    : ($e['exercice']->date_limite !== null ? $e['exercice']->date_limite->timestamp : PHP_INT_MAX))->values(),
+        ];
     }
 
     /** Photo officielle d'un de ses enfants (ou la sienne, pour l'élève) ; 404 pour tout autre élève. */

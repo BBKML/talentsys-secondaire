@@ -1,4 +1,4 @@
-// Partie 7 — Le portail des familles (téléphone) : captures des fiches 7-01 à 7-07.
+// Partie 7 — Le portail des familles (téléphone) : captures des fiches 7-01 à 7-08.
 // Le jeu de démonstration n'a ni compte de parent, ni annonce, ni mot aux parents, ni cahier de
 // textes. Chaque fiche ouvre l'accès du parent de BAMBA Ines (26-00005, 6e 1) par le service de
 // l'application et crée ce qu'elle montre, dans la base de démonstration seulement (restaurée après
@@ -15,7 +15,7 @@ const MASQUE_TEL = ['input[autocomplete="username"]', 'input[type="tel"]'];
 
 const FICHES = {
     '7-01': premiereConnexion, '7-02': notesEtAbsences, '7-03': bulletin, '7-04': paiements,
-    '7-05': annoncesEtCarnet, '7-06': coursEtDevoirs, '7-07': profilEtBibliotheque,
+    '7-05': annoncesEtCarnet, '7-06': coursEtDevoirs, '7-07': profilEtBibliotheque, '7-08': coursEnLigne,
 };
 
 export async function executer(navigateur, mdp) {
@@ -239,5 +239,60 @@ async function profilEtBibliotheque(navigateur, mdp) {
     ] });
     await ouvrir(page, '/portail/bibliotheque');
     await capturer(page, `${P}/7-07-resultat.png`, { defiler: false });
+    await page.context().close();
+}
+
+// 7-08 Cours en ligne et exercices (E-learning, 17/12/2026) -------------------------------------------------
+/** Le professeur de français de la 6e 1 (compte 15) met en ligne un cours (texte + lien) et un exercice de trois questions (choix, réponse courte, nombre). */
+function contenusEnLigne() {
+    const sortie = tinker(`
+        // E-learning « sur demande » (18/12/2026) : activé comme le ferait le super administrateur (fiche 1-20).
+        app(App\\Domaine\\Socle\\Services\\Parametres::class)->definir('modules.actives', ['elearning'], 1);
+        app(App\\Domaine\\Socle\\Services\\EntiteCourante::class)->pour(1, function () {
+            setPermissionsTeamId(1);
+            $prof = App\\Domaine\\Comptes\\Modeles\\User::query()->find(15);
+            Illuminate\\Support\\Facades\\Auth::setUser($prof);
+            $groupe = '1-'.App\\Domaine\\Pedagogie\\Modeles\\Classe::query()->findOrFail(29)->niveau_id;
+            $coursEnLigne = app(App\\Domaine\\Elearning\\Services\\CoursEnLigne::class);
+            $cours = $coursEnLigne->enregistrer(null, ['groupe' => $groupe, 'classes' => [29], 'titre' => 'Leçon 3 : le conte africain',
+                'contenu' => 'Le conte commence souvent par « Il était une fois ». Un personnage principal affronte une épreuve ; la fin donne une leçon de vie : la morale.',
+                'liens' => [['lien' => 'https://fr.wikipedia.org/wiki/Conte', 'titre' => 'Le conte, sur Wikipédia']]],
+                [], [], $prof);
+            $coursEnLigne->publier($cours, $prof);
+            $exercices = app(App\\Domaine\\Elearning\\Services\\ExercicesEnLigne::class);
+            $exercice = $exercices->enregistrer(null, ['groupe' => $groupe, 'classes' => [29], 'cours_id' => $cours->id, 'titre' => 'Le conte : vérifiez vos acquis',
+                'essais' => '2', 'questions' => [
+                    ['type' => 'choix', 'points' => '1', 'enonce' => 'Comment commence souvent un conte ?', 'explication' => 'Cette formule place l’histoire hors du temps réel.', 'choix' => [
+                        ['libelle' => '« Il était une fois… »', 'correct' => true], ['libelle' => '« Cher ami… »', 'correct' => false], ['libelle' => '« Hier soir, au marché… »', 'correct' => false]]],
+                    ['type' => 'courte', 'points' => '2', 'enonce' => 'Comment appelle-t-on la leçon de vie donnée à la fin d’un conte ?', 'explication' => 'La morale tire la leçon de l’histoire.',
+                        'acceptees' => ['la morale', 'morale']],
+                    ['type' => 'nombre', 'points' => '1', 'enonce' => 'Le conte compte 3 épreuves de 4 pages chacune. Combien de pages en tout ?', 'explication' => '3 × 4 = 12.',
+                        'valeur' => '12'],
+                ]], $prof);
+            $exercices->publier($exercice, $prof);
+        });
+        echo 'ok';`);
+    if (!sortie.includes('ok')) throw new Error('Cours en ligne non créés.');
+}
+
+async function coursEnLigne(navigateur, mdp) {
+    contenusEnLigne();
+    const page = await parent(navigateur, mdp, 'en-ligne');
+    await capturer(page, `${P}/7-08-1.png`, { defiler: false });
+    await page.getByRole('link', { name: 'Faire l’exercice' }).first().click();
+    await page.waitForLoadState('networkidle');
+    await page.getByLabel('« Il était une fois… »').check();
+    // Réponse courte et nombre (18/12/2026) : les deux champs écrits, dans l'ordre des questions.
+    const ecrits = page.locator('form input[type="text"]');
+    await ecrits.nth(0).fill('La Morale');
+    await ecrits.nth(1).fill('15');
+    const envoyer = page.getByRole('button', { name: 'Envoyer mes réponses' });
+    await envoyer.scrollIntoViewIfNeeded();
+    await attendre(page, 400);
+    await capturer(page, `${P}/7-08-2.png`, { defiler: false, marques: [{ cible: envoyer, n: 5, pastille: 'haut' }] });
+    await Promise.all([page.waitForLoadState('networkidle'), envoyer.click()]);
+    await attendre(page, 800);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await capturer(page, `${P}/7-08-resultat.png`, { defiler: false });
     await page.context().close();
 }

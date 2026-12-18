@@ -197,5 +197,14 @@ return [
     // et les prêts, l'enseignant publie des ressources numériques pour ses classes.
     'bibliotheque.gerer' => ['module' => 'bibliotheque', 'libelle' => 'Tenir la bibliothèque : catalogue, exemplaires, prêts et leurs règles'],
     'bibliotheque.publier' => ['module' => 'bibliotheque', 'libelle' => 'Publier des ressources numériques pour ses classes et ses collègues'],
+    // E-learning (demande du responsable du 17/12/2026) : cours en ligne et exercices QCM des classes.
+    // Demande du 18/12/2026 : ouvrir l'E-learning est le choix du super administrateur (clé réservée,
+    // jamais dans un rôle) ; hors du module, pour pouvoir l'activer quand il est désactivé.
+    'elearning.activer' => ['module' => 'parametres', 'libelle' => 'Activer ou désactiver l’E-learning de l’établissement (super administrateur, Paramètres › E-learning)'],
+    'elearning.publier' => ['module' => 'elearning', 'libelle' => 'Publier des cours en ligne et des exercices notés pour ses classes'],
+    // Demande du 18/12/2026 : l'administration publie pour toutes les classes sans être enseignant ;
+    // le droit se donne aussi à d'autres rôles (Utilisateurs › Rôles).
+    'elearning.gerer' => ['module' => 'elearning', 'libelle' => 'Publier et gérer les cours en ligne et les exercices de toutes les classes et de toutes les matières, sans en être l’enseignant'],
+    'elearning.suivre' => ['module' => 'elearning', 'libelle' => 'Consulter les cours en ligne et les résultats des exercices de toutes les classes'],
     'audit.voir' => ['module' => 'audit', 'libelle' => "Consulter le journal d'audit"],
 ];

@@ -20,6 +20,8 @@ use App\Domaine\Comptes\Modeles\JetonActivation;
 use App\Domaine\Comptes\Modeles\RolePersonnalise;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Comptes\Services\RolesEtPermissions;
+use App\Domaine\Elearning\Modeles\Cours;
+use App\Domaine\Elearning\Modeles\Exercice;
 use App\Domaine\Eleves\Modeles\Bourse;
 use App\Domaine\Eleves\Modeles\DepotPiece;
 use App\Domaine\Eleves\Modeles\DocumentDelivre;
@@ -240,6 +242,8 @@ class AppServiceProvider extends ServiceProvider
             'ressource_bibliotheque' => Ressource::class,
             'exemplaire_bibliotheque' => Exemplaire::class,
             'emprunt_bibliotheque' => Emprunt::class,
+            'elearning_cours' => Cours::class,
+            'elearning_exercice' => Exercice::class,
             'contrat' => Contrat::class,
             'bulletin_paie' => BulletinPaie::class,
             'bourse' => Bourse::class,

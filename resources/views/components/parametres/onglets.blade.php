@@ -5,6 +5,7 @@
         ['route' => 'parametres.entete', 'libelle' => 'En-tête des documents', 'permission' => 'etablissement.entete'],
         ['route' => 'parametres.signatures', 'libelle' => 'Signatures', 'permission' => 'signatures.voir'],
         ['route' => 'parametres.modules', 'libelle' => 'Modules', 'permission' => 'modules.gerer'],
+        ['route' => 'parametres.elearning', 'libelle' => 'E-learning', 'permission' => 'modules.gerer'],
         ['route' => 'parametres.annees', 'libelle' => 'Années scolaires', 'permission' => 'parametres.voir'],
         ['route' => 'parametres.niveaux', 'libelle' => 'Niveaux et séries', 'permission' => 'parametres.voir'],
         ['route' => 'parametres.matieres', 'libelle' => 'Matières', 'permission' => 'parametres.voir'],

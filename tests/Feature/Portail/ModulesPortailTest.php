@@ -131,7 +131,7 @@ class ModulesPortailTest extends EvaluationsTestCase
     {
         $inscription = $this->eleves[0];
         $parent = $this->parent($inscription);
-        $this->basculer(['portail'], false);
+        $this->basculer(['portail'], false); // l'E-learning, qui en dépend, est désactivé par défaut
 
         $this->assertSame([], app(Portail::class)->enfants($parent));
         $this->connecter($parent, $this->entite);

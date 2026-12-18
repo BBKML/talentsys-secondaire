@@ -34,6 +34,9 @@ Ce tableau résume les droits livrés avec la version 1.3. L'administrateur peut
 | Stock et prêts de matériel | Magasinier |
 | Gérer la bibliothèque | Bibliothécaire |
 | Lire la bibliothèque | Tout compte |
+| Mettre en ligne des cours et des exercices | Enseignant (ses classes et ses matières) ; administrateur (toutes les classes, droit qui peut être donné à un autre rôle) |
+| Suivre les cours en ligne et leurs résultats | Censeur, directeur |
+| Activer ou désactiver l'E-learning | Super administrateur seul (le directeur voit l'onglet) |
 | Paramètres | Administrateur, directeur |
 | Créer et modifier les comptes | Administrateur |
 | Consulter les comptes | Administrateur, directeur |

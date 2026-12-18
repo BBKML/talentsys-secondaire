@@ -13,14 +13,13 @@ use App\Domaine\Pedagogie\Modeles\Niveau;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Services\EntiteCourante;
+use App\Domaine\Socle\Support\FichierLisible;
 use Carbon\CarbonImmutable;
-use finfo;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -36,34 +35,21 @@ use Throwable;
 final class Catalogue
 {
     /** Poids maximal d'un document (PDF, image, texte). */
-    public const POIDS_MAXIMUM = 10 * 1024 * 1024;
+    public const POIDS_MAXIMUM = FichierLisible::POIDS_MAXIMUM;
 
     /** Poids maximal d'une vidéo MP4 ou d'un son MP3 (une leçon filmée de 10 à 15 minutes). */
-    public const POIDS_MAXIMUM_MEDIA = 50 * 1024 * 1024;
+    public const POIDS_MAXIMUM_MEDIA = FichierLisible::POIDS_MAXIMUM_MEDIA;
 
     /** Au-delà, un fichier texte n'est pas affiché dans la page : il se télécharge. */
-    public const TEXTE_AFFICHABLE = 300 * 1024;
+    public const TEXTE_AFFICHABLE = FichierLisible::TEXTE_AFFICHABLE;
 
-    /**
-     * Extension => types reconnus par le contenu du fichier (un fichier renommé est refusé).
-     * Seuls les formats que la plateforme sait lire sont acceptés (décision du client du 06/12/2026 :
-     * tout se lit dans la bibliothèque) ; un document Word, PowerPoint ou Excel s'enregistre en PDF.
-     */
-    public const FORMATS = [
-        'pdf' => ['application/pdf'],
-        'txt' => ['text/plain'],
-        'jpg' => ['image/jpeg'],
-        'jpeg' => ['image/jpeg'],
-        'png' => ['image/png'],
-        'mp3' => ['audio/mpeg'],
-        'mp4' => ['video/mp4'],
-    ];
+    /** Formats acceptés : ceux que la plateforme sait lire (FichierLisible, commun aux cours en ligne). */
+    public const FORMATS = FichierLisible::FORMATS;
 
     /** Formats lourds, soumis à POIDS_MAXIMUM_MEDIA. */
-    public const FORMATS_MEDIA = ['mp3', 'mp4'];
+    public const FORMATS_MEDIA = FichierLisible::FORMATS_MEDIA;
 
-    public const MESSAGE_FORMAT = 'Format non accepté : PDF, image JPG ou PNG, texte, MP3 ou MP4. Un document Word, PowerPoint ou Excel '
-        .'s’enregistre d’abord en PDF (Fichier › Enregistrer sous › PDF) pour se lire dans la plateforme.';
+    public const MESSAGE_FORMAT = FichierLisible::MESSAGE_FORMAT;
 
     public function __construct(private readonly EntiteCourante $entiteCourante) {}
 
@@ -317,13 +303,8 @@ final class Catalogue
     public function texte(Ressource $ressource): ?string
     {
         $chemin = $this->cheminFichier($ressource);
-        if ($chemin === null || $ressource->modeLecture() !== 'texte' || Storage::disk('local')->size($chemin) > self::TEXTE_AFFICHABLE) {
-            return null;
-        }
-        $contenu = (string) Storage::disk('local')->get($chemin);
-        $contenu = str_starts_with($contenu, "\xEF\xBB\xBF") ? substr($contenu, 3) : $contenu;
 
-        return mb_check_encoding($contenu, 'UTF-8') ? $contenu : mb_convert_encoding($contenu, 'UTF-8', 'Windows-1252');
+        return $chemin !== null && $ressource->modeLecture() === 'texte' ? FichierLisible::texteAffichable($chemin) : null;
     }
 
     /**
@@ -451,47 +432,13 @@ final class Catalogue
 
     private function lien(mixed $lien): ?string
     {
-        $lien = trim((string) $lien);
-        if ($lien === '') {
-            return null;
-        }
-        if (mb_strlen($lien) > 500 || ! preg_match('~^https?://~i', $lien) || filter_var($lien, FILTER_VALIDATE_URL) === false) {
-            throw new RegleMetierException('Le lien doit être une adresse internet complète, commençant par https://');
-        }
-
-        return $lien;
+        return FichierLisible::lien($lien);
     }
 
     /** @return array{fichier_chemin: string, fichier_nom: string, fichier_taille: int, fichier_type: string} */
     private function stocker(UploadedFile $fichier): array
     {
-        $taille = (int) $fichier->getSize();
-        $extension = mb_strtolower($fichier->getClientOriginalExtension());
-        if (! isset(self::FORMATS[$extension])) {
-            throw new RegleMetierException(self::MESSAGE_FORMAT);
-        }
-        if (in_array($extension, self::FORMATS_MEDIA, true) && $taille > self::POIDS_MAXIMUM_MEDIA) {
-            throw new RegleMetierException('Fichier trop lourd : 50 Mo au plus pour une vidéo ou un son. Découpez la leçon en plusieurs parties, ou publiez-la sur YouTube et donnez son lien.');
-        }
-        if (! in_array($extension, self::FORMATS_MEDIA, true) && $taille > self::POIDS_MAXIMUM) {
-            throw new RegleMetierException('Fichier trop lourd : 10 Mo au plus pour un document. Pour un document scanné, réduisez sa résolution.');
-        }
-        if ($taille === 0) {
-            throw new RegleMetierException('Ce fichier est vide.');
-        }
-        // Type lu dans le contenu du fichier, jamais déduit de son nom.
-        $type = (string) (new finfo(FILEINFO_MIME_TYPE))->file((string) $fichier->getRealPath());
-        if (! in_array($type, self::FORMATS[$extension], true)) {
-            throw new RegleMetierException(self::MESSAGE_FORMAT);
-        }
-        $nom = Str::limit(Str::ascii(pathinfo($fichier->getClientOriginalName(), PATHINFO_FILENAME)), 120, '');
-        $nom = trim((string) preg_replace('/[^A-Za-z0-9 ._-]+/', '-', $nom), ' .-') ?: 'document';
-        $chemin = $fichier->storeAs('bibliotheque/'.$this->entiteCourante->pourSaisie(), Str::uuid().'.'.$extension, 'local');
-        if ($chemin === false) {
-            throw new RegleMetierException('Le fichier n’a pas pu être enregistré : réessayez.');
-        }
-
-        return ['fichier_chemin' => $chemin, 'fichier_nom' => $nom.'.'.$extension, 'fichier_taille' => $taille, 'fichier_type' => $type];
+        return FichierLisible::stocker($fichier, 'bibliotheque/'.$this->entiteCourante->pourSaisie());
     }
 
     /** @return Collection<int, Exemplaire> */

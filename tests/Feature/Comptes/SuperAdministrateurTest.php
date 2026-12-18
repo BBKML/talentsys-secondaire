@@ -9,6 +9,8 @@ use App\Domaine\Socle\Enums\TypeEntite;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Services\Entites;
+use App\Domaine\Socle\Services\Modules;
+use App\Domaine\Socle\Services\Parametres;
 use App\Livewire\Utilisateurs\ListeUtilisateurs;
 use Livewire\Livewire;
 use Tests\FeatureTestCase;
@@ -40,7 +42,9 @@ class SuperAdministrateurTest extends FeatureTestCase
             $this->lycee->id => ['super_administrateur'],
         ], $this->admin->attributions()->all());
 
-        // Inscriptions, documents… : tout le menu, et les écrans s'ouvrent.
+        // Inscriptions, documents… : tout le menu, et les écrans s'ouvrent. L'E-learning est « sur
+        // demande » (18/12/2026) : activé ici pour que tous les modules le soient.
+        app(Parametres::class)->definir(Modules::ACTIVES, ['elearning'], $this->college->id);
         $this->connecter($this->admin, $this->college);
         // Une entrée par écran : deux entrées vers le même écran ou du même nom n'en font qu'une ; sans
         // fiche du personnel, pas d'écran propre à une personne (son cahier de textes).

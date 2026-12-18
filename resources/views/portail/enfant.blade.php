@@ -1,5 +1,5 @@
 @php
-    $titres = ['notes' => 'Notes et bulletins', 'cours' => 'Cours et devoirs', 'vie-scolaire' => 'Vie scolaire', 'paiements' => 'Paiements', 'clubs' => 'Clubs', 'dossier' => 'Dossier d’inscription', 'calendrier' => 'Calendrier', 'contacts' => 'Contacts utiles'];
+    $titres = ['notes' => 'Notes et bulletins', 'cours' => 'Cours et devoirs', 'en-ligne' => 'Cours en ligne', 'vie-scolaire' => 'Vie scolaire', 'paiements' => 'Paiements', 'clubs' => 'Clubs', 'dossier' => 'Dossier d’inscription', 'calendrier' => 'Calendrier', 'contacts' => 'Contacts utiles'];
 @endphp
 @extends('layouts.portail')
 @section('titre', ($titres[$rubrique] ?? 'Notes').' · '.$eleve->prenoms.' '.$eleve->nom)
@@ -154,6 +154,141 @@
             <p class="text-courant font-semibold">Ni travail à faire ni emploi du temps publié pour l’instant.</p>
         </div>
         @endif
+    @elseif ($rubrique === 'en-ligne')
+    {{-- E-learning (demande du 17/12/2026). Demande du 18/12/2026 : une carte par matière (avec beaucoup de
+         cours, tout se mélangeait) ; ce qui est à faire reste en tête, toutes matières. Sans JavaScript. --}}
+    @php
+        $lienRubrique = 'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-champ border border-trait-fort bg-white px-4 font-semibold text-texte no-underline hover:bg-survol';
+        $matiereOuverte = $enLigne['matiere'];
+        $lienEnLigne = fn (?int $matiere = null) => route('portail.enfant', array_filter(['eleve' => $eleve->id, 'rubrique' => 'en-ligne', 'matiere' => $matiere]));
+        $actionExercice = fn (array $ligne) => match (true) {
+            ! $ligne['commence'] => 'Voir',
+            $ligne['ouvert'] && $ligne['restants'] > 0 => match ($ligne['exercice']->nature) {
+                'interrogation' => 'Commencer l’interrogation',
+                'devoir' => 'Rendre le devoir',
+                default => $ligne['essais_faits'] > 0 ? 'Refaire' : 'Faire l’exercice',
+            },
+            default => $ligne['resultats'] && $ligne['essais_faits'] > 0 ? 'Voir la correction' : 'Voir',
+        };
+        $quand = fn ($exo) => $exo->ouvre_le?->translatedFormat('l j F').', de '.$exo->ouvre_le?->format('H\hi').' à '.$exo->date_limite?->format('H\hi');
+    @endphp
+    @if ($matiereOuverte === null)
+        @if ($enLigne['a_faire']->isNotEmpty())
+            <section class="flex flex-col gap-3 rounded-panneau border border-ocre-100 bg-ocre-50 p-5">
+                <h2 class="flex items-center gap-2 text-intertitre leading-7 font-semibold"><span class="size-2.5 rounded-full bg-ocre-500" aria-hidden="true"></span>À faire</h2>
+                <ul class="flex flex-col gap-2">
+                    @foreach ($enLigne['a_faire'] as $ligne)
+                        @php $exo = $ligne['exercice']; @endphp
+                        <li class="flex flex-wrap items-center justify-between gap-3 rounded-champ border border-trait bg-white px-4 py-3">
+                            <div class="flex min-w-0 flex-col gap-0.5 text-courant">
+                                <span class="text-sm text-texte-2">{{ $exo->matiere->libelle }}@if ($exo->notee()) · {{ $exo->libelleNature() }}@endif · {{ $exo->questions_count }} question{{ $exo->questions_count > 1 ? 's' : '' }}</span>
+                                <span class="font-semibold">{{ $exo->titre }}</span>
+                                @if (! $ligne['commence'])
+                                    <span class="text-sm font-medium text-ocre-700">{{ ucfirst($quand($exo)) }} ({{ $exo->duree }} minutes)</span>
+                                @elseif ($exo->date_limite)
+                                    <span class="text-sm font-medium text-ocre-700">{{ $exo->nature === 'interrogation' ? 'En cours, jusqu’à '.$exo->date_limite->format('H\hi') : 'Avant le '.$exo->date_limite->translatedFormat('l j F à H\hi') }}</span>
+                                @endif
+                            </div>
+                            <a href="{{ route('portail.elearning.exercice', ['eleve' => $eleve->id, 'exercice' => $exo->id]) }}" class="{{ $lienRubrique }}">{{ $actionExercice($ligne) }}</a>
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
+
+        @if ($enLigne['matieres'] === [])
+            <div class="flex flex-col items-center gap-2 rounded-panneau border border-trait bg-white px-6 py-10 text-center shadow-pose">
+                <p class="text-courant font-semibold">Aucun cours ni exercice en ligne pour l’instant.</p>
+                <p class="text-courant text-texte-2">Ils apparaîtront ici dès que les professeurs de la classe en mettront en ligne.</p>
+            </div>
+        @else
+            <section class="flex flex-col gap-3" aria-labelledby="titre-matieres">
+                <h2 id="titre-matieres" class="text-intertitre leading-7 font-semibold">Matières</h2>
+                <ul class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    @foreach ($enLigne['matieres'] as $carteMatiere)
+                        <li>
+                            <a href="{{ $lienEnLigne($carteMatiere['id']) }}" class="group flex h-full items-start gap-3 rounded-panneau border border-trait bg-white p-4 text-texte no-underline shadow-pose transition hover:border-encre-300 hover:shadow-[0_4px_14px_rgb(23_28_38/0.08)]">
+                                <span class="flex size-12 shrink-0 items-center justify-center rounded-champ bg-encre-50 text-intertitre font-bold text-encre-700" aria-hidden="true">{{ $carteMatiere['sigle'] }}</span>
+                                <span class="flex min-w-0 flex-1 flex-col gap-1">
+                                    <span class="text-intertitre leading-6 font-semibold">{{ $carteMatiere['libelle'] }}</span>
+                                    <span class="text-sm text-texte-2">{{ $carteMatiere['cours'] }} cours · {{ $carteMatiere['exercices'] }} exercice{{ $carteMatiere['exercices'] > 1 ? 's' : '' }}</span>
+                                    <span class="flex flex-wrap gap-1.5">
+                                        @if ($carteMatiere['a_faire'] > 0)
+                                            <span class="inline-flex h-6 items-center rounded-full bg-ocre-50 px-2.5 text-sm font-semibold text-ocre-700">{{ $carteMatiere['a_faire'] }} à faire</span>
+                                        @endif
+                                        @if ($carteMatiere['nouveaux'] > 0)
+                                            <span class="inline-flex h-6 items-center rounded-full bg-encre-50 px-2.5 text-sm font-semibold text-encre-700">{{ $carteMatiere['nouveaux'] }} nouveau{{ $carteMatiere['nouveaux'] > 1 ? 'x' : '' }}</span>
+                                        @endif
+                                    </span>
+                                </span>
+                                <x-ui.icone nom="chevron-droite" class="mt-1 text-texte-3 transition group-hover:translate-x-0.5 group-hover:text-encre-600" />
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
+    @else
+        <div class="flex flex-col gap-1">
+            <a href="{{ $lienEnLigne() }}" class="inline-flex min-h-11 w-fit items-center gap-1.5 text-courant font-medium text-encre-700 no-underline hover:underline">
+                <x-ui.icone nom="chevron-gauche" taille="size-4" />Toutes les matières
+            </a>
+            <h2 class="text-fenetre font-semibold">{{ $matiereOuverte['libelle'] }}</h2>
+        </div>
+
+        @if ($enLigne['exercices']->isNotEmpty())
+            <section class="flex flex-col gap-3 rounded-panneau border border-trait bg-white p-5 shadow-pose">
+                <h3 class="text-intertitre leading-7 font-semibold">Exercices</h3>
+                <ul class="flex flex-col divide-y divide-trait-doux">
+                    @foreach ($enLigne['exercices'] as $ligne)
+                        @php
+                            $exo = $ligne['exercice'];
+                            $note = $ligne['meilleure'] !== null ? str_replace('.', ',', $ligne['meilleure']).' / 20' : null;
+                        @endphp
+                        <li class="flex flex-wrap items-center justify-between gap-3 py-3">
+                            <div class="flex min-w-0 flex-col gap-0.5 text-courant">
+                                <span class="font-semibold">{{ $exo->titre }}</span>
+                                <span class="text-sm">
+                                    @if ($exo->notee())<span class="font-medium text-encre-700">{{ $exo->libelleNature() }}</span> · @endif
+                                    @if ($note !== null)
+                                        <span class="font-semibold text-succes">{{ $exo->notee() ? 'Note' : 'Fait' }} : {{ $note }}</span>
+                                        @if ($ligne['restants'] > 0 && $ligne['ouvert']) · {{ $ligne['restants'] }} essai{{ $ligne['restants'] > 1 ? 's' : '' }} restant{{ $ligne['restants'] > 1 ? 's' : '' }}@endif
+                                    @elseif ($ligne['en_attente'])
+                                        <span class="font-semibold text-texte-2">{{ $exo->notee() ? 'Copie rendue : note à venir' : 'Envoyé : en attente de la correction de l’enseignant' }}</span>
+                                    @elseif (! $ligne['commence'])
+                                        <span class="font-semibold text-ocre-700">{{ ucfirst($quand($exo)) }}</span>
+                                    @elseif ($ligne['ouvert'])
+                                        <span class="font-semibold text-ocre-700">À faire</span>@if ($exo->date_limite) {{ $exo->nature === 'interrogation' ? 'jusqu’à '.$exo->date_limite->format('H\hi') : 'avant le '.$exo->date_limite->translatedFormat('l j F à H\hi') }}@endif
+                                    @else
+                                        <span class="text-texte-2">{{ $exo->notee() ? 'Non rendu' : 'Date limite passée : non fait' }}</span>
+                                    @endif
+                                    <span class="text-texte-2"> · {{ $exo->questions_count }} question{{ $exo->questions_count > 1 ? 's' : '' }}</span>
+                                </span>
+                            </div>
+                            <a href="{{ route('portail.elearning.exercice', ['eleve' => $eleve->id, 'exercice' => $exo->id]) }}" class="{{ $lienRubrique }}">{{ $actionExercice($ligne) }}</a>
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
+
+        @if ($enLigne['cours']->isNotEmpty())
+            <section class="flex flex-col gap-3 rounded-panneau border border-trait bg-white p-5 shadow-pose">
+                <h3 class="text-intertitre leading-7 font-semibold">Cours</h3>
+                <ul class="flex flex-col divide-y divide-trait-doux">
+                    @foreach ($enLigne['cours'] as $coursLigne)
+                        <li class="flex flex-wrap items-center justify-between gap-3 py-3">
+                            <div class="flex min-w-0 flex-col gap-0.5 text-courant">
+                                <span class="font-semibold">{{ $coursLigne->titre }}</span>
+                                <span class="text-sm text-texte-2">Mis en ligne le {{ $coursLigne->publie_le->translatedFormat('j F') }}@if ($coursLigne->supports_count > 0) · {{ $coursLigne->supports_count }} support{{ $coursLigne->supports_count > 1 ? 's' : '' }}@endif</span>
+                            </div>
+                            <a href="{{ route('portail.elearning.cours', ['eleve' => $eleve->id, 'cours' => $coursLigne->id]) }}" class="{{ $lienRubrique }}">Ouvrir le cours</a>
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
+    @endif
     @elseif ($rubrique === 'vie-scolaire')
     @if ($activites->isNotEmpty())
         <section id="activites" class="flex scroll-mt-32 flex-col gap-3 rounded-panneau border border-trait bg-white p-5 shadow-pose">

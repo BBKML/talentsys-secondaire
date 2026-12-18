@@ -1,0 +1,305 @@
+<?php
+
+namespace App\Livewire\Elearning;
+
+use App\Domaine\CahierTextes\Modeles\Chapitre;
+use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Elearning\Modeles\Cours;
+use App\Domaine\Elearning\Modeles\Support;
+use App\Domaine\Elearning\Services\CoursEnLigne;
+use App\Domaine\Elearning\Services\ExercicesEnLigne;
+use App\Domaine\Elearning\Services\MatieresEnLigne;
+use App\Domaine\Socle\Exceptions\RegleMetierException;
+use App\Domaine\Socle\Modeles\AnneeScolaire;
+use App\Domaine\Socle\Support\FichierLisible;
+use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\Url;
+use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
+
+/**
+ * E-learning, espace du personnel (demande du responsable du 17/12/2026) : l'enseignant met en ligne ses
+ * leçons et ses exercices pour ses classes ; le censeur et le directeur suivent tout, sans modifier.
+ * Demande du 18/12/2026 : l'écran s'ouvre sur les cartes des matières ; une carte ouvre les cours et
+ * les exercices de la matière. Un cours porte un texte et plusieurs supports (fichiers et liens).
+ * Toute écriture passe par les services CoursEnLigne et ExercicesEnLigne.
+ */
+class CoursEtExercices extends Component
+{
+    use WithFileUploads;
+
+    public const ONGLETS = ['cours' => 'Cours', 'exercices' => 'Exercices'];
+
+    #[Url]
+    public string $onglet = 'cours';
+
+    /** Matière ouverte (carte choisie) ; null : les cartes des matières. */
+    #[Url(except: null)]
+    public ?int $matiere = null;
+
+    /** Filtre des classes, dans la matière ouverte. */
+    #[Url(except: null)]
+    public ?int $classe = null;
+
+    public bool $panneau = false;
+
+    #[Locked]
+    public ?int $coursEdite = null;
+
+    /** @var array<string, mixed> */
+    public array $fiche = [];
+
+    /** @var list<string> */
+    public array $classesChoisies = [];
+
+    /** @var array<int, TemporaryUploadedFile> fichiers envoyés pour le cours */
+    public array $fichiers = [];
+
+    /** @var array<int, TemporaryUploadedFile> dernier choix de fichiers, ajouté aux précédents */
+    public array $ajoutFichiers = [];
+
+    /** @var array<int|string, string> titre facultatif de chaque fichier envoyé */
+    public array $titresFichiers = [];
+
+    /** @var list<array{lien: string, titre: string}> liens ajoutés au cours */
+    public array $liens = [];
+
+    /** @var array<int|string, string> titre des supports déjà enregistrés (identifiant => titre) */
+    public array $titresSupports = [];
+
+    /** @var list<int> supports du cours à retirer à l'enregistrement */
+    public array $supportsARetirer = [];
+
+    public function mount(): void
+    {
+        abort_unless($this->peutPublier() || $this->utilisateur()->can('elearning.suivre'), 403);
+        if (! array_key_exists($this->onglet, self::ONGLETS)) {
+            $this->onglet = 'cours';
+        }
+    }
+
+    public function changerOnglet(string $onglet): void
+    {
+        $this->onglet = array_key_exists($onglet, self::ONGLETS) ? $onglet : 'cours';
+    }
+
+    /** Revenir aux cartes des matières. */
+    public function toutesLesMatieres(): void
+    {
+        $this->matiere = null;
+        $this->classe = null;
+        $this->onglet = 'cours';
+    }
+
+    public function nouveauCours(): void
+    {
+        abort_unless($this->peutPublier(), 403);
+        $groupes = collect(app(CoursEnLigne::class)->groupesDe($this->utilisateur()));
+        // Dans une matière ouverte, le cours est d'abord proposé pour elle.
+        $premier = $groupes->firstWhere('matiere_id', $this->matiere) ?? $groupes->first();
+        $this->fiche = ['groupe' => $premier['cle'] ?? '', 'chapitre_id' => '', 'titre' => '', 'contenu' => ''];
+        $this->classesChoisies = $premier !== null && count($premier['classes']) === 1 ? array_map('strval', array_keys($premier['classes'])) : [];
+        $this->ouvrir(null);
+        $this->liens = [['lien' => '', 'titre' => '']];
+    }
+
+    public function editerCours(int $id): void
+    {
+        $cours = app(CoursEnLigne::class)->pourEcran($this->utilisateur())->findOrFail($id);
+        abort_unless(app(CoursEnLigne::class)->peutModifier($this->utilisateur(), $cours), 403);
+        $this->fiche = [
+            'groupe' => $cours->matiere_id.'-'.$cours->niveau_id, 'chapitre_id' => (string) ($cours->chapitre_id ?? ''),
+            'titre' => $cours->titre, 'contenu' => (string) $cours->contenu,
+        ];
+        $this->classesChoisies = $cours->classes->pluck('id')->map(fn ($id) => (string) $id)->all();
+        $this->ouvrir($cours->id);
+        $this->titresSupports = $cours->supports()->get()->mapWithKeys(fn ($support) => [$support->id => (string) $support->titre])->all();
+        $this->liens = [];
+    }
+
+    /** Autre matière ou niveau : les classes et la leçon choisies ne valent plus. */
+    public function updatedFicheGroupe(): void
+    {
+        $groupe = collect(app(CoursEnLigne::class)->groupesDe($this->utilisateur()))->firstWhere('cle', (string) ($this->fiche['groupe'] ?? ''));
+        $this->classesChoisies = $groupe !== null && count($groupe['classes']) === 1 ? array_map('strval', array_keys($groupe['classes'])) : [];
+        $this->fiche['chapitre_id'] = '';
+    }
+
+    public function ajouterLien(): void
+    {
+        if (count($this->liens) < Support::MAXIMUM) {
+            $this->liens[] = ['lien' => '', 'titre' => ''];
+        }
+    }
+
+    public function retirerLien(int $rang): void
+    {
+        if (isset($this->liens[$rang])) {
+            array_splice($this->liens, $rang, 1);
+        }
+    }
+
+    /** Fichiers choisis : ils s'ajoutent à ceux déjà choisis (plusieurs envois possibles). */
+    public function updatedAjoutFichiers(): void
+    {
+        $this->validate(['ajoutFichiers.*' => ['file', 'max:'.intdiv(FichierLisible::POIDS_MAXIMUM_MEDIA, 1024)]], [
+            'ajoutFichiers.*.max' => 'Fichier trop lourd : 50 Mo au plus pour une vidéo ou un son, 10 Mo pour un document.',
+            'ajoutFichiers.*.uploaded' => 'Un fichier n’a pas pu être envoyé : 50 Mo au plus pour une vidéo ou un son, 10 Mo pour un document.',
+        ]);
+        foreach ($this->ajoutFichiers as $fichier) {
+            if (count($this->fichiers) < Support::MAXIMUM) {
+                $this->fichiers[] = $fichier;
+            }
+        }
+        $this->ajoutFichiers = [];
+    }
+
+    /** Fichier choisi par erreur : il ne part pas avec le cours. */
+    public function retirerFichierEnvoye(int $rang): void
+    {
+        if (isset($this->fichiers[$rang])) {
+            unset($this->fichiers[$rang], $this->titresFichiers[$rang]);
+            $this->fichiers = array_values($this->fichiers);
+            $this->titresFichiers = array_values($this->titresFichiers);
+        }
+    }
+
+    /** Support enregistré à retirer (effacé à l'enregistrement du cours ; « Garder » l'annule). */
+    public function basculerSupport(int $id): void
+    {
+        $this->supportsARetirer = in_array($id, $this->supportsARetirer, true)
+            ? array_values(array_diff($this->supportsARetirer, [$id]))
+            : [...$this->supportsARetirer, $id];
+    }
+
+    public function enregistrerCours(CoursEnLigne $service): void
+    {
+        // Plafond commun ici (50 Mo) ; le service applique ensuite 10 Mo aux documents.
+        $this->validate(['fichiers.*' => ['file', 'max:'.intdiv(FichierLisible::POIDS_MAXIMUM_MEDIA, 1024)]], [
+            'fichiers.*.max' => 'Fichier trop lourd : 50 Mo au plus pour une vidéo ou un son, 10 Mo pour un document.',
+            'fichiers.*.uploaded' => 'Un fichier n’a pas pu être envoyé : 50 Mo au plus pour une vidéo ou un son, 10 Mo pour un document.',
+        ]);
+        try {
+            $cours = $this->coursEdite ? $service->pourEcran($this->utilisateur())->findOrFail($this->coursEdite) : null;
+            $enregistre = $service->enregistrer($cours, $this->fiche + [
+                'classes' => $this->classesChoisies, 'liens' => $this->liens,
+                'titres_fichiers' => $this->titresFichiers, 'titres_supports' => $this->titresSupports,
+            ], $this->fichiers, $this->supportsARetirer, $this->utilisateur());
+        } catch (RegleMetierException $erreur) {
+            $this->addError('panneau', $erreur->getMessage());
+
+            return;
+        }
+        $this->fermerPanneau();
+        $this->dispatch('notifier', message: $enregistre->etat() === Cours::BROUILLON
+            ? 'Cours enregistré. Cliquez sur « Mettre en ligne » quand il est prêt : les élèves le verront alors sur leur portail.'
+            : 'Cours modifié : les élèves voient déjà la nouvelle version.');
+    }
+
+    public function publierCours(int $id, CoursEnLigne $service): void
+    {
+        $this->agir(fn () => $service->publier($service->pourEcran($this->utilisateur())->findOrFail($id), $this->utilisateur()), 'Cours en ligne : les élèves des classes choisies le trouvent sur leur portail.');
+    }
+
+    public function retirerCours(int $id, CoursEnLigne $service): void
+    {
+        $this->agir(fn () => $service->retirer($service->pourEcran($this->utilisateur())->findOrFail($id), $this->utilisateur()), 'Cours retiré du portail. Rien n’est effacé : vous pouvez le remettre en ligne.');
+    }
+
+    public function publierExercice(int $id, ExercicesEnLigne $service): void
+    {
+        $this->agir(fn () => $service->publier($service->pourEcran($this->utilisateur())->findOrFail($id), $this->utilisateur()), 'Exercice en ligne : les élèves des classes choisies peuvent le faire.');
+    }
+
+    public function retirerExercice(int $id, ExercicesEnLigne $service): void
+    {
+        $this->agir(fn () => $service->retirer($service->pourEcran($this->utilisateur())->findOrFail($id), $this->utilisateur()), 'Exercice retiré du portail. Les notes déjà obtenues restent.');
+    }
+
+    public function fermerPanneau(): void
+    {
+        $this->panneau = false;
+        $this->coursEdite = null;
+        $this->viderSupports();
+        $this->resetErrorBag();
+    }
+
+    public function render(CoursEnLigne $cours, ExercicesEnLigne $exercices, MatieresEnLigne $matieres)
+    {
+        $utilisateur = $this->utilisateur();
+        $suivi = $cours->voitTout($utilisateur);
+        $groupes = $this->peutPublier() ? $cours->groupesDe($utilisateur) : [];
+        $groupe = collect($groupes)->firstWhere('cle', (string) ($this->fiche['groupe'] ?? ''));
+        $annee = AnneeScolaire::active();
+        $cartes = $matieres->pourEcran($utilisateur);
+        $carte = $this->matiere !== null ? collect($cartes)->firstWhere('id', $this->matiere) : null;
+        $coursEnCours = $this->panneau && $this->coursEdite ? $cours->pourEcran($utilisateur)->with('supports')->find($this->coursEdite) : null;
+
+        return view('livewire.elearning.cours-et-exercices', [
+            'onglets' => self::ONGLETS,
+            'peutPublier' => $this->peutPublier(),
+            'suivi' => $suivi,
+            'groupes' => $groupes,
+            'groupe' => $groupe,
+            'cartes' => $cartes,
+            'carte' => $carte,
+            'lecons' => $this->panneau && $groupe !== null && $annee !== null
+                ? Chapitre::query()->where('annee_scolaire_id', $annee->id)->where('niveau_id', $groupe['niveau_id'])->where('matiere_id', $groupe['matiere_id'])->orderBy('ordre')->get()
+                : collect(),
+            'coursEnCours' => $coursEnCours,
+            'listeCours' => $carte !== null && $this->onglet === 'cours'
+                ? $cours->pourEcran($utilisateur, $this->classe, $carte['id'])->with('supports')->withCount('exercices')->orderByDesc('updated_at')->limit(200)->get() : collect(),
+            'listeExercices' => $carte !== null && $this->onglet === 'exercices'
+                ? $exercices->pourEcran($utilisateur, $this->classe, $carte['id'])->orderByDesc('updated_at')->limit(200)->get() : collect(),
+            'classesFiltre' => $carte !== null ? $matieres->classes($utilisateur, $carte['id']) : [],
+            'service' => $cours,
+            'utilisateur' => $utilisateur,
+            'maximumSupports' => Support::MAXIMUM,
+        ])->title($carte !== null ? $carte['libelle'].' · Cours en ligne' : 'Cours en ligne');
+    }
+
+    private function ouvrir(?int $coursId): void
+    {
+        $this->resetErrorBag();
+        $this->coursEdite = $coursId;
+        $this->viderSupports();
+        $this->panneau = true;
+    }
+
+    private function viderSupports(): void
+    {
+        $this->fichiers = [];
+        $this->ajoutFichiers = [];
+        $this->titresFichiers = [];
+        $this->liens = [];
+        $this->titresSupports = [];
+        $this->supportsARetirer = [];
+    }
+
+    private function agir(callable $action, string $message): void
+    {
+        try {
+            $action();
+        } catch (RegleMetierException $erreur) {
+            $this->dispatch('notifier', ton: 'erreur', message: $erreur->getMessage());
+
+            return;
+        }
+        $this->dispatch('notifier', message: $message);
+    }
+
+    private function peutPublier(): bool
+    {
+        return app(CoursEnLigne::class)->peutPublier($this->utilisateur());
+    }
+
+    private function utilisateur(): User
+    {
+        $utilisateur = Auth::user();
+        abort_unless($utilisateur instanceof User, 403);
+
+        return $utilisateur;
+    }
+}

@@ -17,6 +17,8 @@ use App\Domaine\Pedagogie\Services\Classes;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Modeles\Periode;
 use App\Domaine\Socle\Services\EntiteCourante;
+use App\Domaine\Socle\Services\Modules;
+use App\Domaine\Socle\Services\Parametres;
 use Illuminate\Testing\TestResponse;
 use Livewire\Mechanisms\HandleRequests\HandleRequests;
 use Spatie\Permission\PermissionRegistrar;
@@ -257,6 +259,43 @@ class ActionsLivewireTest extends FeatureTestCase
         $reponse = $this->action($bibliothecaire, $entite, route('bibliotheque', ['onglet' => 'prets']), 'bibliotheque.bibliotheque', 'ouvrirRegles')->assertOk();
         $this->assertStringContainsString('Durée d’un prêt', (string) $reponse->json('components.0.effects.html'));
         $this->action($this->creerUtilisateur($entite, 'secretaire'), $entite, route('bibliotheque'), 'bibliotheque.bibliotheque', 'ouvrirRegles')->assertForbidden();
+    }
+
+    public function test_les_cours_en_ligne_par_la_vraie_requete(): void
+    {
+        $entite = $this->creerEntite();
+        $this->creerAnnee();
+        $censeur = $this->creerUtilisateur($entite, 'censeur');
+        app(Parametres::class)->definir(Modules::ACTIVES, ['elearning'], $entite->id); // module « sur demande »
+
+        // Le suivi (droit « elearning.suivre », rétabli à chaque requête) voit les cartes des matières, sans rien créer.
+        $html = (string) $this->action($censeur, $entite, route('elearning'), 'elearning.cours-et-exercices', 'toutesLesMatieres')->assertOk()->json('components.0.effects.html');
+        $this->assertStringContainsString('Les matières apparaîtront ici dès que les enseignants', $html);
+        $this->assertStringNotContainsString('Nouveau cours', $html);
+    }
+
+    /**
+     * Paramètres › E-learning (18/12/2026) : seul le super administrateur l'active, à chaque requête.
+     * Une requête /livewire/update par test : la seconde ne rejouerait pas les middlewares.
+     */
+    public function test_l_onglet_elearning_par_la_vraie_requete(): void
+    {
+        $entite = $this->creerEntite();
+        $this->creerAnnee();
+
+        $this->action($this->creerUtilisateur($entite, 'super_administrateur'), $entite, route('parametres.elearning'), 'parametres.elearning', 'basculer', [true])->assertOk();
+        $this->app->forgetScopedInstances();
+        $this->assertTrue(app(Modules::class)->actif('elearning', $entite->id));
+    }
+
+    public function test_le_directeur_n_active_pas_l_elearning_par_la_vraie_requete(): void
+    {
+        $entite = $this->creerEntite();
+        $this->creerAnnee();
+
+        $this->action($this->creerUtilisateur($entite, 'directeur'), $entite, route('parametres.elearning'), 'parametres.elearning', 'basculer', [true])->assertForbidden();
+        $this->app->forgetScopedInstances();
+        $this->assertFalse(app(Modules::class)->actif('elearning', $entite->id));
     }
 
     public function test_la_cloche_fonctionne_sur_toutes_les_pages(): void

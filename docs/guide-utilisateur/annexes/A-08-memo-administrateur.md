@@ -22,6 +22,7 @@ roles: administrateur
 
 - Recopier un appel fait sur papier (fiche 3-02).
 - Consulter le journal d'audit (fiche 8-10).
+- Mettre en ligne un cours ou un exercice pour n'importe quelle classe : **Cours en ligne**, dans « Aussi » (fiche 8-11). L'E-learning doit avoir été activé par le super administrateur (fiche 1-20).
 
 ## En fin d'année
 

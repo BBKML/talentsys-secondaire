@@ -2,6 +2,7 @@
 
 namespace App\Domaine\Portail\Support;
 
+use App\Domaine\Elearning\Services\CoursEnLigne;
 use App\Domaine\Eleves\Modeles\Eleve;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Portail\Services\Portail;
@@ -17,6 +18,8 @@ final class MenuPortail
     public const RUBRIQUES = [
         'notes' => ['Notes', 'crayon'],
         'cours' => ['Cours et devoirs', 'cahier'],
+        // E-learning (demande du 17/12/2026) : cours en ligne et exercices de la classe.
+        'en-ligne' => ['Cours en ligne', 'lecture'],
         'vie-scolaire' => ['Vie scolaire', 'appel'],
         'paiements' => ['Paiements', 'caisse'],
         // Demande du client du 07/12/2026 : clubs rejoints depuis le portail, pièces du dossier envoyées en ligne.
@@ -35,6 +38,7 @@ final class MenuPortail
     public const MODULES = [
         'notes' => ['notes'],
         'cours' => ['cahier-textes', 'emplois-du-temps'],
+        'en-ligne' => ['elearning'],
         'paiements' => ['frais'],
         'clubs' => ['clubs'],
     ];
@@ -89,6 +93,10 @@ final class MenuPortail
             $modules = $portail->modules($enfant['inscription']);
             foreach (self::RUBRIQUES as $cle => [$libelle, $icone]) {
                 if (! self::visible($cle, $enfant['financier'], $modules)) {
+                    continue;
+                }
+                // Rubrique « Cours en ligne » : seulement quand un enseignant a mis quelque chose en ligne pour la classe.
+                if ($cle === 'en-ligne' && ! app(CoursEnLigne::class)->aDuContenu($enfant['inscription'])) {
                     continue;
                 }
                 $entrees[] = ['cle' => $cle, 'libelle' => $libelle, 'icone' => $icone,
