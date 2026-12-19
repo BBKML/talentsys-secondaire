@@ -178,4 +178,19 @@ return [
         // L'écran se protège dans le composant (publier ou suivre) : son adresse est déclarée ici.
         'routes' => ['elearning'],
     ],
+    'forum' => [
+        'libelle' => 'Forum',
+        'description' => 'Groupes de discussion de chaque classe, des enseignants et du personnel, surveillés par l’établissement.',
+        // Aucune imposée : le personnel s'en sert sans le portail ; les élèves écrivent depuis le portail.
+        'dependances' => [],
+        // Demande du 18/12/2026 : l'établissement choisit d'ouvrir le forum ou non. Désactivé tant que le
+        // super administrateur ne l'a pas activé dans Paramètres › Forum ; lui seul le bascule.
+        'sur_demande' => true,
+        'droit' => 'forum.activer',
+        'onglet' => 'parametres.forum',
+        // Liste fermée : « forum.activer » reste hors du module, sinon on ne pourrait plus l'activer.
+        'permissions' => ['forum.gerer', 'forum.moderer'],
+        // Écrans du personnel et pages du portail : chacun vérifie ensuite que le compte voit le groupe.
+        'routes' => ['forum', 'portail.forum'],
+    ],
 ];

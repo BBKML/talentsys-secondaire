@@ -185,6 +185,46 @@ mettre à jour.
   (saisies par la direction) et de la direction, par période (droit « Noter les observations »,
   donné au directeur et au censeur) ; cahier imprimable en PDF par enseignant, matière et période
   ou pour l'année (onglets « Mon cahier » pour l'enseignant, « Par enseignant » pour le suivi).
+- **Forum** (demande du responsable, 18/12/2026) : des groupes de discussion comme sur WhatsApp,
+  surveillés par l'établissement. Nouveau module « Forum », **fermé tant que le super administrateur
+  ne l'a pas ouvert** dans le nouvel onglet Paramètres › Forum (droit réservé `forum.activer`), où
+  l'administration règle aussi les heures où les élèves écrivent (6 h–21 h au départ) et la charte
+  qu'ils acceptent avant d'écrire (une charte modifiée se fait accepter de nouveau). Un groupe par
+  classe de l'année (ses élèves et ses enseignants), un groupe des enseignants et un de tout le
+  personnel, créés d'eux-mêmes et composés d'après les inscriptions, les affectations et les rôles ;
+  l'administration (`forum.gerer` : administrateur, directeur) crée des groupes libres, choisit leurs
+  membres (une personne ou toute une classe) et leurs modérateurs, les ferme et les rouvre. Écran
+  « Forum » du personnel : liste des groupes par activité avec les non lus, conversation qui se met à
+  jour toute seule, réponse à un message, jusqu'à 4 photos ou PDF par message. Modération : les
+  enseignants, le professeur principal et l'éducateur modèrent le groupe de leur classe, la vie
+  scolaire (`forum.moderer` : censeur, surveillant général) toutes les classes ; un message signalé
+  prévient les modérateurs dans leur cloche ; un message est masqué avec un motif, jamais effacé,
+  et peut être rétabli ; un membre ou tout le groupe passe en lecture seule pour un temps ; chaque
+  décision est gardée au journal. Pas de message privé entre élèves, pas de parent dans les groupes
+  des élèves ; pendant une interrogation en ligne de la classe, son groupe passe tout seul en lecture
+  seule pour les élèves. Sur le portail élève, rubrique « Forum » (en tête de la barre du bas sur
+  téléphone) : pages sans JavaScript, mises à jour toutes seules quand il est là. Le rôle
+  « Caissier » reçoit un menu fixé (ses sept écrans d'avant) : le forum va dans « Aussi ». Migration
+  000078 (sept tables `forum_*`). Fiches du guide 1-21, 7-09 et 8-13.
+  Lot 2 : **questions** (case « Question » sous la zone d'écriture, avec la matière de la classe ;
+  onglet « Questions » filtré par état, matière et mot ; fil de chaque question où vont les réponses ;
+  « résolue » par son auteur ou un modérateur ; **bonne réponse** mise en avant par un modérateur, qui
+  résout la question et s'efface si la réponse est masquée) ; bouton **« Poser une question à la
+  classe »** sur un cours ou un exercice d'entraînement en ligne du portail (jamais une interrogation
+  ni un devoir noté, absent quand le groupe est fermé aux élèves) ; **mentions** « @Prénom Nom » avec
+  suggestions des membres (un « @ » marque le groupe de la personne citée ou à qui l'on répond ; le
+  personnel cité, ou dont la question reçoit une réponse, est prévenu dans sa cloche, une fois tant
+  qu'il n'a pas lu) ; **compteur** des groupes à lire sur l'entrée « Forum » des menus (gardé une
+  minute dans la session) ; **recherche** dans les messages d'un groupe. Migration 000079
+  (`forum_questions`, `forum_mentions`, `forum_messages.question_id`).
+  Lot 3 : **groupe des parents de chaque classe** (les parents qui ont l'accès au portail, le
+  professeur principal et l'éducateur, qui le modèrent ; la vie scolaire le surveille ; fermé tant que
+  Paramètres › Forum ne l'ouvre pas), avec sa **charte des parents** et l'écriture à toute heure ; le
+  parent le trouve dans « Plus » de son portail (point quand un message attend), son lien avec l'élève
+  à côté de son nom (« Mère d'Awa »), jamais les groupes des élèves, pas de cloche ; **groupe de chaque
+  club** pour l'année (ses élèves membres et son encadreur, qui le modère ; mêmes règles que le groupe
+  de la classe ; lecture seule quand le club est arrêté), ouvert au départ avec le module Clubs.
+  Migration 000080 (`forum_groupes.club_id`). Fiches du guide 1-21, 7-09, 7-10 (nouvelle) et 8-13.
 
 ### Changements visibles
 - **Choisir l'établissement à la connexion** (demande du responsable, 17/12/2026, pour ne pas

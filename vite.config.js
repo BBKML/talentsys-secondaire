@@ -21,8 +21,9 @@ export default defineConfig({
     plugins: [
         laravel({
             // lecteur.js : lecteur PDF du portail des familles, qui n'a pas le bundle de l'application ;
-            // chrono.js : compte à rebours d'une interrogation en ligne, sur le portail aussi.
-            input: ['resources/css/app.css', 'resources/js/app.js', 'resources/js/lecteur.js', 'resources/js/chrono.js', 'resources/js/salle-reunion.js'],
+            // chrono.js : compte à rebours d'une interrogation en ligne, sur le portail aussi ;
+            // forum.js : mise à jour de la conversation du forum, sur le portail élève.
+            input: ['resources/css/app.css', 'resources/js/app.js', 'resources/js/lecteur.js', 'resources/js/chrono.js', 'resources/js/salle-reunion.js', 'resources/js/forum.js'],
             refresh: true,
         }),
         tailwindcss(),

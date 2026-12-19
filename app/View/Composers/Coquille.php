@@ -6,6 +6,7 @@ use App\Domaine\Comptes\Services\Comptes;
 use App\Domaine\Comptes\Services\Connexion;
 use App\Domaine\Comptes\Services\RolesEtPermissions;
 use App\Domaine\Comptes\Support\Menu;
+use App\Domaine\Forum\Support\CompteurForum;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Services\EntiteCourante;
 use Illuminate\Support\Facades\Auth;
@@ -33,6 +34,13 @@ final class Coquille
         $menu = Menu::pour($utilisateur);
         $mobile = Menu::mobile($utilisateur);
         $aussi = Menu::secondaires($utilisateur);
+        // Forum (lot 2) : le nombre de groupes où un message attend, sur son entrée du menu.
+        $entiteId = $this->entiteCourante->principale();
+        if ($entiteId !== null && collect([...$menu, ...$aussi])->contains('cle', 'forum')) {
+            $aLire = CompteurForum::pour($utilisateur, (int) $entiteId);
+            $marquer = fn (array $entrees) => array_map(fn (array $e) => $e['cle'] === 'forum' && $aLire > 0 ? $e + ['pastille' => $aLire] : $e, $entrees);
+            [$menu, $aussi, $mobile['barre'], $mobile['plus']] = [$marquer($menu), $marquer($aussi), $marquer($mobile['barre']), $marquer($mobile['plus'])];
+        }
 
         $vue->with([
             'espaceCoquille' => self::espace($roles),

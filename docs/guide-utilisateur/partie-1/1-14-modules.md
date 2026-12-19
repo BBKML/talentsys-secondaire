@@ -35,6 +35,7 @@ Le changement est immédiat. Le message dit par exemple « « Bibliothèque » e
 - **Élèves et inscriptions** est **toujours actif**.
 - Certains modules en demandent un autre : la ligne l'indique, par exemple « A besoin de : Frais scolaires ».
 - **E-learning** n'a pas de case ici : il est désactivé par défaut et seul le super administrateur l'active, dans l'onglet **E-learning** (fiche [1-20](1-20-activer-le-elearning.md)).
+- **Forum** non plus : il est fermé par défaut et seul le super administrateur l'ouvre, dans l'onglet **Forum** (fiche [1-21](1-21-ouvrir-le-forum.md)).
 
 ## 💡 Astuce
 

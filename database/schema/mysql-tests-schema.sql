@@ -1974,6 +1974,231 @@ CREATE TABLE `fichiers_annonce` (
   CONSTRAINT `fichiers_annonce_entite_id_foreign` FOREIGN KEY (`entite_id`) REFERENCES `entites` (`id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `forum_chartes_acceptees`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `forum_chartes_acceptees` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `entite_id` bigint unsigned NOT NULL,
+  `user_id` bigint unsigned NOT NULL,
+  `version` varchar(40) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `acceptee_le` datetime NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `forum_chartes_acceptees_entite_id_user_id_unique` (`entite_id`,`user_id`),
+  KEY `forum_chartes_acceptees_user_id_foreign` (`user_id`),
+  CONSTRAINT `forum_chartes_acceptees_entite_id_foreign` FOREIGN KEY (`entite_id`) REFERENCES `entites` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `forum_chartes_acceptees_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `forum_groupes`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `forum_groupes` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `entite_id` bigint unsigned NOT NULL,
+  `type` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `cle` varchar(40) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `classe_id` bigint unsigned DEFAULT NULL,
+  `club_id` bigint unsigned DEFAULT NULL,
+  `annee_scolaire_id` bigint unsigned DEFAULT NULL,
+  `nom` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `description` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `ecriture_moderateurs` tinyint(1) NOT NULL DEFAULT '0',
+  `lecture_seule_jusqu_au` datetime DEFAULT NULL,
+  `lecture_seule_motif` varchar(300) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `dernier_message_id` bigint unsigned DEFAULT NULL,
+  `dernier_message_le` datetime DEFAULT NULL,
+  `revision` int unsigned NOT NULL DEFAULT '0',
+  `cree_par` bigint unsigned DEFAULT NULL,
+  `archive_le` datetime DEFAULT NULL,
+  `archive_par` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `forum_groupes_entite_id_cle_unique` (`entite_id`,`cle`),
+  KEY `forum_groupes_classe_id_foreign` (`classe_id`),
+  KEY `forum_groupes_annee_scolaire_id_foreign` (`annee_scolaire_id`),
+  KEY `forum_groupes_cree_par_foreign` (`cree_par`),
+  KEY `forum_groupes_archive_par_foreign` (`archive_par`),
+  KEY `forum_groupes_entite_id_type_index` (`entite_id`,`type`),
+  KEY `forum_groupes_club_id_foreign` (`club_id`),
+  CONSTRAINT `forum_groupes_annee_scolaire_id_foreign` FOREIGN KEY (`annee_scolaire_id`) REFERENCES `annees_scolaires` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `forum_groupes_archive_par_foreign` FOREIGN KEY (`archive_par`) REFERENCES `users` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `forum_groupes_classe_id_foreign` FOREIGN KEY (`classe_id`) REFERENCES `classes` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `forum_groupes_club_id_foreign` FOREIGN KEY (`club_id`) REFERENCES `clubs` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `forum_groupes_cree_par_foreign` FOREIGN KEY (`cree_par`) REFERENCES `users` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `forum_groupes_entite_id_foreign` FOREIGN KEY (`entite_id`) REFERENCES `entites` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `forum_membres`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `forum_membres` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `groupe_id` bigint unsigned NOT NULL,
+  `user_id` bigint unsigned NOT NULL,
+  `moderateur` tinyint(1) NOT NULL DEFAULT '0',
+  `ajoute_par` bigint unsigned DEFAULT NULL,
+  `retire_le` datetime DEFAULT NULL,
+  `retire_par` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `forum_membres_groupe_id_user_id_unique` (`groupe_id`,`user_id`),
+  KEY `forum_membres_user_id_foreign` (`user_id`),
+  KEY `forum_membres_ajoute_par_foreign` (`ajoute_par`),
+  KEY `forum_membres_retire_par_foreign` (`retire_par`),
+  CONSTRAINT `forum_membres_ajoute_par_foreign` FOREIGN KEY (`ajoute_par`) REFERENCES `users` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `forum_membres_groupe_id_foreign` FOREIGN KEY (`groupe_id`) REFERENCES `forum_groupes` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `forum_membres_retire_par_foreign` FOREIGN KEY (`retire_par`) REFERENCES `users` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `forum_membres_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `forum_mentions`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `forum_mentions` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `message_id` bigint unsigned NOT NULL,
+  `user_id` bigint unsigned NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `forum_mentions_message_id_user_id_unique` (`message_id`,`user_id`),
+  KEY `forum_mentions_user_id_message_id_index` (`user_id`,`message_id`),
+  CONSTRAINT `forum_mentions_message_id_foreign` FOREIGN KEY (`message_id`) REFERENCES `forum_messages` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `forum_mentions_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `forum_messages`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `forum_messages` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `groupe_id` bigint unsigned NOT NULL,
+  `auteur_id` bigint unsigned NOT NULL,
+  `texte` text COLLATE utf8mb4_unicode_ci,
+  `reponse_a_id` bigint unsigned DEFAULT NULL,
+  `question_id` bigint unsigned DEFAULT NULL,
+  `masque_le` datetime DEFAULT NULL,
+  `masque_par` bigint unsigned DEFAULT NULL,
+  `masque_motif` varchar(300) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `forum_messages_auteur_id_foreign` (`auteur_id`),
+  KEY `forum_messages_reponse_a_id_foreign` (`reponse_a_id`),
+  KEY `forum_messages_masque_par_foreign` (`masque_par`),
+  KEY `forum_messages_groupe_id_id_index` (`groupe_id`,`id`),
+  KEY `forum_messages_question_id_id_index` (`question_id`,`id`),
+  CONSTRAINT `forum_messages_auteur_id_foreign` FOREIGN KEY (`auteur_id`) REFERENCES `users` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `forum_messages_groupe_id_foreign` FOREIGN KEY (`groupe_id`) REFERENCES `forum_groupes` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `forum_messages_masque_par_foreign` FOREIGN KEY (`masque_par`) REFERENCES `users` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `forum_messages_question_id_foreign` FOREIGN KEY (`question_id`) REFERENCES `forum_messages` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `forum_messages_reponse_a_id_foreign` FOREIGN KEY (`reponse_a_id`) REFERENCES `forum_messages` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `forum_participations`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `forum_participations` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `groupe_id` bigint unsigned NOT NULL,
+  `user_id` bigint unsigned NOT NULL,
+  `dernier_lu_id` bigint unsigned NOT NULL DEFAULT '0',
+  `muet_jusqu_au` datetime DEFAULT NULL,
+  `muet_motif` varchar(300) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `muet_par` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `forum_participations_groupe_id_user_id_unique` (`groupe_id`,`user_id`),
+  KEY `forum_participations_user_id_foreign` (`user_id`),
+  KEY `forum_participations_muet_par_foreign` (`muet_par`),
+  CONSTRAINT `forum_participations_groupe_id_foreign` FOREIGN KEY (`groupe_id`) REFERENCES `forum_groupes` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `forum_participations_muet_par_foreign` FOREIGN KEY (`muet_par`) REFERENCES `users` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `forum_participations_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `forum_pieces`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `forum_pieces` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `message_id` bigint unsigned NOT NULL,
+  `ordre` smallint unsigned NOT NULL,
+  `fichier_chemin` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `fichier_nom` varchar(160) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `fichier_taille` int unsigned NOT NULL,
+  `fichier_type` varchar(60) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `forum_pieces_message_id_ordre_index` (`message_id`,`ordre`),
+  CONSTRAINT `forum_pieces_message_id_foreign` FOREIGN KEY (`message_id`) REFERENCES `forum_messages` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `forum_questions`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `forum_questions` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `message_id` bigint unsigned NOT NULL,
+  `groupe_id` bigint unsigned NOT NULL,
+  `matiere_id` bigint unsigned DEFAULT NULL,
+  `cours_id` bigint unsigned DEFAULT NULL,
+  `exercice_id` bigint unsigned DEFAULT NULL,
+  `resolue_le` datetime DEFAULT NULL,
+  `resolue_par` bigint unsigned DEFAULT NULL,
+  `bonne_reponse_id` bigint unsigned DEFAULT NULL,
+  `bonne_reponse_par` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `forum_questions_message_id_unique` (`message_id`),
+  KEY `forum_questions_matiere_id_foreign` (`matiere_id`),
+  KEY `forum_questions_cours_id_foreign` (`cours_id`),
+  KEY `forum_questions_exercice_id_foreign` (`exercice_id`),
+  KEY `forum_questions_resolue_par_foreign` (`resolue_par`),
+  KEY `forum_questions_bonne_reponse_id_foreign` (`bonne_reponse_id`),
+  KEY `forum_questions_bonne_reponse_par_foreign` (`bonne_reponse_par`),
+  KEY `forum_questions_groupe_id_resolue_le_index` (`groupe_id`,`resolue_le`),
+  KEY `forum_questions_groupe_id_matiere_id_index` (`groupe_id`,`matiere_id`),
+  CONSTRAINT `forum_questions_bonne_reponse_id_foreign` FOREIGN KEY (`bonne_reponse_id`) REFERENCES `forum_messages` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `forum_questions_bonne_reponse_par_foreign` FOREIGN KEY (`bonne_reponse_par`) REFERENCES `users` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `forum_questions_cours_id_foreign` FOREIGN KEY (`cours_id`) REFERENCES `elearning_cours` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `forum_questions_exercice_id_foreign` FOREIGN KEY (`exercice_id`) REFERENCES `elearning_exercices` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `forum_questions_groupe_id_foreign` FOREIGN KEY (`groupe_id`) REFERENCES `forum_groupes` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `forum_questions_matiere_id_foreign` FOREIGN KEY (`matiere_id`) REFERENCES `matieres` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `forum_questions_message_id_foreign` FOREIGN KEY (`message_id`) REFERENCES `forum_messages` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `forum_questions_resolue_par_foreign` FOREIGN KEY (`resolue_par`) REFERENCES `users` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `forum_signalements`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `forum_signalements` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `message_id` bigint unsigned NOT NULL,
+  `signale_par` bigint unsigned NOT NULL,
+  `motif` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `precision` varchar(300) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `traite_le` datetime DEFAULT NULL,
+  `traite_par` bigint unsigned DEFAULT NULL,
+  `decision` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `forum_signalements_message_id_signale_par_unique` (`message_id`,`signale_par`),
+  KEY `forum_signalements_signale_par_foreign` (`signale_par`),
+  KEY `forum_signalements_traite_par_foreign` (`traite_par`),
+  CONSTRAINT `forum_signalements_message_id_foreign` FOREIGN KEY (`message_id`) REFERENCES `forum_messages` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `forum_signalements_signale_par_foreign` FOREIGN KEY (`signale_par`) REFERENCES `users` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `forum_signalements_traite_par_foreign` FOREIGN KEY (`traite_par`) REFERENCES `users` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `generations_edt`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -4086,6 +4311,9 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (79,'2027_01_16_000
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (80,'2027_01_17_000075_elearning_publie_par_l_administration',1);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (81,'2027_01_18_000076_elearning_supports_et_questions_ouvertes',1);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (82,'2027_01_19_000077_elearning_interrogations_et_devoirs',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (83,'2027_01_20_000078_forum',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (84,'2027_01_21_000079_forum_questions',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (85,'2027_01_22_000080_forum_parents_et_clubs',1);
 
 -- Données écrites par les migrations : roles_eleve
 
@@ -4102,8 +4330,8 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (82,'2027_01_19_000
 
 LOCK TABLES `roles_eleve` WRITE;
 /*!40000 ALTER TABLE `roles_eleve` DISABLE KEYS */;
-INSERT INTO `roles_eleve` (`id`, `libelle`, `un_par_classe`, `actif`, `ordre`, `created_at`, `updated_at`) VALUES (1,'Chef de classe',1,1,1,'2026-12-18 09:47:15','2026-12-18 09:47:15');
-INSERT INTO `roles_eleve` (`id`, `libelle`, `un_par_classe`, `actif`, `ordre`, `created_at`, `updated_at`) VALUES (2,'Sous-chef de classe',1,1,2,'2026-12-18 09:47:15','2026-12-18 09:47:15');
+INSERT INTO `roles_eleve` (`id`, `libelle`, `un_par_classe`, `actif`, `ordre`, `created_at`, `updated_at`) VALUES (1,'Chef de classe',1,1,1,'2026-12-19 05:54:09','2026-12-19 05:54:09');
+INSERT INTO `roles_eleve` (`id`, `libelle`, `un_par_classe`, `actif`, `ordre`, `created_at`, `updated_at`) VALUES (2,'Sous-chef de classe',1,1,2,'2026-12-19 05:54:09','2026-12-19 05:54:09');
 /*!40000 ALTER TABLE `roles_eleve` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;

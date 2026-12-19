@@ -57,7 +57,7 @@ final class Portail
     ) {}
 
     /** Sprint 2.1 : modules lus par le portail ; une rubrique d'un module désactivé est masquée. */
-    public const MODULES = ['portail', 'notes', 'frais', 'caisse', 'absences', 'discipline', 'emplois-du-temps', 'cahier-textes', 'clubs', 'reunions', 'bibliotheque', 'elearning'];
+    public const MODULES = ['portail', 'notes', 'frais', 'caisse', 'absences', 'discipline', 'emplois-du-temps', 'cahier-textes', 'clubs', 'reunions', 'bibliotheque', 'elearning', 'forum'];
 
     /**
      * Modules actifs dans l'établissement de cette inscription (Paramètres › Modules).

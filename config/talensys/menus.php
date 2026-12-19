@@ -48,6 +48,9 @@ return [
     ['cle' => 'elearning-suivi', 'libelle' => 'Cours en ligne', 'route' => 'elearning', 'icone' => 'lecture', 'section' => 'enseignement', 'permission' => 'elearning.suivre'],
     // Administration (18/12/2026) : publie pour toutes les classes, sans fiche du personnel.
     ['cle' => 'elearning-gestion', 'libelle' => 'Cours en ligne', 'route' => 'elearning', 'icone' => 'lecture', 'section' => 'enseignement', 'permission' => 'elearning.gerer'],
+    // Forum (demande du 18/12/2026) : les groupes de la personne (classes, enseignants, personnel, groupes
+    // libres) ; l'écran vérifie qu'elle fait partie du personnel de l'établissement.
+    ['cle' => 'forum', 'libelle' => 'Forum', 'route' => 'forum', 'icone' => 'discussion', 'section' => 'etablissement', 'permission' => null],
     ['cle' => 'conseils', 'libelle' => 'Conseils de classe', 'route' => 'conseils', 'icone' => 'conseil', 'section' => 'enseignement', 'permission' => 'conseils.gerer'],
     ['cle' => 'conseils-classe', 'libelle' => 'Conseils de classe', 'route' => 'conseils', 'icone' => 'conseil', 'section' => 'enseignement', 'permission' => 'conseils.voir'],
     ['cle' => 'resultats', 'libelle' => 'Résultats', 'route' => 'resultats', 'icone' => 'podium', 'section' => 'enseignement', 'permission' => 'resultats.voir'],

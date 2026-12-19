@@ -265,6 +265,7 @@ class ArchitectureTest extends TestCase
         'Note', 'DecisionConseil', 'MoyenneReportee', 'ResultatExamen', 'MouvementClasse', 'PieceFournie', 'Allocation',
         'MouvementCaisse', 'Remise', 'TranchePlan', 'LigneInventaire', 'LignePret', 'MembreClub', 'ParticipantActivite', 'ParticipantReunion',
         'Question', 'Choix', 'Reponse', 'Support', 'Correction', 'FichierRendu',
+        'MembreForum', 'ParticipationForum', 'MessageForum', 'PieceForum', 'SignalementForum', 'QuestionForum', 'MentionForum',
     ];
 
     public function test_un_ecran_ne_lit_une_table_enfant_que_par_son_parent(): void

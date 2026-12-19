@@ -218,8 +218,8 @@ class SecuriteComptesTest extends FeatureTestCase
     // 7. Tous les modules.
     public function test_7_le_super_administrateur_garde_l_acces_a_tous_les_modules(): void
     {
-        // L'E-learning est « sur demande » (18/12/2026) : activé ici pour que tous les modules le soient.
-        app(Parametres::class)->definir(Modules::ACTIVES, ['elearning'], $this->campus3->id);
+        // L'E-learning et le forum sont « sur demande » (18/12/2026) : activés ici pour que tous les modules le soient.
+        app(Parametres::class)->definir(Modules::ACTIVES, ['elearning', 'forum'], $this->campus3->id);
         $this->connecter($this->super, $this->campus3);
         // Tous les écrans, sauf ceux propres à une fiche du personnel qu'il n'a pas (son cahier de textes).
         $menus = collect(config('talensys.menus'))->reject(fn (array $entree) => $entree['personnel'] ?? false);

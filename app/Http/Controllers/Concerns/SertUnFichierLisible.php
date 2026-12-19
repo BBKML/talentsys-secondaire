@@ -6,6 +6,7 @@ use App\Domaine\Bibliotheque\Modeles\Ressource;
 use App\Domaine\Elearning\Modeles\FichierRendu;
 use App\Domaine\Elearning\Modeles\Question;
 use App\Domaine\Elearning\Modeles\Support;
+use App\Domaine\Forum\Modeles\PieceForum;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -54,6 +55,12 @@ trait SertUnFichierLisible
     private function servirFichierRendu(FichierRendu $fichier): BinaryFileResponse
     {
         return $this->servirEnLigne($fichier->fichier_chemin, $fichier->fichier_type, $fichier->fichier_nom);
+    }
+
+    /** Photo ou PDF joint à un message du forum, affiché dans le navigateur (accès vérifié par le service). */
+    private function servirPieceDeForum(PieceForum $piece): BinaryFileResponse
+    {
+        return $this->servirEnLigne($piece->fichier_chemin, $piece->fichier_type, $piece->fichier_nom);
     }
 
     private function servirEnLigne(?string $chemin, string $type, string $nom): BinaryFileResponse

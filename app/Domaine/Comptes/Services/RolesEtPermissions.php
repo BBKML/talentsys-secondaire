@@ -27,7 +27,7 @@ final class RolesEtPermissions
      * « elearning.activer » (clé entière) : ouvrir l'E-learning reste le choix du super
      * administrateur (demande du 18/12/2026).
      */
-    public const PREFIXES_RESERVES = ['utilisateurs.', 'roles.', 'securite.', 'entites.', 'elearning.activer'];
+    public const PREFIXES_RESERVES = ['utilisateurs.', 'roles.', 'securite.', 'entites.', 'elearning.activer', 'forum.activer'];
 
     /** Colonnes de la grille des droits, par action de la clé (« domaine.action »). */
     public const ACTIONS = [

@@ -15,6 +15,7 @@ use App\Http\Controllers\ElearningController;
 use App\Http\Controllers\ElevesController;
 use App\Http\Controllers\EmploiDuTempsController;
 use App\Http\Controllers\FichierAnnonceController;
+use App\Http\Controllers\ForumController;
 use App\Http\Controllers\GroupeController;
 use App\Http\Controllers\GuideController;
 use App\Http\Controllers\HeuresEnseignantsController;
@@ -34,6 +35,7 @@ use App\Http\Controllers\PieceDossierController;
 use App\Http\Controllers\PortailBibliothequeController;
 use App\Http\Controllers\PortailController;
 use App\Http\Controllers\PortailElearningController;
+use App\Http\Controllers\PortailForumController;
 use App\Http\Controllers\PortailProfilController;
 use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\RapportClotureController;
@@ -103,6 +105,7 @@ use App\Livewire\Finances\PlansPaiement;
 use App\Livewire\Finances\Rapports;
 use App\Livewire\Finances\TypesEtModes;
 use App\Livewire\Finances\Validations;
+use App\Livewire\Forum\Forum;
 use App\Livewire\Gestion\FicheInventaire;
 use App\Livewire\Gestion\PersonnelPaie;
 use App\Livewire\Gestion\Prets;
@@ -124,6 +127,7 @@ use App\Livewire\Parametres\EnteteDocuments as ParametresEntete;
 use App\Livewire\Parametres\Etablissement;
 use App\Livewire\Parametres\Evaluations as ParametresEvaluations;
 use App\Livewire\Parametres\Finances as ParametresFinances;
+use App\Livewire\Parametres\Forum as ParametresForum;
 use App\Livewire\Parametres\Matieres;
 use App\Livewire\Parametres\Modules as ParametresModules;
 use App\Livewire\Parametres\NiveauxSeries;
@@ -226,6 +230,19 @@ Route::middleware('auth')->group(function () {
             Route::get('/portail/enfants/{eleve}/exercices/{exercice}/copie/{fichier}', [PortailElearningController::class, 'rendu'])->name('portail.elearning.rendu')->whereNumber(['eleve', 'exercice', 'fichier']);
             Route::get('/portail/enfants/{eleve}/exercices/{exercice}', [PortailElearningController::class, 'exercice'])->name('portail.elearning.exercice')->whereNumber(['eleve', 'exercice']);
             Route::post('/portail/enfants/{eleve}/exercices/{exercice}', [PortailElearningController::class, 'repondre'])->name('portail.elearning.repondre')->whereNumber(['eleve', 'exercice'])->middleware('throttle:20,1');
+            // Forum (demande du 18/12/2026) : les groupes de l'élève, depuis son propre compte (jamais les parents).
+            Route::get('/portail/forum', [PortailForumController::class, 'index'])->name('portail.forum');
+            Route::post('/portail/forum/charte', [PortailForumController::class, 'accepterCharte'])->name('portail.forum.charte')->middleware('throttle:20,1');
+            Route::get('/portail/forum/pieces/{piece}', [PortailForumController::class, 'piece'])->name('portail.forum.piece')->whereNumber('piece');
+            Route::get('/portail/forum/{groupe}', [PortailForumController::class, 'groupe'])->name('portail.forum.groupe')->whereNumber('groupe');
+            Route::get('/portail/forum/{groupe}/fil', [PortailForumController::class, 'fil'])->name('portail.forum.fil')->whereNumber('groupe');
+            Route::get('/portail/forum/{groupe}/questions', [PortailForumController::class, 'questions'])->name('portail.forum.questions')->whereNumber('groupe');
+            Route::get('/portail/forum/{groupe}/questions/{question}', [PortailForumController::class, 'question'])->name('portail.forum.question')->whereNumber(['groupe', 'question']);
+            Route::post('/portail/forum/{groupe}/questions/{question}/resolue', [PortailForumController::class, 'resoudre'])->name('portail.forum.resoudre')->whereNumber(['groupe', 'question'])->middleware('throttle:20,1');
+            Route::get('/portail/forum/{groupe}/recherche', [PortailForumController::class, 'recherche'])->name('portail.forum.recherche')->whereNumber('groupe')->middleware('throttle:30,1');
+            Route::get('/portail/forum/{groupe}/membres', [PortailForumController::class, 'membres'])->name('portail.forum.membres')->whereNumber('groupe')->middleware('throttle:30,1');
+            Route::post('/portail/forum/{groupe}/messages', [PortailForumController::class, 'envoyer'])->name('portail.forum.envoyer')->whereNumber('groupe')->middleware('throttle:30,1');
+            Route::post('/portail/forum/messages/{message}/signaler', [PortailForumController::class, 'signaler'])->name('portail.forum.signaler')->whereNumber('message')->middleware('throttle:20,1');
         });
 
         Route::livewire('/mot-de-passe', ChangerMotDePasse::class)->name('mot-de-passe');
@@ -257,6 +274,9 @@ Route::middleware('auth')->group(function () {
             Route::get('/cours-en-ligne/cours/{cours}/fichiers/{support}', [ElearningController::class, 'fichier'])->name('elearning.cours.fichier')->whereNumber(['cours', 'support']);
             Route::get('/cours-en-ligne/exercices/{exercice}/images/{question}', [ElearningController::class, 'image'])->name('elearning.question.image')->whereNumber(['exercice', 'question']);
             Route::get('/cours-en-ligne/exercices/{exercice}/copies/{fichier}', [ElearningController::class, 'copie'])->name('elearning.copie.fichier')->whereNumber(['exercice', 'fichier']);
+            // Forum (demande du 18/12/2026) : groupes du personnel ; l'écran vérifie que le compte en fait partie.
+            Route::livewire('/forum', Forum::class)->name('forum');
+            Route::get('/forum/pieces/{piece}', [ForumController::class, 'piece'])->name('forum.piece')->whereNumber('piece');
 
             Route::livewire('/parametres', Etablissement::class)->name('parametres')->middleware('can:parametres.voir');
             Route::livewire('/parametres/securite', PolitiqueDoubleAuthentification::class)->name('parametres.securite')->middleware('can:securite.parametrer');
@@ -275,6 +295,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/parametres/signatures/{signature}/image', ImageSignatureController::class)->name('parametres.signatures.image')->whereNumber('signature')->middleware('can:signatures.voir');
             Route::livewire('/parametres/modules', ParametresModules::class)->name('parametres.modules')->middleware('can:modules.gerer');
             Route::livewire('/parametres/elearning', ParametresElearning::class)->name('parametres.elearning')->middleware('can:modules.gerer');
+            Route::livewire('/parametres/forum', ParametresForum::class)->name('parametres.forum')->middleware('can:modules.gerer');
             Route::livewire('/parametres/finances', ParametresFinances::class)->name('parametres.finances')->middleware('can:finances.parametrer');
             Route::livewire('/parametres/evaluations', ParametresEvaluations::class)->name('parametres.evaluations')->middleware('can:evaluations.parametrer');
             Route::livewire('/parametres/vie-scolaire', ParametresVieScolaire::class)->name('parametres.vie-scolaire')->middleware('can:vie-scolaire.parametrer');

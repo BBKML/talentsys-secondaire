@@ -21,6 +21,8 @@
     $compte = auth()->user();
     $espace = $eleveConnecte ? 'Espace élève' : 'Espace parents';
     $plusActif = collect($menu['plus'])->contains('actif', true);
+    // Forum, lot 3 : pour un parent, « Forum » est dans « Plus » ; un point y signale les messages à lire.
+    $plusALire = collect($menu['plus'])->contains(fn (array $e) => ($e['pastille'] ?? 0) > 0);
 @endphp
 {{-- Même coquille que les autres espaces (refonte UX) : menu latéral sur ordinateur, onglets en bas sur
      smartphone. Le panneau « Plus » s'ouvre par une ancre (:target), sans JavaScript. --}}
@@ -76,6 +78,9 @@
                                 'font-medium text-texte-2 hover:bg-discret hover:text-texte' => ! $entree['actif']])>
                             <x-ui.icone :nom="$entree['icone']" />
                             <span class="min-w-0 truncate">{{ $entree['libelle'] }}</span>
+                            @if (($entree['pastille'] ?? 0) > 0)
+                                <span class="ml-auto inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-encre-600 px-1.5 text-sm leading-none font-semibold text-white">{{ $entree['pastille'] > 99 ? '99+' : $entree['pastille'] }}<span class="sr-only"> à lire</span></span>
+                            @endif
                         </a>
                     </li>
                 @endforeach
@@ -148,14 +153,24 @@
             <li class="min-w-0 flex-1">
                 <a href="{{ $entree['href'] }}" @if ($entree['actif']) aria-current="page" @endif
                     @class(['flex h-full min-w-0 flex-col items-center justify-center gap-1 px-1 text-sm leading-none', 'font-semibold text-encre-700' => $entree['actif'], 'font-medium text-texte-2' => ! $entree['actif']])>
-                    <span @class(['flex h-7 w-14 items-center justify-center rounded-full', 'bg-encre-50' => $entree['actif']])><x-ui.icone :nom="$entree['icone']" taille="size-[22px]" /></span>
+                    <span @class(['relative flex h-7 w-14 items-center justify-center rounded-full', 'bg-encre-50' => $entree['actif']])>
+                        <x-ui.icone :nom="$entree['icone']" taille="size-[22px]" />
+                        @if (($entree['pastille'] ?? 0) > 0)
+                            <span class="absolute -top-1 right-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-encre-600 px-1 text-sm leading-none font-semibold text-white ring-2 ring-white">{{ $entree['pastille'] > 9 ? '9+' : $entree['pastille'] }}<span class="sr-only"> à lire</span></span>
+                        @endif
+                    </span>
                     <span class="max-w-full truncate">{{ $entree['cle'] === 'tableau' ? 'Accueil' : $entree['libelle'] }}</span>
                 </a>
             </li>
         @endforeach
         <li class="min-w-0 flex-1">
             <a href="#panneau-plus" @class(['flex h-full w-full flex-col items-center justify-center gap-1 px-1 text-sm leading-none', 'font-semibold text-encre-700' => $plusActif, 'font-medium text-texte-2' => ! $plusActif])>
-                <span @class(['flex h-7 w-14 items-center justify-center rounded-full', 'bg-encre-50' => $plusActif])><x-ui.icone nom="menu" taille="size-[22px]" /></span>
+                <span @class(['relative flex h-7 w-14 items-center justify-center rounded-full', 'bg-encre-50' => $plusActif])>
+                    <x-ui.icone nom="menu" taille="size-[22px]" />
+                    @if ($plusALire)
+                        <span class="absolute top-0 right-3 size-2.5 rounded-full bg-encre-600 ring-2 ring-white"></span><span class="sr-only">Des messages à lire</span>
+                    @endif
+                </span>
                 <span>Plus</span>
             </a>
         </li>
@@ -194,6 +209,9 @@
                             <a href="{{ $entree['href'] }}" @if ($entree['actif']) aria-current="page" @endif
                                 @class(['flex min-h-12 items-center gap-3 rounded-champ px-3 text-courant', 'bg-encre-50 font-semibold text-encre-700' => $entree['actif'], 'font-medium text-texte hover:bg-discret' => ! $entree['actif']])>
                                 <x-ui.icone :nom="$entree['icone']" /><span class="min-w-0 truncate">{{ $entree['libelle'] }}</span>
+                                @if (($entree['pastille'] ?? 0) > 0)
+                                    <span class="ml-auto inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-encre-600 px-1.5 text-sm leading-none font-semibold text-white">{{ $entree['pastille'] > 99 ? '99+' : $entree['pastille'] }}<span class="sr-only"> à lire</span></span>
+                                @endif
                             </a>
                         </li>
                     @endforeach
