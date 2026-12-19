@@ -2,9 +2,12 @@
 
 namespace App\Domaine\Portail\Support;
 
+use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Elearning\Services\CoursEnLigne;
 use App\Domaine\Eleves\Modeles\Eleve;
 use App\Domaine\Eleves\Modeles\Inscription;
+use App\Domaine\Forum\Services\ParentsEtClubsForum;
+use App\Domaine\Forum\Support\CompteurForum;
 use App\Domaine\Portail\Services\Portail;
 
 /**
@@ -43,8 +46,12 @@ final class MenuPortail
         'clubs' => ['clubs'],
     ];
 
-    /** Onglets de la barre du bas (smartphone), en plus de « Tableau de bord » et de « Plus ». */
-    private const BARRE = ['notes', 'vie-scolaire', 'paiements', 'cours'];
+    /**
+     * Onglets de la barre du bas (smartphone), en plus de « Tableau de bord » et de « Plus ». « forum »
+     * y passe en tête pour un compte élève, c'est la page qu'il ouvre le plus ; pour un parent (lot 3), il
+     * reste dans « Plus » : ses notes et ses paiements gardent leur place.
+     */
+    private const BARRE = ['forum', 'notes', 'vie-scolaire', 'paiements', 'cours'];
 
     /**
      * La rubrique demandée, ramenée à une rubrique existante et visible.
@@ -80,7 +87,7 @@ final class MenuPortail
 
     /**
      * @param  list<array{eleve: Eleve, inscription: Inscription, financier: bool}>  $enfants
-     * @return array{enfants: list<array{id: int, nom: string, initiales: string, classe: string, href: string, actif: bool}>, entrees: list<array{cle: string, libelle: string, icone: string, href: string, actif: bool}>, barre: list<array{cle: string, libelle: string, icone: string, href: string, actif: bool}>, plus: list<array{cle: string, libelle: string, icone: string, href: string, actif: bool}>}
+     * @return array{enfants: list<array{id: int, nom: string, initiales: string, classe: string, href: string, actif: bool}>, entrees: list<array{cle: string, libelle: string, icone: string, href: string, actif: bool, pastille?: int}>, barre: list<array{cle: string, libelle: string, icone: string, href: string, actif: bool, pastille?: int}>, plus: list<array{cle: string, libelle: string, icone: string, href: string, actif: bool, pastille?: int}>}
      */
     public static function pour(array $enfants, ?int $courant, ?string $rubrique): array
     {
@@ -108,8 +115,25 @@ final class MenuPortail
         if (collect($enfants)->contains(fn (array $e) => $portail->modules($e['inscription'])['bibliotheque'])) {
             $entrees[] = ['cle' => 'bibliotheque', 'libelle' => 'Bibliothèque', 'icone' => 'bibliotheque', 'href' => route('portail.bibliotheque'), 'actif' => $rubrique === 'bibliotheque'];
         }
+        // Forum (demande du 18/12/2026) : les groupes de l'élève, dans son propre compte seulement (jamais
+        // les parents), quand l'établissement a ouvert le forum ; lot 2 : le nombre de groupes à lire.
+        $compte = auth()->user();
+        if ($enfant !== null && $compte instanceof User && $portail->estEleve($compte) && $portail->modules($enfant['inscription'])['forum']) {
+            array_splice($entrees, 1, 0, [['cle' => 'forum', 'libelle' => 'Forum', 'icone' => 'discussion', 'href' => route('portail.forum'), 'actif' => $rubrique === 'forum',
+                'pastille' => CompteurForum::pour($compte, $enfant['inscription']->entite_id)]]);
+        }
+        // Forum, lot 3 : le groupe des parents de la classe de chaque enfant, quand l'établissement l'a ouvert,
+        // depuis le compte du parent seulement (jamais l'aperçu du super administrateur).
+        $parentForum = false;
+        if ($compte instanceof User && $compte->exists && ! $portail->estEleve($compte) && $compte->tuteur_id !== null
+            && ($entites = app(ParentsEtClubsForum::class)->entitesDuParent($enfants)) !== []) {
+            $parentForum = true;
+            $entrees[] = ['cle' => 'forum', 'libelle' => 'Forum', 'icone' => 'discussion', 'href' => route('portail.forum'), 'actif' => $rubrique === 'forum',
+                'pastille' => CompteurForum::pour($compte, $entites)];
+        }
         $parCle = array_column($entrees, null, 'cle');
-        $barre = array_slice(array_values(array_filter(array_map(fn (string $cle) => $parCle[$cle] ?? null, ['tableau', ...self::BARRE]))), 0, 4);
+        $ordre = $parentForum ? array_values(array_diff(self::BARRE, ['forum'])) : self::BARRE;
+        $barre = array_slice(array_values(array_filter(array_map(fn (string $cle) => $parCle[$cle] ?? null, ['tableau', ...$ordre]))), 0, 4);
         $dansBarre = array_column($barre, 'cle');
 
         return [

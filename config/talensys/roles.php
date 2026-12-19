@@ -27,6 +27,8 @@ return [
             'audit.voir',
             // E-learning (demande du 18/12/2026) : publie et gère les cours de toutes les classes.
             'elearning.gerer',
+            // Forum (demande du 18/12/2026) : crée les groupes, choisit les membres, modère tout.
+            'forum.gerer',
         ],
         // Menu fixé à ses écrans d'administration ; la bibliothèque et ses autres écrans sont dans « Aussi ».
         'menu' => ['accueil', 'parametres', 'eleves', 'classes', 'utilisateurs', 'audit'],
@@ -49,6 +51,8 @@ return [
             'contrats.voir', 'contrats.exporter', 'paie.voir', 'paie.valider', 'paie.exporter',
             // Phase 2, module 5 (validé le 06/12/2026) : tableau du groupe, limité aux campus où il est directeur.
             'groupe.voir', 'groupe.exporter',
+            // Forum (demande du 18/12/2026) : crée les groupes et modère tout.
+            'forum.gerer',
         ],
         // Menu du cahier des charges (§3, décision du client du 02/12/2026) ; ses autres écrans
         // (paramètres, utilisateurs, journal, classes) restent dans « Aussi ».
@@ -63,6 +67,8 @@ return [
         'heures.voir', 'heures.confirmer', 'heures.exporter', 'absences-personnel.gerer', 'conseils.voir', 'conseils.tenir', 'conseils.programmer',
         'calendrier.voir', 'calendrier.gerer', 'inscriptions.changer_serie', 'roles-classe.gerer', 'reunions.voir', 'reunions.gerer', 'clubs.voir', 'clubs.gerer',
         'appels.rattraper',
+        // Forum (demande du 18/12/2026) : surveille les groupes de classe.
+        'forum.moderer',
     ],
         // Menu du cahier des charges (§3) : emplois du temps et cahiers de textes (L6) ; les élèves
         // (aussi par la recherche), la vie scolaire, la discipline et le personnel passent dans « Aussi ».
@@ -95,8 +101,11 @@ return [
     'caissier' => ['libelle' => 'Caissier', 'permissions' => [
         'eleves.voir', 'finances.voir', 'encaissements.creer', 'encaissements.annuler', 'caisse.gerer',
         'impayes.voir', 'impayes.relancer', 'depenses.voir', 'depenses.creer', 'rapports.finances', 'exports.finances',
-    ]],
-    'surveillant' => ['libelle' => 'Surveillant général', 'permissions' => ['eleves.voir', 'eleves.voir_sante', 'parents.voir', 'appels.faire', 'absences.voir', 'absences.gerer', 'infirmerie.voir', 'mots-parents.creer', 'sanctions.voir', 'sanctions.prononcer', 'absences-personnel.gerer', 'conseils.voir', 'conseils.contribuer', 'roles-classe.gerer', 'reunions.voir', 'reunions.gerer', 'clubs.voir', 'clubs.gerer'],
+    ],
+        // Menu fixé le 18/12/2026, à l'arrivée du forum (8e écran) : ses sept écrans d'avant, le forum dans « Aussi ».
+        'menu' => ['accueil', 'eleves', 'caisse', 'impayes', 'depenses', 'rapports', 'bibliotheque'],
+    ],
+    'surveillant' => ['libelle' => 'Surveillant général', 'permissions' => ['eleves.voir', 'eleves.voir_sante', 'parents.voir', 'appels.faire', 'absences.voir', 'absences.gerer', 'infirmerie.voir', 'mots-parents.creer', 'sanctions.voir', 'sanctions.prononcer', 'absences-personnel.gerer', 'conseils.voir', 'conseils.contribuer', 'roles-classe.gerer', 'reunions.voir', 'reunions.gerer', 'clubs.voir', 'clubs.gerer', 'forum.moderer'],
         // Menu fixé : « Mes conseils » (trois fois par an, la convocation y mène) passe dans « Aussi ».
         'menu' => ['accueil', 'eleves', 'appel', 'vie-scolaire', 'discipline', 'absences-enseignants', 'conseils-classe'],
     ],

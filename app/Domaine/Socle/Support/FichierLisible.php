@@ -135,6 +135,24 @@ final class FichierLisible
         return self::stocker($fichier, $dossier);
     }
 
+    /**
+     * Pièce jointe d'un message du forum (18/12/2026) : photo JPG ou PNG (un exercice, un schéma au
+     * tableau) ou PDF, 10 Mo au plus.
+     *
+     * @return array{fichier_chemin: string, fichier_nom: string, fichier_taille: int, fichier_type: string}
+     */
+    public static function stockerPieceDeForum(UploadedFile $fichier, string $dossier): array
+    {
+        if (! in_array(mb_strtolower($fichier->getClientOriginalExtension()), ['jpg', 'jpeg', 'png', 'pdf'], true)) {
+            throw new RegleMetierException('Photo (JPG ou PNG) ou PDF seulement. Un document Word s’enregistre d’abord en PDF.');
+        }
+        if ((int) $fichier->getSize() > self::POIDS_MAXIMUM) {
+            throw new RegleMetierException('Fichier trop lourd : 10 Mo au plus. Reprenez la photo en qualité normale plutôt qu’en haute définition.');
+        }
+
+        return self::stocker($fichier, $dossier);
+    }
+
     /** Au-delà, un fichier texte n'est pas affiché dans la page : il se télécharge. */
     public const TEXTE_AFFICHABLE = 300 * 1024;
 

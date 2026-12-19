@@ -116,8 +116,8 @@ class DroitsEtMenusTest extends FeatureTestCase
     public function test_menu_de_chaque_role_limite_a_sept_entrees(): void
     {
         $entite = $this->creerEntite();
-        // L'E-learning est « sur demande » (18/12/2026) : activé ici pour voir tous les menus.
-        app(Parametres::class)->definir(Modules::ACTIVES, ['elearning'], $entite->id);
+        // L'E-learning et le forum sont « sur demande » (18/12/2026) : activés ici pour voir tous les menus.
+        app(Parametres::class)->definir(Modules::ACTIVES, ['elearning', 'forum'], $entite->id);
 
         foreach (array_keys(config('talensys.roles')) as $role) {
             if ($role === 'super_administrateur') {
@@ -146,14 +146,14 @@ class DroitsEtMenusTest extends FeatureTestCase
         $this->connecter($directeur, $entite);
         $attendu = ['accueil', 'validations', 'eleves', 'impayes', 'resultats', 'vie-scolaire', 'rapports'];
         $this->assertSame(array_values(array_filter($attendu, fn (string $cle) => Routes::has(collect(config('talensys.menus'))->firstWhere('cle', $cle)['route'] ?? ''))), array_column(Menu::pour($directeur), 'cle'));
-        $this->assertSame(['groupe', 'parametres', 'classes', 'infirmerie', 'discipline', 'consulter-notes', 'emplois-du-temps', 'heures-enseignants', 'cahiers-textes', 'elearning-suivi', 'conseils-classe', 'annonces', 'calendrier', 'bourses', 'coges', 'reunions', 'clubs', 'stock', 'prets', 'personnel-paie', 'rapports-ministere', 'utilisateurs', 'audit', 'bibliotheque'], array_column(Menu::secondaires($directeur), 'cle'), 'Rubrique « Aussi ».');
+        $this->assertSame(['groupe', 'parametres', 'classes', 'infirmerie', 'discipline', 'consulter-notes', 'emplois-du-temps', 'heures-enseignants', 'cahiers-textes', 'elearning-suivi', 'forum', 'conseils-classe', 'annonces', 'calendrier', 'bourses', 'coges', 'reunions', 'clubs', 'stock', 'prets', 'personnel-paie', 'rapports-ministere', 'utilisateurs', 'audit', 'bibliotheque'], array_column(Menu::secondaires($directeur), 'cle'), 'Rubrique « Aussi ».');
         $this->get(route('accueil'))->assertOk()->assertSee('Aussi')->assertSee('Journal d');
 
         // Censeur (cahier des charges §3, sans les lots à venir) : la vie scolaire, la discipline et les annonces passent dans « Aussi ».
         $censeur = $this->creerUtilisateur($entite, 'censeur');
         $this->connecter($censeur, $entite);
         $this->assertSame(['accueil', 'suivi-notes', 'conseils', 'classes', 'emplois-du-temps', 'cahiers-textes', 'resultats'], array_column(Menu::pour($censeur), 'cle'));
-        $this->assertSame(['eleves', 'appels-passes', 'vie-scolaire', 'discipline', 'consulter-notes', 'roles-classe', 'heures-enseignants', 'elearning-suivi', 'annonces', 'calendrier', 'reunions', 'clubs', 'rapports-ministere', 'bibliotheque'], array_column(Menu::secondaires($censeur), 'cle'));
+        $this->assertSame(['eleves', 'appels-passes', 'vie-scolaire', 'discipline', 'consulter-notes', 'roles-classe', 'heures-enseignants', 'elearning-suivi', 'forum', 'annonces', 'calendrier', 'reunions', 'clubs', 'rapports-ministere', 'bibliotheque'], array_column(Menu::secondaires($censeur), 'cle'));
 
         $superAdministrateur = $this->creerUtilisateur($entite, 'super_administrateur');
         $this->connecter($superAdministrateur, $entite);

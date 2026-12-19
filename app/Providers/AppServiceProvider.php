@@ -70,6 +70,8 @@ use App\Domaine\Finances\Modeles\Relance;
 use App\Domaine\Finances\Modeles\Remise;
 use App\Domaine\Finances\Modeles\SessionCaisse;
 use App\Domaine\Finances\Modeles\TypeFrais;
+use App\Domaine\Forum\Modeles\GroupeForum;
+use App\Domaine\Forum\Modeles\MessageForum;
 use App\Domaine\Gestion\Modeles\Article;
 use App\Domaine\Gestion\Modeles\BulletinPaie;
 use App\Domaine\Gestion\Modeles\Contrat;
@@ -244,6 +246,8 @@ class AppServiceProvider extends ServiceProvider
             'emprunt_bibliotheque' => Emprunt::class,
             'elearning_cours' => Cours::class,
             'elearning_exercice' => Exercice::class,
+            'forum_groupe' => GroupeForum::class,
+            'forum_message' => MessageForum::class,
             'contrat' => Contrat::class,
             'bulletin_paie' => BulletinPaie::class,
             'bourse' => Bourse::class,

@@ -53,11 +53,12 @@
             @if ($menuAussiCoquille !== [])
                 @php
                     $aussiActif = collect($menuAussiCoquille)->contains('route', $routeActiveCoquille);
+                    $aussiALire = collect($menuAussiCoquille)->contains(fn (array $e) => ($e['pastille'] ?? 0) > 0);
                 @endphp
                 <div class="mt-4 border-t border-trait-doux pt-3" x-data="{ ouvert: @js($aussiActif) }">
                     <button type="button" x-on:click="ouvert = ! ouvert" x-bind:aria-expanded="ouvert.toString()"
                         class="flex h-9 w-full items-center justify-between rounded-champ px-3 text-sm font-semibold text-texte-3 hover:bg-discret hover:text-texte">
-                        <span>Aussi <span class="font-normal">({{ count($menuAussiCoquille) }})</span></span>
+                        <span class="flex items-center gap-2">Aussi <span class="font-normal">({{ count($menuAussiCoquille) }})</span>@if ($aussiALire)<span class="size-2 rounded-full bg-encre-600" title="Des messages à lire"></span><span class="sr-only">, des messages à lire</span>@endif</span>
                         <x-ui.icone nom="chevron-bas" taille="size-4" class="transition-transform duration-150" x-bind:class="ouvert ? '' : '-rotate-90'" />
                     </button>
                     <ul class="flex flex-col gap-0.5" x-show="ouvert" @unless ($aussiActif) x-cloak @endunless>

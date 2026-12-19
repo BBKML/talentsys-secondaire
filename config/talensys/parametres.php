@@ -153,6 +153,19 @@ return [
     // S2-06 : colonnes de l'export des candidats au BEPC et au BAC, dans l'ordre (vide = toutes,
     // dans l'ordre proposé). Aucun modèle officiel fourni : à régler selon le fichier demandé.
     'examens.candidats.colonnes' => [],
+    // Forum (demande du 18/12/2026) : heures où les élèves peuvent écrire (lire reste possible à
+    // toute heure) ; le personnel écrit quand il veut. Proposition par défaut : de 6 h à 21 h.
+    'forum.horaires_eleves' => ['debut' => '06:00', 'fin' => '21:00'],
+    // Charte que chaque élève accepte avant d'écrire, modifiable dans Paramètres › Forum. Une charte
+    // modifiée est à accepter de nouveau (sa version est l'empreinte du texte).
+    'forum.charte' => "Le forum sert à s’entraider entre camarades : poser une question sur un exercice, expliquer une leçon, partager une information de la classe.\n\nJe reste poli et bienveillant : pas d’insulte, pas de moquerie, pas de menace.\nJe ne publie ni photo d’un camarade sans son accord, ni contenu choquant.\nJe ne donne pas les réponses d’une interrogation en cours.\nJe sais que mes messages sont lus par les enseignants et la vie scolaire, et qu’un message déplacé peut être masqué et sanctionné.\nSi un message me gêne, je le signale.",
+    // Forum, lot 3 : un groupe par classe pour les parents (avec le professeur principal et l'éducateur),
+    // fermé tant que l'établissement ne l'ouvre pas ; un groupe par club pour ses élèves et son
+    // encadreur, ouvert dès que le forum et les clubs le sont.
+    'forum.groupes_parents' => false,
+    'forum.groupes_clubs' => true,
+    // Charte que chaque parent accepte avant d'écrire dans le groupe de la classe.
+    'forum.charte_parents' => "Le groupe des parents sert aux informations de la classe : une réunion, une sortie, une fourniture, une question pratique au professeur principal.\n\nJe reste courtois : pas d’insulte, pas d’attaque contre un enseignant, un élève ou une famille.\nJe ne parle pas ici d’un enfant en particulier : ses notes, son comportement ou sa santé se règlent avec le professeur principal ou la vie scolaire.\nJe ne publie ni photo d’un enfant, ni publicité, ni message politique ou religieux, ni chaîne à faire suivre.\nJe sais que le groupe est lu par le professeur principal, l’éducateur et la vie scolaire, et qu’un message déplacé peut être masqué.\nSi un message me gêne, je le signale.",
     // S2-10 : modules désactivés de l'établissement (Paramètres › Modules) ; vide = tout est actif.
     'modules.desactives' => [],
     // Modules « sur demande » (config/talensys/modules.php) activés dans l'établissement ; vide =

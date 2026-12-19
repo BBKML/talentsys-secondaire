@@ -83,6 +83,9 @@
         @case('renouveler')<path d="M19.5 10.5A7.8 7.8 0 0 0 5.6 7.2L4 9"/><path d="M4 4.5V9h4.5"/><path d="M4.5 13.5a7.8 7.8 0 0 0 13.9 3.3L20 15"/><path d="M20 19.5V15h-4.5"/>@break
         @case('cadenas')<rect x="5" y="10.5" width="14" height="10" rx="1.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2"/>@break
         @case('moins')<path d="M5 12h14"/>@break
+        {{-- Forum (demande du 18/12/2026) : deux bulles de conversation, distinctes de « message » (une bulle). --}}
+        @case('envoyer')<path d="M20.5 3.5 10 14"/><path d="M20.5 3.5 14 20.5l-4-6.5-6.5-4z"/>@break
+        @case('discussion')<path d="M3.5 14.5 4.5 11A6.5 6.5 0 1 1 7.8 13.9z"/><path d="M10.5 17.2a6.5 6.5 0 0 0 6 2.6l3.7 1.2-1-3.5a6.5 6.5 0 0 0-3.4-9.2"/>@break
         {{-- Bulle et combiné de WhatsApp (tracé des icônes Tabler, licence MIT), pour les liens wa.me. --}}
         @case('whatsapp')<path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21"/><path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1"/>@break
     @endswitch

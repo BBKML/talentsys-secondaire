@@ -9,6 +9,7 @@ use App\Domaine\Elearning\Services\CoursEnLigne;
 use App\Domaine\Elearning\Services\ExercicesEnLigne;
 use App\Domaine\Eleves\Modeles\Eleve;
 use App\Domaine\Eleves\Modeles\Inscription;
+use App\Domaine\Forum\Services\QuestionsForum;
 use App\Domaine\Portail\Services\Portail;
 use App\Domaine\Portail\Support\MenuPortail;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
@@ -29,7 +30,7 @@ class PortailElearningController extends Controller
 {
     use SertUnFichierLisible;
 
-    public function cours(Request $requete, int $eleve, int $cours, Portail $portail, CoursEnLigne $service, ExercicesEnLigne $exercices): View
+    public function cours(Request $requete, int $eleve, int $cours, Portail $portail, CoursEnLigne $service, ExercicesEnLigne $exercices, QuestionsForum $questions): View
     {
         [$parent, $enfant] = $this->enfant($requete, $eleve, $portail);
         $modele = $this->coursVisible($cours, $enfant['inscription'], $service);
@@ -42,6 +43,8 @@ class PortailElearningController extends Controller
             'cours' => $modele,
             'supports' => $service->supportsALire($modele, fn ($support) => route('portail.elearning.fichier', ['eleve' => $eleve, 'cours' => $modele->id, 'support' => $support->id])),
             'exercices' => collect($exercices->pourEleve($enfant['inscription']))->filter(fn (array $e) => $e['exercice']->cours_id === $modele->id)->values(),
+            // Forum, lot 2 : « Poser une question à la classe ».
+            'questionForum' => $questions->adresseDepuis($parent, $enfant['inscription'], $modele),
         ]);
     }
 
@@ -73,7 +76,7 @@ class PortailElearningController extends Controller
         return $this->servirFichierRendu($service->fichierRendu($modele, $fichier, $enfant['eleve']->id) ?? abort(404));
     }
 
-    public function exercice(Request $requete, int $eleve, int $exercice, Portail $portail, ExercicesEnLigne $service): View
+    public function exercice(Request $requete, int $eleve, int $exercice, Portail $portail, ExercicesEnLigne $service, QuestionsForum $questions): View
     {
         [$parent, $enfant] = $this->enfant($requete, $eleve, $portail);
         $modele = $this->exerciceVisible($exercice, $enfant['inscription'], $service);
@@ -91,6 +94,8 @@ class PortailElearningController extends Controller
             'derniere' => $derniere,
             // Démarche réservée à un vrai compte (élève ou parent), jamais à l'aperçu du super administrateur.
             'peutEnvoyer' => $parent->exists,
+            // Forum, lot 2 : « Poser une question à la classe » (exercice d'entraînement seulement).
+            'questionForum' => $questions->adresseDepuis($parent, $enfant['inscription'], $modele),
         ]);
     }
 

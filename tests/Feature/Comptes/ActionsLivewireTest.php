@@ -10,6 +10,10 @@ use App\Domaine\Eleves\Services\Inscriptions;
 use App\Domaine\EmploisDuTemps\Modeles\Creneau;
 use App\Domaine\Evaluations\Services\ConseilsClasse;
 use App\Domaine\Finances\Modeles\SessionCaisse;
+use App\Domaine\Forum\Modeles\GroupeForum;
+use App\Domaine\Forum\Modeles\MessageForum;
+use App\Domaine\Forum\Services\CharteForum;
+use App\Domaine\Forum\Services\GroupesForum;
 use App\Domaine\Pedagogie\Modeles\Matiere;
 use App\Domaine\Pedagogie\Modeles\Niveau;
 use App\Domaine\Pedagogie\Modeles\Programme;
@@ -32,7 +36,7 @@ use Tests\FeatureTestCase;
 class ActionsLivewireTest extends FeatureTestCase
 {
     /** Affiche la page, puis appelle une méthode du composant comme le ferait le navigateur. */
-    private function action(User $utilisateur, Entite $entite, string $url, string $composant, string $methode, array $parametres = []): TestResponse
+    private function action(User $utilisateur, Entite $entite, string $url, string $composant, string $methode, array $parametres = [], array $updates = []): TestResponse
     {
         $this->actingAs($utilisateur)->withSession(['entite_id' => $entite->id]);
         $page = $this->get($url)->assertOk();
@@ -51,7 +55,7 @@ class ActionsLivewireTest extends FeatureTestCase
         return $this->withHeader('X-Livewire', 'true')->postJson(app(HandleRequests::class)->getUpdateUri(), [
             'components' => [[
                 'snapshot' => $snapshot,
-                'updates' => [],
+                'updates' => $updates,
                 'calls' => [['path' => '', 'method' => $methode, 'params' => $parametres]],
             ]],
         ]);
@@ -286,6 +290,54 @@ class ActionsLivewireTest extends FeatureTestCase
         $this->action($this->creerUtilisateur($entite, 'super_administrateur'), $entite, route('parametres.elearning'), 'parametres.elearning', 'basculer', [true])->assertOk();
         $this->app->forgetScopedInstances();
         $this->assertTrue(app(Modules::class)->actif('elearning', $entite->id));
+    }
+
+    /** Forum (18/12/2026) : un message part dans le groupe ouvert, l'établissement actif rétabli. */
+    public function test_le_forum_par_la_vraie_requete(): void
+    {
+        $entite = $this->creerEntite();
+        $this->creerAnnee();
+        app(Parametres::class)->definir(Modules::ACTIVES, ['forum'], $entite->id); // module « sur demande »
+        $secretaire = $this->creerUtilisateur($entite, 'secretaire');
+        $groupe = app(EntiteCourante::class)->pour($entite->id, function () use ($entite) {
+            app(GroupesForum::class)->synchroniser($entite->id);
+
+            return GroupeForum::query()->where('entite_id', $entite->id)->where('cle', GroupeForum::PERSONNEL)->firstOrFail();
+        });
+
+        $this->action($secretaire, $entite, route('forum', ['groupe' => $groupe->id]), 'forum.forum', 'envoyer', [], ['texte' => 'Réunion du personnel vendredi à 15 h.'])->assertOk();
+        $this->assertSame('Réunion du personnel vendredi à 15 h.', MessageForum::query()->where('groupe_id', $groupe->id)->value('texte'));
+    }
+
+    /** Paramètres › Forum : seul le super administrateur l'ouvre (forum.activer, clé réservée). */
+    public function test_l_onglet_forum_par_la_vraie_requete(): void
+    {
+        $entite = $this->creerEntite();
+        $this->creerAnnee();
+
+        $this->action($this->creerUtilisateur($entite, 'super_administrateur'), $entite, route('parametres.forum'), 'parametres.forum', 'basculer', [true])->assertOk();
+        $this->app->forgetScopedInstances();
+        $this->assertTrue(app(Modules::class)->actif('forum', $entite->id));
+    }
+
+    /** Paramètres › Forum, lot 3 : le directeur (modules.gerer) ouvre les groupes des parents. */
+    public function test_les_groupes_de_parents_par_la_vraie_requete(): void
+    {
+        $entite = $this->creerEntite();
+        $this->creerAnnee();
+
+        $this->action($this->creerUtilisateur($entite, 'directeur'), $entite, route('parametres.forum'), 'parametres.forum', 'enregistrerGroupes', [], ['groupesParents' => true])->assertOk();
+        $this->assertSame(['parents' => true, 'clubs' => true], app(CharteForum::class)->groupes($entite->id));
+    }
+
+    public function test_le_directeur_n_ouvre_pas_le_forum_par_la_vraie_requete(): void
+    {
+        $entite = $this->creerEntite();
+        $this->creerAnnee();
+
+        $this->action($this->creerUtilisateur($entite, 'directeur'), $entite, route('parametres.forum'), 'parametres.forum', 'basculer', [true])->assertForbidden();
+        $this->app->forgetScopedInstances();
+        $this->assertFalse(app(Modules::class)->actif('forum', $entite->id));
     }
 
     public function test_le_directeur_n_active_pas_l_elearning_par_la_vraie_requete(): void

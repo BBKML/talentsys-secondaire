@@ -37,6 +37,9 @@ Ce tableau résume les droits livrés avec la version 1.3. L'administrateur peut
 | Mettre en ligne des cours et des exercices | Enseignant (ses classes et ses matières) ; administrateur (toutes les classes, droit qui peut être donné à un autre rôle) |
 | Suivre les cours en ligne et leurs résultats | Censeur, directeur |
 | Activer ou désactiver l'E-learning | Super administrateur seul (le directeur voit l'onglet) |
+| Ouvrir ou fermer le forum | Super administrateur seul (l'administrateur et le directeur règlent les heures et la charte) |
+| Créer les groupes libres du forum et modérer tous les groupes | Administrateur, directeur |
+| Modérer les groupes des classes | Censeur, surveillant général ; dans sa classe : ses enseignants, son professeur principal, son éducateur |
 | Paramètres | Administrateur, directeur |
 | Créer et modifier les comptes | Administrateur |
 | Consulter les comptes | Administrateur, directeur |

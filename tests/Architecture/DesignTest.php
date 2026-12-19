@@ -200,7 +200,7 @@ class DesignTest extends TestCase
         }
         $this->assertSame([], $fautives, 'Tuile de l’accueil avec l’icône d’un autre écran.');
 
-        $portail = array_merge(['accueil', 'bibliotheque'], array_column(MenuPortail::RUBRIQUES, 1));
+        $portail = array_merge(['accueil', 'bibliotheque', 'discussion'], array_column(MenuPortail::RUBRIQUES, 1));
         $this->assertSame($portail, array_values(array_unique($portail)), 'Icône partagée par deux rubriques du portail.');
     }
 

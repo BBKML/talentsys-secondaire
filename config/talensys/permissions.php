@@ -206,5 +206,12 @@ return [
     // le droit se donne aussi à d'autres rôles (Utilisateurs › Rôles).
     'elearning.gerer' => ['module' => 'elearning', 'libelle' => 'Publier et gérer les cours en ligne et les exercices de toutes les classes et de toutes les matières, sans en être l’enseignant'],
     'elearning.suivre' => ['module' => 'elearning', 'libelle' => 'Consulter les cours en ligne et les résultats des exercices de toutes les classes'],
+    // Forum (demande du responsable du 18/12/2026) : groupes de discussion de la classe, des enseignants
+    // et du personnel, surveillés par l'établissement. Ouvrir le forum est le choix du super
+    // administrateur (clé réservée, hors du module, comme l'E-learning). Les enseignants d'une classe
+    // modèrent son groupe sans droit particulier (affectation, professeur principal, éducateur).
+    'forum.activer' => ['module' => 'parametres', 'libelle' => 'Activer ou désactiver le forum de l’établissement (super administrateur, Paramètres › Forum)'],
+    'forum.gerer' => ['module' => 'forum', 'libelle' => 'Créer et fermer les groupes du forum, choisir leurs membres, modérer tous les groupes'],
+    'forum.moderer' => ['module' => 'forum', 'libelle' => 'Surveiller et modérer les groupes de classe du forum (vie scolaire)'],
     'audit.voir' => ['module' => 'audit', 'libelle' => "Consulter le journal d'audit"],
 ];

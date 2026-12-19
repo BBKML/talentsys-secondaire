@@ -1,6 +1,7 @@
 // Livewire 4 et son Alpine.js sont intégrés au bundle : nos composants Alpine sont
 // enregistrés avant le démarrage, sans dépendre de l'ordre de chargement des scripts.
 import { Livewire, Alpine } from '../../vendor/livewire/livewire/dist/livewire.esm'
+import { attacherMentions } from './forum-mentions'
 
 window.Alpine = Alpine
 
@@ -24,6 +25,13 @@ window.Alpine = Alpine
         },
         retirer(id) {
             this.liste = this.liste.filter((n) => n.id !== id)
+        },
+    }))
+
+    // Forum (lot 2) : suggestions « @ » de la zone d'écriture, membres du groupe lus une fois sur le serveur.
+    window.Alpine.data('mentionsForum', () => ({
+        init() {
+            attacherMentions(this.$refs.texte, this.$refs.suggestions, this.$refs.suggestion, () => this.$wire.mentionnables())
         },
     }))
 

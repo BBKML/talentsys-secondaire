@@ -242,4 +242,6 @@
             </p>
         </div>
     @endif
+
+    @include('portail.partiels.forum-question-classe', ['sur' => 'cet exercice'])
 @endsection

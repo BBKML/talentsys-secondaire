@@ -1656,6 +1656,147 @@ Table elearning_corrections {
 }
 ```
 
+### Forum : groupes de discussion surveillés (migration 000078, 18/12/2026)
+
+Module « forum », « sur demande » (ouvert par le super administrateur, droit réservé `forum.activer`).
+Un groupe appartient à un établissement. Les groupes **automatiques** (`cle` : « classe-12 »,
+« enseignants », « personnel », unique par établissement) se créent d'eux-mêmes ; leurs membres se
+déduisent des inscriptions, des affectations, du professeur principal, de l'éducateur et des rôles au
+moment de la lecture (rien à recopier quand un élève change de classe). Les membres des groupes
+**libres** sont dans `forum_membres` (retirés avec une date). Un message n'est jamais effacé : la
+modération le masque (date, auteur, motif). `revision` augmente à chaque changement visible : la page
+ouverte la compare toutes les quelques secondes (une seule petite requête). Membres, participations,
+messages, pièces et signalements n'ont pas d'`entite_id` : ils se lisent par leur groupe.
+
+```dbml
+Table forum_groupes {
+  id bigint [pk]
+  entite_id bigint [ref: > entites.id]
+  type varchar(20) [note: 'classe | parents | club | enseignants | personnel | libre']
+  cle varchar(40) [note: 'groupe automatique ; vide pour un groupe libre']
+  classe_id bigint [ref: > classes.id]
+  club_id bigint [ref: > clubs.id, note: 'v. 000080 : groupe d un club pour l année']
+  annee_scolaire_id bigint [ref: > annees_scolaires.id]
+  nom varchar(120)
+  description varchar(500)
+  ecriture_moderateurs boolean [note: 'seuls les modérateurs écrivent']
+  lecture_seule_jusqu_au datetime
+  lecture_seule_motif varchar(300)
+  dernier_message_id bigint [note: 'recopié : aperçu de la liste sans lire les messages']
+  dernier_message_le datetime
+  revision int [note: '+1 à chaque changement visible']
+  cree_par bigint [ref: > users.id]
+  archive_le datetime
+  archive_par bigint [ref: > users.id]
+  indexes { (entite_id, cle) [unique] }
+}
+
+Table forum_membres {
+  id bigint [pk]
+  groupe_id bigint [ref: > forum_groupes.id]
+  user_id bigint [ref: > users.id]
+  moderateur boolean
+  ajoute_par bigint [ref: > users.id]
+  retire_le datetime
+  retire_par bigint [ref: > users.id]
+  indexes { (groupe_id, user_id) [unique] }
+}
+
+Table forum_participations {
+  id bigint [pk]
+  groupe_id bigint [ref: > forum_groupes.id]
+  user_id bigint [ref: > users.id]
+  dernier_lu_id bigint [note: 'messages non lus : ceux d un identifiant plus grand']
+  muet_jusqu_au datetime [note: 'membre en lecture seule jusqu à cette date']
+  muet_motif varchar(300)
+  muet_par bigint [ref: > users.id]
+  indexes { (groupe_id, user_id) [unique] }
+}
+
+Table forum_messages {
+  id bigint [pk]
+  groupe_id bigint [ref: > forum_groupes.id]
+  auteur_id bigint [ref: > users.id]
+  texte text [note: '2 000 caractères au plus ; vide si seulement des pièces']
+  reponse_a_id bigint [ref: > forum_messages.id]
+  question_id bigint [ref: > forum_messages.id, note: 'v. 000079 : fil de la question (réponse à la question ou à l une de ses réponses)']
+  masque_le datetime
+  masque_par bigint [ref: > users.id]
+  masque_motif varchar(300)
+  indexes { (groupe_id, id), (question_id, id) }
+}
+
+Table forum_pieces {
+  id bigint [pk]
+  message_id bigint [ref: > forum_messages.id]
+  ordre smallint
+  fichier_chemin varchar(255) [note: 'photo JPG ou PNG, ou PDF, 10 Mo au plus ; 4 par message']
+  fichier_nom varchar(160)
+  fichier_taille int
+  fichier_type varchar(60)
+}
+
+Table forum_signalements {
+  id bigint [pk]
+  message_id bigint [ref: > forum_messages.id]
+  signale_par bigint [ref: > users.id]
+  motif varchar(20) [note: 'moquerie | choquant | triche | autre']
+  precision varchar(300)
+  traite_le datetime
+  traite_par bigint [ref: > users.id]
+  decision varchar(20) [note: 'masque | maintenu']
+  indexes { (message_id, signale_par) [unique] }
+}
+
+Table forum_chartes_acceptees {
+  id bigint [pk]
+  entite_id bigint [ref: > entites.id]
+  user_id bigint [ref: > users.id]
+  version varchar(40) [note: 'empreinte du texte accepté']
+  acceptee_le datetime
+  indexes { (entite_id, user_id) [unique] }
+}
+```
+
+**Questions et mentions (migration 000079, 18/12/2026).** Une question est un message accompagné d'une
+ligne `forum_questions` : sa matière (une matière de la classe, ou aucune), le cours ou l'exercice
+d'entraînement en ligne dont elle part (sa matière est alors reprise), « résolue » (par son auteur ou un
+modérateur) et la bonne réponse choisie par un modérateur (effacée si cette réponse est masquée). Une
+réponse à la question, ou à l'une de ses réponses, porte `question_id` : elle reste aussi dans la
+conversation. Les membres cités par « @Prénom Nom » (reconnus par le serveur, dix au plus par message)
+vont dans `forum_mentions`. Tables enfants, lues par leur groupe ou leur message.
+
+**Groupes des parents et des clubs (migration 000080, 19/12/2026).** Deux types de groupes automatiques
+de plus, sans nouvelle table, ouverts dans Paramètres › Forum (`forum.groupes_parents`, fermé au départ ;
+`forum.groupes_clubs`, ouvert au départ, avec le module Clubs) : « parents » (`cle` « parents-12 », un
+par classe de l'année : les comptes des responsables qui ont l'accès au portail d'un élève inscrit, le
+professeur principal et l'éducateur) et « club » (`cle` « club-3-5 », un par club et par année, colonne
+`forum_groupes.club_id` : les élèves membres en cours et l'encadreur). Les parents acceptent leur propre
+charte (`forum.charte_parents`, même table `forum_chartes_acceptees`) et écrivent à toute heure.
+
+```dbml
+Table forum_questions {
+  id bigint [pk]
+  message_id bigint [ref: - forum_messages.id, unique]
+  groupe_id bigint [ref: > forum_groupes.id]
+  matiere_id bigint [ref: > matieres.id]
+  cours_id bigint [ref: > elearning_cours.id]
+  exercice_id bigint [ref: > elearning_exercices.id, note: 'exercice d entraînement seulement']
+  resolue_le datetime
+  resolue_par bigint [ref: > users.id]
+  bonne_reponse_id bigint [ref: > forum_messages.id]
+  bonne_reponse_par bigint [ref: > users.id]
+  indexes { (groupe_id, resolue_le), (groupe_id, matiere_id) }
+}
+
+Table forum_mentions {
+  id bigint [pk]
+  message_id bigint [ref: > forum_messages.id]
+  user_id bigint [ref: > users.id]
+  indexes { (message_id, user_id) [unique], (user_id, message_id) }
+}
+```
+
 ## 9. Valeurs des états
 
 | Enum PHP | Valeurs |

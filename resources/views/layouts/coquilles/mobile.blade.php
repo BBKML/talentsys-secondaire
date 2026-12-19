@@ -8,7 +8,12 @@
             <li class="min-w-0 flex-1">
                 <button type="button" x-on:click="plus = true" aria-controls="panneau-plus" x-bind:aria-expanded="plus.toString()" aria-expanded="false"
                     class="group flex h-full w-full flex-col items-center justify-center gap-1 px-1 text-sm leading-none {{ $plusActif ? 'font-semibold text-encre-700' : 'font-medium text-texte-2' }}">
-                    <span class="flex h-7 w-14 items-center justify-center rounded-full {{ $plusActif ? 'bg-encre-50' : '' }}"><x-ui.icone nom="{{ $plusMobileVide ? 'utilisateurs' : 'menu' }}" taille="size-[22px]" /></span>
+                    <span class="relative flex h-7 w-14 items-center justify-center rounded-full {{ $plusActif ? 'bg-encre-50' : '' }}">
+                        <x-ui.icone nom="{{ $plusMobileVide ? 'utilisateurs' : 'menu' }}" taille="size-[22px]" />
+                        @if (collect($plusMobileCoquille)->flatMap(fn (array $groupe) => $groupe['entrees'])->contains(fn (array $e) => ($e['pastille'] ?? 0) > 0))
+                            <span class="absolute top-0 right-3 size-2.5 rounded-full bg-encre-600 ring-2 ring-white"></span><span class="sr-only">Des messages à lire</span>
+                        @endif
+                    </span>
                     <span>{{ $plusMobileVide ? 'Compte' : 'Plus' }}</span>
                 </button>
             </li>

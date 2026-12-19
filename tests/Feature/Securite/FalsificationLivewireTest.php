@@ -6,6 +6,9 @@ use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Eleves\Modeles\Responsabilite;
 use App\Domaine\Eleves\Services\Inscriptions;
+use App\Domaine\Forum\Modeles\GroupeForum;
+use App\Domaine\Forum\Modeles\MessageForum;
+use App\Domaine\Forum\Services\GroupesForum;
 use App\Domaine\Pedagogie\Modeles\Niveau;
 use App\Domaine\Pedagogie\Modeles\Personnel;
 use App\Domaine\Pedagogie\Services\Classes;
@@ -13,6 +16,8 @@ use App\Domaine\Pedagogie\Services\Personnels;
 use App\Domaine\Portail\Services\AccesPortail;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Services\EntiteCourante;
+use App\Domaine\Socle\Services\Modules;
+use App\Domaine\Socle\Services\Parametres;
 use App\Livewire\Classes\ListePersonnel;
 use Illuminate\Testing\TestResponse;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
@@ -167,5 +172,30 @@ class FalsificationLivewireTest extends ElevesTestCase
 
         $ecran->set('telephone', '01 02 03 04 05')->call('rattacher')->assertHasNoErrors();
         $this->assertTrue(Personnel::query()->deLEntiteCourante()->whereKey($agentB->id)->exists());
+    }
+
+    /**
+     * Forum (18/12/2026) : le groupe ouvert est dans l'adresse (#[Url]), donc modifiable par le navigateur.
+     * Remplacé par le groupe « Tout le personnel » du campus B, l'envoi est introuvable : chaque action
+     * revérifie que le compte lit le groupe.
+     */
+    public function test_forum_un_message_ne_part_pas_dans_le_groupe_d_un_autre_campus(): void
+    {
+        foreach ([$this->entite->id, $this->campusB->id] as $entiteId) {
+            app(Parametres::class)->definir(Modules::ACTIVES, ['forum'], $entiteId);
+        }
+        app(Modules::class)->oublier();
+        app(GroupesForum::class)->synchroniser($this->entite->id);
+        $groupeA = GroupeForum::query()->where('entite_id', $this->entite->id)->where('cle', GroupeForum::PERSONNEL)->firstOrFail();
+        $groupeB = $this->dansLeCampusB(function () {
+            app(GroupesForum::class)->synchroniser($this->campusB->id);
+
+            return GroupeForum::query()->where('entite_id', $this->campusB->id)->where('cle', GroupeForum::PERSONNEL)->firstOrFail();
+        });
+
+        $this->forger($this->secretaire, route('forum', ['groupe' => $groupeA->id]), 'forum.forum', ['groupe' => $groupeB->id, 'texte' => 'Bonjour le campus B'], [
+            ['path' => '', 'method' => 'envoyer', 'params' => []],
+        ])->assertNotFound();
+        $this->assertSame(0, MessageForum::query()->where('groupe_id', $groupeB->id)->count());
     }
 }

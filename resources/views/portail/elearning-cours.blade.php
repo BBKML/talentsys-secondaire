@@ -18,6 +18,8 @@
 
     @include('elearning.supports')
 
+    @include('portail.partiels.forum-question-classe', ['sur' => 'ce cours'])
+
     @if ($exercices->isNotEmpty())
         <section class="flex flex-col gap-3 rounded-panneau border border-trait bg-white p-5 shadow-pose">
             <h2 class="text-intertitre leading-7 font-semibold">Exercices de ce cours</h2>
