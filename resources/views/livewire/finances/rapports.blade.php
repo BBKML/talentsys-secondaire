@@ -11,12 +11,13 @@
         </x-slot:actions>
     </x-ui.en-tete>
 
-    <div role="group" aria-label="Rapport" class="flex flex-wrap gap-2">
+    {{-- Critique de design du 19/12/2026 : des onglets comme partout ailleurs (c'étaient des pastilles). --}}
+    <nav aria-label="Rapport" class="-mx-4 flex gap-1 overflow-x-auto border-b border-trait px-4 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0">
         @foreach ($rapports as $cle => $libelle)
-            <button type="button" wire:click="$set('rapport', '{{ $cle }}')" aria-pressed="{{ $rapport === $cle ? 'true' : 'false' }}"
-                class="h-9 rounded-full border px-3.5 text-sm font-semibold {{ $rapport === $cle ? 'border-encre-600 bg-encre-50 text-encre-700' : 'border-trait bg-white text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
+            <button type="button" wire:click="$set('rapport', '{{ $cle }}')" @if ($rapport === $cle) aria-current="page" @endif
+                class="-mb-px shrink-0 border-b-2 px-3 py-2.5 text-courant whitespace-nowrap {{ $rapport === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
         @endforeach
-    </div>
+    </nav>
 
     <div class="flex flex-wrap items-end gap-4">
         @if (in_array($rapport, ['encaissements', 'depenses'], true))
@@ -59,6 +60,13 @@
         <p class="pb-2 text-sm text-texte-2">{{ $resultat['sous_titre'] }}</p>
     </div>
 
+    {{-- Aucun tableau n'a de ligne : un seul message plutôt que des tableaux vides à « Total 0 ». --}}
+    @php
+        $vide = collect($resultat['tableaux'])->every(fn (array $t) => count($t['lignes']) === 0);
+    @endphp
+    @if ($vide && $resultat['tableaux'] !== [])
+        <x-ui.panneau><x-ui.etat-vide titre="Aucun mouvement" :texte="$resultat['sous_titre'].' : aucune ligne. Changez la période ou choisissez un autre rapport.'" /></x-ui.panneau>
+    @else
     @forelse ($resultat['tableaux'] as $tableau)
         <x-ui.panneau :titre="$tableau['titre']" wire:key="tableau-{{ $rapport }}-{{ $loop->index }}">
             <div class="overflow-x-auto">
@@ -71,7 +79,7 @@
                             <tr><td colspan="{{ count($tableau['colonnes']) }}" class="text-texte-2">Aucune ligne sur cette période.</td></tr>
                         @endforelse
                     </tbody>
-                    @if ($tableau['total'])
+                    @if ($tableau['total'] && count($tableau['lignes']) > 0)
                         <tfoot><tr>@foreach ($tableau['total'] as $i => $valeur)<th @class(['text-right tabular-nums' => ($tableau['colonnes'][$i]['montant'] ?? false) || ($tableau['colonnes'][$i]['decimal'] ?? false), 'text-left' => ! (($tableau['colonnes'][$i]['montant'] ?? false) || ($tableau['colonnes'][$i]['decimal'] ?? false))])>{{ RapportsFinanciers::afficher($tableau['colonnes'][$i], $valeur) }}</th>@endforeach</tr></tfoot>
                     @endif
                 </table>
@@ -80,4 +88,5 @@
     @empty
         <x-ui.panneau><x-ui.etat-vide titre="Rien à afficher" :texte="$resultat['sous_titre']" /></x-ui.panneau>
     @endforelse
+    @endif
 </div>

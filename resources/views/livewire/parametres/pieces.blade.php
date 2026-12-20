@@ -1,7 +1,7 @@
 <div class="flex flex-col gap-6">
     <x-ui.en-tete titre="Paramètres" />
 
-    <x-parametres.onglets />
+    <x-parametres.cadre>
 
     <x-ui.panneau titre="Pièces du dossier">
         <x-slot:actions>
@@ -35,7 +35,7 @@
         <x-ui.panneau-lateral :titre="$editeId ? 'Modifier la pièce' : 'Nouvelle pièce'">
             <form id="form-piece" wire:submit="enregistrer" class="flex flex-col gap-5">
                 @error('piece')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
-                <x-ui.champ libelle="Pièce" nom="libelle" wire:model="libelle" placeholder="Certificat de vaccination" />
+                <x-ui.champ libelle="Pièce" nom="libelle" wire:model="libelle" placeholder="Ex. : Certificat de vaccination" />
                 <x-ui.selecteur libelle="Niveaux concernés" nom="portee" wire:model="portee">
                     <option value="">Tous les niveaux</option>
                     @foreach ($cycles as $cycle)
@@ -70,4 +70,5 @@
             </x-slot:pied>
         </x-ui.panneau-lateral>
     @endif
+    </x-parametres.cadre>
 </div>

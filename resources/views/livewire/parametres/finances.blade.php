@@ -1,6 +1,6 @@
 <div class="flex flex-col gap-6">
     <x-ui.en-tete titre="Paramètres" />
-    <x-parametres.onglets />
+    <x-parametres.cadre>
 
     <form wire:submit="enregistrer" class="flex flex-col gap-6">
         <x-ui.panneau titre="Validation des remises">
@@ -30,4 +30,5 @@
         </x-ui.panneau>
         <div><x-ui.bouton type="submit" chargement="enregistrer">Enregistrer</x-ui.bouton></div>
     </form>
+    </x-parametres.cadre>
 </div>

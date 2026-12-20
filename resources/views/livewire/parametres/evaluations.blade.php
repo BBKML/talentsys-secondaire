@@ -1,6 +1,6 @@
 <div class="flex flex-col gap-6">
     <x-ui.en-tete titre="Paramètres" />
-    <x-parametres.onglets />
+    <x-parametres.cadre>
 
     <x-ui.panneau titre="Types d’évaluation">
         <x-slot:actions>
@@ -209,4 +209,5 @@
             </x-slot:pied>
         </x-ui.panneau-lateral>
     @endif
+    </x-parametres.cadre>
 </div>

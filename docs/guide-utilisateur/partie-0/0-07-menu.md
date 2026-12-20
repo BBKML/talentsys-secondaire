@@ -14,7 +14,7 @@ Connectez-vous (fiche [0-01](0-01-se-connecter.md)).
 ## Sur ordinateur
 
 1. Le menu est à gauche. Il montre au plus 7 écrans : ceux que votre rôle utilise tous les jours. L'écran ouvert est surligné en bleu.
-2. Cliquez sur **Aussi** pour ouvrir les autres écrans auxquels vous avez droit. Le chiffre entre parenthèses indique combien il y en a.
+2. Sous le menu, **Aussi** donne les autres écrans auxquels vous avez droit. S'ils sont peu nombreux, ils sont tous affichés. Sinon, ils sont rangés par rubriques (**Enseignement**, **Finances**…) : cliquez sur une rubrique pour l'ouvrir. Le chiffre entre parenthèses indique combien d'écrans elle contient, et TalentSys garde ouvertes les rubriques que vous laissez ouvertes.
 
 ![Menu de gauche et rubrique Aussi](../images/partie-0/0-07-1.png)
 

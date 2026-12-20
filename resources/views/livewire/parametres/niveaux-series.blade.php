@@ -1,7 +1,7 @@
 <div class="flex flex-col gap-6">
     <x-ui.en-tete titre="Paramètres" />
 
-    <x-parametres.onglets />
+    <x-parametres.cadre>
 
     <x-ui.panneau titre="Niveaux">
         <div class="overflow-x-auto">
@@ -135,9 +135,9 @@
                     @if ($editeId)
                         <p class="text-sm text-texte-2">Le code d'une série ne change pas : il figure dans le nom des classes.</p>
                     @else
-                        <x-ui.champ libelle="Code" nom="code" wire:model="code" placeholder="D" aide="Apparaît dans le nom des classes : « Tle D2 »." />
+                        <x-ui.champ libelle="Code" nom="code" wire:model="code" placeholder="Ex. : D" aide="Apparaît dans le nom des classes : « Tle D2 »." />
                     @endif
-                    <x-ui.champ libelle="Libellé" nom="libelle" wire:model="libelle" placeholder="Sciences expérimentales" />
+                    <x-ui.champ libelle="Libellé" nom="libelle" wire:model="libelle" placeholder="Ex. : Sciences expérimentales" />
                     <x-ui.selecteur libelle="Type" nom="type" wire:model="type">
                         @foreach ($types as $typeSerie)
                             <option value="{{ $typeSerie->value }}">{{ $typeSerie->libelle() }}</option>
@@ -162,10 +162,10 @@
                     @endif
                 @else
                     @unless ($editeId)
-                        <x-ui.champ libelle="Code" nom="code" wire:model="code" placeholder="LV2-ESP" />
+                        <x-ui.champ libelle="Code" nom="code" wire:model="code" placeholder="Ex. : LV2-ESP" />
                     @endunless
-                    <x-ui.champ libelle="Libellé" nom="libelle" wire:model="libelle" placeholder="LV2 Espagnol" />
-                    <x-ui.champ libelle="Au choix parmi le groupe" nom="groupeExclusif" wire:model="groupeExclusif" placeholder="LV2" facultatif
+                    <x-ui.champ libelle="Libellé" nom="libelle" wire:model="libelle" placeholder="Ex. : LV2 Espagnol" />
+                    <x-ui.champ libelle="Au choix parmi le groupe" nom="groupeExclusif" wire:model="groupeExclusif" placeholder="Ex. : LV2" facultatif
                         aide="Les options d'un même groupe s'excluent : l'élève en choisit une seule." />
                     @if ($editeId)
                         <label class="flex items-center gap-2.5 text-courant">
@@ -181,4 +181,5 @@
             </x-slot:pied>
         </x-ui.panneau-lateral>
     @endif
+    </x-parametres.cadre>
 </div>

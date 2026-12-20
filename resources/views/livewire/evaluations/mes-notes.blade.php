@@ -87,12 +87,13 @@
                                     <td data-libelle="Date" class="whitespace-nowrap tabular-nums">{{ $eval->date_evaluation->format('d/m/Y') }}</td>
                                     <td class="principale font-medium">{{ $eval->type->libelle }}@if ($eval->titre)<span class="block text-sm font-normal text-texte-2">{{ $eval->titre }}</span>@endif</td>
                                     <td data-libelle="Barème" class="text-right tabular-nums">{{ \App\Domaine\Socle\Support\Nombre::decimal($eval->bareme) }}</td>
-                                    <td data-libelle="Notes saisies" class="text-right tabular-nums">{{ $eval->notes_count }}{{ $effectif !== null ? ' / '.$effectif : '' }}</td>
+                                    {{-- Critique du 19/12 : l'ocre va aux notes qui manquent, pas à l'état « En saisie » de chaque ligne. --}}
+                                    <td data-libelle="Notes saisies" @class(['text-right tabular-nums', 'font-semibold text-ocre-700' => $effectif !== null && $eval->notes_count < $effectif && $eval->etat->value !== 'terminee'])>{{ $eval->notes_count }}{{ $effectif !== null ? ' / '.$effectif : '' }}</td>
                                     <td data-libelle="État">
                                         @if ($eval->etat->value === 'terminee')
                                             <x-ui.etiquette ton="succes">Terminée</x-ui.etiquette>
                                         @else
-                                            <x-ui.etiquette ton="attention">En saisie</x-ui.etiquette>
+                                            <x-ui.etiquette>En saisie</x-ui.etiquette>
                                         @endif
                                     </td>
                                     <td class="actions"><x-ui.bouton variante="discret" :href="route('notes.saisie', $eval->id)" wire:navigate>Saisir</x-ui.bouton></td>

@@ -199,7 +199,7 @@
                                                 <td class="font-medium">{{ $ligneRegime['matiere'] }}</td>
                                                 <td class="text-center tabular-nums">{{ $ligneRegime['semaine'] === null ? '—' : Nombre::decimal($ligneRegime['semaine']).' h' }}</td>
                                                 <td class="text-center tabular-nums">{{ $ligneRegime['annee'] === null ? '—' : Nombre::decimal($ligneRegime['annee']).' h' }}</td>
-                                                <td class="text-center tabular-nums">{{ $ligneRegime['part'] === null ? '—' : Nombre::decimal($ligneRegime['part']).' %' }}</td>
+                                                <td class="text-center tabular-nums">{{ $ligneRegime['part'] === null ? '—' : Nombre::decimal($ligneRegime['part'])."\u{202F}%" }}</td>
                                             </tr>
                                         @endforeach
                                     </tbody>
@@ -208,7 +208,7 @@
                                             <th class="text-left">Total</th>
                                             <th class="text-center tabular-nums">{{ Nombre::decimal($regime['total_semaine']) ?: '0' }} h</th>
                                             <th class="text-center tabular-nums">{{ Nombre::decimal($regime['total_annee']) ?: '0' }} h</th>
-                                            <th class="text-center tabular-nums">100 %</th>
+                                            <th class="text-center tabular-nums">100&#8239;%</th>
                                         </tr>
                                     </tfoot>
                                 </table>

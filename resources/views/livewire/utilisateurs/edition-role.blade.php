@@ -14,7 +14,7 @@
 
         <x-ui.panneau>
             <div class="grid grid-cols-2 gap-4 p-5 max-md:grid-cols-1">
-                <x-ui.champ libelle="Nom du rôle" nom="libelle" wire:model="libelle" placeholder="Secrétaire-comptable" />
+                <x-ui.champ libelle="Nom du rôle" nom="libelle" wire:model="libelle" placeholder="Ex. : Secrétaire-comptable" />
                 <x-ui.champ libelle="Description" nom="description" wire:model="description" facultatif placeholder="À quoi sert ce rôle" />
             </div>
         </x-ui.panneau>

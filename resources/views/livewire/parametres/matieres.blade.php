@@ -1,7 +1,7 @@
 <div class="flex flex-col gap-6">
     <x-ui.en-tete titre="Paramètres" />
 
-    <x-parametres.onglets />
+    <x-parametres.cadre>
 
     <x-ui.panneau titre="Matières">
         <x-slot:actions>
@@ -51,10 +51,10 @@
             <form id="form-matiere" wire:submit="enregistrer" class="flex flex-col gap-5">
                 @error('matiere')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
                 @unless ($editeId)
-                    <x-ui.champ libelle="Code" nom="code" wire:model="code" placeholder="INFO" aide="Court et unique ; il ne change plus ensuite." />
+                    <x-ui.champ libelle="Code" nom="code" wire:model="code" placeholder="Ex. : INFO" aide="Court et unique ; il ne change plus ensuite." />
                 @endunless
-                <x-ui.champ libelle="Libellé" nom="libelle" wire:model="libelle" placeholder="Informatique" />
-                <x-ui.champ libelle="Libellé sur le bulletin" nom="libelleCourt" wire:model="libelleCourt" placeholder="Informatique" aide="30 caractères au plus." />
+                <x-ui.champ libelle="Libellé" nom="libelle" wire:model="libelle" placeholder="Ex. : Informatique" />
+                <x-ui.champ libelle="Libellé sur le bulletin" nom="libelleCourt" wire:model="libelleCourt" placeholder="Ex. : Informatique" aide="30 caractères au plus." />
                 <x-ui.selecteur libelle="Groupe du bulletin" nom="groupe" wire:model="groupe" aide="Le groupe fixe la place de la matière et son sous-total sur le bulletin.">
                     @foreach ($groupes as $groupeBulletin)
                         <option value="{{ $groupeBulletin->value }}">{{ $groupeBulletin->libelle() }}</option>
@@ -78,4 +78,5 @@
             </x-slot:pied>
         </x-ui.panneau-lateral>
     @endif
+    </x-parametres.cadre>
 </div>

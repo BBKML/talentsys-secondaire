@@ -3,6 +3,7 @@
 namespace Tests\Feature\Socle;
 
 use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Comptes\Support\Menu;
 use App\Domaine\Comptes\Support\Taches;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Services\Modules;
@@ -100,16 +101,22 @@ class TachesAccueilTest extends FeatureTestCase
         Livewire::withQueryParams([])->test(Caisse::class)->assertSet('clotureOuverte', false);
     }
 
-    /** Lot 3 du design : un écran proposé en tuile ne revient ni dans « Accès rapides » ni en bouton d'en-tête. */
+    /**
+     * Lot 3 du design : un écran proposé en tuile ne revient ni dans « Accès rapides » ni en bouton d'en-tête.
+     * Critique du 19/12 : les accès rapides ne répètent pas non plus le menu principal, déjà à l'écran.
+     */
     public function test_l_accueil_ne_repete_pas_les_tuiles(): void
     {
-        $this->compte('secretaire');
+        $secretaire = $this->compte('secretaire');
         $html = Livewire::test(Accueil::class)->html();
         $acces = Str::betweenFirst($html, 'id="titre-acces"', '</section>');
 
         $this->assertStringNotContainsString('href="'.route('eleves').'"', $acces, 'Déjà en tuile : « Chercher un élève ».');
         $this->assertStringNotContainsString('href="'.route('documents').'"', $acces, 'Déjà en tuile : « Imprimer un certificat ».');
-        $this->assertStringContainsString('href="'.route('classes').'"', $acces);
+        $this->assertStringNotContainsString('href="'.route('classes').'"', $acces, 'Déjà dans le menu principal.');
+        $horsMenu = Menu::secondaires($secretaire);
+        $this->assertNotEmpty($horsMenu);
+        $this->assertStringContainsString('href="'.route($horsMenu[0]['route']).'"', $acces, 'Un écran rangé hors du menu principal.');
         $this->assertSame(1, substr_count($html, 'Inscrire un élève'), 'La tuile suffit, sans le bouton d’en-tête.');
 
         // Sans la tuile (super administrateur), le bouton d'en-tête reste pour qui peut inscrire.

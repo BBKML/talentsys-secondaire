@@ -577,7 +577,7 @@
         <x-ui.panneau-lateral :titre="$groupeEdite ? 'Modifier le groupe' : 'Nouveau groupe'">
             <p class="text-courant text-texte-2">Un groupe libre réunit les personnes que vous choisissez : les délégués, un club, une équipe de professeurs. Les groupes des classes, des enseignants et du personnel existent déjà.</p>
             @error('panneau')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
-            <x-ui.champ libelle="Nom du groupe" nom="fiche.nom" wire:model="fiche.nom" maxlength="120" placeholder="Délégués de 3e" />
+            <x-ui.champ libelle="Nom du groupe" nom="fiche.nom" wire:model="fiche.nom" maxlength="120" placeholder="Ex. : Délégués de 3e" />
             <div class="flex flex-col gap-1.5">
                 <label for="forum-description" class="text-sm font-semibold">Description <span class="font-normal text-texte-2">(facultatif)</span></label>
                 <textarea id="forum-description" wire:model="fiche.description" rows="3" maxlength="500" class="rounded-champ border border-trait-fort bg-white px-3 py-2 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
