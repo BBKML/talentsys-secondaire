@@ -222,32 +222,6 @@ final class Inscriptions
             ->values();
     }
 
-    /**
-     * Pièces encore attendues de chaque dossier incomplet d'une page de liste (critique du 19/12 :
-     * « 2 pièces manquantes » plutôt que « Incomplet » sur chaque ligne). Deux lectures pour toute la page.
-     *
-     * @param  iterable<Inscription>  $inscriptions
-     * @return array<int, int> nombre de pièces manquantes par inscription incomplète
-     */
-    public function piecesManquantes(iterable $inscriptions): array
-    {
-        $incompletes = new Collection(array_values(array_filter(
-            is_array($inscriptions) ? $inscriptions : iterator_to_array($inscriptions, false),
-            fn (Inscription $inscription) => ! $inscription->dossier_complet,
-        )));
-        if ($incompletes->isEmpty()) {
-            return [];
-        }
-        $incompletes->loadMissing('classe.niveau');
-        $pieces = PieceRequise::query()->where('actif', true)->get();
-        $fournies = PieceFournie::query()->whereIn('inscription_id', $incompletes->modelKeys())->get(['inscription_id', 'piece_requise_id'])
-            ->groupBy('inscription_id')->map(fn (Liste $lignes) => $lignes->pluck('piece_requise_id')->all());
-
-        return $incompletes->mapWithKeys(fn (Inscription $inscription) => [$inscription->id => $pieces
-            ->filter(fn (PieceRequise $piece) => $piece->exigeePour($inscription) && ! in_array($piece->id, $fournies->get($inscription->id, []), true))
-            ->count()])->all();
-    }
-
     /** @param  string|null  $fichier  scan de la pièce (pièce envoyée depuis le portail et acceptée) */
     public function marquerPiece(Inscription $inscription, PieceRequise $piece, bool $recue, User $auteur, ?string $fichier = null): void
     {

@@ -3,7 +3,6 @@
 namespace App\Livewire\Inscriptions;
 
 use App\Domaine\Eleves\Modeles\Inscription;
-use App\Domaine\Eleves\Services\Inscriptions;
 use App\Domaine\Eleves\Services\RechercheEleves;
 use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Livewire\Concerns\ChoisitUneAnnee;
@@ -52,7 +51,6 @@ class ListeInscriptions extends Component
             'annee' => $annee,
             'annees' => $this->anneesProposees(),
             'inscriptions' => $inscriptions,
-            'manquantes' => app(Inscriptions::class)->piecesManquantes($inscriptions->items()),
             'classes' => Classe::query()->where('annee_scolaire_id', $annee->id ?? 0)->orderBy('nom')->get(['id', 'nom']),
             'compteurs' => [
                 'inscrits' => (clone $base)->actives()->count(),

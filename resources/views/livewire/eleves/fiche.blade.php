@@ -726,8 +726,8 @@
                 @error('fiche')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
                 <p class="text-sm text-texte-2">D'après le dossier de l'élève (bulletin annuel de son ancien établissement).</p>
                 <div class="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
-                    <x-ui.champ libelle="Année scolaire" nom="anterieur.annee" wire:model="anterieur.annee" placeholder="Ex. : 2024-2025" />
-                    <x-ui.champ libelle="Classe" nom="anterieur.classe" wire:model="anterieur.classe" placeholder="Ex. : 3e 2" />
+                    <x-ui.champ libelle="Année scolaire" nom="anterieur.annee" wire:model="anterieur.annee" placeholder="2024-2025" />
+                    <x-ui.champ libelle="Classe" nom="anterieur.classe" wire:model="anterieur.classe" placeholder="3e 2" />
                 </div>
                 <x-ui.champ libelle="Établissement" nom="anterieur.etablissement" wire:model="anterieur.etablissement" />
                 <div class="grid grid-cols-3 gap-4 max-sm:grid-cols-1">
@@ -735,10 +735,10 @@
                     <x-ui.champ libelle="Moyenne annuelle" nom="anterieur.moyenne" wire:model="anterieur.moyenne" inputmode="decimal" facultatif />
                     <x-ui.champ libelle="Rang" nom="anterieur.rang" wire:model="anterieur.rang" inputmode="numeric" facultatif />
                 </div>
-                <x-ui.champ libelle="Décision de fin d'année" nom="anterieur.decision" wire:model="anterieur.decision" placeholder="Ex. : Admis en 2nde" facultatif />
+                <x-ui.champ libelle="Décision de fin d'année" nom="anterieur.decision" wire:model="anterieur.decision" placeholder="Admis en 2nde" facultatif />
                 <div class="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
                     <x-ui.champ libelle="Examen (BEPC ou BAC)" nom="anterieur.examen" wire:model="anterieur.examen" facultatif />
-                    <x-ui.champ libelle="Résultat" nom="anterieur.resultat_examen" wire:model="anterieur.resultat_examen" placeholder="Ex. : Admis" facultatif />
+                    <x-ui.champ libelle="Résultat" nom="anterieur.resultat_examen" wire:model="anterieur.resultat_examen" placeholder="Admis" facultatif />
                 </div>
             </form>
             <x-slot:pied>

@@ -76,8 +76,7 @@
                                 <td class="text-sm">{{ $inscription->type->libelle() }}</td>
                                 <td class="text-sm">{{ $inscription->statut_affectation->libelle() }}@if ($inscription->etat->value === 'partie') <x-ui.etiquette class="ml-1">Parti</x-ui.etiquette>@endif</td>
                                 <td class="text-sm tabular-nums">{{ $inscription->date_inscription->format('d/m/Y') }}</td>
-                                {{-- Critique du 19/12 : le manque précis plutôt que « Incomplet » sur chaque ligne. --}}
-                                <td>@if ($inscription->dossier_complet)<x-ui.etiquette ton="succes">Complet</x-ui.etiquette>@else<x-ui.etiquette ton="attention">{{ ($n = $manquantes[$inscription->id] ?? 0) > 0 ? $n.' pièce'.($n > 1 ? 's' : '').' manquante'.($n > 1 ? 's' : '') : 'Incomplet' }}</x-ui.etiquette>@endif</td>
+                                <td>@if ($inscription->dossier_complet)<x-ui.etiquette ton="succes">Complet</x-ui.etiquette>@else<x-ui.etiquette ton="attention">Incomplet</x-ui.etiquette>@endif</td>
                             </tr>
                         @endforeach
                     </tbody>

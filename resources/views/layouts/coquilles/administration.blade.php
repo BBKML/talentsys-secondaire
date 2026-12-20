@@ -1,6 +1,5 @@
 {{-- Menu latéral et en-tête (ordinateur, tablette) des espaces Administration et Enseignant. --}}
-    {{-- Menu latéral (ordinateur, tablette) : 7 entrées au plus pour un rôle (UX-04), par rubriques repliables au-delà ;
-         ses autres écrans dessous, dans « Aussi » (déplié s'il est court, par rubriques s'il est long).
+    {{-- Menu latéral (ordinateur, tablette) : 7 entrées au plus pour un rôle (UX-04), par rubriques repliables au-delà.
          Le menu occupe toute la hauteur ; le compte tient sur une ligne et ouvre ses actions au clic. --}}
     <aside class="sticky top-0 hidden h-screen flex-col border-r border-trait bg-white md:flex {{ ($apparenceCss ?? null) ? 'menu-colore' : '' }}">
         <div class="flex flex-col gap-4 px-4 pt-5 pb-4">
@@ -24,8 +23,22 @@
         {{-- L’écran ouvert reste visible dans un long menu (super administrateur). --}}
         <nav aria-label="Menu principal" class="min-h-0 flex-1 overflow-y-auto border-t border-trait-doux px-3 pt-3 pb-4 [scrollbar-width:thin]" x-data x-init="$el.querySelector('[aria-current=page]')?.scrollIntoView({ block: 'nearest' })">
             @foreach ($menuCoquille as $groupe)
+                @php
+                    $groupeActif = collect($groupe['entrees'])->contains('route', $routeActiveCoquille);
+                @endphp
                 @if ($groupe['titre'] && $menuGroupe)
-                    <x-coquille.rubrique :titre="$groupe['titre']" :entrees="$groupe['entrees']" :active="$routeActiveCoquille" />
+                    <div class="mt-1" x-data="{ ouvert: @js($groupeActif) || (() => { try { return localStorage.getItem('menu:' + @js($groupe['titre'])) === '1' } catch (e) { return false } })() }">
+                        <button type="button" x-on:click="ouvert = ! ouvert; try { localStorage.setItem('menu:' + @js($groupe['titre']), ouvert ? '1' : '0') } catch (e) {}"
+                            class="flex h-9 w-full items-center justify-between rounded-champ px-3 text-sm font-semibold text-texte-3 hover:bg-discret hover:text-texte" x-bind:aria-expanded="ouvert.toString()">
+                            <span>{{ $groupe['titre'] }}</span>
+                            <x-ui.icone nom="chevron-bas" taille="size-4" class="transition-transform duration-150" x-bind:class="ouvert ? '' : '-rotate-90'" />
+                        </button>
+                        <ul class="flex flex-col gap-0.5 pb-1" x-show="ouvert" @unless ($groupeActif) x-cloak @endunless>
+                            @foreach ($groupe['entrees'] as $entree)
+                                <li><x-coquille.lien :entree="$entree" :active="$routeActiveCoquille" /></li>
+                            @endforeach
+                        </ul>
+                    </div>
                 @else
                     @if ($groupe['titre'])
                         <p class="mt-5 mb-1 px-3 text-sm font-semibold text-texte-3">{{ $groupe['titre'] }}</p>
@@ -37,21 +50,18 @@
                     </ul>
                 @endif
             @endforeach
-            @if ($aussiGroupesCoquille !== null)
-                {{-- Critique du 19/12 : un long « Aussi » (25 écrans pour le directeur) n'est plus un tiroir unique :
-                     ses écrans se rangent par rubriques repliables, comme le long menu du super administrateur. --}}
-                <div class="mt-4 border-t border-trait-doux pt-3">
-                    <p class="px-3 pb-1 text-sm text-texte-3">Aussi</p>
-                    @foreach ($aussiGroupesCoquille as $groupe)
-                        <x-coquille.rubrique :titre="$groupe['titre'] ?? 'Pilotage'" :entrees="$groupe['entrees']" :active="$routeActiveCoquille" variante="aussi" :nombre="true" />
-                    @endforeach
-                </div>
-            @elseif ($menuAussiCoquille !== [])
-                {{-- Critique du 19/12 : un court « Aussi » reste déplié, sous le menu principal (les cours en ligne,
-                     les réunions et les clubs de l'enseignant y étaient cachés derrière un clic). --}}
-                <div class="mt-4 border-t border-trait-doux pt-3">
-                    <p class="px-3 pb-1 text-sm text-texte-3">Aussi</p>
-                    <ul class="flex flex-col gap-0.5">
+            @if ($menuAussiCoquille !== [])
+                @php
+                    $aussiActif = collect($menuAussiCoquille)->contains('route', $routeActiveCoquille);
+                    $aussiALire = collect($menuAussiCoquille)->contains(fn (array $e) => ($e['pastille'] ?? 0) > 0);
+                @endphp
+                <div class="mt-4 border-t border-trait-doux pt-3" x-data="{ ouvert: @js($aussiActif) }">
+                    <button type="button" x-on:click="ouvert = ! ouvert" x-bind:aria-expanded="ouvert.toString()"
+                        class="flex h-9 w-full items-center justify-between rounded-champ px-3 text-sm font-semibold text-texte-3 hover:bg-discret hover:text-texte">
+                        <span class="flex items-center gap-2">Aussi <span class="font-normal">({{ count($menuAussiCoquille) }})</span>@if ($aussiALire)<span class="size-2 rounded-full bg-encre-600" title="Des messages à lire"></span><span class="sr-only">, des messages à lire</span>@endif</span>
+                        <x-ui.icone nom="chevron-bas" taille="size-4" class="transition-transform duration-150" x-bind:class="ouvert ? '' : '-rotate-90'" />
+                    </button>
+                    <ul class="flex flex-col gap-0.5" x-show="ouvert" @unless ($aussiActif) x-cloak @endunless>
                         @foreach ($menuAussiCoquille as $entree)
                             <li><x-coquille.lien :entree="$entree" :active="$routeActiveCoquille" variante="aussi" /></li>
                         @endforeach

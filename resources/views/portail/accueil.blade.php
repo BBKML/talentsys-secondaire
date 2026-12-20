@@ -3,7 +3,7 @@
 @section('contenu')
     <div class="flex flex-col gap-1">
         <p class="text-sm text-texte-2">{{ ucfirst(now()->translatedFormat('l j F Y')) }}</p>
-        <h1 class="text-titre leading-8 font-semibold tracking-[-0.01em]">Bonjour, {{ $parent->nom_famille ? $parent->nomAffiche() : $parent->prenoms }}</h1>
+        <h1 class="text-titre leading-8 font-semibold tracking-[-0.01em]">Bonjour {{ $parent->nom_famille ? $parent->nomAffiche() : $parent->prenoms }}</h1>
         @if (count($enfants) > 0)
             <p class="text-courant text-texte-2">{{ $pourEleve ? 'Votre scolarité' : 'Le suivi de '.(count($enfants) > 1 ? 'vos enfants' : 'votre enfant') }} en un coup d’œil.</p>
         @endif
@@ -36,7 +36,7 @@
             <span class="grid grid-cols-1 gap-px border-t border-trait-doux bg-trait-doux text-courant {{ $colonnes }}">
                 @if ($avecNotes)
                 <span class="flex flex-col gap-1 bg-white px-4 py-3">
-                    <span class="text-sm text-texte-2">Dernières notes</span>
+                    <span class="text-sm text-texte-2">Dernières notes :</span>
                     <span class="leading-6">
                         @forelse ($carte['notes'] as $note)
                             {{ $loop->first ? '' : ' · ' }}{{ $note->evaluation->matiere->libelle_court ?: $note->evaluation->matiere->libelle }} <strong class="tabular-nums">{{ $note->affichage() }}</strong>/{{ rtrim(rtrim($note->evaluation->bareme, '0'), '.') }}
@@ -48,22 +48,21 @@
                 @endif
                 @if ($avecAbsences)
                 <span class="flex flex-col gap-1 bg-white px-4 py-3">
-                    <span class="text-sm text-texte-2">Absences (30 derniers jours)</span>
+                    <span class="text-sm text-texte-2">Absences (30 derniers jours) :</span>
                     <strong class="text-valeur leading-7 tabular-nums {{ $carte['absences'] > 0 ? 'text-attention' : '' }}">{{ $carte['absences'] }}</strong>
                 </span>
                 @endif
                 @if ($avecNotes)
                 <span class="flex flex-col gap-1 bg-white px-4 py-3">
-                    <span class="text-sm text-texte-2">Bulletins disponibles</span>
+                    <span class="text-sm text-texte-2">Bulletins disponibles :</span>
                     <strong class="text-valeur leading-7 tabular-nums">{{ $carte['bulletins'] }}</strong>
                 </span>
                 @endif
                 @if ($carte['finances'])
                     <span class="flex flex-col gap-1 bg-white px-4 py-3">
-                        <span class="text-sm text-texte-2">Reste à payer</span>
+                        <span class="text-sm text-texte-2">Reste à payer :</span>
                         <strong class="text-valeur leading-7 tabular-nums {{ $carte['finances']['echu'] > 0 ? 'text-erreur' : '' }}">{{ \App\Domaine\Socle\Support\Montant::formater($reste) }}</strong>
-                        {{-- « dont … échu » seulement s'il diffère du reste (sinon le même montant deux fois, déjà sous « Ce jour »). --}}
-                        @if ($carte['finances']['echu'] > 0 && $carte['finances']['echu'] < $reste)
+                        @if ($carte['finances']['echu'] > 0)
                             <span class="text-sm text-erreur">dont {{ \App\Domaine\Socle\Support\Montant::formater($carte['finances']['echu']) }} échu</span>
                         @elseif ($carte['finances']['prochaine'])
                             <span class="text-sm text-texte-2">prochaine échéance le {{ $carte['finances']['prochaine']->date_limite->format('d/m/Y') }}</span>

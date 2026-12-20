@@ -8,9 +8,9 @@
 
     <nav aria-label="Registre médical" class="flex gap-1 border-b border-trait">
         <button type="button" wire:click="$set('onglet', 'passages')" @if ($onglet === 'passages') aria-current="page" @endif
-            class="-mb-px shrink-0 border-b-2 px-3 py-2.5 text-courant whitespace-nowrap {{ $onglet === 'passages' ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">Passages</button>
+            class="-mb-px border-b-2 px-3 py-2.5 text-courant {{ $onglet === 'passages' ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent text-texte-2' }}">Passages</button>
         <button type="button" wire:click="$set('onglet', 'visites')" @if ($onglet === 'visites') aria-current="page" @endif
-            class="-mb-px shrink-0 border-b-2 px-3 py-2.5 text-courant whitespace-nowrap {{ $onglet === 'visites' ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">Visites médicales</button>
+            class="-mb-px border-b-2 px-3 py-2.5 text-courant {{ $onglet === 'visites' ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent text-texte-2' }}">Visites médicales</button>
     </nav>
 
     @if ($onglet === 'passages')

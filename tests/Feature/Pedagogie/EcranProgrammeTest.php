@@ -160,7 +160,7 @@ class EcranProgrammeTest extends FeatureTestCase
         // Régime pédagogique de la 6e : 6 + 4 + 1,5 = 11,5 h ; Mathématiques 4 h × 32 = 128 h, 34,7 %.
         $ecran->set('colonneRegime', $this->colonne('6e'))
             ->assertSee('Régime pédagogique')->assertSee("Nombre d'heures/année", false)
-            ->assertSee('128 h')->assertSee("34,7\u{202F}%")->assertSee('11,5 h')->assertSee('368 h')
+            ->assertSee('128 h')->assertSee('34,7 %')->assertSee('11,5 h')->assertSee('368 h')
             ->set('semaines', 34)->assertSee('136 h')
             ->set('semaines', 0)->assertSee('va de 1 à 52');
 

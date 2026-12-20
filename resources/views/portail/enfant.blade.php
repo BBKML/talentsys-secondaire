@@ -482,7 +482,7 @@
                             @if ($ligne['membre'])
                                 <x-ui.etiquette ton="succes">Membre</x-ui.etiquette>
                             @elseif ($ligne['demande']?->statut === 'en_attente')
-                                <x-ui.etiquette ton="info">Demande envoyée</x-ui.etiquette>
+                                <x-ui.etiquette ton="attention">Demande envoyée</x-ui.etiquette>
                             @elseif ($ligne['demande']?->statut === 'refusee')
                                 <x-ui.etiquette ton="erreur">Demande refusée</x-ui.etiquette>
                             @endif
@@ -547,10 +547,9 @@
                             <span class="font-medium">{{ $ligne['piece']->libelle }}</span>
                             @switch($ligne['etat'])
                                 @case('recue')<x-ui.etiquette ton="succes">Reçue</x-ui.etiquette>@break
-                                {{-- L'ocre pour ce que la famille doit faire (fournir la pièce), pas pour ce qu'attend l'école. --}}
-                                @case('en_attente')<x-ui.etiquette ton="info">En vérification</x-ui.etiquette>@break
+                                @case('en_attente')<x-ui.etiquette ton="attention">En vérification</x-ui.etiquette>@break
                                 @case('refusee')<x-ui.etiquette ton="erreur">À renvoyer</x-ui.etiquette>@break
-                                @default<x-ui.etiquette ton="attention">À fournir</x-ui.etiquette>
+                                @default<x-ui.etiquette>À fournir</x-ui.etiquette>
                             @endswitch
                         </div>
                         @if ($ligne['etat'] === 'recue')

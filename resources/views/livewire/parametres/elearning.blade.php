@@ -1,6 +1,6 @@
 <div class="flex flex-col gap-6">
     <x-ui.en-tete titre="Paramètres" sous-titre="E-learning : des cours en ligne et des exercices notés, que vos élèves suivent depuis le portail. À vous de choisir de l’ouvrir dans l’établissement." />
-    <x-parametres.cadre>
+    <x-parametres.onglets />
 
     <x-ui.panneau>
         <div class="flex flex-wrap items-start justify-between gap-4 px-5 py-5">
@@ -92,5 +92,4 @@
             </div>
         </section>
     @endif
-    </x-parametres.cadre>
 </div>

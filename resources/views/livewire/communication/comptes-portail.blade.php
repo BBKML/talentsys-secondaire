@@ -1,10 +1,10 @@
 <div class="flex flex-col gap-6">
     <x-ui.en-tete titre="Comptes du portail" sous-titre="Ouvrez le portail aux parents (lien d’activation par e-mail) et aux élèves (matricule et code sur la liste de la classe)." />
 
-    <nav aria-label="Comptes" class="-mx-4 flex gap-1 overflow-x-auto border-b border-trait px-4 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0">
+    <nav aria-label="Comptes" class="flex flex-wrap gap-1 border-b border-trait">
         @foreach (['parents' => 'Parents', 'eleves' => 'Élèves'] as $cle => $libelle)
             <button type="button" wire:click="$set('onglet', '{{ $cle }}')" @if ($onglet === $cle) aria-current="page" @endif
-                class="-mb-px shrink-0 border-b-2 px-3 py-2.5 whitespace-nowrap text-courant {{ $onglet === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
+                class="-mb-px border-b-2 px-3 py-2.5 text-courant {{ $onglet === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
         @endforeach
     </nav>
 

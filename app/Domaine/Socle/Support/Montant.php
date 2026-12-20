@@ -12,8 +12,7 @@ final class Montant
     {
         $texte = number_format($montant, 0, ',', "\u{202F}");
 
-        // Espaces insécables dans le symbole aussi : « F CFA » ne se coupe jamais en fin de ligne (critique de design du 19/12/2026).
-        return $avecDevise ? $texte."\u{00A0}".str_replace(' ', "\u{00A0}", (string) config('talensys.general.devise.symbole')) : $texte;
+        return $avecDevise ? $texte."\u{00A0}".config('talensys.general.devise.symbole') : $texte;
     }
 
     /** Chiffres seuls ; null si la saisie n'est pas un montant entier positif ou nul. */

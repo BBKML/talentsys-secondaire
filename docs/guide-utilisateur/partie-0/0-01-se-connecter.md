@@ -23,13 +23,11 @@ roles: tous
 
    ![Page d'accueil sur téléphone](../images/partie-0/0-01-1-telephone.png)
 
-   La page de connexion s'ouvre dans la couleur de votre espace. Sur ordinateur, l'établissement est à gauche, en grand (logo, nom, type et devise, sur la photo de la page d'accueil), et le formulaire à droite. Sur téléphone, le nom de l'établissement est en haut et le formulaire dessous. Le nom de votre espace est écrit sous « Connexion ».
-
-2. Dans **Téléphone ou e-mail**, tapez votre numéro de téléphone. Un élève tape son matricule dans **Matricule**.
+2. Dans **Téléphone ou e-mail**, tapez votre numéro de téléphone.
 
    ![Champ Téléphone ou e-mail](../images/partie-0/0-01-2.png)
 
-3. Dans **Mot de passe**, tapez votre mot de passe. Il s'affiche sous forme de points : c'est normal. Touchez **Afficher** pour vérifier ce que vous avez tapé, puis **Masquer**.
+3. Dans **Mot de passe**, tapez votre mot de passe. Il s'affiche sous forme de points : c'est normal.
 
    ![Champ Mot de passe](../images/partie-0/0-01-3.png)
 

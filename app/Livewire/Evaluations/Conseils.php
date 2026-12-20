@@ -227,10 +227,6 @@ class Conseils extends Component
             'taux' => $evalues > 0 ? (int) round($resultats->sum('reussite') * 100 / $evalues) : null,
         ];
         $tous = ConseilClasse::query()->with('classe.niveau')->whereIn('periode_id', $periodes->pluck('id'))->get();
-        // Classes de l'année, tous niveaux : ce qui reste à programmer à chaque période (critique de design du
-        // 19/12/2026 : « À venir » montrait les seuls conseils programmés, 0 quand aucun ne l'était).
-        $nombreClasses = $annee ? Classe::query()->where('annee_scolaire_id', $annee->id)
-            ->when($annee->id === AnneeScolaire::active()?->id, fn ($q) => $q->where('archivee', false))->count() : 0;
         $compte = fn (array $statuts, $liste = null) => ($liste ?? $conseils)->filter(fn (ConseilClasse $c) => in_array($c->statut, $statuts, true))->count();
         $conseilOuvert = $this->classeId && $this->panneau ? $conseils->get($this->classeId) : null;
         $qualite = QualiteMembre::tryFrom($this->membre['qualite'] ?? '') ?? QualiteMembre::Enseignant;
@@ -257,7 +253,6 @@ class Conseils extends Component
                 'periode' => $p,
                 'tenus' => $tous->where('periode_id', $p->id)->filter(fn (ConseilClasse $c) => ! $c->statut->estModifiable())->count(),
                 'programmes' => $tous->where('periode_id', $p->id)->filter(fn (ConseilClasse $c) => $c->statut->estModifiable())->count(),
-                'a_programmer' => max(0, $nombreClasses - $tous->where('periode_id', $p->id)->count()),
             ]),
             'parNiveau' => $tous->where('periode_id', $this->periode)->groupBy(fn (ConseilClasse $c) => $c->classe->niveau->libelle)
                 ->map(fn ($liste) => ['tenus' => $liste->filter(fn (ConseilClasse $c) => ! $c->statut->estModifiable())->count(), 'total' => $liste->count()]),
