@@ -1,19 +1,20 @@
 <div class="flex flex-col gap-6">
     <x-ui.en-tete titre="Cahier de textes" sous-titre="La leçon de chaque séance, le travail à faire (visible par les parents), votre progression et votre cahier complet à imprimer." />
 
-    <nav aria-label="Rubriques" class="flex flex-wrap gap-1 border-b border-trait">
+    <nav aria-label="Rubriques" class="-mx-4 flex gap-1 overflow-x-auto border-b border-trait px-4 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0">
         @foreach (['seances' => 'Mes séances', 'progression' => 'Ma progression', 'cahier' => 'Mon cahier'] as $cle => $libelle)
             <button type="button" wire:click="$set('onglet', '{{ $cle }}')" @if ($onglet === $cle) aria-current="page" @endif
-                class="-mb-px border-b-2 px-3 py-2.5 text-courant {{ $onglet === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
+                class="-mb-px shrink-0 border-b-2 px-3 py-2.5 whitespace-nowrap text-courant {{ $onglet === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
         @endforeach
     </nav>
 
     @if ($onglet === 'seances')
         <div class="flex flex-wrap items-center gap-2">
-            <x-ui.bouton variante="secondaire" class="h-9" wire:click="decaler(-1)" aria-label="Jour précédent">←</x-ui.bouton>
+            {{-- Libellés écrits (critique de design du 19/12/2026 : une flèche seule) ; pas de jour suivant après aujourd'hui. --}}
+            <x-ui.bouton variante="secondaire" icone="chevron-gauche" class="h-9 pl-2.5" wire:click="decaler(-1)" aria-label="Jour précédent">Précédent</x-ui.bouton>
             <span class="min-w-48 text-center text-intertitre font-semibold">{{ ucfirst($jourChoisi->translatedFormat('l j F')) }}</span>
             @unless ($jourChoisi->isToday())
-                <x-ui.bouton variante="secondaire" class="h-9" wire:click="decaler(1)" aria-label="Jour suivant">→</x-ui.bouton>
+                <x-ui.bouton variante="secondaire" class="h-9 flex-row-reverse pr-2.5" icone="chevron-droite" wire:click="decaler(1)" aria-label="Jour suivant">Suivant</x-ui.bouton>
                 <x-ui.bouton variante="discret" class="h-9" wire:click="$set('jour', '{{ now()->toDateString() }}')">Aujourd’hui</x-ui.bouton>
             @endunless
             <span class="flex-1"></span>

@@ -1,9 +1,16 @@
 @php
-    // Accès rapides : les écrans du menu de ce compte, les plus fréquents d'abord (8 au plus), sauf
-    // ceux qu'une tuile « Que voulez-vous faire ? » propose déjà (lot 3 du design : pas de doublon).
+    // Accès rapides (demande du client) : les écrans les plus fréquents d'abord (8 au plus), sauf ceux
+    // qu'une tuile « Que voulez-vous faire ? » propose déjà (lot 3 du design : pas de doublon).
+    // Critique du 19/12 : le menu latéral montre déjà le menu principal ; les accès rapides prennent donc
+    // les écrans de « Aussi ». Quand tout se voit déjà dans le menu latéral (« Aussi » court, déplié, ou
+    // absent), ils ne s'affichent que sur smartphone, où la barre du bas n'en montre que quatre.
     $routesTaches = array_column($taches, 'route');
     $frequents = ['eleves', 'inscriptions', 'caisse', 'notes', 'appel', 'classes', 'conseils', 'conseils-classe', 'suivi-notes', 'vie-scolaire', 'emplois-du-temps', 'mon-emploi-du-temps', 'impayes', 'documents', 'rapports', 'utilisateurs', 'parametres'];
-    $acces = collect(\App\Domaine\Comptes\Support\Menu::pour($utilisateur))
+    $horsMenu = \App\Domaine\Comptes\Support\Menu::secondaires($utilisateur);
+    $sourceAcces = $horsMenu === [] ? \App\Domaine\Comptes\Support\Menu::pour($utilisateur) : $horsMenu;
+    // Plus de 7 écrans : rangés en rubriques repliées dans le menu latéral (« Aussi » long, super administrateur).
+    $accesTelephoneSeul = count($sourceAcces) <= \App\Domaine\Comptes\Support\Menu::MAXIMUM;
+    $acces = collect($sourceAcces)
         ->reject(fn (array $entree) => $entree['cle'] === 'accueil' || in_array($entree['route'], $routesTaches, true))
         ->unique('route')
         ->sortBy(fn (array $entree) => ($rang = array_search($entree['cle'], $frequents, true)) === false ? 100 : $rang)
@@ -70,12 +77,25 @@
         $saisie && $saisie['taux'] !== null ? ['libelle' => 'Notes saisies · '.$saisie['periode']->libelle, 'valeur' => \App\Domaine\Socle\Support\Nombre::pourcentage($saisie['taux']), 'barre' => $saisie['taux'], 'lien' => route('suivi-notes')] : null,
         $numerosAVerifier !== [] ? ['libelle' => 'Numéros à vérifier', 'valeur' => count($numerosAVerifier), 'detail' => 'pas de SMS automatique avant confirmation', 'lien' => null, 'ton' => 'attention'] : null,
         $bibliotheque ? ['libelle' => 'Livres prêtés', 'valeur' => $bibliotheque['enCours'], 'detail' => $bibliotheque['enRetard'] ? $bibliotheque['enRetard'].' en retard' : 'aucun retard', 'lien' => route('bibliotheque', ['onglet' => 'prets']), 'ton' => $bibliotheque['enRetard'] > 0 ? 'attention' : null] : null,
-        $finances && $finances['taux'] !== null ? ['libelle' => 'Recouvrement de l’année', 'valeur' => \App\Domaine\Socle\Support\Nombre::pourcentage($finances['taux']), 'barre' => (float) $finances['taux'], 'lien' => auth()->user()->can('rapports.finances') ? route('rapports') : null] : null,
+        // « Recouvrement de l’année » : dans le bloc Finances seulement (il était répété ici, critique du 19/12).
     ])->filter()->values();
+    $lienRapports = auth()->user()->can('rapports.finances') ? route('rapports') : null;
+    $chiffresFinances = $finances ? [
+        ['libelle' => 'Encaissé aujourd’hui', 'valeur' => \App\Domaine\Socle\Support\Montant::formater($finances['jour']), 'lien' => null],
+        ['libelle' => 'Encaissé ce mois', 'valeur' => \App\Domaine\Socle\Support\Montant::formater($finances['mois']), 'lien' => null],
+        ['libelle' => 'Recouvrement de l’année', 'valeur' => \App\Domaine\Socle\Support\Nombre::pourcentage($finances['taux']), 'barre' => $finances['taux'] !== null ? (float) $finances['taux'] : null, 'lien' => $lienRapports],
+        ['libelle' => 'Dépenses payées ce mois', 'valeur' => \App\Domaine\Socle\Support\Montant::formater($finances['depenses']), 'lien' => null],
+    ] : [];
+    $nombreATraiter = $aTraiter->count();
+    $sousTitre = match (true) {
+        $journee !== null => 'Votre journée en un coup d’œil.',
+        $nombreATraiter > 0 => $nombreATraiter.' point'.($nombreATraiter > 1 ? 's demandent' : ' demande').' votre attention aujourd’hui.',
+        default => 'Rien ne demande votre attention pour l’instant.',
+    };
 @endphp
 <div class="flex flex-col gap-8">
     <x-ui.en-tete :surtitre="ucfirst(now()->translatedFormat('l j F Y'))" :titre="'Bonjour, '.$utilisateur->prenoms"
-        :sous-titre="$journee ? 'Votre journée en un coup d’œil.' : 'Voici ce qui demande votre attention aujourd’hui.'">
+        :sous-titre="$sousTitre">
         {{-- Déjà en tuile pour le secrétariat : le bouton ne s'ajoute que pour les autres comptes qui inscrivent. --}}
         @if ($utilisateur->can('inscriptions.creer') && ! in_array('inscriptions.nouvelle', $routesTaches, true))
             <x-slot:actions>
@@ -104,6 +124,28 @@
         </section>
     @endif
 
+    {{-- À traiter : ce qui attend une décision ou une action de ce compte, en tête de l'accueil (critique du
+         19/12 : il passait sous la ligne de flottaison). Rien à traiter : le sous-titre le dit, sans bloc vide. --}}
+    @if ($aTraiter->isNotEmpty())
+        <section aria-labelledby="titre-a-traiter" class="flex flex-col gap-3">
+            <h2 id="titre-a-traiter" class="text-intertitre font-semibold">À traiter</h2>
+            <ul class="divide-y divide-trait-doux overflow-hidden rounded-panneau border border-trait bg-white shadow-pose">
+                @foreach ($aTraiter as $element)
+                    <li class="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+                        <span class="flex min-w-0 items-start gap-3">
+                            <span class="mt-2 size-2.5 shrink-0 rounded-full bg-ocre-500" aria-hidden="true"></span>
+                            <span class="flex min-w-0 flex-col">
+                                <span class="text-courant font-semibold">{{ $element['texte'] }}</span>
+                                @if ($element['detail'] ?? null)<span class="text-sm text-texte-2">{{ $element['detail'] }}</span>@endif
+                            </span>
+                        </span>
+                        <x-ui.bouton variante="secondaire" class="h-9" :href="$element['lien']" wire:navigate>{{ $element['action'] }}</x-ui.bouton>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
     {{-- S3-05 : les tâches les plus fréquentes du rôle, en grandes tuiles (icône et libellé). --}}
     @if ($taches !== [])
         <section aria-labelledby="titre-taches" class="flex flex-col gap-3">
@@ -124,7 +166,7 @@
 
     {{-- Accès rapides en haut de l'accueil, avant la journée de l'enseignant et les chiffres du jour (demande du client). --}}
     @if ($acces->isNotEmpty())
-        <section aria-labelledby="titre-acces" class="flex flex-col gap-3">
+        <section aria-labelledby="titre-acces" @class(['flex flex-col gap-3', 'md:hidden' => $accesTelephoneSeul])>
             <h2 id="titre-acces" class="text-intertitre font-semibold">Accès rapides</h2>
             <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                 @foreach ($acces as $entree)
@@ -221,56 +263,13 @@
         </div>
     @endif
 
-    {{-- Indicateurs : les chiffres du jour, chacun mène à son écran. --}}
+    {{-- Indicateurs : les chiffres du jour, chacun mène à son écran. Même tuile que le bloc Finances et les
+         autres écrans (critique du 19/12 : deux styles de chiffres sur la même page). --}}
     @if ($indicateurs->isNotEmpty())
         <section aria-label="Indicateurs" class="grid grid-cols-2 gap-3 {{ $indicateurs->count() >= 4 ? 'lg:grid-cols-4' : ($indicateurs->count() === 3 ? 'lg:grid-cols-3' : '') }}">
             @foreach ($indicateurs as $indicateur)
-                @php
-                    $balise = $indicateur['lien'] ? 'a' : 'div';
-                @endphp
-                <{{ $balise }} @if ($indicateur['lien']) href="{{ $indicateur['lien'] }}" wire:navigate @endif
-                    class="group flex flex-col gap-1.5 rounded-panneau border border-trait bg-white px-5 py-4 shadow-pose {{ $indicateur['lien'] ? 'transition-[border-color,box-shadow] duration-150 hover:border-encre-200 hover:shadow-[0_4px_14px_rgb(23_28_38/0.07)]' : '' }}">
-                    <span class="flex items-center justify-between gap-2 text-sm text-texte-2">
-                        <span class="min-w-0 truncate">{{ $indicateur['libelle'] }}</span>
-                        @if ($indicateur['lien'])<x-ui.icone nom="chevron-droite" taille="size-4" class="shrink-0 text-texte-3 transition-transform group-hover:translate-x-0.5" />@endif
-                    </span>
-                    <span class="text-titre leading-9 font-semibold tracking-[-0.01em] tabular-nums {{ ($indicateur['ton'] ?? null) === 'attention' ? 'text-attention' : 'text-texte' }}">{{ $indicateur['valeur'] }}</span>
-                    @isset($indicateur['barre'])
-                        <x-ui.jauge :valeur="$indicateur['barre']" />
-                    @endisset
-                    @if ($indicateur['detail'] ?? null)
-                        <span class="text-sm text-texte-2">{{ $indicateur['detail'] }}</span>
-                    @endif
-                </{{ $balise }}>
+                @include('livewire.partiels.indicateur', ['indicateur' => $indicateur])
             @endforeach
-        </section>
-    @endif
-
-    {{-- À traiter : ce qui attend une décision ou une action de ce compte. --}}
-    @if ($aTraiter->isNotEmpty() || auth()->user()->can('validations.voir'))
-        <section aria-labelledby="titre-a-traiter" class="flex flex-col gap-3">
-            <h2 id="titre-a-traiter" class="text-intertitre font-semibold">À traiter</h2>
-            @if ($aTraiter->isEmpty())
-                <div class="flex items-center gap-3 rounded-panneau border border-trait bg-white px-5 py-4 shadow-pose">
-                    <span class="flex size-8 items-center justify-center rounded-full bg-succes-fond text-succes"><x-ui.icone nom="valider" taille="size-4" /></span>
-                    <span class="text-courant text-texte-2">Aucune demande à valider. Tout est à jour.</span>
-                </div>
-            @else
-                <ul class="divide-y divide-trait-doux overflow-hidden rounded-panneau border border-trait bg-white shadow-pose">
-                    @foreach ($aTraiter as $element)
-                        <li class="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
-                            <span class="flex min-w-0 items-start gap-3">
-                                <span class="mt-2 size-2.5 shrink-0 rounded-full bg-ocre-500" aria-hidden="true"></span>
-                                <span class="flex min-w-0 flex-col">
-                                    <span class="text-courant font-semibold">{{ $element['texte'] }}</span>
-                                    @if ($element['detail'] ?? null)<span class="text-sm text-texte-2">{{ $element['detail'] }}</span>@endif
-                                </span>
-                            </span>
-                            <x-ui.bouton variante="secondaire" class="h-9" :href="$element['lien']" wire:navigate>{{ $element['action'] }}</x-ui.bouton>
-                        </li>
-                    @endforeach
-                </ul>
-            @endif
         </section>
     @endif
 
@@ -278,19 +277,13 @@
         <section aria-labelledby="titre-finances" class="flex flex-col gap-3">
             <div class="flex items-baseline justify-between gap-3">
                 <h2 id="titre-finances" class="text-intertitre font-semibold">Finances</h2>
-                @can('rapports.finances')
-                    <a href="{{ route('rapports') }}" wire:navigate class="text-courant font-semibold text-encre-700 hover:underline">Voir les rapports</a>
-                @endcan
+                @if ($lienRapports)
+                    <a href="{{ $lienRapports }}" wire:navigate class="text-courant font-semibold text-encre-700 hover:underline">Voir les rapports</a>
+                @endif
             </div>
-            <div class="grid grid-cols-2 overflow-hidden rounded-panneau border border-trait bg-white shadow-pose lg:grid-cols-4">
-                @foreach ([['Encaissé aujourd’hui', \App\Domaine\Socle\Support\Montant::formater($finances['jour'])], ['Encaissé ce mois', \App\Domaine\Socle\Support\Montant::formater($finances['mois'])], ['Recouvrement de l’année', $finances['taux'] !== null ? $finances['taux'].' %' : '—'], ['Dépenses payées ce mois', \App\Domaine\Socle\Support\Montant::formater($finances['depenses'])]] as $i => [$libelle, $valeur])
-                    <div class="flex flex-col gap-1.5 border-trait-doux px-5 py-5 {{ $i % 2 === 1 ? 'border-l' : '' }} {{ $i >= 2 ? 'max-lg:border-t' : '' }} {{ $i === 2 ? 'lg:border-l' : '' }}">
-                        <span class="text-sm text-texte-2">{{ $libelle }}</span>
-                        <span class="text-chiffre leading-8 font-semibold tracking-[-0.01em] tabular-nums">{{ $valeur }}</span>
-                        @if ($i === 2 && $finances['taux'] !== null)
-                            <x-ui.jauge :valeur="(float) $finances['taux']" class="mt-1" />
-                        @endif
-                    </div>
+            <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                @foreach ($chiffresFinances as $indicateur)
+                    @include('livewire.partiels.indicateur', ['indicateur' => $indicateur])
                 @endforeach
             </div>
         </section>
@@ -331,7 +324,8 @@
                                         <span class="truncate text-courant font-semibold">{{ $inscription->eleve->nom }} {{ $inscription->eleve->prenoms }}</span>
                                         <span class="text-sm text-texte-2">{{ $inscription->classe->nom }} · le {{ $inscription->date_inscription->format('d/m/Y') }}</span>
                                     </span>
-                                    @unless ($inscription->dossier_complet)<x-ui.etiquette ton="attention">Dossier incomplet</x-ui.etiquette>@endunless
+                                    {{-- Neutre : l'ocre est pour « À traiter », qui compte déjà les dossiers incomplets. --}}
+                                    @unless ($inscription->dossier_complet)<x-ui.etiquette>Dossier incomplet</x-ui.etiquette>@endunless
                                 </a>
                             </li>
                         @endforeach

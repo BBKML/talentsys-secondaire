@@ -1,7 +1,7 @@
 <div class="flex flex-col gap-6">
     <x-ui.en-tete titre="Paramètres" />
 
-    <x-parametres.onglets />
+    <x-parametres.cadre>
 
     <x-ui.panneau titre="Salles">
         @if ($salles->isNotEmpty())
@@ -40,7 +40,7 @@
         <x-ui.panneau-lateral :titre="$editeId ? 'Modifier la salle' : 'Nouvelle salle'">
             <form id="form-salle" wire:submit="enregistrer" class="flex flex-col gap-5">
                 @error('salle')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
-                <x-ui.champ libelle="Nom" nom="nom" wire:model="nom" placeholder="Salle 12" />
+                <x-ui.champ libelle="Nom" nom="nom" wire:model="nom" placeholder="Ex. : Salle 12" />
                 <x-ui.champ libelle="Type" nom="type" wire:model="type" placeholder="Salle de classe, laboratoire…" facultatif />
                 <x-ui.champ libelle="Nombre de places" nom="capacite" type="number" min="1" wire:model="capacite" facultatif />
                 @if ($editeId)
@@ -59,4 +59,5 @@
             </x-slot:pied>
         </x-ui.panneau-lateral>
     @endif
+    </x-parametres.cadre>
 </div>
