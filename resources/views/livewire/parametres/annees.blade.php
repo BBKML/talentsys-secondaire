@@ -11,7 +11,7 @@
         </x-slot:actions>
     </x-ui.en-tete>
 
-    <x-parametres.cadre>
+    <x-parametres.onglets />
 
     @if ($annees->isEmpty())
         <x-ui.panneau>
@@ -154,5 +154,4 @@
             </x-slot:pied>
         </x-ui.panneau-lateral>
     @endif
-    </x-parametres.cadre>
 </div>

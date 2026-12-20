@@ -306,13 +306,13 @@
                         <div class="flex flex-col gap-4 px-5 pt-1 pb-5">
                             <p class="text-sm text-texte-2">Elle ouvre le parcours scolaire de l'élève. Vous pourrez ajouter d'autres années sur sa fiche.</p>
                             <div class="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
-                                <x-ui.champ libelle="Année scolaire" nom="anterieur.annee" wire:model="anterieur.annee" placeholder="Ex. : 2025-2026" facultatif />
-                                <x-ui.champ libelle="Classe" nom="anterieur.classe" wire:model="anterieur.classe" placeholder="Ex. : 3e 2" facultatif />
+                                <x-ui.champ libelle="Année scolaire" nom="anterieur.annee" wire:model="anterieur.annee" placeholder="2025-2026" facultatif />
+                                <x-ui.champ libelle="Classe" nom="anterieur.classe" wire:model="anterieur.classe" placeholder="3e 2" facultatif />
                             </div>
                             <x-ui.champ libelle="Établissement" nom="anterieur.etablissement" wire:model="anterieur.etablissement" facultatif />
                             <div class="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
                                 <x-ui.champ libelle="Moyenne annuelle" nom="anterieur.moyenne" wire:model="anterieur.moyenne" inputmode="decimal" facultatif />
-                                <x-ui.champ libelle="Décision" nom="anterieur.decision" wire:model="anterieur.decision" placeholder="Ex. : Admis en 2nde" facultatif />
+                                <x-ui.champ libelle="Décision" nom="anterieur.decision" wire:model="anterieur.decision" placeholder="Admis en 2nde" facultatif />
                             </div>
                         </div>
                     </x-ui.panneau>
@@ -320,7 +320,7 @@
             </div>
 
             {{-- Récapitulatif : classe et frais de l'année (FIN-04). --}}
-            <aside data-etape="etape-4" class="sticky top-24 flex flex-col gap-4 rounded-panneau border border-trait bg-white p-5 max-lg:static">
+            <aside data-etape="etape-4" class="sticky top-6 flex flex-col gap-4 rounded-panneau border border-trait bg-white p-5 max-lg:static">
                 <button type="button" class="flex min-h-11 w-full items-center justify-between gap-3 text-left lg:hidden"
                     x-on:click="etape = etape === 4 ? 0 : 4" x-bind:aria-expanded="etape === 4 ? 'true' : 'false'">
                     <span class="text-intertitre leading-6 font-semibold">4. Vérifier et inscrire</span>

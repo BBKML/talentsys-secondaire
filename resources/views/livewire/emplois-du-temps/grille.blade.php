@@ -11,8 +11,12 @@
         </x-slot:actions>
     </x-ui.en-tete>
 
-    {{-- Critique de design du 19/12 : les onglets d'abord, l'écran vide dans l'onglet (il était au-dessus). --}}
-    @if ($versions->isNotEmpty())
+    @if ($versions->isEmpty())
+        <x-ui.panneau>
+            <x-ui.etat-vide :titre="$gestion ? 'Aucun emploi du temps cette année' : 'Aucun emploi du temps publié'"
+                :texte="$gestion ? 'Vérifiez d’abord les créneaux horaires (onglet Créneaux), puis préparez l’emploi du temps : les cours se placent à partir des affectations.' : 'Il apparaîtra ici dès que le censeur l’aura publié.'" />
+        </x-ui.panneau>
+    @else
         <div class="flex flex-wrap items-center gap-3">
             @if ($versions->count() > 1)
                 <label for="choix-version" class="sr-only">Version</label>
@@ -53,10 +57,10 @@
     @endif
 
     @if ($lectureGlobale)
-        <nav aria-label="Vues" class="-mx-4 flex gap-1 overflow-x-auto border-b border-trait px-4 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0">
+        <nav aria-label="Vues" class="flex flex-wrap gap-1 border-b border-trait">
             @foreach (['classe' => 'Par classe', 'enseignant' => 'Par enseignant', 'salle' => 'Par salle'] + ($gestion ? ['creneaux' => 'Créneaux', 'generation' => 'Génération automatique'] : []) as $cle => $libelle)
                 <button type="button" wire:click="$set('vue', '{{ $cle }}')" @if ($vue === $cle) aria-current="page" @endif
-                    class="-mb-px shrink-0 border-b-2 px-3 py-2.5 whitespace-nowrap text-courant {{ $vue === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
+                    class="-mb-px border-b-2 px-3 py-2.5 text-courant {{ $vue === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
             @endforeach
         </nav>
     @endif
@@ -185,11 +189,6 @@
                 </x-ui.panneau>
             @endif
         @endif
-    @elseif ($versions->isEmpty())
-        <x-ui.panneau>
-            <x-ui.etat-vide :titre="$gestion ? 'Aucun emploi du temps cette année' : 'Aucun emploi du temps publié'"
-                :texte="$gestion ? 'Vérifiez d’abord les créneaux horaires (onglet Créneaux), puis préparez l’emploi du temps : les cours se placent à partir des affectations.' : 'Il apparaîtra ici dès que le censeur l’aura publié.'" />
-        </x-ui.panneau>
     @endif
 
     @if ($panneau === 'emploi')
@@ -307,7 +306,7 @@
         <x-ui.panneau-lateral :titre="$creneauId ? 'Modifier le créneau' : 'Ajouter un créneau'">
             <form id="form-creneau" wire:submit="enregistrerCreneau" class="flex flex-col gap-5">
                 @error('creneau')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
-                <x-ui.champ libelle="Nom" nom="creneau.libelle" wire:model="creneau.libelle" maxlength="20" facultatif placeholder="Ex. : M1" />
+                <x-ui.champ libelle="Nom" nom="creneau.libelle" wire:model="creneau.libelle" maxlength="20" facultatif placeholder="M1" />
                 <div class="grid grid-cols-2 gap-4">
                     <x-ui.champ libelle="Début" nom="creneau.heure_debut" type="time" wire:model="creneau.heure_debut" />
                     <x-ui.champ libelle="Fin" nom="creneau.heure_fin" type="time" wire:model="creneau.heure_fin" />

@@ -34,14 +34,11 @@ roles: administrateur
 
 Le logo apparaît en haut du menu, dans l'onglet du navigateur, sur les listes imprimées et sur les documents officiels. La couleur change les boutons, le menu et les liens. Cliquez sur **Voir la page** pour contrôler la page d'accueil.
 
-Chaque espace a aussi sa page de connexion, dans sa couleur : la photo de la page d'accueil apparaît à côté du formulaire sur ordinateur, et une bande de couleur au-dessus sur téléphone.
-
 ## ⚠️ Attention
 
 - **Une couleur trop claire est refusée** : le texte blanc des boutons doit rester lisible. Le badge « Contraste … · lisible » le confirme.
 - La page d'accueil est **commune à tous les campus**.
-- Le logo du siège figure aussi sur les pages de connexion.
-- La photo de la page d'accueil figure aussi sur les pages de connexion (sur ordinateur) : vérifiez que vous avez le droit de la publier.
+- Le logo du siège figure aussi sur la page de connexion.
 
 ## 💡 Astuce
 

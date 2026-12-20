@@ -38,20 +38,14 @@
 
         <section aria-label="Tableau de bord" class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
             @foreach ([['À programmer', $compteurs['sans']], ['Programmés', $compteurs['programmes']], ['En préparation ou en cours', $compteurs['preparation']], ['En attente de validation', $compteurs['attente']], ['Validés', $compteurs['valides']]] as [$libelle, $nombre])
-                {{-- Le chiffre en bas de la tuile : alignés d'une tuile à l'autre même quand le libellé tient sur deux lignes. --}}
                 <div class="flex flex-col gap-1 rounded-panneau border border-trait bg-white px-4 py-3">
                     <span class="text-sm text-texte-2">{{ $libelle }}</span>
-                    <span class="mt-auto text-chiffre font-semibold tabular-nums">{{ $nombre }}</span>
+                    <span class="text-chiffre font-semibold tabular-nums">{{ $nombre }}</span>
                 </div>
             @endforeach
             <div class="flex flex-col gap-1 rounded-panneau border border-trait bg-white px-4 py-3">
                 <span class="text-sm text-texte-2">Moyenne des classes · réussite</span>
-                @if ($global['moyenne'] === null)
-                    <span class="mt-auto text-chiffre font-semibold">—</span>
-                    <span class="text-sm text-texte-2">aucun conseil validé</span>
-                @else
-                    <span class="mt-auto text-chiffre font-semibold tabular-nums">{{ \App\Domaine\Socle\Support\Nombre::virgule($global['moyenne']) }}<span class="text-courant font-normal text-texte-2"> · {{ \App\Domaine\Socle\Support\Nombre::pourcentage($global['taux']) }}</span></span>
-                @endif
+                <span class="text-chiffre font-semibold tabular-nums">{{ \App\Domaine\Socle\Support\Nombre::virgule($global['moyenne']) }}<span class="text-courant font-normal text-texte-2"> · {{ \App\Domaine\Socle\Support\Nombre::pourcentage($global['taux']) }}</span></span>
             </div>
         </section>
 
@@ -117,10 +111,10 @@
             <x-ui.panneau titre="Avancement par période">
                 <div class="overflow-x-auto">
                     <table class="tableau">
-                        <thead><tr><th>Période</th><th class="text-right">Tenus</th><th class="text-right">Programmés</th><th class="text-right">À programmer</th></tr></thead>
+                        <thead><tr><th>Période</th><th class="text-right">Conseils tenus</th><th class="text-right">À venir</th></tr></thead>
                         <tbody>
                             @foreach ($parPeriode as $ligne)
-                                <tr><td>{{ $ligne['periode']->libelle }}</td><td class="text-right tabular-nums">{{ $ligne['tenus'] }}</td><td class="text-right tabular-nums">{{ $ligne['programmes'] }}</td><td class="text-right tabular-nums">{{ $ligne['a_programmer'] }}</td></tr>
+                                <tr><td>{{ $ligne['periode']->libelle }}</td><td class="text-right tabular-nums">{{ $ligne['tenus'] }}</td><td class="text-right tabular-nums">{{ $ligne['programmes'] }}</td></tr>
                             @endforeach
                         </tbody>
                     </table>
@@ -153,7 +147,7 @@
                     <x-ui.champ libelle="Date" nom="programme.date" type="date" wire:model="programme.date" />
                     <x-ui.champ libelle="Heure" nom="programme.heure" type="time" wire:model="programme.heure" />
                 </div>
-                <x-ui.champ libelle="Lieu" nom="programme.lieu" wire:model="programme.lieu" maxlength="100" placeholder="Ex. : Salle des professeurs" facultatif />
+                <x-ui.champ libelle="Lieu" nom="programme.lieu" wire:model="programme.lieu" maxlength="100" placeholder="Salle des professeurs" facultatif />
                 <div class="flex flex-col gap-1.5">
                     <label for="champ-programme-ordre" class="text-sm font-semibold">Ordre du jour</label>
                     <textarea id="champ-programme-ordre" wire:model="programme.ordre_du_jour" rows="6" class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>

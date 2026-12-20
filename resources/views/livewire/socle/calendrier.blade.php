@@ -41,8 +41,7 @@
                                         @elseif ($ligne->type === 'conge')
                                             <x-ui.etiquette ton="info">Congé</x-ui.etiquette>
                                         @else
-                                            {{-- Neutre : un jour férié est une catégorie, il n'attend aucune action (l'ocre y est réservé). --}}
-                                            <x-ui.etiquette>{{ $ligne->mobile ? 'Fête mobile' : 'Jour férié' }}</x-ui.etiquette>
+                                            <x-ui.etiquette ton="attention">{{ $ligne->mobile ? 'Fête mobile' : 'Jour férié' }}</x-ui.etiquette>
                                         @endif
                                     </td>
                                     <td class="text-sm">{{ $ligne->entite_id === null ? 'Tout le groupe' : 'Cet établissement' }}</td>
@@ -65,7 +64,7 @@
         <x-ui.panneau-lateral :titre="$jour['type'] === 'conge' ? 'Ajouter un congé' : 'Déclarer un jour férié'">
             <form id="form-calendrier" wire:submit="declarer" class="flex flex-col gap-5">
                 @error('jour')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
-                <x-ui.champ libelle="Libellé" nom="jour.libelle" wire:model="jour.libelle" maxlength="80" :placeholder="$jour['type'] === 'conge' ? 'Ex. : Congés de Noël' : 'Ex. : Lendemain du Maouloud'" />
+                <x-ui.champ libelle="Libellé" nom="jour.libelle" wire:model="jour.libelle" maxlength="80" :placeholder="$jour['type'] === 'conge' ? 'Congés de Noël' : 'Lendemain du Maouloud'" />
                 @if ($jour['type'] === 'conge')
                     <div class="grid gap-4 sm:grid-cols-2">
                         <x-ui.champ libelle="Premier jour" nom="jour.date_debut" type="date" wire:model="jour.date_debut" />
@@ -87,7 +86,7 @@
             <form id="form-retrait" wire:submit="retirer" class="flex flex-col gap-5">
                 <p class="text-courant">« {{ $ligneARetirer->libelle }} » sera retiré : ces jours redeviennent des jours de classe. La ligne reste visible, avec votre motif.</p>
                 @error('motif')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
-                <x-ui.champ libelle="Motif" nom="motif" wire:model="motif" maxlength="255" placeholder="Ex. : Date annoncée par erreur" />
+                <x-ui.champ libelle="Motif" nom="motif" wire:model="motif" maxlength="255" placeholder="Date annoncée par erreur" />
             </form>
             <x-slot:pied>
                 <x-ui.bouton variante="secondaire" wire:click="fermerPanneau">Revenir</x-ui.bouton>

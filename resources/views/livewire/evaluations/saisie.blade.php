@@ -45,14 +45,14 @@
         </p>
     @endunless
 
-    <p class="sticky top-3 z-10 rounded-panneau md:top-20 border border-trait bg-white px-4 py-2.5 text-courant font-semibold tabular-nums shadow-pose lg:hidden" aria-live="polite">{{ $compteur }}</p>
+    <p class="sticky top-16 z-10 rounded-panneau border border-trait bg-white px-4 py-2.5 text-courant font-semibold tabular-nums shadow-pose lg:hidden" aria-live="polite">{{ $compteur }}</p>
 
     <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
         <x-ui.panneau class="overflow-hidden">
             <p class="sr-only">Saisissez la note puis Entrée pour passer à l’élève suivant ; « a » = absent, « aj » = absent justifié, « d » = dispensé ; case vide = pas de note. Une colonne copiée depuis Excel se colle en une fois.</p>
             <div class="overflow-x-auto">
                 <table class="tableau">
-                    <thead><tr><th class="w-12">N°</th><th>Élève</th><th class="text-center">Note sur {{ Nombre::decimal($evaluation->bareme) }}</th><th class="max-sm:hidden">Enregistrement</th></tr></thead>
+                    <thead><tr><th class="w-12">N°</th><th>Élève</th><th class="text-center">Note sur {{ Nombre::decimal($evaluation->bareme) }}</th><th class="max-sm:hidden">Remarque</th></tr></thead>
                     <tbody wire:ignore>
                         @foreach ($eleves as $i => $inscription)
                             @php
@@ -72,9 +72,6 @@
                                         {{-- S2-05 : dispensé de la matière (fiche de l'élève) : rien à saisir. --}}
                                         <span class="inline-flex min-h-11 items-center rounded-champ bg-discret px-3 text-courant font-semibold text-encre-800">Dispensé de la matière</span>
                                     @else
-                                    {{-- Critique de design du 19/12 : sur ordinateur, « Abs. » et « Disp. » à côté de la case
-                                         (une ligne par élève, ~56 px) ; empilés sous la case sur téléphone seulement. --}}
-                                    <span class="flex flex-col items-center gap-1.5 md:flex-row md:justify-center">
                                     <input type="text" inputmode="decimal" autocomplete="off" value="{{ $valeur }}" data-initiale="{{ $valeur }}"
                                         data-ligne="{{ $i }}" data-colonne="0" data-inscription="{{ $inscription->id }}"
                                         aria-label="Note de {{ $inscription->eleve->nom }} {{ $inscription->eleve->prenoms }}"
@@ -84,7 +81,7 @@
                                         class="h-11 w-24 rounded-champ border border-trait-fort bg-white text-center text-courant font-semibold tabular-nums transition-[border-color,box-shadow] duration-150 focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none disabled:bg-discret disabled:font-normal">
                                     @unless ($verrouillee)
                                         {{-- S2-03 : sur téléphone, un appui pour absent ou dispensé ; un second appui annule. --}}
-                                        <span class="flex justify-center gap-1.5">
+                                        <span class="mt-1.5 flex justify-center gap-1.5">
                                             @foreach (['a' => ['Abs.', 'Absent'], 'd' => ['Disp.', 'Dispensé']] as $code => [$court, $long])
                                                 <button type="button" x-on:click="basculer({{ $inscription->id }}, '{{ $code }}')"
                                                     :aria-pressed="estEtat({{ $inscription->id }}, '{{ $code }}') ? 'true' : 'false'"
@@ -94,8 +91,7 @@
                                             @endforeach
                                         </span>
                                     @endunless
-                                    </span>
-                                    <span class="mt-1 block text-sm empty:hidden font-semibold text-encre-800" x-text="libelleEtat({{ $inscription->id }})">{{ $note !== null && $note->etat !== \App\Domaine\Evaluations\Enums\EtatNote::Notee ? $note->etat->libelle() : '' }}</span>
+                                    <span class="mt-1 block text-sm font-semibold text-encre-800" x-text="libelleEtat({{ $inscription->id }})">{{ $note !== null && $note->etat !== \App\Domaine\Evaluations\Enums\EtatNote::Notee ? $note->etat->libelle() : '' }}</span>
                                     @endif
                                     <button type="button" x-show="modifiees[{{ $inscription->id }}]" @if (! in_array($inscription->id, $modifiees, true)) x-cloak @endif
                                         x-on:click="$wire.voirHistorique({{ $inscription->id }})"
@@ -124,8 +120,7 @@
                     <span class="text-texte-2">Notes saisies</span>
                     <span class="font-semibold tabular-nums">{{ $saisies }} sur {{ $total }}</span>
                 </div>
-                {{-- Le total est déjà au-dessus : ici, seulement les absents et les dispensés. --}}
-                <p class="text-sm text-texte-2 tabular-nums max-lg:hidden">{{ $stats['absents'].' '.($stats['absents'] > 1 ? 'absents' : 'absent').' · '.$stats['dispenses'].' '.($stats['dispenses'] > 1 ? 'dispensés' : 'dispensé') }}</p>
+                <p class="text-sm text-texte-2 tabular-nums max-lg:hidden">{{ $compteur }}</p>
                 <x-ui.jauge :valeur="$part" :ton="$part === 100 ? 'succes' : 'encre'" hauteur="h-2" />
             </div>
             <dl class="flex flex-col text-courant">

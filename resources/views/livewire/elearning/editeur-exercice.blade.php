@@ -105,7 +105,7 @@
                                 <option value="{{ $g['cle'] }}">{{ $g['libelle'] }}</option>
                             @endforeach
                         </x-ui.selecteur>
-                        <x-ui.champ libelle="Titre" nom="fiche.titre" wire:model="fiche.titre" placeholder="Ex. : Les fractions : vérifiez vos acquis" />
+                        <x-ui.champ libelle="Titre" nom="fiche.titre" wire:model="fiche.titre" placeholder="Les fractions : vérifiez vos acquis" />
                         @if ($groupe)
                             <fieldset class="flex flex-col gap-2">
                                 <legend class="mb-1 text-sm font-semibold">Pour les classes</legend>
@@ -137,7 +137,7 @@
                         @endif
                         <div class="flex flex-col gap-1.5 md:col-span-2">
                             <label for="champ-consigne" class="text-sm font-semibold">Consigne <span class="font-normal text-texte-2">(facultatif)</span></label>
-                            <textarea id="champ-consigne" wire:model="fiche.consigne" rows="2" maxlength="2000" class="{{ $zone }}" placeholder="Ex. : Relisez le cours avant de commencer."></textarea>
+                            <textarea id="champ-consigne" wire:model="fiche.consigne" rows="2" maxlength="2000" class="{{ $zone }}" placeholder="Relisez le cours avant de commencer."></textarea>
                         </div>
                     </div>
                 </x-ui.panneau>
@@ -211,7 +211,7 @@
                             <div class="flex flex-col gap-1.5">
                                 <label for="enonce-{{ $i }}" class="text-sm font-semibold">Question</label>
                                 <textarea id="enonce-{{ $i }}" wire:model="questions.{{ $i }}.enonce" rows="2" maxlength="2000" @disabled(! $editionQuestions) class="{{ $zone }}"
-                                    placeholder="{{ ['choix' => 'Ex. : Quelle est la capitale de la Côte d’Ivoire ?', 'courte' => 'Ex. : Comment appelle-t-on un nombre divisible seulement par 1 et par lui-même ?', 'nombre' => 'Ex. : Calculez 3/4 + 1/2.', 'redaction' => 'Ex. : Expliquez en quelques lignes les causes de la Première Guerre mondiale.', 'copie' => 'Ex. : Faites l’exercice 3 page 45 sur votre cahier, puis photographiez votre travail.'][$type] ?? '' }}"></textarea>
+                                    placeholder="{{ ['choix' => 'Quelle est la capitale de la Côte d’Ivoire ?', 'courte' => 'Comment appelle-t-on un nombre divisible seulement par 1 et par lui-même ?', 'nombre' => 'Calculez 3/4 + 1/2.', 'redaction' => 'Expliquez en quelques lignes les causes de la Première Guerre mondiale.', 'copie' => 'Faites l’exercice 3 page 45 sur votre cahier, puis photographiez votre travail.'][$type] ?? '' }}"></textarea>
                             </div>
 
                             {{-- Image facultative (figure, schéma, carte, photo) ou sujet en PDF. --}}
@@ -269,7 +269,7 @@
                                     @foreach ($question['acceptees'] as $j => $acceptee)
                                         <div wire:key="acceptee-{{ $i }}-{{ $j }}-{{ count($question['acceptees']) }}" class="flex items-center gap-3">
                                             <input type="text" wire:model="questions.{{ $i }}.acceptees.{{ $j }}" maxlength="255" @disabled(! $editionQuestions) aria-label="{{ $j === 0 ? 'Réponse attendue' : 'Autre façon juste '.$j }} de la question {{ $i + 1 }}"
-                                                class="h-10 min-w-0 flex-1 {{ $zone }}" placeholder="{{ $j === 0 ? 'Ex. : nombre premier' : 'Autre façon de l’écrire (facultatif)' }}">
+                                                class="h-10 min-w-0 flex-1 {{ $zone }}" placeholder="{{ $j === 0 ? 'nombre premier' : 'Autre façon de l’écrire (facultatif)' }}">
                                             @if ($editionQuestions && count($question['acceptees']) > 1)
                                                 <x-ui.bouton variante="discret" class="h-8 shrink-0 px-2.5" wire:click="retirerAcceptee({{ $i }}, {{ $j }})">Retirer</x-ui.bouton>
                                             @endif
@@ -283,11 +283,11 @@
                                 <div class="grid gap-4 sm:grid-cols-2">
                                     <div class="flex flex-col gap-1.5">
                                         <label for="valeur-{{ $i }}" class="text-sm font-semibold">Résultat attendu</label>
-                                        <input id="valeur-{{ $i }}" type="text" inputmode="decimal" wire:model="questions.{{ $i }}.valeur" maxlength="50" @disabled(! $editionQuestions) class="h-10 tabular-nums {{ $zone }}" placeholder="Ex. : 1,25 ou 5/4">
+                                        <input id="valeur-{{ $i }}" type="text" inputmode="decimal" wire:model="questions.{{ $i }}.valeur" maxlength="50" @disabled(! $editionQuestions) class="h-10 tabular-nums {{ $zone }}" placeholder="1,25 ou 5/4">
                                     </div>
                                     <div class="flex flex-col gap-1.5">
                                         <label for="tolerance-{{ $i }}" class="text-sm font-semibold">Écart accepté <span class="font-normal text-texte-2">(facultatif)</span></label>
-                                        <input id="tolerance-{{ $i }}" type="text" inputmode="decimal" wire:model="questions.{{ $i }}.tolerance" maxlength="20" @disabled(! $editionQuestions) class="h-10 tabular-nums {{ $zone }}" placeholder="Ex. : 0,01">
+                                        <input id="tolerance-{{ $i }}" type="text" inputmode="decimal" wire:model="questions.{{ $i }}.tolerance" maxlength="20" @disabled(! $editionQuestions) class="h-10 tabular-nums {{ $zone }}" placeholder="0,01">
                                     </div>
                                     <p class="text-sm text-texte-2 sm:col-span-2">Vide : il faut la valeur exacte (5/4 et 1,25 sont alors la même réponse). 0,01 accepte un arrondi au centième.</p>
                                 </div>
@@ -443,7 +443,7 @@
                                     <span class="w-full text-right text-sm text-texte-2">pas encore corrigée</span>
                                 @else
                                     <x-ui.jauge :valeur="$ligne['reussite']" :max="100" class="flex-1" />
-                                    <span @class(['w-12 text-right font-semibold tabular-nums', 'text-erreur' => $ligne['reussite'] < 50])>{{ \App\Domaine\Socle\Support\Nombre::pourcentage($ligne['reussite']) }}</span>
+                                    <span @class(['w-12 text-right font-semibold tabular-nums', 'text-erreur' => $ligne['reussite'] < 50])>{{ $ligne['reussite'] }} %</span>
                                 @endif
                             </span>
                         </li>

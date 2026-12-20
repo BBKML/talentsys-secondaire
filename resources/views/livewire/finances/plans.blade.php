@@ -1,7 +1,7 @@
 @php
     use App\Domaine\Socle\Support\Montant;
     $resume = function ($plan) {
-        return $plan->tranches->map(fn ($t) => $t->libelle.' : '.($t->pourcentage !== null ? \App\Domaine\Socle\Support\Nombre::pourcentage(\App\Domaine\Socle\Support\Nombre::decimal($t->pourcentage)) : Montant::formater((int) $t->montant)).' au '.$t->date_limite->format('d/m/Y'))->implode(' · ');
+        return $plan->tranches->map(fn ($t) => $t->libelle.' : '.($t->pourcentage !== null ? rtrim(rtrim($t->pourcentage, '0'), '.').' %' : Montant::formater((int) $t->montant)).' au '.$t->date_limite->format('d/m/Y'))->implode(' · ');
     };
 @endphp
 <div class="flex flex-col gap-6">

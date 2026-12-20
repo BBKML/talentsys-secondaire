@@ -3,7 +3,6 @@
 namespace App\Livewire\Eleves;
 
 use App\Domaine\Eleves\Services\AnnuaireEleves;
-use App\Domaine\Eleves\Services\Inscriptions;
 use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Pedagogie\Modeles\Niveau;
 use App\Livewire\Concerns\ChoisitUneAnnee;
@@ -61,7 +60,6 @@ class ListeEleves extends Component
             'annee' => $annee,
             'annees' => $this->anneesProposees(),
             'inscriptions' => $inscriptions,
-            'manquantes' => app(Inscriptions::class)->piecesManquantes($inscriptions->items()),
             'suggestions' => $annee === null ? collect() : $annuaire->suggestions($annee, $filtres, $inscriptions->total()),
             'classes' => $this->niveau ? $classes->where('niveau_id', $this->niveau)->values() : $classes,
             'niveaux' => Niveau::query()->whereIn('id', $classes->pluck('niveau_id')->unique())->orderBy('ordre')->get(['id', 'libelle']),

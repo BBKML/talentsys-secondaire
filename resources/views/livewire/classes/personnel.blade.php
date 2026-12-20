@@ -150,7 +150,7 @@
                     <x-ui.avatar :utilisateur="$consulte->compte" :personne="$consulte" taille="size-14" texte="text-intertitre" class="mr-1" />
                     <x-ui.etiquette ton="info">{{ $consulte->fonction->libelle() }}</x-ui.etiquette>
                     <x-ui.etiquette>{{ $consulte->statut_contrat->libelle() }}</x-ui.etiquette>
-                    @unless ($consulte->actif)<x-ui.etiquette>Parti</x-ui.etiquette>@endunless
+                    @unless ($consulte->actif)<x-ui.etiquette ton="attention">Parti</x-ui.etiquette>@endunless
                 </div>
                 <dl class="grid grid-cols-[8.5rem_1fr] gap-x-3 gap-y-2 text-courant">
                     <dt class="text-texte-2">Matricule</dt><dd class="tabular-nums">{{ $consulte->matricule }}</dd>

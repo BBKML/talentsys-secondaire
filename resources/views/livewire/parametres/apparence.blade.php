@@ -1,6 +1,6 @@
 <div class="flex flex-col gap-6">
     <x-ui.en-tete titre="Paramètres" :sous-titre="'Logo et couleur de '.$entite->nom.'. Pour un autre campus, changez d’établissement en haut du menu.'" />
-    <x-parametres.cadre>
+    <x-parametres.onglets />
 
     <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-6 max-lg:grid-cols-1">
         <x-ui.panneau titre="Logo">
@@ -41,10 +41,10 @@
                     @endforeach
                 </nav>
                 @if ($espace === 'administration')
-                    <p class="text-courant text-texte-2"><span class="font-semibold text-texte">Couleur principale</span> : boutons, menu, liens de l’administration, page de connexion générale et en-têtes des listes imprimées. L’espace enseignant et le portail des familles la suivent, sauf si vous leur donnez leur propre couleur : elle s’applique alors aussi à leur page de connexion. Le texte blanc doit rester lisible : une couleur trop claire est refusée.</p>
+                    <p class="text-courant text-texte-2"><span class="font-semibold text-texte">Couleur principale</span> : boutons, menu, liens de l’administration, page de connexion et en-têtes des listes imprimées. L’espace enseignant et le portail des familles la suivent, sauf si vous leur donnez leur propre couleur. Le texte blanc doit rester lisible : une couleur trop claire est refusée.</p>
                 @else
                     <p class="text-courant text-texte-2">
-                        Couleur de « {{ $espaces[$espace] }} », jusque sur sa page de connexion.
+                        Couleur de « {{ $espaces[$espace] }} ».
                         @if ($suitPrincipale)
                             <x-ui.etiquette ton="neutre">Suit la couleur principale</x-ui.etiquette>
                         @else
@@ -167,5 +167,4 @@
             </form>
         </div>
     </x-ui.panneau>
-    </x-parametres.cadre>
 </div>

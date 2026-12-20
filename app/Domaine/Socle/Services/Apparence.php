@@ -17,8 +17,7 @@ use Illuminate\Support\Facades\DB;
  *
  * Chaque espace (décision du client du 11/12/2026) peut avoir sa propre couleur : l'espace
  * enseignant et le portail des familles suivent la couleur principale tant qu'aucune ne leur est
- * donnée. L'administration, la connexion générale et les listes imprimées gardent la couleur principale ;
- * la page de connexion d'un espace (/enseignant, /parent, /eleve) prend la couleur de cet espace (20/12/2026).
+ * donnée. L'administration, la page de connexion et les listes imprimées gardent la couleur principale.
  */
 final class Apparence
 {

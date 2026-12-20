@@ -1,6 +1,6 @@
 <div class="flex flex-col gap-6">
     <x-ui.en-tete titre="Paramètres" sous-titre="Modules de l’établissement : activez seulement ce que vous utilisez, puis ajoutez les autres au fur et à mesure." />
-    <x-parametres.cadre>
+    <x-parametres.onglets />
 
     <x-ui.alerte ton="info">Désactiver un module retire ses écrans du menu, de l’accueil et des recherches, et arrête ses tâches automatiques. <strong>Aucune donnée n’est supprimée</strong> : tout réapparaît à la réactivation.</x-ui.alerte>
 
@@ -38,5 +38,4 @@
             @endforeach
         </ul>
     </x-ui.panneau>
-    </x-parametres.cadre>
 </div>

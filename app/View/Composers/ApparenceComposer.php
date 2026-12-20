@@ -37,15 +37,10 @@ final class ApparenceComposer
 
     /**
      * Espace dont la page prend la couleur : le portail des familles, l'espace enseignant (même
-     * règle que la coquille), la page de connexion de chaque espace (20/12/2026), sinon
-     * l'administration (connexion générale et pages publiques comprises).
+     * règle que la coquille), sinon l'administration (connexion, pages publiques comprises).
      */
     private function espace(View $vue, ?int $entiteId): string
     {
-        $connexion = $vue->getData()['connexion'] ?? null;
-        if (is_array($connexion) && is_string($connexion['apparence'] ?? null) && isset(Apparence::ESPACES[$connexion['apparence']])) {
-            return $connexion['apparence'];
-        }
         if ($vue->name() === 'layouts.portail') {
             // Le compte d'un élève a son propre portail (et sa couleur) ; un parent, celui des parents.
             return Auth::user()?->eleve_id !== null ? 'eleve' : 'portail';

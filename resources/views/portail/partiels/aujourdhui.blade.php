@@ -31,7 +31,7 @@
     @endif
     @if ($avecDevoirs)
     <div class="flex items-start gap-3 bg-white px-4 py-3">
-        <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-encre-50 text-encre-700" aria-hidden="true"><x-ui.icone nom="cahier" taille="size-5" /></span>
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-encre-50 text-encre-700" aria-hidden="true"><x-ui.icone nom="livre" taille="size-5" /></span>
         <span class="flex min-w-0 flex-col">
             <span class="text-sm text-texte-2">Devoirs pour {{ $aujourdhui['prochainJour'] ? ($aujourdhui['prochainJour']->isTomorrow() ? 'demain' : $aujourdhui['prochainJour']->translatedFormat('l j') ) : 'le prochain cours' }}</span>
             @forelse ($aujourdhui['devoirs'] as $devoir)

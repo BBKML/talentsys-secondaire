@@ -1,7 +1,5 @@
 <div class="flex flex-col gap-6">
-    <x-ui.en-tete titre="Paramètres" sous-titre="Double authentification : cochez les rôles qui doivent donner un code en plus du mot de passe." />
-    {{-- Titre et sous-menu des paramètres, comme les autres sections (défaut D-13 : « Sécurité » les faisait perdre). --}}
-    <x-parametres.cadre>
+    <x-ui.en-tete titre="Double authentification" sous-titre="Cochez les rôles qui doivent donner un code en plus du mot de passe." />
 
     <x-ui.panneau titre="Rôles concernés">
         <form wire:submit="enregistrer" class="flex flex-col gap-4 px-5 pb-5">
@@ -23,5 +21,4 @@
             <x-ui.bouton type="submit" class="self-start" chargement="enregistrer">Enregistrer la politique</x-ui.bouton>
         </form>
     </x-ui.panneau>
-    </x-parametres.cadre>
 </div>

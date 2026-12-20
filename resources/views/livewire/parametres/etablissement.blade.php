@@ -11,7 +11,7 @@
         </x-slot:actions>
     </x-ui.en-tete>
 
-    <x-parametres.cadre>
+    <x-parametres.onglets />
 
     <article @class([
         'flex flex-col gap-5 rounded-panneau border bg-white p-5 shadow-pose',
@@ -29,10 +29,8 @@
             <div class="flex min-w-0 flex-1 flex-col gap-0.5">
                 <h2 class="text-intertitre font-semibold break-words">{{ $entite->nom }}</h2>
                 <span class="text-sm text-texte-2">{{ $entite->code }}@if ($entite->sigle) · {{ $entite->sigle }}@endif · {{ $entite->type->libelle() }}</span>
-                {{-- Sur téléphone, l'étiquette passe sous le nom : à droite, elle lui laissait 100 px et le coupait au milieu d'un mot. --}}
-                @if ($entite->estSiege())<x-ui.etiquette ton="info" class="mt-1 self-start sm:hidden">Siège du groupe</x-ui.etiquette>@endif
             </div>
-            @if ($entite->estSiege())<x-ui.etiquette ton="info" class="max-sm:hidden">Siège du groupe</x-ui.etiquette>@endif
+            @if ($entite->estSiege())<x-ui.etiquette ton="info">Siège du groupe</x-ui.etiquette>@endif
         </header>
 
         <dl class="grid max-w-md grid-cols-3 gap-2 text-center">
@@ -110,5 +108,4 @@
             </x-slot:pied>
         </x-ui.panneau-lateral>
     @endif
-    </x-parametres.cadre>
 </div>

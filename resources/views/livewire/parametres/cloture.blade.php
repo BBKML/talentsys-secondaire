@@ -33,7 +33,7 @@
             <x-ui.panneau :titre="'Aperçu du rapport · '.$nom" wire:key="apercu-{{ $loop->index }}" class="overflow-hidden">
                 <p class="px-5 pb-3 text-courant text-texte-2">
                     {{ $donnees['effectif'] }} élève(s) inscrit(s) ({{ $donnees['filles'] }} filles, {{ $donnees['garcons'] }} garçons), {{ $donnees['departs'] }} départ(s).
-                    Recouvrement : {{ $montant($donnees['encaisse']) }} sur {{ $montant($donnees['attendu']) }}@if ($donnees['taux'] !== null) ({{ \App\Domaine\Socle\Support\Nombre::pourcentage($donnees['taux']) }})@endif.
+                    Recouvrement : {{ $montant($donnees['encaisse']) }} sur {{ $montant($donnees['attendu']) }}@if ($donnees['taux'] !== null) ({{ str_replace('.', ',', $donnees['taux']) }} %)@endif.
                     Arriérés reportés sur l’année suivante : {{ $montant($donnees['arrieres']) }}.
                 </p>
                 <div class="overflow-x-auto">
