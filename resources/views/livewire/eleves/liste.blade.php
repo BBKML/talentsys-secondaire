@@ -30,32 +30,37 @@
     @endphp
     <x-ui.panneau>
         {{-- Barre d'outils : recherche et filtres à gauche ; impression et exports regroupés à droite. --}}
-        <div class="flex flex-col gap-3 border-b border-trait-doux p-4">
+        {{-- Sur téléphone, les quatre filtres se replient derrière « Filtres » (critique de design du 19/12/2026 :
+             empilés, ils occupaient 350 px avant le premier élève). --}}
+        <div class="flex flex-col gap-3 border-b border-trait-doux p-4" x-data="{ filtres: false }">
             <div class="flex flex-wrap items-center gap-2.5">
                 <x-ui.recherche id="recherche-eleves" cible="recherche" wire:model.live.debounce.250ms="recherche" placeholder="Nom, matricule ou téléphone d'un parent" />
-                <div class="contents">
-                    <x-ui.liste id="filtre-niveau-eleves" libelle="Niveau" wire:model.live="niveau">
+                <x-ui.bouton variante="secondaire" icone="filtre" class="md:hidden" x-on:click="filtres = ! filtres" x-bind:aria-expanded="filtres.toString()" aria-controls="filtres-eleves">Filtres{{ $filtresActifs->isNotEmpty() ? ' ('.$filtresActifs->count().')' : '' }}</x-ui.bouton>
+                <div id="filtres-eleves" class="contents max-md:hidden" x-bind:class="{ 'max-md:hidden': ! filtres }">
+                <div class="contents max-md:grid max-md:w-full max-md:grid-cols-2 max-md:gap-2.5">
+                    <x-ui.liste id="filtre-niveau-eleves" class="max-md:w-full" libelle="Niveau" wire:model.live="niveau">
                         <option value="">Tous les niveaux</option>
                         @foreach ($niveaux as $choixNiveau)
                             <option value="{{ $choixNiveau->id }}">{{ $choixNiveau->libelle }}</option>
                         @endforeach
                     </x-ui.liste>
-                    <x-ui.liste id="filtre-classe-eleves" libelle="Classe" wire:model.live="classe">
+                    <x-ui.liste id="filtre-classe-eleves" class="max-md:w-full" libelle="Classe" wire:model.live="classe">
                         <option value="">Toutes les classes</option>
                         @foreach ($classes as $choixClasse)
                             <option value="{{ $choixClasse->id }}">{{ $choixClasse->nom }}</option>
                         @endforeach
                     </x-ui.liste>
-                    <x-ui.liste id="filtre-sexe-eleves" libelle="Sexe" wire:model.live="sexe">
+                    <x-ui.liste id="filtre-sexe-eleves" class="max-md:w-full" libelle="Sexe" wire:model.live="sexe">
                         <option value="">Filles et garçons</option>
                         <option value="F">Filles</option>
                         <option value="M">Garçons</option>
                     </x-ui.liste>
-                    <x-ui.liste id="filtre-statut-eleves" libelle="Situation" wire:model.live="statut">
+                    <x-ui.liste id="filtre-statut-eleves" class="max-md:w-full" libelle="Situation" wire:model.live="statut">
                         @foreach ($statuts as $valeur => $libelleStatut)
                             <option value="{{ $valeur }}">{{ $libelleStatut }}</option>
                         @endforeach
                     </x-ui.liste>
+                </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 lg:ml-auto">
                     @if ($classe)
@@ -104,18 +109,23 @@
                         @foreach ($inscriptions as $inscription)
                             @php
                                 $ancienne = $inscription->etat->value === 'partie' || $inscription->annee_scolaire_id !== $annee->id;
+                                // Critique du 19/12 : le manque précis plutôt que « Incomplet » sur chaque ligne.
+                                $manque = $manquantes[$inscription->id] ?? 0;
+                                $dossier = $manque > 0 ? $manque.' pièce'.($manque > 1 ? 's' : '').' manquante'.($manque > 1 ? 's' : '') : 'Incomplet';
                             @endphp
                             <tr wire:key="eleve-{{ $inscription->id }}" @class(['text-texte-2' => $ancienne])>
                                 <td class="principale">
-                                    <a href="{{ route('eleves.fiche', $inscription->eleve_id) }}" wire:navigate class="group flex items-center gap-3 no-underline">
+                                    <a href="{{ route('eleves.fiche', $inscription->eleve_id) }}" wire:navigate class="group flex w-full items-center gap-3 no-underline">
                                         <x-ui.photo-eleve :eleve="$inscription->eleve" :initiales="mb_substr($inscription->eleve->nom, 0, 1).mb_substr($inscription->eleve->prenoms, 0, 1)" />
-                                        <span class="flex min-w-0 flex-col">
+                                        <span class="flex min-w-0 flex-1 flex-col">
                                             <span class="font-semibold text-texte group-hover:text-encre-700">{{ $inscription->eleve->nom }} {{ $inscription->eleve->prenoms }}</span>
-                                            <span class="text-sm font-normal tabular-nums text-texte-2">{{ $inscription->eleve->matricule }}</span>
+                                            <span class="text-sm font-normal tabular-nums text-texte-2">{{ $inscription->eleve->matricule }}<span class="md:hidden"> · {{ $inscription->classe->nom }} · {{ $inscription->statut_affectation->libelle() }}@if ($inscription->redoublant) · redoublant @endif @if ($ancienne) · {{ \App\Domaine\Eleves\Services\AnnuaireEleves::situation($inscription, $annee) }}@endif</span></span>
                                         </span>
+                                        {{-- Téléphone : une fiche de deux lignes ; seul le manque s'affiche, « Complet » n'apprend rien. --}}
+                                        @unless ($inscription->dossier_complet)<x-ui.etiquette ton="attention" class="shrink-0 md:hidden">{{ $manque > 0 ? $manque.' pièce'.($manque > 1 ? 's' : '') : 'Incomplet' }}</x-ui.etiquette>@endunless
                                     </a>
                                 </td>
-                                <td data-libelle="Classe" class="font-medium">
+                                <td data-libelle="Classe" class="secondaire font-medium">
                                     <span>
                                         {{ $inscription->classe->nom }}
                                         @if ($ancienne)
@@ -125,8 +135,8 @@
                                 </td>
                                 <td data-libelle="Sexe" class="secondaire text-sm">{{ $inscription->eleve->sexe }}</td>
                                 <td data-libelle="Né(e) le" class="secondaire text-sm tabular-nums">{{ $inscription->eleve->date_naissance->format('d/m/Y') }}</td>
-                                <td data-libelle="Statut" class="text-sm">{{ $inscription->statut_affectation->libelle() }}@if ($inscription->redoublant) · redoublant @endif</td>
-                                <td data-libelle="Dossier">@if ($inscription->dossier_complet)<x-ui.etiquette ton="succes">Complet</x-ui.etiquette>@else<x-ui.etiquette ton="attention">Incomplet</x-ui.etiquette>@endif</td>
+                                <td data-libelle="Statut" class="secondaire text-sm">{{ $inscription->statut_affectation->libelle() }}@if ($inscription->redoublant) · redoublant @endif</td>
+                                <td data-libelle="Dossier" class="secondaire">@if ($inscription->dossier_complet)<x-ui.etiquette ton="succes">Complet</x-ui.etiquette>@else<x-ui.etiquette ton="attention">{{ $dossier }}</x-ui.etiquette>@endif</td>
                             </tr>
                         @endforeach
                     </tbody>

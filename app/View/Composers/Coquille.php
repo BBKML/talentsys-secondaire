@@ -48,6 +48,8 @@ final class Coquille
             // Un long menu (super administrateur, rôle sans menu fixé) se lit par rubriques.
             'menuCoquille' => count($menu) > Menu::MAXIMUM ? Menu::groupes($menu) : [['titre' => null, 'entrees' => $menu]],
             'menuAussiCoquille' => $aussi,
+            // Critique du 19/12 : au-delà de 7 écrans, « Aussi » se lit par rubriques (plus de tiroir fourre-tout).
+            'aussiGroupesCoquille' => count($aussi) > Menu::MAXIMUM ? Menu::groupes($aussi) : null,
             'routeActiveCoquille' => Menu::routeActive(array_merge($menu, $aussi), request()->route()?->getName()),
             'barreMobileCoquille' => $mobile['barre'],
             'plusMobileCoquille' => count($mobile['plus']) > Menu::MAXIMUM ? Menu::groupes($mobile['plus']) : [['titre' => null, 'entrees' => $mobile['plus']]],

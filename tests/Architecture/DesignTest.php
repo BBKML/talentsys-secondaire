@@ -75,8 +75,13 @@ class DesignTest extends TestCase
     /** Lot 2 du design : six crans de taille au-dessus de text-sm, déclarés dans le thème (docs/design.md). */
     public function test_les_tailles_de_texte_suivent_l_echelle(): void
     {
-        // Page d'accueil publique : accroche et nom de l'établissement, mise en page éditoriale assumée.
-        $exceptions = ['resources/views/vitrine/bienvenue.blade.php' => ['text-[34px]', 'text-5xl', 'text-xl', 'text-2xl']];
+        // Page d'accueil publique et pages de connexion (maquette validée par le client le 20/12/2026) : nom de
+        // l'établissement, accroche et « Connexion » en titres d'affiche, mise en page éditoriale assumée.
+        $exceptions = [
+            'resources/views/vitrine/bienvenue.blade.php' => ['text-[34px]', 'text-5xl', 'text-xl', 'text-2xl'],
+            'resources/views/layouts/invite.blade.php' => ['text-6xl', 'text-5xl', 'text-4xl', 'text-3xl'],
+            'resources/views/livewire/comptes/connexion.blade.php' => ['text-4xl', 'text-5xl'],
+        ];
         $fautifs = [];
         foreach (self::vuesEcrans() as $chemin => $contenu) {
             preg_match_all('/(?<![\w-])text-(base|lg|[2-9]?xl|\[\d+(?:\.\d+)?(?:px|rem|em)\])(?![\w\]-])/', $contenu, $trouves, PREG_OFFSET_CAPTURE);
@@ -202,6 +207,29 @@ class DesignTest extends TestCase
 
         $portail = array_merge(['accueil', 'bibliotheque', 'discussion'], array_column(MenuPortail::RUBRIQUES, 1));
         $this->assertSame($portail, array_values(array_unique($portail)), 'Icône partagée par deux rubriques du portail.');
+    }
+
+    /**
+     * « livre » est le logo de TalentSys (et celui d'un campus sans logo) et l'icône des livres de la
+     * bibliothèque : nulle part ailleurs, partiels du portail compris (critique de design du 19/12/2026 :
+     * les devoirs l'empruntaient).
+     */
+    public function test_l_icone_livre_reste_le_logo(): void
+    {
+        $permises = ['layouts/', 'errors/', 'vitrine/', 'verification.blade.php', 'components/bibliotheque/',
+            'livewire/groupe/campus.blade.php', 'livewire/groupe/choix-etablissement.blade.php', 'livewire/parametres/etablissement.blade.php'];
+        $fautives = [];
+        foreach (self::vues('') as $chemin => $contenu) {
+            $relatif = substr($chemin, strlen('resources/views/'));
+            if (preg_match('/<x-ui\.icone\s[^>]*nom="livre"/', $contenu) !== 1 || str_starts_with($relatif, 'pdf/')) {
+                continue;
+            }
+            if (! collect($permises)->contains(fn (string $permise) => str_starts_with($relatif, $permise))) {
+                $fautives[] = $chemin;
+            }
+        }
+
+        $this->assertSame([], $fautives, '« livre » est réservé au logo et aux livres de la bibliothèque.');
     }
 
     /** Toute icône nommée par un menu, une tâche de l'accueil ou le portail est dessinée dans x-ui.icone. */

@@ -117,7 +117,7 @@ class EcranCommunicationTest extends FeatureTestCase
             ->call('editer', 'confirmation_paiement')
             ->assertSee('Aperçu avec des valeurs d’exemple')
             ->assertSee('Paiement reçu pour Marc ADOU')
-            ->assertSee("Nous avons bien reçu votre paiement de 75\u{202F}000\u{00A0}F CFA pour Marc ADOU")
+            ->assertSee("Nous avons bien reçu votre paiement de 75\u{202F}000\u{00A0}F\u{00A0}CFA pour Marc ADOU")
             ->assertSee('Collège Les Flamboyants')
             ->set('contenu', 'Reçu {recu} pour {eleve}, à payer avant le {date_limite}.')
             ->assertSee('Reçu R-2026-00042 pour {eleve}')

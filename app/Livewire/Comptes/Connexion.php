@@ -5,6 +5,8 @@ namespace App\Livewire\Comptes;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Comptes\Services\Connexion as ServiceConnexion;
 use App\Domaine\Comptes\Services\DoubleAuthentification;
+use App\Domaine\Socle\Services\Apparence;
+use App\Domaine\Socle\Services\PageAccueil;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Layout;
@@ -17,6 +19,15 @@ class Connexion extends Component
 {
     /** Accès choisi sur la page d'accueil : il donne le titre et refuse un compte qui n'en relève pas (ServiceConnexion::espaces). */
     public const ESPACES = ['administration' => 'Espace administration', 'enseignant' => 'Espace enseignant', 'eleve' => 'Espace élève', 'parent' => 'Espace parent'];
+
+    /**
+     * Couleur de chaque page de connexion (demande du client du 20/12/2026, à la manière du Supérieur) : celle de
+     * l'espace dans Paramètres › Apparence ; /connexion, sans espace, prend celle de l'administration. La mise en
+     * page suit la maquette validée par le client le 20/12/2026 (layouts/invite).
+     *
+     * @var array<string, string>
+     */
+    public const APPARENCES = ['' => 'administration', 'administration' => 'administration', 'enseignant' => 'enseignant', 'parent' => 'portail', 'eleve' => 'eleve'];
 
     /** Fixé par l'adresse (/administration, /enseignant, /eleve, /parent) ; vide sur /connexion. */
     public string $espace = '';
@@ -77,8 +88,23 @@ class Connexion extends Component
         return $this->redirectIntended(route('accueil'));
     }
 
-    public function render()
+    public function render(PageAccueil $pageAccueil, Apparence $apparence)
     {
-        return view('livewire.comptes.connexion');
+        $devise = trim($pageAccueil->textes()['accroche']);
+        $siege = $apparence->siege();
+        $type = $siege?->type?->libelle();
+        // « Collège Les Flamboyants » n'a pas besoin de « Collège » répété dessous.
+        if ($type !== null && str_contains(mb_strtolower((string) $siege->nom), mb_strtolower($type))) {
+            $type = null;
+        }
+
+        return view('livewire.comptes.connexion')->layoutData([
+            'connexion' => [
+                'apparence' => self::APPARENCES[$this->espace],
+                'photo' => $pageAccueil->photo(),
+                'type' => $type,
+                'devise' => $devise !== '' ? $devise : null,
+            ],
+        ]);
     }
 }

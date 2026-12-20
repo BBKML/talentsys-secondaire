@@ -17,8 +17,11 @@
 </head>
 @php
     $menu = $menuPortail ?? ['enfants' => [], 'entrees' => [], 'barre' => [], 'plus' => []];
-    $eleveConnecte = auth()->user()?->eleve_id !== null;
-    $compte = auth()->user();
+    // Le compte affiché : en aperçu du super administrateur, le parent regardé, pas le compte connecté
+    // (critique de design du 19/12/2026 : le super administrateur apparaissait comme « Parent »).
+    $compte = request()->attributes->get('parent_portail');
+    $compte = $compte instanceof \App\Domaine\Comptes\Modeles\User ? $compte : auth()->user();
+    $eleveConnecte = $compte?->eleve_id !== null;
     $espace = $eleveConnecte ? 'Espace élève' : 'Espace parents';
     $plusActif = collect($menu['plus'])->contains('actif', true);
     // Forum, lot 3 : pour un parent, « Forum » est dans « Plus » ; un point y signale les messages à lire.
@@ -125,8 +128,9 @@
                         <span class="truncate text-sm text-texte-2">{{ $compte?->nomAffiche() }}</span>
                     </span>
                 </a>
-                <span class="hidden h-8 shrink-0 items-center gap-2 rounded-full border border-trait bg-survol px-3 text-sm font-semibold md:inline-flex">
-                    <span class="size-2 rounded-full bg-succes" aria-hidden="true"></span>{{ $espace }}
+                {{-- Sans point vert : chez le personnel, il signale l'année active ; ici ce n'est pas un état. --}}
+                <span class="hidden h-8 shrink-0 items-center rounded-full border border-trait bg-survol px-3 text-sm font-semibold md:inline-flex">
+                    {{ $espace }}
                 </span>
             </div>
         </header>

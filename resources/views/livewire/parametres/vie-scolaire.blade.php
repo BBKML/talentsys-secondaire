@@ -1,6 +1,6 @@
 <div class="flex flex-col gap-6">
     <x-ui.en-tete titre="Paramètres" />
-    <x-parametres.onglets />
+    <x-parametres.cadre>
 
     <form wire:submit="enregistrer" class="flex flex-col gap-6">
         <x-ui.panneau titre="L’appel">
@@ -92,9 +92,10 @@
             </table>
         </div>
         <form wire:submit="ajouterRole" class="flex flex-wrap items-end gap-4 border-t border-trait px-5 py-4">
-            <div class="w-72"><x-ui.champ libelle="Nouveau rôle" nom="nouveauRole" wire:model="nouveauRole" placeholder="Responsable de la propreté" /></div>
+            <div class="w-72"><x-ui.champ libelle="Nouveau rôle" nom="nouveauRole" wire:model="nouveauRole" placeholder="Ex. : Responsable de la propreté" /></div>
             <label class="flex h-10 items-center gap-2 text-courant"><input type="checkbox" wire:model="nouveauRoleUnique" class="size-[18px] accent-encre-600"> Un seul par classe</label>
             <x-ui.bouton type="submit" variante="secondaire" chargement="ajouterRole">Ajouter le rôle</x-ui.bouton>
         </form>
     </x-ui.panneau>
+    </x-parametres.cadre>
 </div>

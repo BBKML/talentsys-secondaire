@@ -12,7 +12,7 @@
 <div class="flex flex-col gap-6">
     <x-ui.en-tete titre="Paramètres" />
 
-    <x-parametres.onglets />
+    <x-parametres.cadre>
 
     <div class="flex flex-wrap items-start gap-6">
         <x-ui.panneau titre="Envoi des messages" class="min-w-0 flex-[1_1_380px]">
@@ -165,4 +165,5 @@
             </x-slot:pied>
         </x-ui.panneau-lateral>
     @endif
+    </x-parametres.cadre>
 </div>
