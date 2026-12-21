@@ -12,7 +12,10 @@
         @foreach ($types as $valeur => $libelle)<option value="{{ $valeur }}">{{ $libelle }}</option>@endforeach
     </x-ui.selecteur>
 </div>
-<x-ui.champ libelle="Adresse" nom="form.adresse" wire:model="form.adresse" facultatif />
+<div class="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-4 max-sm:grid-cols-1">
+    <x-ui.champ libelle="Adresse" nom="form.adresse" wire:model="form.adresse" facultatif />
+    <x-ui.champ libelle="Ville" nom="form.ville" wire:model="form.ville" facultatif placeholder="Ex. : Abidjan" aide="Imprimée dans « Fait à …, le … »." />
+</div>
 <div class="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
     <x-ui.champ libelle="Téléphone" nom="form.telephone" wire:model="form.telephone" facultatif inputmode="tel" />
     <x-ui.champ libelle="E-mail" nom="form.email" type="email" wire:model="form.email" facultatif />

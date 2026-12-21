@@ -91,6 +91,10 @@
         <x-pdf.entete :entete="['entete' => $c['entete'] ?? [], 'etablissement' => ($c['etablissement'] ?? []) + ['email' => $complements['email'] ?? null]]" :logo="$logo" hauteur-logo="46pt" encadre />
 
         <h1>{{ $annuel ? 'BULLETIN ANNUEL' : 'BULLETIN DE NOTES' }} <span class="periode">{{ $annuel ? '' : $c['periode'].' – ' }}Année scolaire {{ $c['annee'] }}</span></h1>
+        @if ($essai ?? false)
+            {{-- Paramètres › En-tête des documents : le vrai modèle, élève fictif. --}}
+            <div class="rectificatif">BULLETIN D’ESSAI : élève fictif, document sans valeur</div>
+        @endif
         @if ($d['rectificatif'])
             <div class="rectificatif">BULLETIN RECTIFICATIF (version {{ $d['version'] }}) : {{ $d['rectificatif'] }}</div>
         @endif
@@ -111,20 +115,20 @@
             </tr>
             <tr>
                 <td><span class="libelle">Sexe :</span> {{ $c['eleve']['sexe'] }}</td>
-                <td><span class="libelle">Redoublant(e) :</span> {{ $c['eleve']['redoublant'] ? 'Oui' : 'Non' }}</td>
-                <td><span class="libelle">Affecté(e) :</span> {{ $c['eleve']['statut'] === StatutAffectation::Affecte->libelle() ? 'Oui' : 'Non' }}</td>
+                <td><span class="libelle">{{ \App\Domaine\Socle\Support\Redaction::accorder('Redoublant(e)', $c['eleve']['sexe'] ?? null) }} :</span> {{ $c['eleve']['redoublant'] ? 'Oui' : 'Non' }}</td>
+                <td><span class="libelle">{{ \App\Domaine\Socle\Support\Redaction::accorder('Affecté(e)', $c['eleve']['sexe'] ?? null) }} :</span> {{ $c['eleve']['statut'] === StatutAffectation::Affecte->libelle() ? 'Oui' : 'Non' }}</td>
             </tr>
             <tr>
                 <td><span class="libelle">Nationalité :</span> {{ $complements['nationalite'] ?? '' }}</td>
                 <td colspan="2">@if ($c['eleve']['matricule_national'] ?? null)<span class="libelle">Matricule national :</span> {{ $c['eleve']['matricule_national'] }}@endif</td>
             </tr>
             <tr>
-                <td colspan="3"><span class="libelle">Né(e) le :</span> {{ $c['eleve']['naissance'] }}</td>
+                <td colspan="3"><span class="libelle">{{ \App\Domaine\Socle\Support\Redaction::accorder('Né(e) le', $c['eleve']['sexe'] ?? null) }} :</span> {{ $c['eleve']['naissance'] }}</td>
             </tr>
         </table>
 
         @if ($annuel)
-            <div class="bandeau" style="border-top: 0;">Année scolaire : {{ $c['annee'] }}</div>
+            <div class="bandeau" style="border-top: 0;">Résultats de l’année, période par période</div>
             <table class="notes">
                 <thead><tr><th style="text-align: left;">Période</th><th style="width: 90pt;">Moyenne générale</th><th style="width: 70pt;">Rang</th><th style="text-align: left;">Observation</th></tr></thead>
                 <tbody>
@@ -164,7 +168,7 @@
                         @endif
                     </td>
                     <td style="text-align: center;">
-                        <div class="grand" style="font-weight: 700;">{{ $c['decision'] ?? '—' }}</div>
+                        <div class="grand" style="font-weight: 700;">{{ \App\Domaine\Socle\Support\Redaction::accorder($c['decision'] ?? '—', $c['eleve']['sexe'] ?? null) }}</div>
                         @if ($c['appreciation'])<div class="appreciation" style="margin-top: 3pt;">{{ $c['appreciation'] }}</div>@endif
                         <div style="margin-top: 4pt;">Le professeur principal :</div>
                         <div class="signature"></div>
@@ -187,7 +191,7 @@
                 </tr>
             </table>
         @else
-            <div class="bandeau">Année scolaire : {{ $c['annee'] }}</div>
+            <div class="bandeau">Résultats par discipline</div>
             <table class="notes">
                 <thead>
                     <tr>
@@ -311,12 +315,14 @@
             <div class="discret petit" style="text-align: center; margin-top: 2pt;">{{ $c['pied'] }}</div>
         @endif
 
+        @unless ($essai ?? false)
         <table class="verification" style="width: 100%;"><tr>
             <td style="width: 34pt;"><img src="{{ $bulletin['qr'] }}" alt="" style="width: 28pt; height: 28pt;"></td>
             <td style="vertical-align: middle;">
                 Bulletin validé le {{ $d['valide_le'] }} · version {{ $d['version'] }}. Il n’est valable qu’en original ; pour vérifier son authenticité, scannez le code ou ouvrez :<br>{{ $bulletin['adresse'] }} · Page {{ $loop->iteration }} sur {{ $loop->count }} · édité le {{ now()->format('d/m/Y') }}
             </td>
         </tr></table>
+        @endunless
     </div>
 @endforeach
 </body>

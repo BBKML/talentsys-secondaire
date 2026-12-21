@@ -137,7 +137,7 @@ final class Entites
             throw new RegleMetierException('Vous ne pouvez modifier que les campus où vous avez ce droit.');
         }
         $donnees = array_intersect_key($donnees, array_flip([
-            'nom', 'sigle', 'type', 'adresse', 'telephone', 'email', 'numero_autorisation', 'reglement_interieur', 'signataire_nom', 'signataire_titre',
+            'nom', 'sigle', 'type', 'adresse', 'ville', 'telephone', 'email', 'numero_autorisation', 'reglement_interieur', 'signataire_nom', 'signataire_titre',
         ]));
         $entite->update($donnees);
     }

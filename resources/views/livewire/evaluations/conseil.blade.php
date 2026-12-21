@@ -221,7 +221,10 @@
                     <x-ui.bouton variante="discret" wire:click="ouvrirReouverture">Rouvrir</x-ui.bouton>
                 @endif
                 @if ($conseil->bulletins_chemin && $bulletinsPrets)
-                    <x-ui.bouton variante="secondaire" :href="route('conseils.pv', $conseil->id)" target="_blank">Procès-verbal</x-ui.bouton>
+                    <x-ui.bouton variante="secondaire" :href="route('conseils.pv', $conseil->id)" target="_blank">Procès-verbal (PDF)</x-ui.bouton>
+                    @can('conseils.exporter')
+                        <x-ui.bouton variante="secondaire" :href="route('conseils.pv.excel', $conseil->id)">Procès-verbal (Excel)</x-ui.bouton>
+                    @endcan
                     <x-ui.bouton variante="secondaire" :href="route('bulletins.classe', $conseil->id)" target="_blank">Bulletins de la classe</x-ui.bouton>
                     @if ($conseil->annuels_chemin)
                         <x-ui.bouton variante="secondaire" :href="route('bulletins.classe', ['conseil' => $conseil->id, 'annuels' => 1])" target="_blank">Bulletins annuels</x-ui.bouton>

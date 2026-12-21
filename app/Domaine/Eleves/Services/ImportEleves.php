@@ -11,6 +11,7 @@ use App\Domaine\Eleves\Modeles\Eleve;
 use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
+use App\Domaine\Socle\Support\Classeur;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -49,11 +50,8 @@ final class ImportEleves
         $classeur = new Spreadsheet;
         $feuille = $classeur->getActiveSheet()->setTitle('Élèves');
         $feuille->fromArray(array_values(self::COLONNES), null, 'A1');
-        $feuille->getStyle('A1:N1')->getFont()->setBold(true);
-        foreach (range('A', 'N') as $colonne) {
-            $feuille->getColumnDimension($colonne)->setAutoSize(true);
-        }
-        $feuille->freezePane('A2');
+        // Modèle relu à l'import : mise en forme seule.
+        Classeur::presenter($feuille, titre: 'Élèves à importer', convertir: false);
         // Texte : Excel garde ainsi le zéro initial des téléphones et des matricules.
         $feuille->getStyle('F:F')->getNumberFormat()->setFormatCode('@');
         $feuille->getStyle('N:N')->getNumberFormat()->setFormatCode('@');

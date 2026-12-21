@@ -46,11 +46,13 @@ class ContratAImprimerTest extends EvaluationsTestCase
             'primes_fixes' => [['libelle' => 'Transport', 'montant' => '30000', 'type' => 'transport'], ['libelle' => 'Logement', 'montant' => '50000', 'type' => 'imposable']]], $this->comptable);
         $texte = $this->texte($permanent);
         foreach (['Contrat de travail à durée indéterminée', 'représenté par Mme Yao Affoué, directrice', $this->kouassi->nomComplet(), 'matricule '.$this->kouassi->matricule,
-            'en qualité d’enseignant', 'à compter du 1 septembre 2025', 'durée indéterminée', '250 000', 'Transport : 30 000', '(indemnité de transport)', 'Logement : 50 000', 'Numéro CNPS', '1234567',
-            'Fait en deux exemplaires originaux, le 14 décembre 2026', 'Lu et approuvé', 'La Directrice'] as $attendu) {
+            'en qualité d’enseignant', 'à compter du 1er septembre 2025', 'durée indéterminée', '250 000', 'Transport : 30 000', 'Logement : 50 000', 'Numéro CNPS', '1234567',
+            'Fait le 14 décembre 2026, en deux exemplaires originaux.', 'Lu et approuvé', 'La Directrice'] as $attendu) {
             $this->assertStringContainsString($attendu, str_replace("\u{202F}", ' ', $texte), "Contrat permanent : « $attendu ».");
         }
         $this->assertStringNotContainsString('Copie d’un contrat', $texte);
+        // Critique des documents du 20/12/2026 : « Transport (indemnité de transport) » ne se répète plus.
+        $this->assertStringNotContainsString('(indemnité de transport)', $texte);
 
         $temporaire = $contrats->enregistrer($this->bamba, null, ['type' => 'temporaire', 'date_debut' => '2026-09-16', 'date_fin' => '2027-06-30', 'salaire_base' => '200000'], $this->comptable);
         $texte = $this->texte($temporaire);
@@ -64,7 +66,7 @@ class ContratAImprimerTest extends EvaluationsTestCase
         $texte = str_replace("\u{202F}", ' ', $this->texte($vacation));
         $this->assertStringContainsString('Contrat de vacation', $texte);
         $this->assertStringContainsString('au taux de 2 500', $texte);
-        $this->assertStringContainsString('pour la période du 1 décembre 2026 au 16 juillet 2027', $texte);
+        $this->assertStringContainsString('pour la période du 1er décembre 2026 au 16 juillet 2027', $texte);
         $this->assertStringNotContainsString('Cotisations et impôt', $texte);
     }
 

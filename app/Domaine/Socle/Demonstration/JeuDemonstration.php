@@ -134,8 +134,8 @@ final class JeuDemonstration
             app(ChargeurReferentiels::class)->charger();
 
             $this->dater('2024-08-26 08:00');
-            $college = $this->entites->creer(['nom' => 'Collège Les Palmiers (démonstration)', 'code' => 'DEMO-C', 'type' => 'college']);
-            $lycee = $this->entites->creer(['nom' => 'Lycée Les Palmiers (démonstration)', 'code' => 'DEMO-L', 'type' => 'lycee_general']);
+            $college = $this->entites->creer(['nom' => 'Collège Les Palmiers (démonstration)', 'code' => 'DEMO-C', 'type' => 'college', 'ville' => 'Abidjan']);
+            $lycee = $this->entites->creer(['nom' => 'Lycée Les Palmiers (démonstration)', 'code' => 'DEMO-L', 'type' => 'lycee_general', 'ville' => 'Abidjan']);
             foreach ([$college, $lycee] as $e) {
                 $this->creerComptes($e);
             }

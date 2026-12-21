@@ -14,6 +14,7 @@ use App\Domaine\Socle\Documents\Pdf;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Services\EntiteCourante;
+use App\Domaine\Socle\Support\Classeur;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
@@ -219,7 +220,6 @@ final class AnnuaireParents
         $feuille = $classeur->getActiveSheet();
         $feuille->setTitle('Parents');
         $feuille->fromArray(['Civilité', 'Nom', 'Prénoms', 'Téléphone', 'Second téléphone', 'E-mail', 'Profession', 'Adresse', 'Enfants (classe)', 'Compte du portail'], null, 'A1');
-        $feuille->getStyle('A1:J1')->getFont()->setBold(true);
 
         $rang = 2;
         $this->requete($filtres)->chunk(200, function ($tuteurs) use ($feuille, &$rang) {
@@ -233,10 +233,7 @@ final class AnnuaireParents
             }
         });
 
-        foreach (range('A', 'J') as $colonne) {
-            $feuille->getColumnDimension($colonne)->setAutoSize(true);
-        }
-        $feuille->freezePane('A2');
+        Classeur::presenter($feuille, titre: 'Annuaire des parents');
 
         ob_start();
         (new Xlsx($classeur))->save('php://output');

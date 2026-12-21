@@ -22,14 +22,17 @@
         .projet { text-align: center; color: #a3261b; font-weight: 700; margin-bottom: 4pt; }
         h2 { font-size: 10.5pt; margin: 8pt 0 3pt; }
         table.cadre { width: 100%; border: 0.75pt solid #b9ccef; border-collapse: collapse; }
+        table.cadre, table.liste tr, .signatures { page-break-inside: avoid; }
+        h2 { page-break-after: avoid; }
         table.cadre td { padding: 3pt 6pt; vertical-align: top; }
         table.liste { width: 100%; border-collapse: collapse; }
         table.liste th { background: #eef3fb; font-weight: 600; text-align: left; padding: 2.5pt 4pt; border: 0.5pt solid #b9ccef; font-size: 8.5pt; }
         table.liste td { padding: 2pt 4pt; border: 0.5pt solid #cdd2da; }
-        .centre { text-align: center; white-space: nowrap; }
+        .centre, table.liste .centre { text-align: center; white-space: nowrap; }
         .fort { font-size: 12pt; font-weight: 700; }
         .signatures { width: 100%; margin-top: 10pt; }
-        .signatures td { width: 50%; text-align: center; vertical-align: top; height: 60pt; }
+        .signatures td { width: 50%; text-align: center; vertical-align: top; }
+        .signatures .place { height: 46pt; }
     </style>
 </head>
 <body>
@@ -57,8 +60,8 @@
                 <td>Professeur principal : {{ $c['professeur_principal'] ?? '—' }}</td>
             </tr>
             <tr>
-                <td>Moyenne générale : <span class="fort">{{ $c['moyenne'] === null ? 'NC' : $c['moyenne'].' / 20' }}</span></td>
-                <td>{{ $c['non_classe'] ? 'Non classé(e)' : 'Rang : '.$c['rang'].' sur '.$c['classes'] }}</td>
+                <td style="vertical-align: bottom;">Moyenne générale : <span class="fort">{{ $c['moyenne'] === null ? 'NC' : $c['moyenne'].' / 20' }}</span></td>
+                <td style="vertical-align: bottom;">{{ $c['non_classe'] ? \App\Domaine\Socle\Support\Redaction::accord('Non classé', 'Non classée', ($c['eleve']['sexe'] ?? null) === 'Féminin' ? 'F' : (($c['eleve']['sexe'] ?? null) === 'Masculin' ? 'M' : null)) : 'Rang : '.$c['rang'].' sur '.$c['classes'] }}</td>
             </tr>
             <tr>
                 <td colspan="2" class="discret">Moyenne de la classe : {{ $c['statistiques']['moyenne'] ?? '—' }} · plus forte : {{ $c['statistiques']['plus_forte'] ?? '—' }} · plus faible : {{ $c['statistiques']['plus_faible'] ?? '—' }}</td>
@@ -87,8 +90,8 @@
             <tr><td style="width: 30%;">Distinction</td><td><strong>{{ $c['distinction'] ?? 'Aucune' }}</strong></td></tr>
             <tr><td>Sanction</td><td><strong>{{ implode(' · ', array_filter([$c['sanction_travail'], $c['sanction_conduite']])) ?: 'Aucune' }}</strong></td></tr>
             @if ($a !== null)
-                <tr><td>Moyenne annuelle</td><td><strong>{{ $a['moyenne'] ?? 'NC' }}</strong>{{ $a['non_classe'] ? ' (non classé)' : ' · rang '.$a['rang'].' sur '.$a['classes'] }}</td></tr>
-                <tr><td>Décision de fin d’année</td><td><strong>{{ $a['decision'] ?? '—' }}</strong></td></tr>
+                <tr><td>Moyenne annuelle</td><td><strong>{{ $a['moyenne'] ?? 'NC' }}</strong>{{ $a['non_classe'] ? ' ('.lcfirst(\App\Domaine\Socle\Support\Redaction::accorder('Non classé(e)', $c['eleve']['sexe'] ?? null)).')' : ' · rang '.$a['rang'].' sur '.$a['classes'] }}</td></tr>
+                <tr><td>Décision de fin d’année</td><td><strong>{{ \App\Domaine\Socle\Support\Redaction::accorder($a['decision'] ?? '—', $c['eleve']['sexe'] ?? null) }}</strong></td></tr>
             @endif
             <tr><td>Appréciation générale</td><td>{{ $c['appreciation'] ?? '—' }}</td></tr>
         </table>
@@ -106,8 +109,8 @@
         @endif
 
         <table class="signatures"><tr>
-            <td><strong>Vu et pris connaissance</strong><br><span class="discret">Le parent ou responsable de l’élève</span></td>
-            <td><strong>Le président du conseil</strong><br><span class="discret">{{ $president?->nom() ?? $entite->signataire_nom }}</span></td>
+            <td><strong>Vu et pris connaissance</strong><br><span class="discret">Le parent ou responsable de l’élève</span><div class="place"></div></td>
+            <td><strong>Le président du conseil</strong><div class="place"></div>{{ $president?->nom() ?? $entite->signataire_nom }}</td>
         </tr></table>
     </div>
 @endforeach

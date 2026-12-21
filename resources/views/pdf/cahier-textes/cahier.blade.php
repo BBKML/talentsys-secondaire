@@ -30,7 +30,7 @@
     <table class="identite"><tr>
         <td><strong>Enseignant :</strong> {{ $personnel->nomComplet() }}</td>
         <td><strong>Matière :</strong> {{ $matiere->libelle }}</td>
-        <td><strong>Classe(s) :</strong> {{ $cahier['classes'] === [] ? '—' : implode(', ', $cahier['classes']) }}</td>
+        <td><strong>{{ count($cahier['classes']) > 1 ? 'Classes' : 'Classe' }} :</strong> {{ $cahier['classes'] === [] ? '—' : implode(', ', $cahier['classes']) }}</td>
     </tr></table>
 
     @if ($cahier['periodes'] === [])
@@ -78,7 +78,7 @@
                                 @if ($ligne['visees'] === $ligne['pages'])
                                     Visé le {{ $ligne['vise_le']?->format('d/m/Y') }}
                                 @elseif ($ligne['visees'] > 0)
-                                    Visé : {{ $ligne['visees'] }} séance(s) sur {{ $ligne['pages'] }}
+                                    Visé : {{ $ligne['visees'] }} {{ $ligne['visees'] > 1 ? 'séances' : 'séance' }} sur {{ $ligne['pages'] }}
                                 @else
                                     Non visé
                                 @endif

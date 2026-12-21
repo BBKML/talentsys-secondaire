@@ -15,6 +15,7 @@ use App\Domaine\Socle\Services\EnteteDocuments;
 use App\Domaine\Socle\Services\EntiteCourante;
 use App\Domaine\Socle\Services\Parametres;
 use App\Domaine\Socle\Services\Signatures;
+use App\Domaine\Socle\Support\Classeur;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
@@ -211,18 +212,14 @@ final class CandidatsExamens
         $feuille = $classeur->getActiveSheet();
         $feuille->setTitle('Candidats '.$examen);
         $feuille->fromArray(array_map(fn (string $c) => self::COLONNES[$c], $colonnes), null, 'A1');
-        $derniere = Coordinate::stringFromColumnIndex(count($colonnes));
-        $feuille->getStyle("A1:{$derniere}1")->getFont()->setBold(true);
         foreach ($this->lignes($this->candidats($examen, $serieId), $colonnes) as $rang => $ligne) {
             // Texte partout : un matricule ou une date ne sont pas convertis par Excel.
             foreach ($ligne as $i => $valeur) {
                 $feuille->setCellValueExplicit(Coordinate::stringFromColumnIndex($i + 1).($rang + 2), $valeur, DataType::TYPE_STRING);
             }
         }
-        for ($i = 1; $i <= count($colonnes); $i++) {
-            $feuille->getColumnDimension(Coordinate::stringFromColumnIndex($i))->setAutoSize(true);
-        }
-        $feuille->freezePane('A2');
+        // Liste remise à l'examen (DECO) : valeurs laissées en texte, mise en forme seule.
+        Classeur::presenter($feuille, titre: 'Candidats au '.$examen, convertir: false);
 
         ob_start();
         (new Xlsx($classeur))->save('php://output');

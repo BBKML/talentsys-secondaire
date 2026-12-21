@@ -15,6 +15,7 @@ use App\Domaine\Finances\Modeles\Obligation;
 use App\Domaine\Finances\Services\Remises;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
+use App\Domaine\Socle\Support\Classeur;
 use App\Domaine\Socle\Support\Montant;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
@@ -155,7 +156,6 @@ final class Bourses
         $feuille = $classeur->getActiveSheet();
         $feuille->setTitle(trim('Boursiers '.$annee?->libelle));
         $feuille->fromArray(['Classe', 'Matricule', 'Nom', 'Prénoms', 'Type', 'Organisme', 'Montant', 'Dossier complet', 'Versement attendu le', 'Montant reçu', 'Reçu le'], null, 'A1');
-        $feuille->getStyle('A1:K1')->getFont()->setBold(true);
         foreach ($annee === null ? [] : $this->liste($annee, $filtres) as $i => $bourse) {
             $eleve = $bourse->inscription->eleve;
             $feuille->fromArray([
@@ -164,10 +164,10 @@ final class Bourses
                 $bourse->montant_recu, $bourse->recu_le?->format('d/m/Y'),
             ], null, 'A'.($i + 2), true);
         }
-        foreach (range('A', 'K') as $colonne) {
-            $feuille->getColumnDimension($colonne)->setAutoSize(true);
-        }
-        $feuille->freezePane('A2');
+        Classeur::presenter($feuille, formats: [
+            'Montant' => Classeur::MONTANT, 'Montant reçu' => Classeur::MONTANT,
+            'Versement attendu le' => Classeur::DATE, 'Reçu le' => Classeur::DATE,
+        ], titre: 'Boursiers');
 
         ob_start();
         (new Xlsx($classeur))->save('php://output');

@@ -8,6 +8,7 @@ use App\Domaine\Socle\Documents\Pdf;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Services\EntiteCourante;
+use App\Domaine\Socle\Support\Classeur;
 use Illuminate\Support\Collection;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
@@ -70,25 +71,26 @@ final class LivrePaie
         $donnees = $this->donnees($mois, $utilisateur);
         $classeur = new Spreadsheet;
         $mention = $donnees['taux_valides'] ? [] : ['Taux à valider par un expert-comptable (D22)'];
+        $libelleMois = $this->paie->moisEnTexte($mois);
 
         $livre = $classeur->getActiveSheet();
         $livre->setTitle('Livre de paie');
         $this->feuille($livre, $mention, ['Matricule', 'Nom et prénoms', 'Jours', 'Salaire de base', 'Primes', 'Brut', 'Brut imposable', 'CNPS salarié', 'Impôt sur salaire', 'Retenues', 'Net à payer', 'Charges patronales', 'Coût total'],
             $donnees['bulletins']->map(fn (BulletinPaie $b) => [$b->personnel->matricule, $b->personnel->nomComplet(), $b->elements['jours'], $b->elements['base_due'], $b->brut - $b->elements['base_due'], $b->brut,
-                $b->elements['brut_imposable'], $b->elements['cnps_salarie'], $b->elements['its'], array_sum(array_column($b->retenues(), 'montant')), $b->net, $b->elements['charges_employeur'], $b->elements['cout_total']])->all());
+                $b->elements['brut_imposable'], $b->elements['cnps_salarie'], $b->elements['its'], array_sum(array_column($b->retenues(), 'montant')), $b->net, $b->elements['charges_employeur'], $b->elements['cout_total']])->all(), $libelleMois);
 
         $cnps = $classeur->createSheet();
         $cnps->setTitle('CNPS');
         $this->feuille($cnps, $mention, ['Matricule', 'Nom et prénoms', 'N° CNPS', 'Brut imposable', 'Assiette retraite', 'Retraite salarié', 'Retraite employeur', 'Assiette PF et AT', 'Prestations familiales', 'Accidents du travail', 'Total CNPS'],
             $donnees['bulletins']->map(fn (BulletinPaie $b) => [$b->personnel->matricule, $b->personnel->nomComplet(), $b->contrat->numero_cnps, $b->elements['brut_imposable'], $b->elements['assiette_retraite'],
                 $b->elements['cnps_salarie'], $b->elements['employeur']['cnps_retraite'], $b->elements['assiette_pf_at'], $b->elements['employeur']['prestations_familiales'], $b->elements['employeur']['accident_travail'],
-                $b->elements['cnps_salarie'] + $b->elements['employeur']['cnps_retraite'] + $b->elements['employeur']['prestations_familiales'] + $b->elements['employeur']['accident_travail']])->all());
+                $b->elements['cnps_salarie'] + $b->elements['employeur']['cnps_retraite'] + $b->elements['employeur']['prestations_familiales'] + $b->elements['employeur']['accident_travail']])->all(), $libelleMois);
 
         $impot = $classeur->createSheet();
         $impot->setTitle('Impôt sur salaire');
         $this->feuille($impot, $mention, ['Matricule', 'Nom et prénoms', 'Brut imposable', 'Parts', 'Impôt brut', 'Réduction charges de famille', 'Impôt retenu', 'Part patronale', 'Taxe d’apprentissage', 'Formation continue'],
             $donnees['bulletins']->map(fn (BulletinPaie $b) => [$b->personnel->matricule, $b->personnel->nomComplet(), $b->elements['brut_imposable'], $b->elements['parts'], $b->elements['its_brut'], $b->elements['ricf'],
-                $b->elements['its'], $b->elements['employeur']['its_employeur'], $b->elements['employeur']['taxe_apprentissage'], $b->elements['employeur']['formation_continue']])->all());
+                $b->elements['its'], $b->elements['employeur']['its_employeur'], $b->elements['employeur']['taxe_apprentissage'], $b->elements['employeur']['formation_continue']])->all(), $libelleMois);
         $classeur->setActiveSheetIndex(0);
 
         ob_start();
@@ -102,7 +104,7 @@ final class LivrePaie
      * @param  list<string>  $entetes
      * @param  array<int, array<int, mixed>>  $lignes
      */
-    private function feuille(Worksheet $feuille, array $mention, array $entetes, array $lignes): void
+    private function feuille(Worksheet $feuille, array $mention, array $entetes, array $lignes, string $mois): void
     {
         $ligne = 1;
         if ($mention !== []) {
@@ -110,16 +112,15 @@ final class LivrePaie
             $feuille->getStyle('A1')->getFont()->setBold(true);
             $ligne = 3;
         }
+        $entete = $ligne;
         $feuille->fromArray($entetes, null, 'A'.$ligne);
-        $derniere = chr(ord('A') + count($entetes) - 1);
-        $feuille->getStyle('A'.$ligne.':'.$derniere.$ligne)->getFont()->setBold(true);
-        $feuille->freezePane('A'.($ligne + 1));
         foreach ($lignes as $valeurs) {
             $feuille->fromArray($valeurs, null, 'A'.++$ligne, true);
         }
-        foreach (range('A', $derniere) as $colonne) {
-            $feuille->getColumnDimension($colonne)->setAutoSize(true);
-        }
+        // Montants en francs CFA avec séparateur des milliers ; jours et parts en nombres.
+        $formats = array_fill_keys(array_diff($entetes, ['Matricule', 'Nom et prénoms', 'N° CNPS', 'Jours', 'Parts']), Classeur::MONTANT)
+            + ['Jours' => Classeur::ENTIER, 'Parts' => Classeur::DECIMAL];
+        Classeur::presenter($feuille, entete: $entete, formats: $formats, titre: $feuille->getTitle().' · '.$mois);
     }
 
     private function exigerExport(User $utilisateur): void

@@ -1,24 +1,28 @@
-<!doctype html>
-<html lang="fr">
-<head>
-    <meta charset="utf-8">
-    <style>
-        @font-face { font-family: 'Source Sans 3'; src: url('{{ $police('SourceSans3-Regular.ttf') }}') format('truetype'); font-weight: 400; }
-        @font-face { font-family: 'Source Sans 3'; src: url('{{ $police('SourceSans3-Semibold.ttf') }}') format('truetype'); font-weight: 600; }
-        body { font-family: 'Source Sans 3', sans-serif; color: #172033; font-size: 13pt; }
-        .entete { border-bottom: 1px solid #cbd1dc; padding-bottom: 12px; margin-bottom: 28px; }
-        .muted { color: #667085; font-size: 10pt; }
-        .message { margin-top: 24px; white-space: pre-wrap; line-height: 1.5; }
-    </style>
-</head>
-<body>
-    <header class="entete">
-        <strong>{{ $mot->inscription->entite->nom ?? config('app.name') }}</strong>
-        <div class="muted">{{ $mot->inscription->eleve->nomComplet() }} · {{ $mot->inscription->classe->nom }} · {{ $mot->inscription->anneeScolaire->libelle }}</div>
-    </header>
-    <h1>{{ $mot->objet }}</h1>
-    <p class="muted">Aux responsables de {{ $mot->inscription->eleve->prenoms }} {{ $mot->inscription->eleve->nom }} · {{ $mot->cree_le->format('d/m/Y') }}</p>
-    <div class="message">{{ $mot->contenu }}</div>
-    <p class="message">Cordialement,<br>{{ $mot->auteur->nomComplet() }}</p>
-</body>
-</html>
+@extends('pdf.layout')
+@section('titre', $mot->objet)
+{{-- Mot aux parents imprimé : une lettre à l'en-tête de l'établissement (critique des documents du 20/12/2026). --}}
+@section('lettres', '1')
+@section('styles')
+    .lettre { font-size: 11.5pt; line-height: 1.45; }
+@endsection
+@section('contenu')
+    @php($inscription = $mot->inscription)
+    <div class="lettre">
+        @include('pdf.partiels.entete-officiel')
+        <p style="text-align: right;">{{ \App\Domaine\Socle\Support\Redaction::lieuEtDate($entite, $mot->cree_le) }}</p>
+        <div class="bloc-droite" style="margin-top: 8pt;">
+            <strong>Aux responsables de {{ $inscription->eleve->prenoms }} {{ $inscription->eleve->nom }}</strong><br>
+            <span class="discret">{{ $inscription->classe->nom }} · année scolaire {{ $inscription->anneeScolaire->libelle }}</span>
+        </div>
+        <p class="objet">Objet : {{ $mot->objet }}</p>
+        <p style="white-space: pre-line;">{{ $mot->contenu }}</p>
+        <table class="signatures" style="width: 100%; margin-top: 18pt;"><tr>
+            <td style="width: 50%;"></td>
+            <td style="text-align: center; vertical-align: top;">
+                <div>Cordialement,</div>
+                <div style="height: 40pt;"></div>
+                <div style="font-weight: 600;">{{ $mot->auteur->nomComplet() }}</div>
+            </td>
+        </tr></table>
+    </div>
+@endsection

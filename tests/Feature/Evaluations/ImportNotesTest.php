@@ -11,6 +11,7 @@ use App\Livewire\Evaluations\SaisieNotes;
 use Illuminate\Http\UploadedFile;
 use Livewire\Livewire;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
 
 /** Notes saisies sans connexion : modèle Excel de l'évaluation, rempli puis déposé. */
 class ImportNotesTest extends EvaluationsTestCase
@@ -48,9 +49,20 @@ class ImportNotesTest extends EvaluationsTestCase
         $modele = app(ImportNotes::class)->modele($evaluation);
         // Le modèle liste les élèves de l'évaluation, avec la note déjà saisie.
         $relu = IOFactory::load($this->ecrire($modele))->getSheet(0)->toArray();
-        $this->assertSame(['Matricule', 'Nom et prénoms', 'Note'], array_slice($relu[0], 0, 3));
-        $this->assertSame('ADOU Marc', $relu[1][1]);
-        $this->assertSame('9', (string) $relu[3][2]);
+        // Critique du 20/12/2026 : le nom du devoir et les consignes en tête, le tableau en dessous.
+        $this->assertStringStartsWith($evaluation->classe->nom.' · ', (string) $relu[0][0]);
+        $this->assertStringStartsWith('Barème : 20.', (string) $relu[1][0]);
+        $this->assertSame(['Matricule', 'Nom et prénoms', 'Note'], array_slice($relu[4], 0, 3));
+        $this->assertSame('ADOU Marc', $relu[5][1]);
+        $this->assertSame('9', (string) $relu[7][2]);
+        // Colonne à remplir signalée, contrôle à la saisie, impression du titre et du tableau seuls.
+        $feuille = IOFactory::load($this->ecrire($modele))->getSheet(0);
+        $this->assertArrayHasKey('A1:C1', $feuille->getMergeCells());
+        $this->assertSame('FFF6D5', $feuille->getStyle('C6')->getFill()->getStartColor()->getRGB());
+        $this->assertSame('C6:C8', $feuille->getCell('C6')->getDataValidation()->getSqref());
+        $this->assertStringContainsString('C6<=20.00', $feuille->getCell('C6')->getDataValidation()->getFormula1());
+        $this->assertSame('A1:C8', $feuille->getPageSetup()->getPrintArea());
+        $this->assertSame('A6', $feuille->getFreezePane());
 
         // 12,5 en nombre Excel, « a », une note hors barème, un matricule inconnu ; Coulibaly laissée telle quelle.
         $rempli = $this->remplir($modele, [$adou => 12.5, $brou => '25', $coulibaly => null], [['INCONNU', 'X', '10']]);
@@ -70,6 +82,26 @@ class ImportNotesTest extends EvaluationsTestCase
         $this->assertSame(EtatNote::Absent, Note::query()->where('evaluation_id', $evaluation->id)->where('inscription_id', $this->eleves[0]->id)->first()->etat);
         $this->expectException(RegleMetierException::class);
         $import->analyser($evaluation, $this->ecrire('pas un fichier excel'));
+    }
+
+    public function test_un_modele_telecharge_avant_le_20_12_reste_lisible(): void
+    {
+        // Ancienne mise en page : intitulés en ligne 1, élèves dès la ligne 2.
+        $evaluation = $this->evaluation();
+        $classeur = new Spreadsheet;
+        $classeur->getActiveSheet()->fromArray([
+            ['Matricule', 'Nom et prénoms', 'Note'],
+            [$this->eleves[0]->eleve->matricule, 'ADOU Marc', '14'],
+            [$this->eleves[1]->eleve->matricule, 'BROU', ''],
+        ], null, 'A1', true);
+        $fichier = tempnam(sys_get_temp_dir(), 'notes').'.xlsx';
+        IOFactory::createWriter($classeur, 'Xlsx')->save($fichier);
+
+        $lignes = app(ImportNotes::class)->analyser($evaluation, $fichier);
+        $this->assertCount(2, $lignes);
+        $this->assertSame(2, $lignes[0]['ligne']);
+        $this->assertSame('14', $lignes[0]['saisie']);
+        $this->assertNull($lignes[0]['erreur']);
     }
 
     public function test_un_autre_enseignant_n_importe_pas(): void

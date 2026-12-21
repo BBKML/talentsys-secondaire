@@ -9,7 +9,7 @@ roles: administrateur
 
 ## Avant de commencer
 
-- Ayez sous la main : le nom exact de l'établissement, son code, son adresse, son téléphone et son numéro d'autorisation.
+- Ayez sous la main : le nom exact de l'établissement, son code, son adresse, sa ville, son téléphone et son numéro d'autorisation.
 - Choisissez qui signe les documents officiels (bulletins, certificats) et son titre, par exemple « La Directrice ».
 - Préparez le logo et le cachet en image PNG ou JPEG, si vous les avez.
 
@@ -24,7 +24,7 @@ roles: administrateur
 
    ![Fiche du campus et bouton Modifier](../images/partie-1/1-01-2.png)
 
-4. Complétez les champs : **Nom**, **Sigle**, **Code**, **Adresse**, **Téléphone**, **E-mail**, **Numéro d'autorisation**.
+4. Complétez les champs : **Nom**, **Sigle**, **Code**, **Adresse**, **Ville**, **Téléphone**, **E-mail**, **Numéro d'autorisation**. La ville s'imprime au bas des documents signés : « Fait à Abidjan, le 1er septembre 2026 ».
 5. Descendez jusqu'à **Signataire (facultatif)**. Tapez le nom de la personne qui signe, par exemple « Bintou TOURÉ ».
 6. Dans **Titre du signataire (facultatif)**, tapez son titre, par exemple « La Directrice ».
 
@@ -43,7 +43,8 @@ Le message « Campus modifié. » s'affiche en bas à gauche. La fiche du campus
 
 ## ⚠️ Attention
 
-- Le nom, le signataire et le numéro d'autorisation **apparaissent sur les documents officiels**. Vérifiez l'orthographe et les accents.
+- Le nom, la ville, le signataire et le numéro d'autorisation **apparaissent sur les documents officiels**. Vérifiez l'orthographe et les accents.
+- Sans ville, les documents portent seulement « Fait le 1er septembre 2026 ».
 - Une information marquée « à compléter » ou « à désigner » manque encore.
 - Vous gérez plusieurs campus ? Choisissez d'abord le campus dans le menu de gauche : la page ne montre et ne modifie que celui-là.
 - **Responsable du campus** doit être un compte qui a déjà un rôle dans ce campus. Créez d'abord le compte (fiche [1-15](1-15-comptes-du-personnel.md)).

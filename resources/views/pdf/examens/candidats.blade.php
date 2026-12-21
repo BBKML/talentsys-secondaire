@@ -26,7 +26,7 @@
 <body>
     <x-pdf.entete :entete="$entete" :logo="$logo" hauteur-logo="44pt" />
     <h1>Liste des candidats au {{ $examen }}@if ($serie) · série {{ $serie }}@endif</h1>
-    <div class="sous-titre">@if ($annee)Année scolaire {{ $annee->libelle }} · @endif{{ count($lignes) }} candidat(s) · candidats libres non compris</div>
+    <div class="sous-titre">@if ($annee)Année scolaire {{ $annee->libelle }} · @endif{{ \App\Domaine\Socle\Support\Redaction::nombre(count($lignes), 'candidat') }} · candidats libres non compris</div>
     <table class="liste">
         <thead><tr><th>N°</th>@foreach ($titres as $titre)<th>{{ $titre }}</th>@endforeach</tr></thead>
         <tbody>
@@ -36,7 +36,7 @@
         </tbody>
     </table>
     <table class="signature"><tr>
-        <td style="width: 55%;">Arrêtée à {{ count($lignes) }} candidat(s), le {{ now()->format('d/m/Y') }}</td>
+        <td style="width: 55%;">Arrêtée à {{ \App\Domaine\Socle\Support\Redaction::nombre(count($lignes), 'candidat') }}, le {{ \App\Domaine\Socle\Support\Redaction::date(now()) }}</td>
         <td style="text-align: center;">
             @include('pdf.partiels.signature', ['signature' => $signature ?? null, 'cachet' => $cachet, 'titre' => $entite->signataire_titre ?? 'Le chef d’établissement', 'nom' => $entite->signataire_nom, 'hauteur' => 60])
         </td>

@@ -146,7 +146,7 @@ final class MotsParents
             throw new RegleMetierException('Vous ne pouvez imprimer que les mots des classes auxquelles vous avez accès.');
         }
 
-        return $this->pdf->depuisVue('pdf.vie-scolaire.mot-parent', ['mot' => $mot]);
+        return $this->pdf->depuisVue('pdf.vie-scolaire.mot-parent', ['mot' => $mot, 'entite' => Entite::query()->findOrFail($mot->entite_id)], numeroterPages: false);
     }
 
     public function peutAcceder(Inscription $inscription, User $auteur): bool

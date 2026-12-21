@@ -27,11 +27,13 @@ use App\Domaine\Pedagogie\Services\Programmes;
 use App\Domaine\Portail\Services\AccesPortail;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\Periode;
+use App\Livewire\Evaluations\Conseils;
 use App\Livewire\Evaluations\SeanceConseil;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use Spatie\Permission\PermissionRegistrar;
 
 /**
@@ -220,7 +222,7 @@ class ProcesVerbauxTest extends EvaluationsTestCase
         foreach (['RÉPUBLIQUE DE CÔTE D’IVOIRE', 'Procès-verbal du conseil de classe', '6e 1', 'Salle des professeurs', '15h05',
             'YAO Konan', 'DIALLO Fanta', 'Convocation à la DRENA', 'Classe moyenne, géométrie en difficulté.',
             'Tableau d’honneur', 'Avertissement de travail', 'Soutien ou remédiation', 'COULIBALY Sali', 'De 12 à moins de 14',
-            '1 mesure(s) de suivi interne'] as $attendu) {
+            '1 mesure de suivi interne, non reproduite'] as $attendu) {
             $this->assertStringContainsString(e($attendu), $texte, $attendu);
         }
         $this->assertStringNotContainsString('décès', $texte, 'Observation confidentielle exclue.');
@@ -340,5 +342,51 @@ class ProcesVerbauxTest extends EvaluationsTestCase
             ->call('corrigerPv')->assertHasNoErrors()->assertSee('version 2');
         $this->assertSame('Séance levée dans le calme.', $this->conseil($this->sixieme1)->observations_finales);
         $this->get(route('conseils'))->assertSee('Validé');
+    }
+
+    /** Demande du 20/12/2026 : les procès-verbaux d'une période en un seul PDF, et le procès-verbal d'une classe en Excel. */
+    public function test_proces_verbaux_de_la_periode_et_proces_verbal_en_excel(): void
+    {
+        $conseil = $this->seanceCloseCollege();
+        $suivante = Periode::query()->where('annee_scolaire_id', $this->annee->id)->orderBy('ordre')->skip(1)->firstOrFail();
+
+        // Recueil : sommaire, puis le procès-verbal de chaque classe close ; rien de confidentiel.
+        $recueil = view('pdf.evaluations.pv-conseils', $this->pv->donneesRecueil($this->trimestre) + ['police' => fn (string $f) => $f])->render();
+        foreach (['Procès-verbaux des conseils de classe', 'La classe du recueil', 'Projet en rédaction', 'Classe moyenne, géométrie en difficulté.', 'ADOU Marc'] as $attendu) {
+            $this->assertStringContainsString(e($attendu), $recueil, $attendu);
+        }
+        $this->assertStringNotContainsString('décès du père', $recueil);
+        $this->refus(fn () => $this->pv->donneesRecueil($suivante), 'Aucun conseil de classe n’est clos pour cette période');
+
+        // Le professeur n'a ni l'un ni l'autre ; le secrétariat a les deux.
+        $this->connecter($this->professeur, $this->entite);
+        $this->get(route('conseils.pv.periode', $this->trimestre->id))->assertForbidden();
+        $this->get(route('conseils.pv.excel', $conseil->id))->assertForbidden();
+        $this->connecter($this->secretaire, $this->entite);
+        Livewire::withQueryParams(['periode' => $this->trimestre->id])->test(Conseils::class)->assertSee('Procès-verbaux de la période (PDF)')
+            ->assertViewHas('compteurs', fn (array $c) => $c['sans'] === 2);
+        Livewire::withQueryParams(['periode' => $suivante->id])->test(Conseils::class)->assertDontSee('Procès-verbaux de la période (PDF)');
+        $this->get(route('conseils.pv.periode', $this->trimestre->id))->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->get(route('conseils.pv.periode', $suivante->id))->assertStatus(409);
+        Livewire::test(SeanceConseil::class, ['conseil' => $conseil->id])->assertSee('Procès-verbal (Excel)');
+
+        $reponse = $this->get(route('conseils.pv.excel', $conseil->id))->assertOk()
+            ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        $fichier = tempnam(sys_get_temp_dir(), 'pv').'.xlsx';
+        file_put_contents($fichier, (string) $reponse->getContent());
+        $classeur = IOFactory::load($fichier);
+        $this->assertSame(['Séance', 'Membres', 'Disciplines', 'Élèves'], $classeur->getSheetNames());
+        $eleves = $classeur->getSheetByName('Élèves')->toArray(null, false, false);
+        $this->assertSame(['Rang', 'Nom et prénoms', 'Moyenne', 'Distinction', 'Sanction', 'Mesures'], $eleves[3]);
+        $this->assertSame('ADOU Marc', $eleves[4][1]);
+        $this->assertSame('13.33', (string) $eleves[4][2], 'une vraie moyenne, qu’on trie');
+        $this->assertSame('Avertissement de travail', $eleves[6][4]);
+        $seance = $classeur->getSheetByName('Séance')->toArray(null, false, false);
+        $this->assertContains(['Bilan général de la classe', 'Classe moyenne, géométrie en difficulté.'], $seance);
+        $this->assertContains(['Effectif', 3], $seance);
+        $membres = $classeur->getSheetByName('Membres')->toArray(null, false, false);
+        $this->assertContains('Convocation à la DRENA', array_column($membres, 3));
+        $tout = json_encode(array_map(fn ($f) => $f->toArray(), $classeur->getAllSheets()), JSON_UNESCAPED_UNICODE);
+        $this->assertStringNotContainsString('décès du père', (string) $tout, 'observation confidentielle');
     }
 }

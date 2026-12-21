@@ -10,6 +10,7 @@ use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Socle\Documents\Pdf;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\Entite;
+use App\Domaine\Socle\Support\Classeur;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -61,7 +62,8 @@ final class ListesClasse
             'entite' => Entite::query()->findOrFail($classe->entite_id),
             'inscriptions' => $this->eleves($classe),
             'roles' => $this->rolesParInscription($classe),
-        ], $modele === 'alphabetique' ? 'portrait' : 'landscape');
+            // Liste d'appel en portrait à lignes serrées : une classe de 40 tient sur une page (critique du 20/12/2026).
+        ], in_array($modele, ['alphabetique', 'appel'], true) ? 'portrait' : 'landscape');
     }
 
     /**
@@ -84,7 +86,6 @@ final class ListesClasse
 
         $entetes = ['N°', 'Matricule', 'Nom', 'Prénoms', 'Sexe', 'Date de naissance', 'Lieu de naissance', 'Statut', 'Régime', 'Redoublant', 'Contact prioritaire', 'Téléphone', 'Rôle dans la classe'];
         $feuille->fromArray($entetes, null, 'A1');
-        $feuille->getStyle('A1:M1')->getFont()->setBold(true);
         $roles = $this->rolesParInscription($classe);
 
         foreach ($this->eleves($classe) as $rang => $inscription) {
@@ -98,10 +99,8 @@ final class ListesClasse
             ], null, 'A'.($rang + 2), true);
         }
 
-        foreach (range('A', 'M') as $colonne) {
-            $feuille->getColumnDimension($colonne)->setAutoSize(true);
-        }
-        $feuille->freezePane('A2');
+        Classeur::presenter($feuille, formats: ['N°' => Classeur::ENTIER, 'Date de naissance' => Classeur::DATE],
+            titre: 'Liste de la classe '.$classe->nom, etablissement: Entite::query()->find($classe->entite_id)?->nom);
 
         ob_start();
         (new Xlsx($classeur))->save('php://output');

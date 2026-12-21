@@ -14,6 +14,7 @@ use App\Domaine\Socle\Documents\Pdf;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Services\EntiteCourante;
+use App\Domaine\Socle\Support\Classeur;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
@@ -151,9 +152,8 @@ final class AnnuaireEleves
         $classeur = new Spreadsheet;
         $feuille = $classeur->getActiveSheet();
         $feuille->setTitle('Élèves');
-        $feuille->fromArray(['Matricule', 'Nom', 'Prénoms', 'Sexe', 'Né(e) le', 'Lieu de naissance', 'Année', 'Niveau', 'Classe',
+        $feuille->fromArray(['Matricule', 'Nom', 'Prénoms', 'Sexe', 'Date de naissance', 'Lieu de naissance', 'Année', 'Niveau', 'Classe',
             'Affectation', 'Redoublant', 'Situation', 'Établissement d’accueil', 'Responsable', 'Téléphone du responsable'], null, 'A1');
-        $feuille->getStyle('A1:O1')->getFont()->setBold(true);
 
         $rang = 2;
         $this->requete($annee, $filtres)->with(['eleve.tuteurs'])->chunk(300, function (Collection $inscriptions) use ($feuille, $annee, &$rang) {
@@ -173,10 +173,7 @@ final class AnnuaireEleves
                 $rang++;
             }
         });
-        foreach (range('A', 'O') as $colonne) {
-            $feuille->getColumnDimension($colonne)->setAutoSize(true);
-        }
-        $feuille->freezePane('A2');
+        Classeur::presenter($feuille, formats: ['Date de naissance' => Classeur::DATE], titre: 'Annuaire des élèves');
 
         ob_start();
         (new Xlsx($classeur))->save('php://output');

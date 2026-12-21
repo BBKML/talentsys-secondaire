@@ -44,7 +44,7 @@ return [
             'bulletins.imprimer', 'resultats.voir', 'notes.consulter', 'notes.historique', 'impayes.voir', 'rapports.finances', 'exports.finances', 'absences.voir', 'elearning.suivre',
             'infirmerie.voir',
             'sanctions.voir', 'sanctions.valider', 'annonces.publier', 'emplois-du-temps.voir', 'cahier-textes.voir', 'cahier-textes.observer', 'heures.voir', 'heures.exporter',
-            'conseils.voir', 'conseils.tenir', 'conseils.programmer', 'conseils.valider',
+            'conseils.voir', 'conseils.tenir', 'conseils.programmer', 'conseils.valider', 'conseils.exporter',
             'calendrier.voir', 'calendrier.gerer', 'inscriptions.valider_serie', 'bourses.voir', 'bourses.exporter',
             'coges.voir', 'coges.valider', 'coges.parametrer', 'reunions.voir', 'reunions.valider',
             'clubs.voir', 'activites.valider', 'stock.voir', 'stock.exporter', 'inventaires.valider', 'prets.voir',
@@ -64,7 +64,7 @@ return [
         'personnel.voir', 'personnel.creer', 'personnel.modifier', 'personnel.exporter', 'eleves.voir', 'eleves.exporter', 'parents.voir', 'parents.exporter',
         'notes.suivre', 'notes.corriger', 'notes.consulter', 'eleves.dispenser', 'notes.historique', 'periodes.verrouiller', 'conseils.gerer', 'bulletins.imprimer', 'resultats.voir', 'rapports.ministere', 'absences.voir', 'sanctions.voir', 'annonces.publier',
         'emplois-du-temps.voir', 'emplois-du-temps.gerer', 'cahier-textes.voir', 'cahier-textes.viser', 'cahier-textes.observer', 'progressions.modifier', 'elearning.suivre',
-        'heures.voir', 'heures.confirmer', 'heures.exporter', 'absences-personnel.gerer', 'conseils.voir', 'conseils.tenir', 'conseils.programmer',
+        'heures.voir', 'heures.confirmer', 'heures.exporter', 'absences-personnel.gerer', 'conseils.voir', 'conseils.tenir', 'conseils.programmer', 'conseils.exporter',
         'calendrier.voir', 'calendrier.gerer', 'inscriptions.changer_serie', 'roles-classe.gerer', 'reunions.voir', 'reunions.gerer', 'clubs.voir', 'clubs.gerer',
         'appels.rattraper',
         // Forum (demande du 18/12/2026) : surveille les groupes de classe.
@@ -79,7 +79,7 @@ return [
         'documents.delivrer', 'documents.annuler', 'eleves.donnees_personnelles', 'finances.voir_solde', 'bulletins.imprimer', 'absences.voir',
         'portail.ouvrir', 'annonces.publier', 'courriers.imprimer', 'mots-parents.creer',
         // Secrétariat des conseils de classe : programmation, convocations.
-        'conseils.voir', 'conseils.rediger', 'conseils.programmer', 'calendrier.voir',
+        'conseils.voir', 'conseils.rediger', 'conseils.programmer', 'conseils.exporter', 'calendrier.voir',
         'bourses.voir', 'bourses.gerer', 'bourses.exporter', 'reunions.voir', 'clubs.voir',
     ],
         // Menu fixé : les annonces et les courriers aux familles, occasionnels, passent dans « Aussi ».

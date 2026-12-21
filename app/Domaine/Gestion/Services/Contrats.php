@@ -15,6 +15,7 @@ use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Services\EntiteCourante;
 use App\Domaine\Socle\Services\Modules;
 use App\Domaine\Socle\Services\Signatures;
+use App\Domaine\Socle\Support\Classeur;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -221,11 +222,7 @@ final class Contrats
             $feuille->fromArray([$c->personnel->matricule, $c->personnel->nom, $c->personnel->prenoms, $c->personnel->fonction->libelle(),
                 $c->date_debut->format('d/m/Y'), $c->numero_cnps, $c->declare_cnps_le?->format('d/m/Y')], null, 'A'.$ligne++, true);
         }
-        $feuille->getStyle('A1:G1')->getFont()->setBold(true);
-        foreach (range('A', 'G') as $colonne) {
-            $feuille->getColumnDimension($colonne)->setAutoSize(true);
-        }
-        $feuille->freezePane('A2');
+        Classeur::presenter($feuille, formats: ['Entrée (contrat)' => Classeur::DATE, 'Déclaré le' => Classeur::DATE], titre: 'Personnel déclaré à la CNPS');
 
         ob_start();
         (new Xlsx($classeur))->save('php://output');

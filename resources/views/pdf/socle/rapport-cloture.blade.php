@@ -12,7 +12,7 @@
 
     <h2 style="font-size: 12pt; margin: 12pt 0 4pt;">Synthèse</h2>
     <table class="liste">
-        <tr><th>Élèves inscrits en fin d’année</th><td class="nombre">{{ $donnees['effectif'] }} ({{ $donnees['filles'] }} filles, {{ $donnees['garcons'] }} garçons)</td></tr>
+        <tr><th>Élèves inscrits en fin d’année</th><td class="nombre">{{ $donnees['effectif'] }} ({{ \App\Domaine\Socle\Support\Redaction::nombre((int) $donnees['filles'], 'fille') }}, {{ \App\Domaine\Socle\Support\Redaction::nombre((int) $donnees['garcons'], 'garçon') }})</td></tr>
         <tr><th>Départs en cours d’année</th><td class="nombre">{{ $donnees['departs'] }}</td></tr>
         @foreach ($donnees['decisions'] as $cle => $nombre)
             <tr><th>{{ $libelles[$cle] ?? $cle }}</th><td class="nombre">{{ $nombre }}</td></tr>

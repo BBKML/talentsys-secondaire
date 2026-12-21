@@ -8,12 +8,19 @@ use App\Domaine\Evaluations\Enums\SourceNote;
 use App\Domaine\Evaluations\Modeles\Evaluation;
 use App\Domaine\Evaluations\Modeles\Note;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
+use App\Domaine\Socle\Support\Classeur;
 use App\Domaine\Socle\Support\Nombre;
 use Illuminate\Support\Facades\DB;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Border;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Style\Protection;
+use PhpOffice\PhpSpreadsheet\Worksheet\PageSetup;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Throwable;
 
@@ -27,6 +34,9 @@ use Throwable;
 final class ImportNotes
 {
     public const ENTETES = ['Matricule', 'Nom et prénoms', 'Note'];
+
+    /** Ligne des intitulés dans le modèle : le titre et les consignes l'occupent au-dessus. */
+    private const LIGNE_ENTETES = 5;
 
     public function __construct(
         private readonly Evaluations $evaluations,
@@ -42,8 +52,9 @@ final class ImportNotes
         $classeur = new Spreadsheet;
         $feuille = $classeur->getActiveSheet();
         $feuille->setTitle('Notes');
-        $feuille->fromArray(self::ENTETES, null, 'A1');
-        $ligne = 2;
+        $feuille->fromArray(self::ENTETES, null, 'A'.self::LIGNE_ENTETES);
+        $premiere = self::LIGNE_ENTETES + 1;
+        $ligne = $premiere;
         foreach ($this->evaluations->eleves($evaluation) as $inscription) {
             $feuille->setCellValueExplicit('A'.$ligne, $inscription->eleve->matricule, DataType::TYPE_STRING);
             $feuille->setCellValue('B'.$ligne, mb_strtoupper($inscription->eleve->nom).' '.$inscription->eleve->prenoms);
@@ -54,13 +65,9 @@ final class ImportNotes
             $feuille->getStyle('C'.$ligne)->getProtection()->setLocked(Protection::PROTECTION_UNPROTECTED);
             $ligne++;
         }
-        $feuille->getStyle('A1:C1')->getFont()->setBold(true);
-        $feuille->getColumnDimension('A')->setWidth(16);
-        $feuille->getColumnDimension('B')->setWidth(40);
-        $feuille->getColumnDimension('C')->setWidth(12);
-        $feuille->setCellValue('E1', $evaluation->classe->nom.' · '.$evaluation->matiere->libelle.' · '.$evaluation->type->libelle.' du '.$evaluation->date_evaluation->format('d/m/Y'));
-        $feuille->setCellValue('E2', 'Barème : '.Nombre::decimal($evaluation->bareme).'. Saisissez la note (12,5), « a » pour absent, « aj » pour absent justifié, « d » pour dispensé.');
-        $feuille->setCellValue('E3', 'Ne modifiez pas les colonnes Matricule et Nom ; une case laissée vide ne change rien.');
+        $derniere = max($premiere, $ligne - 1);
+        $titre = $evaluation->classe->nom.' · '.$evaluation->matiere->libelle.' · '.$evaluation->type->libelle.' du '.$evaluation->date_evaluation->format('d/m/Y');
+        $this->presenterModele($feuille, $derniere, $titre, (string) $evaluation->bareme);
         // Seule la colonne « Note » se modifie (protection sans mot de passe : une aide, pas un verrou).
         $feuille->getProtection()->setSheet(true);
 
@@ -68,6 +75,70 @@ final class ImportNotes
         (new Xlsx($classeur))->save('php://output');
 
         return (string) ob_get_clean();
+    }
+
+    /**
+     * Présentation du modèle (critique du 20/12/2026) :
+     * - en tête, le nom du devoir, le barème et les consignes, sur la largeur du tableau ;
+     * - le tableau en dessous (intitulés ligne 5), la colonne « Note », seule modifiable,
+     *   en jaune pâle et encadrée, valeurs centrées ;
+     * - un contrôle à la saisie (note de 0 au barème, a, abs, aj, d, disp), en simple avertissement :
+     *   l'aperçu de l'import reste le vrai contrôle ;
+     * - l'impression du titre et du tableau, avec des cases, pour noter à la main.
+     */
+    private function presenterModele(Worksheet $feuille, int $derniere, string $titre, string $bareme): void
+    {
+        $entetes = self::LIGNE_ENTETES;
+        $premiere = $entetes + 1;
+
+        $feuille->setCellValue('A1', $titre);
+        $feuille->setCellValue('A2', 'Barème : '.Nombre::decimal($bareme).'. Saisissez la note dans la colonne jaune (12,5), « a » pour absent, « aj » pour absent justifié, « d » pour dispensé.');
+        $feuille->setCellValue('A3', 'Ne modifiez ni le matricule ni le nom ; une case vide ne change rien.');
+        foreach ([1, 2, 3] as $rang) {
+            $feuille->mergeCells('A'.$rang.':C'.$rang);
+        }
+        $feuille->getStyle('A1')->getFont()->setBold(true)->setSize(13);
+        $feuille->getStyle('A2:A3')->getFont()->getColor()->setRGB('4D5868');
+        $feuille->getStyle('A1:A3')->getAlignment()->setWrapText(true)->setVertical(Alignment::VERTICAL_TOP);
+        // Une cellule fusionnée ne s'agrandit pas seule : consignes sur deux lignes, puis une.
+        $feuille->getRowDimension(1)->setRowHeight(22);
+        $feuille->getRowDimension(2)->setRowHeight(30);
+        $feuille->getRowDimension(3)->setRowHeight(18);
+        $feuille->getRowDimension(4)->setRowHeight(6);
+
+        $intitules = $feuille->getStyle('A'.$entetes.':C'.$entetes);
+        $intitules->getFont()->setBold(true);
+        $intitules->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('E9EDF3');
+        $intitules->getBorders()->getBottom()->setBorderStyle(Border::BORDER_THIN)->getColor()->setRGB('6B7587');
+        $feuille->getStyle('A'.$entetes.':C'.$derniere)->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN)->getColor()->setRGB('CDD2DA');
+        $feuille->getStyle('C'.$entetes.':C'.$derniere)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        $saisie = $feuille->getStyle('C'.$premiere.':C'.$derniere);
+        $saisie->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('FFF6D5');
+        $saisie->getBorders()->getOutline()->setBorderStyle(Border::BORDER_MEDIUM)->getColor()->setRGB('B98900');
+        $feuille->freezePane('A'.$premiere);
+        $feuille->getColumnDimension('A')->setWidth(16);
+        $feuille->getColumnDimension('B')->setWidth(40);
+        $feuille->getColumnDimension('C')->setWidth(12);
+
+        // Note en nombre (12,5 tapé dans Excel), en texte (« 12,5 » déjà saisie ou Excel en anglais), ou code d'absence.
+        $plafond = bcadd($bareme, '0', 2);
+        $c = 'C'.$premiere;
+        $validation = $feuille->getCell($c)->getDataValidation();
+        $validation->setType(DataValidation::TYPE_CUSTOM)->setErrorStyle(DataValidation::STYLE_WARNING)->setAllowBlank(true)
+            ->setFormula1('OR(LEN('.$c.')=0,'.$c.'="a",'.$c.'="abs",'.$c.'="aj",'.$c.'="d",'.$c.'="disp",AND(ISNUMBER('.$c.'),'.$c.'>=0,'.$c.'<='.$plafond.'),'
+                .'AND(ISTEXT('.$c.'),OR(ISNUMBER(--SUBSTITUTE('.$c.',",",".")),ISNUMBER(--SUBSTITUTE('.$c.',".",",")))))')
+            ->setShowErrorMessage(true)->setErrorTitle('Note à vérifier')
+            ->setError('Saisissez une note de 0 à '.Nombre::decimal($bareme).' (par exemple 12,5), « a » pour absent, « aj » pour absent justifié ou « d » pour dispensé.')
+            ->setSqref($c.':C'.$derniere);
+
+        Classeur::miseEnPage($feuille, $entetes, 3, $titre);
+        $feuille->getPageSetup()->setOrientation(PageSetup::ORIENTATION_PORTRAIT)->setPrintArea('A1:C'.$derniere);
+        $feuille->setPrintGridlines(false);
+        // Page 1 : le titre est déjà sur la feuille, l'en-tête n'y garde que l'établissement.
+        $pied = $feuille->getHeaderFooter();
+        $pied->setDifferentFirst(true);
+        $pied->setFirstHeader((string) preg_replace('/&R&9&B.*$/s', '', $pied->getOddHeader()));
+        $pied->setFirstFooter($pied->getOddFooter());
     }
 
     /**
@@ -87,8 +158,8 @@ final class ImportNotes
         } catch (Throwable) {
             throw new RegleMetierException('Fichier illisible : utilisez le modèle Excel téléchargé depuis cette évaluation (.xlsx).');
         }
-        $entetes = array_map(fn ($v) => mb_strtolower(trim((string) $v)), array_slice($tableau[0] ?? [], 0, 3));
-        if ($entetes !== array_map('mb_strtolower', self::ENTETES)) {
+        $ligneEntetes = $this->ligneEntetes($tableau);
+        if ($ligneEntetes === null) {
             throw new RegleMetierException('Les colonnes ne sont pas celles du modèle (Matricule, Nom et prénoms, Note) : téléchargez le modèle de cette évaluation.');
         }
 
@@ -97,7 +168,7 @@ final class ImportNotes
         $existantes = Note::query()->where('evaluation_id', $evaluation->id)->get()->keyBy('inscription_id');
         $vus = [];
         $resultat = [];
-        foreach (array_slice($tableau, 1, null, true) as $index => $cellules) {
+        foreach (array_slice($tableau, $ligneEntetes + 1, null, true) as $index => $cellules) {
             $matricule = mb_strtoupper(trim((string) ($cellules[0] ?? '')));
             $saisie = $this->texte($cellules[2] ?? null);
             if ($matricule === '' && $saisie === '') {
@@ -160,6 +231,25 @@ final class ImportNotes
 
             return count($aEnregistrer);
         });
+    }
+
+    /**
+     * Index de la ligne des intitulés (Matricule, Nom et prénoms, Note) parmi les premières lignes :
+     * la ligne 5 du modèle actuel, la ligne 1 des modèles téléchargés avant le 20/12/2026.
+     *
+     * @param  array<int, array<int, mixed>>  $tableau
+     */
+    private function ligneEntetes(array $tableau): ?int
+    {
+        $attendus = array_map('mb_strtolower', self::ENTETES);
+        foreach (array_slice($tableau, 0, 10, true) as $index => $cellules) {
+            $lus = array_map(fn ($v) => mb_strtolower(trim((string) $v)), array_slice($cellules, 0, 3));
+            if ($lus === $attendus) {
+                return $index;
+            }
+        }
+
+        return null;
     }
 
     private function texte(mixed $valeur): string

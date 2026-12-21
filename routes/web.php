@@ -409,6 +409,9 @@ Route::middleware('auth')->group(function () {
             Route::livewire('/mes-conseils', MesConseils::class)->name('mes-conseils')->middleware('can:conseils.contribuer');
             // Droits vérifiés par le contrôleur : direction, secrétariat, secrétaire de séance.
             Route::get('/conseils/{conseil}/proces-verbal', [BulletinsController::class, 'procesVerbal'])->name('conseils.pv')->whereNumber('conseil');
+            Route::get('/conseils/{conseil}/proces-verbal/excel', [BulletinsController::class, 'procesVerbalExcel'])->name('conseils.pv.excel')
+                ->whereNumber('conseil')->middleware(['can:conseils.exporter', 'journal-export']);
+            Route::get('/conseils/proces-verbaux/{periode}', [BulletinsController::class, 'procesVerbauxPeriode'])->name('conseils.pv.periode')->whereNumber('periode');
             Route::get('/conseils/{conseil}/fiches/{inscription?}', [BulletinsController::class, 'fichesDecision'])->name('conseils.fiches')
                 ->whereNumber(['conseil', 'inscription']);
             Route::get('/bulletins/conseils/{conseil}', [BulletinsController::class, 'classe'])->name('bulletins.classe')

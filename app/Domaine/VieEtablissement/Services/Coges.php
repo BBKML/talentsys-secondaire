@@ -5,6 +5,7 @@ namespace App\Domaine\VieEtablissement\Services;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Finances\Enums\NatureFrais;
 use App\Domaine\Finances\Enums\StatutEncaissement;
+use App\Domaine\Finances\Services\MontantEnLettres;
 use App\Domaine\Socle\Documents\Pdf;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
@@ -404,7 +405,9 @@ final class Coges
             'entite' => Entite::query()->findOrFail($operation->entite_id),
             'annee' => AnneeScolaire::query()->findOrFail($operation->annee_scolaire_id),
             'operation' => $operation->loadMissing('auteur'),
-        ], numeroterPages: false);
+            // Même format que le reçu de la caisse : A5, montant en lettres (critique des documents du 20/12/2026).
+            'montantEnLettres' => app(MontantEnLettres::class)->formater((int) $operation->montant),
+        ], papier: 'a5', numeroterPages: false);
     }
 
     public function exigerActif(): void
