@@ -13,6 +13,7 @@ use App\Domaine\Socle\Documents\Pdf;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Services\EntiteCourante;
+use App\Domaine\Socle\Support\Classeur;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
@@ -148,7 +149,6 @@ final class AnnuairePersonnel
         $feuille->setTitle('Personnel');
         $entetes = ['Matricule', 'Civilité', 'Nom', 'Prénoms', 'Sexe', 'Fonction', 'Contrat', 'Matières', 'Téléphone', 'E-mail', 'Établissements', 'Date d’entrée', 'Statut', 'Compte'];
         $feuille->fromArray($entetes, null, 'A1');
-        $feuille->getStyle('A1:N1')->getFont()->setBold(true);
 
         $rang = 2;
         $this->requete($filtres)->chunk(200, function (Collection $personnes) use ($feuille, &$rang) {
@@ -160,10 +160,7 @@ final class AnnuairePersonnel
                 $rang++;
             }
         });
-        foreach (range('A', 'N') as $colonne) {
-            $feuille->getColumnDimension($colonne)->setAutoSize(true);
-        }
-        $feuille->freezePane('A2');
+        Classeur::presenter($feuille, formats: ['Date d’entrée' => Classeur::DATE], titre: 'Annuaire du personnel');
 
         ob_start();
         (new Xlsx($classeur))->save('php://output');

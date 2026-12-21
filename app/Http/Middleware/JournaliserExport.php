@@ -24,6 +24,7 @@ class JournaliserExport
         'parents.pdf' => 'Liste des parents (PDF)',
         'bourses.export' => 'Liste des boursiers (Excel)',
         'groupe.excel' => 'Tableau de bord du groupe (Excel)',
+        'conseils.pv.excel' => 'Procès-verbal du conseil de classe (Excel)',
         'personnel.excel' => 'Liste du personnel (Excel)',
         'personnel.pdf' => 'Liste du personnel (PDF)',
         'heures-enseignants.export' => 'Heures des vacataires',

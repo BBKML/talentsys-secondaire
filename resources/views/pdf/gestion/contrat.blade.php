@@ -2,7 +2,9 @@
      l'établissement le fait vérifier par son conseil (expert-comptable, juriste) avant de s'en servir. --}}
 @php
     $fcfa = fn (int $m) => \App\Domaine\Socle\Support\Montant::formater($m);
-    $date = fn (?\Carbon\CarbonInterface $d) => $d?->translatedFormat('j F Y');
+    // « 1er septembre 2026 » (critique des documents du 20/12/2026).
+    $date = fn (?\Carbon\CarbonInterface $d) => $d ? \App\Domaine\Socle\Support\Redaction::date($d) : null;
+    $telephone = fn (?string $numero) => \App\Domaine\Comptes\Support\Telephone::formater($numero);
     $vacation = $contrat->type->estVacation();
     $feminin = $contrat->personnel->sexe === 'F';
     $partie = $vacation ? ($feminin ? 'la vacataire' : 'le vacataire') : ($feminin ? 'la salariée' : 'le salarié');
@@ -23,9 +25,9 @@
     $article = 0;
 @endphp
 @extends('pdf.layout')
-@section('titre', 'Contrat')
+@section('titre', $contrat->type->titreDuContrat())
+@section('officiel', '1')
 @section('styles')
-    .titre-contrat { font-size: 13pt; font-weight: 700; text-align: center; text-transform: uppercase; margin: 2pt 0 10pt; }
     h2 { font-size: 10.5pt; font-weight: 700; margin: 7pt 0 1pt; }
     p, li { line-height: 1.2; }
     p { margin: 0 0 3pt; }
@@ -39,11 +41,9 @@
         <p class="rappel">Copie d’un contrat {{ $contrat->statut === \App\Domaine\Gestion\Modeles\Contrat::RESILIE ? 'résilié' : 'terminé' }} le {{ $date($contrat->cloture_le) }}@if ($contrat->motif_fin) ({{ $contrat->motif_fin }})@endif.</p>
     @endunless
 
-    <div class="titre-contrat">{{ $contrat->type->titreDuContrat() }}</div>
-
     <h2 style="margin-top: 0;">Entre les soussignés</h2>
-    <p><strong>{{ $entite->nom }}</strong>@if ($entite->adresse), {{ $entite->adresse }}@endif@if ($entite->telephone), téléphone {{ $entite->telephone }}@endif, représenté par {{ $nomSignataire ?? '..............................' }}, {{ $fonctionSignataire }}@if ($signature && $signature['delegation']){{ ', par délégation du chef d’établissement' }}@endif, ci-après « l’établissement » ;</p>
-    <p>et <strong>{{ $contrat->personnel->nomComplet() }}</strong>, matricule {{ $contrat->personnel->matricule }}@if ($contrat->personnel->telephone), téléphone {{ $contrat->personnel->telephone }}@endif, ci-après « {{ $partie }} ».</p>
+    <p><strong>{{ $entite->nom }}</strong>@if ($entite->adresse), {{ $entite->adresse }}@endif@if ($entite->ville), {{ $entite->ville }}@endif@if ($entite->telephone), téléphone {{ $telephone($entite->telephone) }}@endif, représenté par {{ $nomSignataire ?? '..............................' }}, {{ $fonctionSignataire }}@if ($signature && $signature['delegation']){{ ', par délégation du chef d’établissement' }}@endif, ci-après « l’établissement » ;</p>
+    <p>et <strong>{{ $contrat->personnel->nomComplet() }}</strong>, matricule {{ $contrat->personnel->matricule }}@if ($contrat->personnel->telephone), téléphone {{ $telephone($contrat->personnel->telephone) }}@endif, ci-après « {{ $partie }} ».</p>
     <p>Il a été convenu ce qui suit.</p>
 
     <h2>Article {{ ++$article }} — Engagement</h2>
@@ -66,7 +66,7 @@
         @if ($primes->isNotEmpty())
             <ul>
                 @foreach ($primes as $prime)
-                    <li>{{ $prime['libelle'] }} : {{ $fcfa((int) $prime['montant']) }}{{ $prime['type'] === 'transport' ? ' (indemnité de transport)' : '' }} ;</li>
+                    <li>{{ $prime['libelle'] }} : {{ $fcfa((int) $prime['montant']) }}{{ $prime['type'] === 'transport' && ! str_contains(mb_strtolower($prime['libelle']), 'transport') ? ' (indemnité de transport)' : '' }} ;</li>
                 @endforeach
             </ul>
         @endif
@@ -87,7 +87,7 @@
     @endif
 
     <table class="signatures">
-        <tr><td colspan="2" style="text-align: left; padding-bottom: 10pt;">Fait en deux exemplaires originaux, le {{ $date(now()) }}.</td></tr>
+        <tr><td colspan="2" style="text-align: left; padding-bottom: 10pt;">{{ \App\Domaine\Socle\Support\Redaction::faitLe($entite, now()) }}, en deux exemplaires originaux.</td></tr>
         <tr>
             <td>
                 <strong>{{ $Partie }}</strong><br>

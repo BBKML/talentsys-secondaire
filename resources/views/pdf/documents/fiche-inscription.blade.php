@@ -2,7 +2,14 @@
 @section('corps')
     <table style="width: 100%; border-collapse: collapse; font-size: 10.5pt;">
         <tr>
-            <td style="width: 78pt; vertical-align: top;">@if ($photo)<img src="{{ $photo }}" alt="" style="width: 70pt; height: 88pt;">@endif</td>
+            {{-- Sans photo, un cadre à remplir à la main : le bloc d'identité reste aligné (critique du 20/12/2026). --}}
+            <td style="width: 82pt; vertical-align: top;">
+                @if ($photo)
+                    <img src="{{ $photo }}" alt="" style="width: 70pt; height: 88pt;">
+                @else
+                    <div style="width: 68pt; height: 86pt; border: 0.75pt dashed #8f98a6; color: #6b7587; font-size: 8.5pt; text-align: center; line-height: 86pt;">Photo</div>
+                @endif
+            </td>
             <td style="vertical-align: top;">
                 <div style="font-size: 14pt; font-weight: 700;">{{ $eleve->nom }} {{ $eleve->prenoms }}</div>
                 <div>{{ $eleve->sexe === 'F' ? 'Née' : 'Né' }} le {{ $eleve->date_naissance->format('d/m/Y') }}@if ($eleve->lieu_naissance) à {{ $eleve->lieu_naissance }}@endif · {{ $eleve->nationalite }}</div>
@@ -18,7 +25,7 @@
         @foreach ($responsables as $responsabilite)
             <tr>
                 <td style="padding: 3pt 0; border-bottom: 0.5pt solid #cdd2da;"><strong>{{ $responsabilite->tuteur->nomComplet() }}</strong> · {{ $responsabilite->lien->libelle() }}@if ($responsabilite->contact_prioritaire) · contact prioritaire @endif @if ($responsabilite->responsable_financier) · responsable financier @endif</td>
-                <td style="padding: 3pt 0; border-bottom: 0.5pt solid #cdd2da; text-align: right;">{{ \App\Domaine\Comptes\Support\Telephone::formater($responsabilite->tuteur->telephone) }}</td>
+                <td style="width: 26%; padding: 3pt 0 3pt 8pt; border-bottom: 0.5pt solid #cdd2da; white-space: nowrap;">{{ \App\Domaine\Comptes\Support\Telephone::formater($responsabilite->tuteur->telephone) }}</td>
             </tr>
         @endforeach
     </table>
@@ -27,21 +34,20 @@
     <table style="width: 100%; border-collapse: collapse; font-size: 10pt;">
         @foreach ($pieces as $ligne)
             <tr>
-                <td style="padding: 2pt 0;">{{ $ligne['piece']->libelle }}</td>
-                <td style="padding: 2pt 0; text-align: right; color: {{ $ligne['fournie'] ? '#1e7a4c' : '#8a5a00' }};">{{ $ligne['fournie'] ? 'reçue le '.$ligne['fournie']->recue_le->format('d/m/Y') : 'à fournir' }}</td>
+                <td style="padding: 2pt 0; border-bottom: 0.5pt solid #e3e6eb;">{{ $ligne['piece']->libelle }}</td>
+                <td style="width: 26%; padding: 2pt 0 2pt 8pt; border-bottom: 0.5pt solid #e3e6eb; color: {{ $ligne['fournie'] ? '#1e7a4c' : '#8a5a00' }};">{{ $ligne['fournie'] ? 'reçue le '.$ligne['fournie']->recue_le->format('d/m/Y') : 'à fournir' }}</td>
             </tr>
         @endforeach
     </table>
 
-    <table style="width: 100%; margin-top: 28pt; font-size: 10pt;"><tr>
-        <td style="width: 50%;">Le responsable de l'élève<br><span class="discret">(signature)</span></td>
-        <td style="width: 50%; text-align: right;">
-            @if ($signature ?? null)
-                <span class="discret">le {{ $le->format('d/m/Y') }}</span>
-                @include('pdf.partiels.signature', ['signature' => $signature, 'cachet' => null, 'titre' => 'Le secrétariat', 'nom' => '', 'hauteur' => 40])
-            @else
-                Le secrétariat<br><span class="discret">le {{ $le->format('d/m/Y') }}</span>
-            @endif
+    <p style="margin: 22pt 0 6pt; font-size: 10pt;">{{ \App\Domaine\Socle\Support\Redaction::faitLe($entite, $le) }}</p>
+    <table style="width: 100%; font-size: 10pt; page-break-inside: avoid;"><tr>
+        <td style="width: 50%; text-align: center; vertical-align: top;">
+            <div style="font-weight: 600;">Le responsable de l'élève</div>
+            <div class="discret">Signature</div>
+        </td>
+        <td style="width: 50%; text-align: center; vertical-align: top;">
+            @include('pdf.partiels.signature', ['signature' => $signature ?? null, 'cachet' => null, 'titre' => 'Le secrétariat', 'nom' => '', 'hauteur' => 45])
         </td>
     </tr></table>
 @endsection

@@ -153,7 +153,7 @@ class ElearningTest extends EvaluationsTestCase
         $this->get(route('portail.enfant', ['eleve' => $eleve, 'rubrique' => 'en-ligne']))->assertOk()
             ->assertSee($this->maths->libelle)->assertSee('1 nouveau')->assertSee($matiere)->assertDontSee('Leçon 3 : les fractions');
         $this->get($matiere)->assertOk()->assertSee('Toutes les matières')
-            ->assertSee('Leçon 3 : les fractions')->assertSee('1 support')->assertSee(route('portail.elearning.cours', ['eleve' => $eleve, 'cours' => $cours->id]), false);
+            ->assertSee('Leçon 3 : les fractions')->assertSee('Leçon écrite · PDF (1 ko)')->assertSee(route('portail.elearning.cours', ['eleve' => $eleve, 'cours' => $cours->id]), false);
         $fichier = route('portail.elearning.fichier', ['eleve' => $eleve, 'cours' => $cours->id, 'support' => $support->id]);
         $this->get(route('portail.elearning.cours', ['eleve' => $eleve, 'cours' => $cours->id]))->assertOk()
             ->assertSee('Une fraction se lit numérateur sur dénominateur.')->assertSee('data-lecteur-pdf="'.$fichier.'"', false);
@@ -322,9 +322,11 @@ class ElearningTest extends EvaluationsTestCase
 
         // Le censeur suit tout, sans modifier ; il filtre par classe.
         $this->connecter($this->censeur, $this->entite);
-        $this->get(route('elearning'))->assertOk()->assertSee($this->maths->libelle)->assertDontSee('Nouveau cours');
-        $this->get(route('elearning', ['matiere' => $this->maths->id]))->assertOk()->assertSee('Leçon 1 : les nombres décimaux')->assertDontSee('Nouveau cours');
-        $this->get(route('elearning', ['matiere' => $this->maths->id, 'onglet' => 'exercices', 'classe' => $this->sixieme2->id]))->assertOk()->assertDontSee('Décimaux : vérifiez vos acquis');
+        $sixieme = $this->sixieme1->niveau_id;
+        $this->get(route('elearning'))->assertOk()->assertSee(route('elearning', ['niveau' => $sixieme]), false)->assertDontSee('Nouveau cours')->assertDontSee('Leçon 1 : les nombres décimaux');
+        $this->get(route('elearning', ['niveau' => $sixieme]))->assertOk()->assertSee($this->maths->libelle)->assertDontSee('Leçon 1 : les nombres décimaux')->assertDontSee('Nouveau cours');
+        $this->get(route('elearning', ['niveau' => $sixieme, 'matiere' => $this->maths->id]))->assertOk()->assertSee('Leçon 1 : les nombres décimaux')->assertDontSee('Nouveau cours');
+        $this->get(route('elearning', ['niveau' => $sixieme, 'matiere' => $this->maths->id, 'onglet' => 'exercices', 'classe' => $this->sixieme2->id]))->assertOk()->assertDontSee('Décimaux : vérifiez vos acquis');
         $this->get(route('elearning.exercice', $exercice->id))->assertOk()->assertSee('bonne réponse')->assertDontSee('Ajouter une question');
         Livewire::test(EditeurExercice::class, ['exercice' => $exercice->id])->call('retirer')->assertHasErrors('exercice');
         $this->get(route('elearning.exercice.nouveau'))->assertForbidden();
@@ -377,8 +379,8 @@ class ElearningTest extends EvaluationsTestCase
         // Son écran : tout voir, filtrer, créer.
         $this->connecter($admin, $this->entite);
         $this->assertContains('elearning-gestion', array_column(Menu::secondaires($admin), 'cle'));
-        $this->get(route('elearning'))->assertOk()->assertSee('Nouveau cours')->assertSee($this->maths->libelle);
-        $this->get(route('elearning', ['matiere' => $this->maths->id]))->assertOk()->assertSee('Leçon de Mme Kouassi')->assertSee('Fanta Diallo')->assertSee('wire:model.live="classe"', false);
+        $this->get(route('elearning'))->assertOk()->assertSee('Nouveau cours')->assertSee($this->sixieme1->niveau->libelle);
+        $this->get(route('elearning', ['niveau' => $this->sixieme1->niveau_id, 'matiere' => $this->maths->id]))->assertOk()->assertSee('Leçon de Mme Kouassi')->assertSee('Fanta Diallo')->assertSee('wire:model.live="classe"', false);
         $this->get(route('elearning.exercice.nouveau'))->assertOk();
         $this->get(route('elearning.exercice', $exercice->id))->assertOk()->assertSee('Ajouter une question');
         Livewire::test(CoursEtExercices::class)->call('nouveauCours')->assertSet('panneau', true)->call('publierCours', $duProfesseur->id)->assertDispatched('notifier');

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Elearning;
 
+use App\Domaine\CahierTextes\Modeles\Chapitre;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Elearning\Modeles\Correction;
 use App\Domaine\Elearning\Modeles\Cours;
@@ -13,6 +14,10 @@ use App\Domaine\Elearning\Services\ExercicesEnLigne;
 use App\Domaine\Elearning\Services\MatieresEnLigne;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Eleves\Modeles\Responsabilite;
+use App\Domaine\Pedagogie\Modeles\Classe;
+use App\Domaine\Pedagogie\Modeles\Matiere;
+use App\Domaine\Pedagogie\Modeles\Niveau;
+use App\Domaine\Pedagogie\Services\Programmes;
 use App\Domaine\Portail\Services\AccesPortail;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Services\Modules;
@@ -333,19 +338,22 @@ class SupportsEtQuestionsTest extends EvaluationsTestCase
         $cartes = collect(app(MatieresEnLigne::class)->pourEcran($this->professeur))->keyBy('id');
         $this->assertEqualsCanonicalizing([$this->maths->id, $this->espagnol->id], $cartes->keys()->all());
         $this->assertSame([0, 0], [$cartes[$this->maths->id]['cours'], $cartes[$this->maths->id]['exercices']]);
-        $this->get(route('elearning'))->assertOk()->assertSee($this->espagnol->libelle)->assertSee('Rien encore');
+        $this->get(route('elearning'))->assertOk()->assertSee($this->espagnol->libelle)->assertSee('Rien encore')
+            ->assertSee('data-illustration="mathematiques"', false);
 
         $cours = $this->cours->enregistrer(null, ['groupe' => $this->groupe(), 'classes' => [$this->sixieme1->id], 'titre' => 'Leçon 1', 'contenu' => 'Texte.'], [], [], $this->professeur);
         $this->cours->publier($cours, $this->professeur);
         $this->cours->enregistrer(null, ['groupe' => $this->groupe(), 'classes' => [$this->sixieme1->id], 'titre' => 'Leçon 2 (brouillon)', 'contenu' => 'Texte.'], [], [], $this->professeur);
         $this->exercice([['type' => 'courte', 'enonce' => 'Définition ?', 'acceptees' => ['oui']]]);
         $carte = collect(app(MatieresEnLigne::class)->pourEcran($this->professeur))->firstWhere('id', $this->maths->id);
-        $this->assertSame([2, 1, 1, 0, 'MA'], [$carte['cours'], $carte['en_ligne'], $carte['exercices'], $carte['a_corriger'], $carte['sigle']]);
+        $this->assertSame([2, 1, 1, 0], [$carte['cours'], $carte['en_ligne'], $carte['exercices'], $carte['a_corriger']]);
         $this->assertSame([$this->sixieme1->nom], array_values(app(MatieresEnLigne::class)->classes($this->professeur, $this->maths->id)));
 
-        // Le censeur ne voit que les matières qui ont du contenu.
-        $this->connecter($this->censeur, $this->entite);
-        $this->assertSame([$this->maths->id], array_column(app(MatieresEnLigne::class)->pourEcran($this->censeur), 'id'));
+        // Ordre alphabétique du français : « Éducation » se range à E, pas après Z.
+        $this->maths->update(['libelle' => 'Éducation civique']);
+        $this->assertSame(['Éducation civique', $this->espagnol->libelle], array_column(app(MatieresEnLigne::class)->pourEcran($this->professeur), 'libelle'));
+
+        // L'enseignant ouvre sa matière, puis revient à ses cartes.
         Livewire::withQueryParams(['matiere' => $this->maths->id])->test(CoursEtExercices::class)->assertSee('Leçon 1')->assertSee('Leçon 2 (brouillon)')
             ->call('toutesLesMatieres')->assertSet('matiere', null)->assertDontSee('Leçon 1');
 
@@ -361,5 +369,98 @@ class SupportsEtQuestionsTest extends EvaluationsTestCase
         $this->assertSame(Cours::EN_LIGNE, $cours->fresh()->etat());
         $this->assertFalse(Storage::disk('local')->exists('elearning/'.$this->entite->id.'/inexistant'));
         $this->assertSame(Question::TYPES['redaction'], 'Rédaction');
+    }
+
+    /** Critique du 21/12/2026 : la page d'une matière dit ce que contient chaque cours, ce qui est nouveau, et suit le programme. */
+    /**
+     * Demande du 21/12/2026 : l'administration, le directeur et le censeur choisissent d'abord le niveau,
+     * puis la matière (cartes dans l'ordre du bulletin, français d'abord), et trouvent ses leçons.
+     */
+    public function test_la_direction_part_du_niveau(): void
+    {
+        $sixieme = $this->sixieme1->niveau;
+        $cinquieme = Niveau::query()->where('code', '5e')->firstOrFail();
+        Classe::query()->create(['entite_id' => $this->entite->id, 'annee_scolaire_id' => $this->annee->id, 'niveau_id' => $cinquieme->id, 'nom' => '5e 1', 'capacite' => 50]);
+        $admin = $this->creerUtilisateur($this->entite, 'administrateur', ['doit_changer_mdp' => false]);
+        $this->connecter($admin, $this->entite);
+        $creer = fn (string $titre, Matiere $matiere, Classe ...$classes) => $this->cours->enregistrer(null, ['groupe' => $matiere->id.'-'.$sixieme->id,
+            'classes' => array_map(fn (Classe $c) => $c->id, $classes), 'titre' => $titre, 'contenu' => 'Texte.'], [], [], $admin);
+        $francais = Matiere::query()->where('code', 'FR')->firstOrFail();
+        app(Programmes::class)->definirCoefficient($this->annee, $francais, $sixieme, null, '3');
+        $creer('Décimaux', $this->maths, $this->sixieme1);
+        $creer('Los saludos', $this->espagnol, $this->sixieme2);
+
+        // Une carte par niveau qui a des classes, dans l'ordre de la scolarité, même sans cours.
+        $niveaux = app(MatieresEnLigne::class)->niveaux($admin);
+        $this->assertSame([['6e', 2, 0], ['5e', 0, 0], ['Tle', 0, 0]], array_map(fn (array $n) => [$n['code'], $n['cours'], $n['exercices']], $niveaux));
+        $this->assertSame(['6e 1', '6e 2'], array_values($niveaux[0]['classes']));
+        $this->assertSame([['Français', 0], [$this->espagnol->libelle, 1], [$this->maths->libelle, 1]], array_map(fn (array $m) => [$m['libelle'], $m['cours']], $niveaux[0]['matieres']));
+        $this->get(route('elearning'))->assertOk()->assertSeeInOrder([$sixieme->libelle, $cinquieme->libelle])->assertDontSee('Décimaux');
+
+        // Dans le niveau : une carte par matière, français d'abord, même sans cours ; pas encore les leçons.
+        $adresse = fn (Matiere $matiere) => e(route('elearning', ['niveau' => $sixieme->id, 'matiere' => $matiere->id]));
+        $this->get(route('elearning', ['niveau' => $sixieme->id]))->assertOk()->assertSee('Tous les niveaux')
+            ->assertSeeInOrder([$adresse($francais), $adresse($this->espagnol), $adresse($this->maths)], false)->assertDontSee('Décimaux');
+
+        // Dans la matière : ses leçons pour ce niveau, à filtrer par classe ; un nouveau cours lui est proposé.
+        Livewire::withQueryParams(['niveau' => $sixieme->id, 'matiere' => $this->maths->id])->test(CoursEtExercices::class)
+            ->assertSee('Matières de sixième')->assertSee('Décimaux')->assertDontSee('Los saludos')
+            ->call('nouveauCours')->assertSet('fiche.groupe', $this->maths->id.'-'.$sixieme->id)->call('fermerPanneau')
+            ->set('classe', $this->sixieme2->id)->assertDontSee('Décimaux');
+        $duCinquieme = Cours::query()->where('titre', 'Décimaux')->firstOrFail()->replicate();
+        $duCinquieme->forceFill(['niveau_id' => $cinquieme->id, 'titre' => 'Puissances'])->save();
+        $this->get(route('elearning', ['niveau' => $sixieme->id, 'matiere' => $this->maths->id]))->assertOk()->assertSee('Décimaux')->assertDontSee('Puissances');
+        $this->get(route('elearning', ['niveau' => $cinquieme->id, 'matiere' => $this->maths->id]))->assertOk()->assertSee('Puissances')->assertDontSee('Décimaux');
+        $this->get(route('elearning.cours', $duCinquieme->id))->assertOk()->assertSee(e(route('elearning', ['niveau' => $cinquieme->id, 'matiere' => $this->maths->id])), false);
+
+        // L'enseignant garde ses cartes de matières : le niveau ne lui ouvre rien de plus.
+        $this->connecter($this->professeur, $this->entite);
+        $this->get(route('elearning', ['niveau' => $sixieme->id]))->assertOk()->assertSee('data-illustration="mathematiques"', false)
+            ->assertDontSee('Tous les niveaux')->assertDontSee('Los saludos');
+    }
+
+    public function test_page_d_une_matiere_au_portail(): void
+    {
+        $this->stockageIsole();
+        $this->connecter($this->professeur, $this->entite);
+        $lecon = fn (int $ordre, string $titre) => Chapitre::query()->create(['entite_id' => $this->entite->id, 'annee_scolaire_id' => $this->annee->id,
+            'niveau_id' => $this->sixieme1->niveau_id, 'matiere_id' => $this->maths->id, 'ordre' => $ordre, 'titre' => $titre, 'cree_par' => $this->professeur->id])->id;
+        $publier = function (string $titre, int $jours, array $valeurs = [], array $fichiers = []): Cours {
+            $cours = $this->cours->enregistrer(null, $valeurs + ['groupe' => $this->groupe(), 'classes' => [$this->sixieme1->id], 'titre' => $titre], $fichiers, [], $this->professeur);
+            $this->cours->publier($cours, $this->professeur);
+            $cours->forceFill(['publie_le' => now()->subDays($jours)])->save();
+
+            return $cours;
+        };
+        [$premiere, $deuxieme] = [$lecon(1, 'Les entiers'), $lecon(2, 'Les fractions')];
+        $publier('Méthode de travail', 20, ['contenu' => 'Relire chaque soir.']);
+        $publier('Rappel de calcul', 9, ['liens' => [['lien' => 'https://fr.khanacademy.org/math']]]);
+        $fractions = $publier('Comparer des fractions', 10, ['chapitre_id' => $deuxieme, 'liens' => [['lien' => 'https://youtu.be/dQw4w9WgXcQ'], ['lien' => 'https://youtu.be/aaaaaaaaaaa']]], [$this->pdf()]);
+        // Mis en ligne en dernier, mais première leçon du programme.
+        $publier('Lire un entier', 2, ['chapitre_id' => $premiere, 'contenu' => 'Un entier se lit par tranches.']);
+        $this->exercice([['type' => 'courte', 'enonce' => 'Définition ?', 'acceptees' => ['oui']]], [], ['cours_id' => $fractions->id]);
+
+        $this->assertSame(['PDF (1 ko)', '2 vidéos'], $fractions->fresh()->contenus());
+        $this->assertSame('video', $fractions->fresh()->icone());
+
+        $eleve = $this->eleves[0]->eleve;
+        $this->connecter($this->parent($this->eleves[0]), $this->entite);
+        $page = $this->get(route('portail.enfant', ['eleve' => $eleve->id, 'rubrique' => 'en-ligne', 'matiere' => $this->maths->id]))->assertOk();
+        $page->assertSeeInOrder(['Lire un entier', 'Comparer des fractions', 'Rappel de calcul', 'Méthode de travail'])
+            ->assertSee('PDF (1 ko) · 2 vidéos')->assertSee('1 exercice à faire')->assertSee('KOUASSI Awa')
+            ->assertDontSee('Ouvrir le cours')->assertDontSee('matricule '.$eleve->matricule);
+        $html = (string) $page->getContent();
+        $this->assertStringContainsString('data-illustration="mathematiques"', $html, 'Son illustration est en haut de la page.');
+        $this->assertStringContainsString('data-vignette="fraction"', $html, 'Chaque cours a la vignette de son sujet.');
+        $this->assertSame(4, substr_count($html, 'data-vignette='));
+        $this->assertSame(1, substr_count($html, '>Nouveau</span>'), 'Seul le cours de moins de 7 jours est nouveau, comme sur la carte.');
+        $this->assertMatchesRegularExpression('~<h1[^>]*>'.preg_quote($this->maths->libelle, '~').'</h1>~u', $html, 'La matière est le titre de la page.');
+        $this->get(route('portail.enfant', ['eleve' => $eleve->id, 'rubrique' => 'en-ligne']))->assertOk()->assertSee('1 nouveau')->assertSee('data-illustration="mathematiques"', false);
+
+        // Une matière propre à l'établissement, sans dessin, garde ses deux lettres.
+        $this->maths->update(['libelle' => 'Travaux manuels']);
+        $this->get(route('portail.enfant', ['eleve' => $eleve->id, 'rubrique' => 'en-ligne']))->assertOk()->assertSee('>TM</span>', false)->assertDontSee('data-illustration', false);
+        $this->get(route('portail.enfant', ['eleve' => $eleve->id, 'rubrique' => 'en-ligne', 'matiere' => $this->maths->id]))
+            ->assertOk()->assertSee('Lire un entier')->assertDontSee('data-vignette', false);
     }
 }

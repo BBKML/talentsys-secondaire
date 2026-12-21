@@ -1,7 +1,8 @@
 @extends('pdf.layout')
-@section('titre', 'Procès-verbal')
+@section('titre', 'Procès-verbal du conseil de discipline')
+@section('officiel', '1')
 @section('contenu')
-    <p><strong>Conseil de discipline du {{ $conseil->date_seance->format('d/m/Y à H:i') }}</strong></p>
+    <p>Séance du <strong>{{ \App\Domaine\Socle\Support\Redaction::date($conseil->date_seance, true) }} à {{ $conseil->date_seance->format('H\hi') }}</strong></p>
     <table class="liste">
         <tbody>
             <tr><td style="width: 30%;">Élève</td><td>{{ $inscription->eleve->nomComplet() }} · {{ $inscription->classe->nom }} · matricule {{ $inscription->eleve->matricule }}</td></tr>
@@ -28,5 +29,10 @@
     @else
         <p>Aucune sanction n’est prononcée.</p>
     @endif
-    <p style="margin-top: 22pt; text-align: right;">Le président du conseil</p>
+    <table class="signatures" style="width: 100%; margin-top: 16pt;"><tr>
+        <td style="width: 50%; vertical-align: top;">{{ \App\Domaine\Socle\Support\Redaction::faitLe($entite, $conseil->date_seance) }}</td>
+        <td style="text-align: center; vertical-align: top;">
+            @include('pdf.partiels.signature', ['signature' => null, 'cachet' => null, 'titre' => 'Le président du conseil', 'nom' => '', 'hauteur' => 55])
+        </td>
+    </tr></table>
 @endsection

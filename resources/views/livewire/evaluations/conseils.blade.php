@@ -1,8 +1,13 @@
 <div class="flex flex-col gap-6">
     <x-ui.en-tete titre="Conseils de classe" aide="bulletins" sous-titre="Programmer, composer et convoquer chaque conseil, puis le tenir : les bulletins sont figés à sa clôture.">
-        @if ($peutTenir)
+        @if ($peutTenir || $recueil)
             <x-slot:actions>
-                <x-ui.bouton variante="secondaire" :href="route('conseils.examens')" wire:navigate>Résultats d’examen</x-ui.bouton>
+                @if ($recueil)
+                    <x-ui.bouton variante="secondaire" :href="$recueil" target="_blank">Procès-verbaux de la période (PDF)</x-ui.bouton>
+                @endif
+                @if ($peutTenir)
+                    <x-ui.bouton variante="secondaire" :href="route('conseils.examens')" wire:navigate>Résultats d’examen</x-ui.bouton>
+                @endif
             </x-slot:actions>
         @endif
     </x-ui.en-tete>

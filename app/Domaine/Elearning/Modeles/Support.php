@@ -26,6 +26,9 @@ class Support extends Model
     /** Supports d'un même cours, au plus. */
     public const MAXIMUM = 10;
 
+    /** Icône de chaque nature, la plus parlante d'abord : elle donne l'icône du cours qui en réunit plusieurs. */
+    public const ICONES = ['Vidéo' => 'video', 'Son' => 'son', 'PDF' => 'document', 'Image' => 'image', 'Texte' => 'document', 'Lien' => 'lien'];
+
     protected $table = 'elearning_supports';
 
     protected $fillable = ['cours_id', 'ordre', 'titre', 'fichier_chemin', 'fichier_nom', 'fichier_taille', 'fichier_type', 'lien'];

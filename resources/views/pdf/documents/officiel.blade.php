@@ -44,7 +44,7 @@
 
     @unless ($type->value === 'fiche_inscription')
         <table class="signature"><tr>
-            <td style="width: 50%;">Fait le {{ $le->translatedFormat('j F Y') }}</td>
+            <td style="width: 50%;">{{ \App\Domaine\Socle\Support\Redaction::faitLe($entite, $le) }}</td>
             <td style="width: 50%; text-align: center;">
                 @include('pdf.partiels.signature', ['signature' => $signature ?? null, 'cachet' => $cachet, 'titre' => $entite->signataire_titre ?? 'Le chef d’établissement', 'nom' => $entite->signataire_nom, 'hauteur' => 70])
             </td>

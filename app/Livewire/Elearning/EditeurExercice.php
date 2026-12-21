@@ -81,8 +81,10 @@ class EditeurExercice extends Component
         if ($exercice === null) {
             abort_unless(app(CoursEnLigne::class)->peutPublier($utilisateur), 403);
             $groupes = collect(app(CoursEnLigne::class)->groupesDe($utilisateur));
-            // Ouvert depuis une matière (?matiere=…) : l'exercice lui est d'abord proposé.
-            $premier = $groupes->firstWhere('matiere_id', request()->integer('matiere')) ?? $groupes->first();
+            // Ouvert depuis une matière ou un niveau (?matiere=…, ?niveau=…) : l'exercice lui est d'abord proposé.
+            $duNiveau = $groupes->where('niveau_id', request()->integer('niveau'));
+            $matiere = request()->integer('matiere');
+            $premier = $duNiveau->firstWhere('matiere_id', $matiere) ?? $duNiveau->first() ?? $groupes->firstWhere('matiere_id', $matiere) ?? $groupes->first();
             $nature = (string) request()->query('nature', Exercice::ENTRAINEMENT);
             $this->fiche = ['groupe' => $premier['cle'] ?? '', 'cours_id' => '', 'nature' => array_key_exists($nature, Exercice::NATURES) ? $nature : Exercice::ENTRAINEMENT,
                 'titre' => '', 'consigne' => '', 'essais' => '1', 'date_limite' => '', 'ouvre_le' => '', 'duree' => '30'];
@@ -312,6 +314,7 @@ class EditeurExercice extends Component
         return view('livewire.elearning.editeur-exercice', [
             'onglets' => self::ONGLETS,
             'exercice' => $modele,
+            'suivi' => $cours->voitTout($utilisateur),
             'modifiable' => $modifiable,
             'verrouille' => $modele !== null && $modele->tentatives()->exists(),
             'groupes' => $groupes,

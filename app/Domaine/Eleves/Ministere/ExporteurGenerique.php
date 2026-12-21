@@ -6,6 +6,7 @@ use App\Domaine\Socle\Documents\Pdf;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Services\EnteteDocuments;
+use App\Domaine\Socle\Support\Classeur;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
@@ -59,8 +60,6 @@ final class ExporteurGenerique implements ExporteurMinistere
             $feuille = $n === 0 ? $classeur->getActiveSheet() : $classeur->createSheet();
             $feuille->setTitle(mb_substr(str_replace(['/', '\\', '?', '*', '[', ']', ':'], '-', $tableau->titre), 0, 31));
             $feuille->fromArray($tableau->colonnes, null, 'A1');
-            $derniere = Coordinate::stringFromColumnIndex(max(1, count($tableau->colonnes)));
-            $feuille->getStyle("A1:{$derniere}1")->getFont()->setBold(true);
             foreach ($tableau->lignes as $rang => $ligne) {
                 foreach ($ligne as $i => $valeur) {
                     $cellule = Coordinate::stringFromColumnIndex($i + 1).($rang + 2);
@@ -69,10 +68,8 @@ final class ExporteurGenerique implements ExporteurMinistere
                         : $feuille->setCellValueExplicit($cellule, (string) $valeur, DataType::TYPE_STRING);
                 }
             }
-            for ($i = 1; $i <= count($tableau->colonnes); $i++) {
-                $feuille->getColumnDimension(Coordinate::stringFromColumnIndex($i))->setAutoSize(true);
-            }
-            $feuille->freezePane('A2');
+            // Fichier relu par la plateforme du ministère : valeurs laissées telles quelles.
+            Classeur::presenter($feuille, titre: $tableau->titre, convertir: false);
         }
         $classeur->setActiveSheetIndex(0);
 

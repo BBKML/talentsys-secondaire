@@ -215,6 +215,11 @@ class Conseils extends Component
             ->when($this->niveau, fn ($q) => $q->where('niveau_id', $this->niveau))->get()
             ->sortBy(fn (Classe $c) => [$c->niveau->ordre, $c->nom])->values() : collect();
         $conseils = ConseilClasse::query()->with(['membres.personnel'])->where('periode_id', $this->periode)->get()->keyBy('classe_id');
+        // Procès-verbaux de la période en un seul PDF, dès qu'une séance des classes du niveau choisi est close.
+        $utilisateur = $this->auteur();
+        $recueil = ($utilisateur->can('conseils.voir') || $utilisateur->can('conseils.gerer'))
+            && $conseils->whereIn('classe_id', $classes->pluck('id'))->contains(fn (ConseilClasse $c) => ! $c->statut->estModifiable())
+            ? route('conseils.pv.periode', array_filter(['periode' => $this->periode, 'niveau' => $this->niveau])) : null;
         if ($this->statut !== '') {
             $classes = $classes->filter(fn (Classe $c) => ($conseils->get($c->id)?->statut->value ?? 'a_programmer') === $this->statut)->values();
         }
@@ -242,6 +247,7 @@ class Conseils extends Component
             'niveaux' => Niveau::query()->orderBy('ordre')->get(),
             'classes' => $classes,
             'conseils' => $conseils,
+            'recueil' => $recueil,
             'effectifs' => $annee ? Inscription::query()->actives()->where('annee_scolaire_id', $annee->id)
                 ->selectRaw('classe_id, COUNT(*) AS n')->groupBy('classe_id')->pluck('n', 'classe_id') : collect(),
             'compteurs' => [
@@ -249,7 +255,8 @@ class Conseils extends Component
                 'preparation' => $compte([StatutConseil::Preparation, StatutConseil::EnCours]),
                 'attente' => $compte([StatutConseil::Termine]),
                 'valides' => $compte([StatutConseil::Valide, StatutConseil::Publie, StatutConseil::Archive]),
-                'sans' => max(0, $classes->count() - $conseils->only($classes->pluck('id')->all())->count()),
+                // whereIn et non only() : sur une collection Eloquent, only() filtre par identifiant du conseil, pas par classe.
+                'sans' => max(0, $classes->count() - $conseils->whereIn('classe_id', $classes->pluck('id'))->count()),
             ],
             'resultats' => $resultats,
             'global' => $global,

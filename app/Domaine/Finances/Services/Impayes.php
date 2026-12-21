@@ -15,6 +15,7 @@ use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Services\EntiteCourante;
+use App\Domaine\Socle\Services\Signatures;
 use App\Domaine\Socle\Support\Montant;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -108,8 +109,12 @@ final class Impayes
                 ]);
             }
 
+            $etablissement = Entite::query()->findOrFail($entite->pourSaisie());
+
             return app(Pdf::class)->depuisVue('pdf.finances.relances', [
-                'lettres' => $lettres, 'entite' => Entite::query()->findOrFail($entite->pourSaisie()), 'annee' => $annee,
+                'lettres' => $lettres, 'entite' => $etablissement, 'annee' => $annee,
+                // Cachet de l'établissement sous « La comptabilité », s'il est déposé (critique des documents du 20/12/2026).
+                'cachet' => app(Signatures::class)->cachet($etablissement),
             ], numeroterPages: false);
         });
     }

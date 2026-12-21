@@ -21,7 +21,7 @@
                     @foreach ($c['periodes'] as $periode)<td class="centre">{{ $periode['moyenne'] ?? '—' }}{{ $periode['reportee'] ? ' (rep.)' : '' }}</td>@endforeach
                     <td class="centre"><strong>{{ $c['moyenne'] ?? 'NC' }}</strong></td>
                     @if ($premier['examen'])<td>{{ $c['examen']['resultat'] ?? '' }}</td>@endif
-                    <td>{{ $c['decision'] ?? '' }}</td>
+                    <td>{{ \App\Domaine\Socle\Support\Redaction::accorder($c['decision'] ?? '', $c['eleve']['sexe'] ?? null) }}</td>
                 </tr>
             @endforeach
         </tbody>

@@ -1,9 +1,9 @@
 @extends('pdf.layout')
 @section('titre', 'Liste de la classe '.$classe->nom)
 @section('contenu')
-    <p class="discret">{{ $inscriptions->count() }} élève{{ $inscriptions->count() > 1 ? 's' : '' }} · {{ $inscriptions->where('eleve.sexe', 'F')->count() }} filles, {{ $inscriptions->where('eleve.sexe', 'M')->count() }} garçons</p>
+    <p class="discret">{{ \App\Domaine\Socle\Support\Redaction::nombre($inscriptions->count(), 'élève') }} · {{ \App\Domaine\Socle\Support\Redaction::nombre($inscriptions->where('eleve.sexe', 'F')->count(), 'fille') }}, {{ \App\Domaine\Socle\Support\Redaction::nombre($inscriptions->where('eleve.sexe', 'M')->count(), 'garçon') }}</p>
     <table class="liste">
-        <thead><tr><th class="nombre" style="width: 22pt;">N°</th><th>Nom et prénoms</th><th style="width: 22pt;">Sexe</th><th style="width: 62pt;">Né(e) le</th><th style="width: 62pt;">Matricule</th><th style="width: 70pt;">Statut</th></tr></thead>
+        <thead><tr><th class="nombre" style="width: 22pt;">N°</th><th>Nom et prénoms</th><th style="width: 22pt;">Sexe</th><th style="width: 62pt;">Naissance</th><th style="width: 62pt;">Matricule</th><th style="width: 70pt;">Statut</th></tr></thead>
         <tbody>
             @foreach ($inscriptions as $inscription)
                 <tr>

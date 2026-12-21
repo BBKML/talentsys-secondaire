@@ -11,6 +11,7 @@ use App\Domaine\Finances\Services\RapportsFinanciers;
 use App\Domaine\Pedagogie\Enums\FonctionPersonnel;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Modeles\Entite;
+use App\Domaine\Socle\Support\Classeur;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -204,11 +205,11 @@ final class TableauGroupe
             }
             $rangee++;
         }
-        $feuille->getStyle('A3:'.$feuille->getHighestColumn().'3')->getFont()->setBold(true);
-        $feuille->getStyle('A'.($rangee - 1).':'.$feuille->getHighestColumn().($rangee - 1))->getFont()->setBold(true);
-        foreach (range(1, count($colonnes)) as $i) {
-            $feuille->getColumnDimensionByColumn($i)->setAutoSize(true);
-        }
+        $formats = array_fill_keys(['Élèves', 'Filles', 'Garçons', 'Classes', 'Personnel', 'Enseignants', 'Absences du mois', 'Retards du mois'], Classeur::ENTIER)
+            + ['Moyenne' => Classeur::DECIMAL, 'Réussite (%)' => Classeur::TAUX, 'Recouvrement (%)' => Classeur::TAUX]
+            + array_fill_keys(['Attendu', 'Encaissé', 'Reste', 'Encaissé ce mois', 'Dépenses du mois'], Classeur::MONTANT);
+        // Plusieurs campus : l'en-tête imprimé ne porte pas le nom d'un seul.
+        Classeur::presenter($feuille, entete: 3, formats: $formats, titre: 'Tableau de bord du groupe', etablissement: '', total: true);
 
         ob_start();
         (new Xlsx($classeur))->save('php://output');

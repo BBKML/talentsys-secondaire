@@ -7,4 +7,4 @@
     $fonction = mb_strtolower((string) preg_replace('/^(Le|La|L’|L\')\s*/u', '', $titre));
     $accord = str_starts_with($titre, 'La ') ? 'e' : '';
 @endphp
-<p>Je soussigné{{ $accord }}, {{ $nomSignataire ?? '..............................' }}, {{ $fonction }} du {{ $entite->nom }}@if ($signature && $signature['delegation']), agissant par délégation du chef d’établissement,@endif {{ $verbe }} que l'élève :</p>
+<p>Je soussigné{{ $accord }}, {{ $nomSignataire ?? '..............................' }}, {{ $fonction }} {{ \App\Domaine\Socle\Support\Redaction::du($entite->nom) }}@if ($signature && $signature['delegation']), agissant par délégation du chef d’établissement,@endif {{ $verbe }} que l'élève :</p>

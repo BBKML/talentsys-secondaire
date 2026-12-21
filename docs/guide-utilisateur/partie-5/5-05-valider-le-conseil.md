@@ -46,4 +46,6 @@ Le message « Procès-verbal validé : les bulletins peuvent être publiés. » 
 
 ## 💡 Astuce
 
-S'il manque quelque chose, le président écrit ce qu'il faut reprendre et clique sur **Renvoyer au secrétaire** au lieu de valider.
+- S'il manque quelque chose, le président écrit ce qu'il faut reprendre et clique sur **Renvoyer au secrétaire** au lieu de valider.
+- À côté de **Procès-verbal (PDF)**, le bouton **Procès-verbal (Excel)** donne le même procès-verbal en tableaux : la séance et ses textes, les membres, les résultats par discipline et les décisions pour chaque élève. Il est réservé à la direction, au censeur et au secrétariat. Le procès-verbal qui fait foi reste le PDF validé.
+- Pour tous les procès-verbaux d'une période en un seul fichier : dans **Conseils de classe**, choisissez la période (et un niveau si vous voulez), puis cliquez sur **Procès-verbaux de la période (PDF)**. La première page liste les classes ; chaque procès-verbal commence sur une nouvelle page. Seules les classes dont la séance est close y figurent, et la première page dit lesquelles manquent.

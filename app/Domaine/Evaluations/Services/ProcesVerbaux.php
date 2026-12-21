@@ -14,9 +14,12 @@ use App\Domaine\Evaluations\Modeles\ConseilClasse;
 use App\Domaine\Evaluations\Modeles\ContributionConseil;
 use App\Domaine\Evaluations\Modeles\MembreConseil;
 use App\Domaine\Evaluations\Modeles\MesureEleveConseil;
+use App\Domaine\Pedagogie\Modeles\Classe;
+use App\Domaine\Pedagogie\Modeles\Niveau;
 use App\Domaine\Socle\Documents\Pdf;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\Entite;
+use App\Domaine\Socle\Modeles\Periode;
 use App\Domaine\Socle\Services\EnteteDocuments;
 use App\Domaine\Socle\Services\JournalAudit;
 use Carbon\CarbonImmutable;
@@ -247,6 +250,65 @@ final class ProcesVerbaux
         }
 
         return $this->rendre($conseil);
+    }
+
+    /**
+     * Recueil de la période (demande du 20/12/2026) : un sommaire des classes, puis le procès-verbal
+     * de chaque classe dont la séance est close, chacun sur une nouvelle page. Projet ou validé,
+     * chacun porte sa mention, comme le procès-verbal téléchargé depuis la séance.
+     */
+    public function recueil(Periode $periode, ?int $niveauId = null): string
+    {
+        // Une quarantaine de classes dans un grand établissement : on n'allonge qu'une limite existante.
+        $limite = (int) ini_get('max_execution_time');
+        if ($limite > 0 && $limite < 600) {
+            set_time_limit(600);
+        }
+
+        return $this->pdf->depuisVue('pdf.evaluations.pv-conseils', $this->donneesRecueil($periode, $niveauId));
+    }
+
+    /**
+     * Ce que le recueil imprime : sommaire, classes sans conseil clos, procès-verbaux.
+     *
+     * @return array<string, mixed>
+     */
+    public function donneesRecueil(Periode $periode, ?int $niveauId = null): array
+    {
+        $classes = Classe::query()->with('niveau')->where('annee_scolaire_id', $periode->annee_scolaire_id)
+            ->when($niveauId !== null, fn ($q) => $q->where('niveau_id', $niveauId))->get()
+            ->sortBy(fn (Classe $c) => [$c->niveau->ordre, $c->nom])->values();
+        $conseils = ConseilClasse::query()->where('periode_id', $periode->id)->whereIn('classe_id', $classes->pluck('id'))
+            ->whereNotIn('statut', array_map(fn (StatutConseil $s) => $s->value, StatutConseil::modifiables()))->get()->keyBy('classe_id');
+        if ($conseils->isEmpty()) {
+            throw new RegleMetierException('Aucun conseil de classe n’est clos pour cette période : un procès-verbal s’édite après la clôture de la séance.');
+        }
+        $entite = Entite::query()->findOrFail($conseils->first()->entite_id);
+        $tenues = $classes->filter(fn (Classe $c) => $conseils->has($c->id))->values();
+
+        return [
+            'entite' => $entite,
+            'entete' => app(EnteteDocuments::class)->pour($entite),
+            'logo' => $this->image($entite->logo_chemin),
+            'periode' => $periode,
+            'annee' => $periode->annee,
+            'niveau' => $niveauId !== null ? Niveau::query()->find($niveauId)?->libelle : null,
+            'edition' => now()->format('d/m/Y'),
+            'sommaire' => $tenues->map(function (Classe $c) use ($conseils) {
+                $conseil = $conseils->get($c->id);
+
+                return [
+                    'classe' => $c->nom,
+                    'seance' => ($conseil->seance_ouverte_le ?? $conseil->date_prevue)?->format('d/m/Y') ?? '—',
+                    'validation' => $this->estValide($conseil)
+                        ? 'Validé le '.$conseil->pv_valide_le?->format('d/m/Y').($conseil->pv_version > 1 ? ' (version '.$conseil->pv_version.')' : '')
+                        : ($conseil->pv_soumis_le !== null ? 'Projet soumis au président' : 'Projet en rédaction'),
+                    'projet' => ! $this->estValide($conseil),
+                ];
+            })->all(),
+            'nonClos' => $classes->filter(fn (Classe $c) => ! $conseils->has($c->id) && ! $c->archivee)->pluck('nom')->all(),
+            'procesVerbaux' => $tenues->map(fn (Classe $c) => $this->donnees($conseils->get($c->id)))->all(),
+        ];
     }
 
     /**

@@ -96,7 +96,7 @@ class EnteteDocumentsTest extends EvaluationsTestCase
         foreach (['DRENA d’Abidjan 1', 'Union – Discipline – Travail', $this->entite->nom, 'Code MENA : 012345', 'IEPP de Cocody', 'Autorisation n° AUT-2020-15'] as $texte) {
             $this->assertStringContainsString(e($texte), $html);
         }
-        foreach (['pdf/documents/officiel', 'pdf/evaluations/bulletins', 'pdf/evaluations/pv-conseil', 'pdf/evaluations/fiche-decision', 'pdf/layout'] as $vue) {
+        foreach (['pdf/documents/officiel', 'pdf/evaluations/bulletins', 'pdf/evaluations/partiels/pv-conseil-corps', 'pdf/evaluations/pv-conseils', 'pdf/evaluations/fiche-decision', 'pdf/layout'] as $vue) {
             $this->assertStringContainsString('<x-pdf.entete', (string) file_get_contents(resource_path("views/$vue.blade.php")), "$vue utilise le composant commun.");
         }
         $this->assertSame([], array_filter(array_map(fn ($f) => str_contains((string) file_get_contents($f), 'entete_documents') ? $f : null, glob(app_path('Domaine/*/Services/*.php')) ?: [])),

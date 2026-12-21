@@ -21,6 +21,7 @@ use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\DemandeValidation;
 use App\Domaine\Socle\Services\DemandesValidation;
 use App\Domaine\Socle\Services\EntiteCourante;
+use App\Domaine\Socle\Support\Classeur;
 use App\Domaine\Socle\Support\Montant;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -385,13 +386,9 @@ final class Stock implements TraitementDemande
             $mouvements->fromArray([$m->date_mouvement->format('d/m/Y H:i'), $m->magasin->nom, $m->article->designation(), $m->type->libelle(), $m->quantite,
                 $m->fournisseur, $m->prix_unitaire, $m->inscription?->eleve->nomComplet(), $m->motif, $m->auteur->nomComplet()], null, 'A'.$ligne++, true);
         }
-        foreach ([$etat, $mouvements] as $feuille) {
-            $feuille->getStyle('A1:J1')->getFont()->setBold(true);
-            foreach (range('A', 'J') as $colonne) {
-                $feuille->getColumnDimension($colonne)->setAutoSize(true);
-            }
-            $feuille->freezePane('A2');
-        }
+        Classeur::presenter($etat, formats: ['Quantité' => Classeur::ENTIER, 'Seuil d’alerte' => Classeur::ENTIER], titre: 'État du stock'.($magasin ? ' · '.$magasin->nom : ''));
+        Classeur::presenter($mouvements, formats: ['Date' => Classeur::DATE, 'Quantité' => Classeur::ENTIER, 'Prix unitaire' => Classeur::MONTANT],
+            titre: 'Mouvements du stock'.($magasin ? ' · '.$magasin->nom : ''));
         $classeur->setActiveSheetIndex(0);
 
         ob_start();

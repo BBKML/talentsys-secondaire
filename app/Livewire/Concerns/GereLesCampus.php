@@ -42,6 +42,7 @@ trait GereLesCampus
             'form.sigle' => ['nullable', 'string', 'max:30'],
             'form.type' => ['required', Rule::enum(TypeEntite::class)],
             'form.adresse' => ['nullable', 'string', 'max:255'],
+            'form.ville' => ['nullable', 'string', 'max:80'],
             'form.telephone' => ['nullable', 'string', 'max:30'],
             'form.email' => ['nullable', 'email', 'max:150'],
             'form.numero_autorisation' => ['nullable', 'string', 'max:80'],
@@ -66,7 +67,7 @@ trait GereLesCampus
     /** @return list<string> */
     protected function champsCampus(): array
     {
-        return ['code', 'nom', 'sigle', 'type', 'adresse', 'telephone', 'email', 'numero_autorisation', 'reglement_interieur', 'signataire_nom', 'signataire_titre'];
+        return ['code', 'nom', 'sigle', 'type', 'adresse', 'ville', 'telephone', 'email', 'numero_autorisation', 'reglement_interieur', 'signataire_nom', 'signataire_titre'];
     }
 
     protected function agir(callable $action, string $message): void

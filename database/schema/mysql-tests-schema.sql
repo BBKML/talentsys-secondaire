@@ -1849,6 +1849,7 @@ CREATE TABLE `entites` (
   `sigle` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `type` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL,
   `adresse` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `ville` varchar(80) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `telephone` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `email` varchar(150) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `numero_autorisation` varchar(80) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
@@ -4314,6 +4315,7 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (82,'2027_01_19_000
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (83,'2027_01_20_000078_forum',1);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (84,'2027_01_21_000079_forum_questions',1);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (85,'2027_01_22_000080_forum_parents_et_clubs',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (86,'2027_01_23_000081_ville_des_etablissements',1);
 
 -- Données écrites par les migrations : roles_eleve
 
@@ -4330,8 +4332,8 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (85,'2027_01_22_000
 
 LOCK TABLES `roles_eleve` WRITE;
 /*!40000 ALTER TABLE `roles_eleve` DISABLE KEYS */;
-INSERT INTO `roles_eleve` (`id`, `libelle`, `un_par_classe`, `actif`, `ordre`, `created_at`, `updated_at`) VALUES (1,'Chef de classe',1,1,1,'2026-12-19 05:54:09','2026-12-19 05:54:09');
-INSERT INTO `roles_eleve` (`id`, `libelle`, `un_par_classe`, `actif`, `ordre`, `created_at`, `updated_at`) VALUES (2,'Sous-chef de classe',1,1,2,'2026-12-19 05:54:09','2026-12-19 05:54:09');
+INSERT INTO `roles_eleve` (`id`, `libelle`, `un_par_classe`, `actif`, `ordre`, `created_at`, `updated_at`) VALUES (1,'Chef de classe',1,1,1,'2026-12-20 16:09:09','2026-12-20 16:09:09');
+INSERT INTO `roles_eleve` (`id`, `libelle`, `un_par_classe`, `actif`, `ordre`, `created_at`, `updated_at`) VALUES (2,'Sous-chef de classe',1,1,2,'2026-12-20 16:09:09','2026-12-20 16:09:09');
 /*!40000 ALTER TABLE `roles_eleve` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;

@@ -41,6 +41,14 @@
     --color-ocre-600: #a8690f;
     --color-ocre-700: #87530b;
 
+    /* Fonds des illustrations de matière (x-ui.illustration-matiere) : décor seulement, jamais un état. */
+    --color-matiere-bleu: #dfeafb;
+    --color-matiere-corail: #fde6d8;
+    --color-matiere-rose: #fbe3e8;
+    --color-matiere-turquoise: #d9f1f0;
+    --color-matiere-vert: #e0f3e4;
+    --color-matiere-violet: #eae4fa;
+
     /* États : toujours accompagnés d'un mot. */
     --color-succes: #1e7a4c;
     --color-succes-fond: #e8f5ee;

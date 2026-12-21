@@ -73,6 +73,23 @@ TalentSys et aux livres de la bibliothèque ; toute icône nommée dans un menu 
 (testé). Une tuile de l'accueil (« Que voulez-vous faire ? ») qui reprend l'icône d'un écran du
 menu mène à cet écran (testé) ; une action propre (chercher, imprimer, clôturer) a la sienne.
 
+## Illustrations de matière
+
+`x-ui.illustration-matiere` (21/12/2026) : un dessin par matière, aplats de couleur sans contour, grille de
+96, tracé pour TalentSys (ni photo ni image extérieure). Il aide l'élève à reconnaître sa matière dans
+« Cours en ligne » (cartes et haut de la page) et l'enseignant dans « E-learning ». Règles :
+
+- décor seulement (`aria-hidden`) : le nom de la matière est toujours écrit à côté ;
+- le dessin suit le libellé (`IllustrationMatiere`) ; toute matière livrée a le sien (testé), une matière
+  de l'établissement sans dessin garde ses deux lettres en encre ;
+- fonds `matiere-*` du thème : réservés à ces illustrations, jamais un état ni une alerte (l'ocre reste
+  « à faire ») ; les textes écrits dessus respectent AA (testé) ;
+- **vignettes des leçons** (`x-ui.vignette-lecon`, choix par `VignetteLecon`) : dans une matière du portail,
+  chaque cours a un objet de sa matière. Le titre décide (« fractions » → un disque partagé), sinon un objet
+  courant à tour de rôle, stable quand une leçon s'ajoute. La pastille du coin garde l'icône du contenu
+  (vidéo, son, PDF). Un objet qui affirme un sujet (cœur, volcan) ne sort que si le titre le dit ;
+- nulle part ailleurs : ni dans les tableaux, ni dans le menu, ni dans les PDF.
+
 ## Modèle de page
 
 1. `x-ui.en-tete` : surtitre facultatif, titre, sous-titre d'une phrase, lien « Comment faire ? »

@@ -1,19 +1,35 @@
 @extends('pdf.layout', ['sousTitre' => 'Mois de '.$mois])
 @section('titre', 'Bulletin de paie')
+{{-- Une seule page pour un salarié (critique des documents du 20/12/2026) : lignes resserrées, net à payer en valeur. --}}
+@section('styles')
+    @page { margin: 14mm 14mm 16mm 14mm; }
+    body { font-size: 10pt; }
+    {{-- dompdf ne réduit l'interligne des cellules que s'il est écrit : 21 lignes et les signatures tiennent sur une page A4. --}}
+    table.liste td, table.liste th { line-height: 11pt; }
+    table.liste td { padding: 1.5pt 5pt; }
+    table.liste th { padding: 2pt 5pt; }
+    h2 { margin: 8pt 0 3pt; }
+    {{-- Charges de l'employeur : information secondaire, en plus petit. --}}
+    table.charges td, table.charges th { font-size: 9pt; line-height: 10pt; padding-top: 1pt; padding-bottom: 1pt; }
+    tr.net th { font-size: 11.5pt; border-top: 1.25pt solid #16202e; padding: 4pt 5pt; }
+@endsection
 @section('contenu')
     @php
         $fcfa = fn (int $m) => \App\Domaine\Socle\Support\Montant::formater($m);
         $e = $fiche->elements;
         $t = $e['taux'];
+        $parts = (string) $e['parts'];
+        $validee = 'Validé';
+        $signataire = 'Le salarié';
     @endphp
     @unless ($e['taux_valides'] ?? false)
         <p style="border: 1pt solid #b54708; color: #b54708; padding: 4pt 6pt; font-weight: 600;">Taux à valider par un expert-comptable : ce bulletin applique des taux CNPS et un barème de l’impôt proposés, non encore vérifiés.</p>
     @endunless
-    <table style="width: 100%; margin-bottom: 10pt;"><tr>
+    <table style="width: 100%; margin-bottom: 6pt;"><tr>
         <td>
             <strong>{{ $fiche->personnel->nomComplet() }}</strong><br>
             <span class="discret">Matricule {{ $fiche->personnel->matricule }} · {{ $fiche->personnel->fonction->libelle() }}</span><br>
-            <span class="discret">Contrat {{ mb_strtolower($fiche->contrat->type->libelle()) }} du {{ $fiche->contrat->date_debut->format('d/m/Y') }}@if ($fiche->contrat->numero_cnps) · N° CNPS {{ $fiche->contrat->numero_cnps }}@endif · {{ str_replace('.', ',', $e['parts']) }} part(s)</span>
+            <span class="discret">Contrat {{ mb_strtolower($fiche->contrat->type->libelle()) }} du {{ $fiche->contrat->date_debut->format('d/m/Y') }}@if ($fiche->contrat->numero_cnps) · N° CNPS {{ $fiche->contrat->numero_cnps }}@endif · {{ \App\Domaine\Socle\Support\Nombre::decimal($parts) }} {{ bccomp($parts, '1', 2) > 0 ? 'parts' : 'part' }}</span>
         </td>
         <td style="text-align: right; vertical-align: top;">
             @if ($fiche->version > 1)
@@ -27,11 +43,11 @@
         <thead><tr><th>Élément</th><th class="nombre">Base</th><th class="nombre">Taux</th><th class="nombre">À payer</th><th class="nombre">À retenir</th></tr></thead>
         <tbody>
             <tr>
-                <td>Salaire de base @if ($e['jours'] < $e['jours_mois'])({{ $e['jours'] }} jour(s) sur {{ $e['jours_mois'] }})@endif</td>
+                <td>Salaire de base @if ($e['jours'] < $e['jours_mois'])({{ \App\Domaine\Socle\Support\Redaction::nombre((int) $e['jours'], 'jour') }} sur {{ $e['jours_mois'] }})@endif</td>
                 <td class="nombre">{{ $fcfa($e['salaire_base']) }}</td><td></td><td class="nombre">{{ $fcfa($e['base_due']) }}</td><td></td>
             </tr>
             @foreach ($e['primes'] as $p)
-                <tr><td>{{ $p['libelle'] }}{{ $p['type'] === 'transport' ? ' (transport)' : '' }}</td><td></td><td></td><td class="nombre">{{ $fcfa($p['montant']) }}</td><td></td></tr>
+                <tr><td>{{ $p['libelle'] }}{{ $p['type'] === 'transport' && ! str_contains(mb_strtolower($p['libelle']), 'transport') ? ' (indemnité de transport)' : '' }}</td><td></td><td></td><td class="nombre">{{ $fcfa($p['montant']) }}</td><td></td></tr>
             @endforeach
             <tr><th>Salaire brut</th><th></th><th></th><th class="nombre">{{ $fcfa($e['brut']) }}</th><th></th></tr>
             @if ($e['transport_exonere'] > 0)
@@ -46,12 +62,12 @@
             @foreach ($e['retenues'] as $r)
                 <tr><td>Retenue : {{ $r['libelle'] }}</td><td></td><td></td><td></td><td class="nombre">{{ $fcfa($r['montant']) }}</td></tr>
             @endforeach
-            <tr><th colspan="3">Net à payer</th><th class="nombre" colspan="2">{{ $fcfa($fiche->net) }}</th></tr>
+            <tr class="net"><th colspan="3">Net à payer</th><th class="nombre" colspan="2">{{ $fcfa($fiche->net) }}</th></tr>
         </tbody>
     </table>
 
-    <h2 style="font-size: 11pt; margin: 12pt 0 4pt;">Charges de l’employeur</h2>
-    <table class="liste">
+    <h2 style="font-size: 10.5pt; margin: 8pt 0 3pt;">Charges de l’employeur</h2>
+    <table class="liste charges">
         <thead><tr><th>Cotisation ou taxe</th><th class="nombre">Base</th><th class="nombre">Taux</th><th class="nombre">Montant</th></tr></thead>
         <tbody>
             @foreach ([
@@ -64,17 +80,20 @@
             ] as [$libelle, $base, $taux, $montant])
                 <tr><td>{{ $libelle }}</td><td class="nombre">{{ $fcfa($base) }}</td><td class="nombre">{{ str_replace('.', ',', $taux) }} %</td><td class="nombre">{{ $fcfa($montant) }}</td></tr>
             @endforeach
-            <tr><th colspan="3">Total des charges · coût total pour l’employeur {{ $fcfa($e['cout_total']) }}</th><th class="nombre">{{ $fcfa($e['charges_employeur']) }}</th></tr>
+            <tr><th colspan="3">Total des charges de l’employeur</th><th class="nombre">{{ $fcfa($e['charges_employeur']) }}</th></tr>
+            <tr><td colspan="3">Coût total pour l’employeur (salaire brut et charges)</td><td class="nombre">{{ $fcfa($e['cout_total']) }}</td></tr>
         </tbody>
     </table>
 
-    <table style="width: 100%; margin-top: 24pt;"><tr>
-        <td>
-            Validé le {{ $fiche->valide_le?->format('d/m/Y à H:i') }}<br>par {{ $directeur->nomComplet() }}
-            @if ($signature ?? null)
-                <div style="margin-top: 6pt; text-align: center; width: 60%;">@include('pdf.partiels.signature', ['signature' => $signature, 'cachet' => $cachet ?? null, 'titre' => '', 'nom' => '', 'hauteur' => 40])</div>
-            @endif
+    <table class="signatures" style="width: 100%; margin-top: 8pt;"><tr>
+        <td style="width: 50%; text-align: center; vertical-align: top;">
+            @include('pdf.partiels.signature', ['signature' => $signature ?? null, 'cachet' => $cachet ?? null, 'titre' => 'Pour l’établissement', 'nom' => $directeur->nomComplet(), 'hauteur' => 34])
+            <div class="discret" style="font-size: 8.5pt;">{{ $validee }} le {{ $fiche->valide_le?->format('d/m/Y à H\hi') }}</div>
         </td>
-        <td style="text-align: right;">Signature du salarié<br><br><br></td>
+        <td style="width: 50%; text-align: center; vertical-align: top;">
+            <div style="font-weight: 600;">{{ $signataire }}</div>
+            <div style="height: 34pt;"></div>
+            <div>{{ $fiche->personnel->nomComplet() }}</div>
+        </td>
     </tr></table>
 @endsection

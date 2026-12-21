@@ -3,7 +3,7 @@
      plusieurs supports, puis chacun avec le lecteur de la bibliothèque.
      Paramètres : $cours, $supports (liste de {support, url, texte} : CoursEnLigne::supportsALire). --}}
 @php
-    $icones = ['PDF' => 'document', 'Vidéo' => 'video', 'Son' => 'son', 'Image' => 'image', 'Texte' => 'document', 'Lien' => 'lien'];
+    $icones = \App\Domaine\Elearning\Modeles\Support::ICONES;
 @endphp
 @if (count($supports) > 1 || ($cours->contenu && count($supports) > 0))
     <nav aria-label="Dans ce cours" class="flex flex-col gap-2 rounded-panneau border border-trait bg-white p-4 shadow-pose">

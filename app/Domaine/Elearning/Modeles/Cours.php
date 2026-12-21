@@ -10,6 +10,7 @@ use App\Domaine\Pedagogie\Modeles\Niveau;
 use App\Domaine\Pedagogie\Modeles\Personnel;
 use App\Domaine\Socle\Concerns\AppartientAUneEntite;
 use App\Domaine\Socle\Concerns\Journalise;
+use App\Domaine\Socle\Support\FichierLisible;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -146,5 +147,40 @@ class Cours extends Model
     public function supports(): HasMany
     {
         return $this->hasMany(Support::class)->orderBy('ordre');
+    }
+
+    /**
+     * Ce que l'élève va trouver, annoncé avant d'ouvrir le cours (critique du 21/12/2026 : « 2 supports »
+     * ne disait rien) : « Leçon écrite », « PDF (340 ko) », « 2 vidéos (18,4 Mo) ». La taille est celle
+     * des fichiers, pour les familles qui comptent leurs données ; un lien n'en a pas.
+     *
+     * @return list<string>
+     */
+    public function contenus(): array
+    {
+        $contenus = trim((string) $this->contenu) !== '' ? ['Leçon écrite'] : [];
+        foreach ($this->supports->groupBy(fn (Support $s) => $s->nature()) as $nature => $supports) {
+            $nature = (string) $nature;
+            $nombre = $supports->count();
+            // Un sigle (PDF) ne prend ni minuscule ni pluriel.
+            $libelle = $nombre === 1 ? $nature : $nombre.' '.($nature === mb_strtoupper($nature) ? $nature : mb_strtolower($nature).'s');
+            $octets = (int) $supports->sum('fichier_taille');
+            $contenus[] = $libelle.($octets > 0 ? ' ('.FichierLisible::taille($octets).')' : '');
+        }
+
+        return $contenus;
+    }
+
+    /** Icône du cours : celle de son support le plus parlant (vidéo, son, PDF…), sinon la leçon écrite. */
+    public function icone(): string
+    {
+        $natures = $this->supports->map(fn (Support $s) => $s->nature());
+        foreach (Support::ICONES as $nature => $icone) {
+            if ($natures->contains($nature)) {
+                return $icone;
+            }
+        }
+
+        return $natures->isEmpty() ? 'cahier' : 'document';
     }
 }

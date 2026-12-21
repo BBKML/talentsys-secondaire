@@ -37,12 +37,12 @@
         <tr><th>Dépenses</th><td class="nombre">{{ $montant($rapport['total_depenses']) }}</td></tr>
         <tr><th>Solde (recettes moins dépenses)</th><td class="nombre"><strong>{{ $montant($rapport['solde']) }}</strong></td></tr>
     </table>
-    <p class="discret">{{ $rapport['operations'] }} opération(s) retenue(s) ; {{ $rapport['annulees'] }} annulée(s), non comptée(s). Les fonds du COGES sont tenus à part de la caisse de l’établissement.</p>
+    <p class="discret">{{ \App\Domaine\Socle\Support\Redaction::nombre((int) $rapport['operations'], 'opération retenue', 'opérations retenues') }}@if ($rapport['annulees'] > 0) ; {{ \App\Domaine\Socle\Support\Redaction::nombre((int) $rapport['annulees'], 'opération annulée, non comptée', 'opérations annulées, non comptées') }}@endif. Les fonds du COGES sont tenus à part de la caisse de l’établissement.</p>
 
     @if ($membres->isNotEmpty())
         <table style="width: 100%; margin-top: 24pt;"><tr>
             @foreach ($membres as $membre)
-                <td style="text-align: center; vertical-align: top;">{{ $membre->fonction->libelle() }}<br><br><br>{{ $membre->prenoms }} {{ $membre->nom }}</td>
+                <td style="text-align: center; vertical-align: top;"><strong>{{ $membre->fonction->libelle() }}</strong><div style="height: 40pt;"></div>{{ $membre->prenoms }} {{ $membre->nom }}</td>
             @endforeach
         </tr></table>
     @endif

@@ -16,7 +16,9 @@ use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Worksheet\PageSetup;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Throwable;
@@ -78,7 +80,12 @@ final class ImportConseil
                 ->setShowErrorMessage(false)->setSqref($colonne.'5:'.$colonne.$derniere);
         }
         $feuille->getStyle('A1')->getFont()->setBold(true)->setSize(13);
-        $feuille->getStyle('A4:K4')->getFont()->setBold(true);
+        // Intitulés comme les autres exports (Classeur::presenter), sans toucher aux cases relues à l'import.
+        $intitules = $feuille->getStyle('A4:K4');
+        $intitules->getFont()->setBold(true);
+        $intitules->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('E9EDF3');
+        $intitules->getAlignment()->setWrapText(true)->setVertical(Alignment::VERTICAL_CENTER);
+        $feuille->freezePane('A5');
         $feuille->getStyle('A4:K'.$derniere)->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
         $feuille->getStyle('J5:K'.$derniere)->getAlignment()->setWrapText(true);
         foreach (['A' => 14, 'B' => 30, 'C' => 9, 'D' => 6, 'E' => 18, 'F' => 13, 'G' => 13, 'H' => 13, 'I' => 9, 'J' => 40, 'K' => 30] as $colonne => $largeur) {

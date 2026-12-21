@@ -280,7 +280,22 @@ final class CoursEnLigne
      */
     public function pourEleve(Inscription $inscription): Collection
     {
-        return $this->deLaClasse($inscription)->with(['matiere', 'personnel', 'createur'])->withCount('supports')->orderByDesc('publie_le')->get();
+        return $this->deLaClasse($inscription)->with('matiere')->orderByDesc('publie_le')->get();
+    }
+
+    /**
+     * Cours en ligne d'une matière pour la classe de l'élève, dans l'ordre du programme : d'abord ceux que
+     * l'enseignant a rattachés à une leçon de la progression, puis les autres, du plus récent au plus ancien.
+     *
+     * @return Collection<int, Cours>
+     */
+    public function deLaMatiere(Inscription $inscription, int $matiereId): Collection
+    {
+        [$rattaches, $autres] = $this->deLaClasse($inscription)->where('matiere_id', $matiereId)
+            ->with(['supports', 'chapitre', 'personnel', 'createur'])->orderByDesc('publie_le')->orderByDesc('id')->get()
+            ->partition(fn (Cours $c) => $c->chapitre !== null);
+
+        return $rattaches->sortBy(fn (Cours $c) => [$c->chapitre->ordre ?? 0, $c->publie_le?->getTimestamp(), $c->id])->concat($autres)->values();
     }
 
     /** Un cours en ligne de la classe de l'élève, ou null (l'adresse est alors introuvable). */
@@ -399,12 +414,12 @@ final class CoursEnLigne
     }
 
     /**
-     * Pour qui gère tout l'e-learning : chaque matière de chaque classe de l'année, celles du
+     * Tout l'établissement : chaque matière de chaque classe de l'année, celles du
      * programme du niveau et de la série comme celles qui ont un enseignant affecté.
      *
      * @return list<array{cle: string, matiere_id: int, niveau_id: int, libelle: string, classes: array<int, string>}>
      */
-    private function groupesDeToutes(AnneeScolaire $annee): array
+    public function groupesDeToutes(AnneeScolaire $annee): array
     {
         $classes = Classe::query()->with('niveau')->where('annee_scolaire_id', $annee->id)->enService()->get()
             ->sortBy(fn (Classe $classe) => [$classe->niveau->ordre, $classe->nom]);

@@ -128,6 +128,7 @@ return [
     'conseils.rediger' => ['module' => 'conseils', 'libelle' => 'Pointer les présences et rédiger les textes de la séance (secrétariat)'],
     'conseils.valider' => ['module' => 'conseils', 'libelle' => 'Vérifier et valider le procès-verbal du conseil de classe, l’archiver, y porter une correction motivée (président)'],
     'conseils.gerer' => ['module' => 'conseils', 'libelle' => 'Préparer, tenir, valider et publier les conseils de classe'],
+    'conseils.exporter' => ['module' => 'conseils', 'libelle' => 'Exporter le procès-verbal du conseil de classe (Excel)'],
     'bulletins.imprimer' => ['module' => 'eleves', 'libelle' => 'Imprimer les bulletins validés'],
     // L4-c — Professeur principal (« Ma classe ») et résultats officiels (EVA-13, EVA-14).
     'conseils.apprecier' => ['module' => 'ma-classe', 'libelle' => 'Suivre sa classe de professeur principal et y saisir l’appréciation générale'],

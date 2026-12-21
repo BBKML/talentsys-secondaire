@@ -2,6 +2,9 @@
 <x-ui.panneau titre="Rédaction du procès-verbal">
     <x-slot:actions>
         <x-ui.bouton variante="secondaire" :href="route('conseils.pv', $conseil->id)" target="_blank">Procès-verbal (PDF)</x-ui.bouton>
+        @can('conseils.exporter')
+            <x-ui.bouton variante="secondaire" :href="route('conseils.pv.excel', $conseil->id)">Procès-verbal (Excel)</x-ui.bouton>
+        @endcan
         <x-ui.bouton variante="secondaire" :href="route('conseils.fiches', $conseil->id)" target="_blank">Fiches individuelles</x-ui.bouton>
     </x-slot:actions>
     <div class="flex flex-col gap-4 px-5 pb-4 text-courant">

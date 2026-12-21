@@ -56,7 +56,7 @@
             </div>
             <div class="flex flex-col gap-0.5">
                 <dt class="text-sm text-texte-2">Adresse</dt>
-                <dd>@if ($entite->adresse){{ $entite->adresse }}@else<span class="text-attention">à compléter</span>@endif</dd>
+                <dd>@if ($entite->adresse || $entite->ville){{ collect([$entite->adresse, $entite->ville])->filter()->implode(', ') }}@else<span class="text-attention">à compléter</span>@endif</dd>
             </div>
             <div class="flex flex-col gap-0.5">
                 <dt class="text-sm text-texte-2">Numéro d'autorisation</dt>

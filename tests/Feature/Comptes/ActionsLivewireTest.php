@@ -272,9 +272,9 @@ class ActionsLivewireTest extends FeatureTestCase
         $censeur = $this->creerUtilisateur($entite, 'censeur');
         app(Parametres::class)->definir(Modules::ACTIVES, ['elearning'], $entite->id); // module « sur demande »
 
-        // Le suivi (droit « elearning.suivre », rétabli à chaque requête) voit les cartes des matières, sans rien créer.
+        // Le suivi (droit « elearning.suivre », rétabli à chaque requête) voit les cartes des niveaux, sans rien créer.
         $html = (string) $this->action($censeur, $entite, route('elearning'), 'elearning.cours-et-exercices', 'toutesLesMatieres')->assertOk()->json('components.0.effects.html');
-        $this->assertStringContainsString('Les matières apparaîtront ici dès que les enseignants', $html);
+        $this->assertStringContainsString('Les niveaux apparaîtront ici dès que les classes', $html);
         $this->assertStringNotContainsString('Nouveau cours', $html);
     }
 

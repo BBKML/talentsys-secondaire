@@ -5,6 +5,7 @@ namespace App\Domaine\Finances\Services;
 use App\Domaine\Finances\Modeles\Encaissement;
 use App\Domaine\Socle\Documents\Pdf;
 use App\Domaine\Socle\Modeles\Entite;
+use App\Domaine\Socle\Services\Signatures;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use SimpleSoftwareIO\QrCode\Facades\QrCode;
@@ -38,6 +39,8 @@ final class RecusPdf
             'montantEnLettres' => $this->montants->formater($recu->montant),
             'soldeRestant' => $situation['reste'] + $situation['arrieres'],
             'qr' => 'data:image/svg+xml;base64,'.base64_encode((string) QrCode::format('svg')->size(200)->margin(0)->errorCorrection('M')->generate($verification)),
+            // Critique des documents du 20/12/2026 : le cachet de l'établissement, s'il est déposé, à côté de la signature du caissier.
+            'cachet' => app(Signatures::class)->cachet($entite),
         ], papier: 'a5', numeroterPages: false);
 
         $nom = 'recu-'.preg_replace('/[^A-Za-z0-9-]+/', '-', $recu->numero_recu).'.pdf';

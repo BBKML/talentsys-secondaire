@@ -6,13 +6,15 @@ use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Evaluations\Modeles\Bulletin;
 use App\Domaine\Evaluations\Modeles\ConseilClasse;
 use App\Domaine\Evaluations\Services\Bulletins;
+use App\Domaine\Evaluations\Services\ProcesVerbalExcel;
 use App\Domaine\Evaluations\Services\ProcesVerbaux;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
+use App\Domaine\Socle\Modeles\Periode;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Bulletins (EVA-10) et procès-verbal du conseil (EVA-09), en PDF. */
+/** Bulletins (EVA-10) et procès-verbal du conseil (EVA-09), en PDF ; le procès-verbal aussi en Excel. */
 class BulletinsController extends Controller
 {
     /** Bulletins de la classe, tels que conservés à la validation du conseil. */
@@ -39,6 +41,33 @@ class BulletinsController extends Controller
         $fiche = $this->conseilConsultable($requete, $conseil, $procesVerbaux);
 
         return $this->pdf(fn () => $procesVerbaux->pdf($fiche), 'proces verbal '.$fiche->classe->nom.' '.$fiche->periode->libelle);
+    }
+
+    /** Le même procès-verbal en Excel (demande du 20/12/2026), pour reprendre ses tableaux. */
+    public function procesVerbalExcel(Request $requete, int $conseil, ProcesVerbaux $procesVerbaux, ProcesVerbalExcel $excel): Response
+    {
+        $fiche = $this->conseilConsultable($requete, $conseil, $procesVerbaux);
+        try {
+            $contenu = $excel->fichier($fiche);
+        } catch (RegleMetierException $erreur) {
+            abort(409, $erreur->getMessage());
+        }
+
+        return response($contenu, 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="'.Str::slug('proces verbal '.$fiche->classe->nom.' '.$fiche->periode->libelle).'.xlsx"',
+        ]);
+    }
+
+    /** Les procès-verbaux de toutes les classes d'une période (d'un niveau, au choix), en un seul PDF. */
+    public function procesVerbauxPeriode(Request $requete, int $periode, ProcesVerbaux $procesVerbaux): Response
+    {
+        $utilisateur = $requete->user();
+        abort_unless($utilisateur instanceof User && ($utilisateur->can('conseils.voir') || $utilisateur->can('conseils.gerer')), 403);
+        $fiche = Periode::query()->findOrFail($periode);
+        $niveau = $requete->integer('niveau') ?: null;
+
+        return $this->pdf(fn () => $procesVerbaux->recueil($fiche, $niveau), 'proces verbaux '.$fiche->libelle);
     }
 
     /** Fiches de décision individuelles : toute la classe, ou un élève. */

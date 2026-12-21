@@ -57,16 +57,19 @@ class ResultatsController extends Controller
                 'niveau' => $liste->first()->inscription->classe->niveau->libelle,
                 'lignes' => $honneur ? $statistiques->tableauHonneur($liste, $entiteId, $annuel) : $statistiques->palmares($liste, $entiteId),
             ])->values();
-        $titre = ($honneur ? 'Tableau d’honneur' : 'Palmarès').' · '.($periode->libelle ?? 'Année '.$annee->libelle);
+        // L'année est déjà dans l'en-tête : le titre ne la répète pas (critique des documents du 20/12/2026).
+        $titre = $honneur ? 'Tableau d’honneur' : 'Palmarès';
+        $sousTitre = $periode->libelle ?? 'Résultats de l’année';
 
         return $this->reponse($pdf->depuisVue('pdf.evaluations.classement', [
             'entite' => Entite::query()->findOrFail($entiteId),
             'annee' => $annee,
             'titre' => $titre,
+            'sousTitre' => $sousTitre,
             'parNiveau' => $parNiveau,
             'niveauFiltre' => $niveau ? Niveau::query()->find($niveau)->libelle ?? null : null,
             'honneur' => $honneur,
-        ]), $titre);
+        ]), $titre.' · '.($periode->libelle ?? 'Année '.$annee->libelle));
     }
 
     private function reponse(string $contenu, string $nom): Response

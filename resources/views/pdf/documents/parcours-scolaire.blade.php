@@ -13,7 +13,7 @@
                     <td style="border: 0.5pt solid #999; padding: 3pt 4pt;">{{ $ligne['classe'] }}@if ($ligne['serie'] && ! str_contains($ligne['classe'], $ligne['serie'])) ({{ $ligne['serie'] }})@endif</td>
                     <td style="border: 0.5pt solid #999; padding: 3pt 4pt; text-align: right;">{{ $ligne['moyenne'] ?? '—' }}</td>
                     <td style="border: 0.5pt solid #999; padding: 3pt 4pt; text-align: right;">{{ $ligne['rang'] ?? '—' }}</td>
-                    <td style="border: 0.5pt solid #999; padding: 3pt 4pt;">{{ $ligne['decision'] ?? '—' }}</td>
+                    <td style="border: 0.5pt solid #999; padding: 3pt 4pt;">{{ \App\Domaine\Socle\Support\Redaction::accorder($ligne['decision'] ?? '—', $eleve->sexe) }}</td>
                     <td style="border: 0.5pt solid #999; padding: 3pt 4pt;">{{ $ligne['examen'] ?? '—' }}</td>
                 </tr>
             @endforeach
