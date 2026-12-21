@@ -1,16 +1,38 @@
 @php
     $titres = ['notes' => 'Notes et bulletins', 'cours' => 'Cours et devoirs', 'en-ligne' => 'Cours en ligne', 'vie-scolaire' => 'Vie scolaire', 'paiements' => 'Paiements', 'clubs' => 'Clubs', 'dossier' => 'Dossier d’inscription', 'calendrier' => 'Calendrier', 'contacts' => 'Contacts utiles'];
+    // Cours en ligne : dans une matière, c'est elle le titre de la page (critique du 21/12/2026).
+    $matiereOuverte = $enLigne['matiere'] ?? null;
+    $titrePage = $matiereOuverte['libelle'] ?? $titres[$rubrique] ?? 'Notes';
+    $fondMatiere = \App\Domaine\Pedagogie\Support\IllustrationMatiere::fond(\App\Domaine\Pedagogie\Support\IllustrationMatiere::pour($titrePage));
 @endphp
 @extends('layouts.portail')
-@section('titre', ($titres[$rubrique] ?? 'Notes').' · '.$eleve->prenoms.' '.$eleve->nom)
+@section('titre', $titrePage.' · '.$eleve->prenoms.' '.$eleve->nom)
 @section('contenu')
     {{-- Une rubrique par page (refonte UX) : le menu latéral ou les onglets du bas changent de rubrique. --}}
-    <div class="flex flex-wrap items-center gap-4">
-        <x-ui.photo-eleve :eleve="$eleve" :portail="true" taille="size-12" texte="text-intertitre" />
-        <div class="flex min-w-0 flex-col gap-0.5">
-            <p class="text-sm font-medium text-texte-2">{{ $eleve->prenoms }} {{ $eleve->nom }} · {{ $inscription->classe->nom }} · {{ $inscription->anneeScolaire->libelle }} · matricule {{ $eleve->matricule }}</p>
-            <h1 class="text-titre leading-8 font-semibold tracking-[-0.01em]">{{ $titres[$rubrique] }}</h1>
-        </div>
+    <div class="flex flex-col gap-2">
+        @if ($matiereOuverte !== null)
+            <a href="{{ route('portail.enfant', ['eleve' => $eleve->id, 'rubrique' => 'en-ligne']) }}" class="inline-flex min-h-11 w-fit items-center gap-1.5 text-courant font-medium text-encre-700 no-underline hover:underline">
+                <x-ui.icone nom="chevron-gauche" taille="size-4" />Toutes les matières
+            </a>
+        @endif
+        @if ($matiereOuverte !== null)
+            {{-- En haut de la matière, son illustration, sur le même fond que la carte où l'on vient de toucher. --}}
+            <div class="flex items-center gap-4 rounded-panneau p-3 sm:p-4 {{ $fondMatiere }}">
+                <x-ui.illustration-matiere :matiere="$matiereOuverte['libelle']" taille="size-24 sm:size-32" class="border-4 border-white" />
+                <div class="flex min-w-0 flex-col gap-1">
+                    <p class="text-sm font-medium text-texte-2">{{ $eleve->prenoms }} {{ $eleve->nom }} · {{ $inscription->classe->nom }}</p>
+                    <h1 class="text-titre leading-8 font-semibold tracking-[-0.01em] text-balance">{{ $titrePage }}</h1>
+                </div>
+            </div>
+        @else
+            <div class="flex flex-wrap items-center gap-4">
+                <x-ui.photo-eleve :eleve="$eleve" :portail="true" taille="size-12" texte="text-intertitre" />
+                <div class="flex min-w-0 flex-col gap-0.5">
+                    <p class="text-sm font-medium text-texte-2">{{ $eleve->prenoms }} {{ $eleve->nom }} · {{ $inscription->classe->nom }}@if ($rubrique !== 'en-ligne') · {{ $inscription->anneeScolaire->libelle }} · matricule {{ $eleve->matricule }}@endif</p>
+                    <h1 class="text-titre leading-8 font-semibold tracking-[-0.01em]">{{ $titrePage }}</h1>
+                </div>
+            </div>
+        @endif
     </div>
 
     @if ($rubrique === 'notes')
@@ -159,7 +181,6 @@
          cours, tout se mélangeait) ; ce qui est à faire reste en tête, toutes matières. Sans JavaScript. --}}
     @php
         $lienRubrique = 'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-champ border border-trait-fort bg-white px-4 font-semibold text-texte no-underline hover:bg-survol';
-        $matiereOuverte = $enLigne['matiere'];
         $lienEnLigne = fn (?int $matiere = null) => route('portail.enfant', array_filter(['eleve' => $eleve->id, 'rubrique' => 'en-ligne', 'matiere' => $matiere]));
         $actionExercice = fn (array $ligne) => match (true) {
             ! $ligne['commence'] => 'Voir',
@@ -208,7 +229,7 @@
                     @foreach ($enLigne['matieres'] as $carteMatiere)
                         <li>
                             <a href="{{ $lienEnLigne($carteMatiere['id']) }}" class="group flex h-full items-start gap-3 rounded-panneau border border-trait bg-white p-4 text-texte no-underline shadow-pose transition hover:border-encre-300 hover:shadow-[0_4px_14px_rgb(23_28_38/0.08)]">
-                                <span class="flex size-12 shrink-0 items-center justify-center rounded-champ bg-encre-50 text-intertitre font-bold text-encre-700" aria-hidden="true">{{ $carteMatiere['sigle'] }}</span>
+                                <x-ui.illustration-matiere :matiere="$carteMatiere['libelle']" />
                                 <span class="flex min-w-0 flex-1 flex-col gap-1">
                                     <span class="text-intertitre leading-6 font-semibold">{{ $carteMatiere['libelle'] }}</span>
                                     <span class="text-sm text-texte-2">{{ $carteMatiere['cours'] }} cours · {{ $carteMatiere['exercices'] }} exercice{{ $carteMatiere['exercices'] > 1 ? 's' : '' }}</span>
@@ -229,16 +250,9 @@
             </section>
         @endif
     @else
-        <div class="flex flex-col gap-1">
-            <a href="{{ $lienEnLigne() }}" class="inline-flex min-h-11 w-fit items-center gap-1.5 text-courant font-medium text-encre-700 no-underline hover:underline">
-                <x-ui.icone nom="chevron-gauche" taille="size-4" />Toutes les matières
-            </a>
-            <h2 class="text-fenetre font-semibold">{{ $matiereOuverte['libelle'] }}</h2>
-        </div>
-
         @if ($enLigne['exercices']->isNotEmpty())
             <section class="flex flex-col gap-3 rounded-panneau border border-trait bg-white p-5 shadow-pose">
-                <h3 class="text-intertitre leading-7 font-semibold">Exercices</h3>
+                <h2 class="text-intertitre leading-7 font-semibold">Exercices</h2>
                 <ul class="flex flex-col divide-y divide-trait-doux">
                     @foreach ($enLigne['exercices'] as $ligne)
                         @php
@@ -273,16 +287,46 @@
         @endif
 
         @if ($enLigne['cours']->isNotEmpty())
-            <section class="flex flex-col gap-3 rounded-panneau border border-trait bg-white p-5 shadow-pose">
-                <h3 class="text-intertitre leading-7 font-semibold">Cours</h3>
+            {{-- Toute la ligne ouvre le cours ; ce qu'il contient, son poids et ce qui est nouveau se lisent avant de l'ouvrir. --}}
+            <section class="flex flex-col gap-2 rounded-panneau border border-trait bg-white p-5 shadow-pose">
+                <div class="flex flex-wrap items-baseline justify-between gap-x-3">
+                    <h2 class="text-intertitre leading-7 font-semibold">Cours</h2>
+                    <span class="text-sm text-texte-2">{{ $enLigne['cours']->count() }} cours</span>
+                </div>
                 <ul class="flex flex-col divide-y divide-trait-doux">
                     @foreach ($enLigne['cours'] as $coursLigne)
-                        <li class="flex flex-wrap items-center justify-between gap-3 py-3">
-                            <div class="flex min-w-0 flex-col gap-0.5 text-courant">
-                                <span class="font-semibold">{{ $coursLigne->titre }}</span>
-                                <span class="text-sm text-texte-2">Mis en ligne le {{ $coursLigne->publie_le->translatedFormat('j F') }}@if ($coursLigne->supports_count > 0) · {{ $coursLigne->supports_count }} support{{ $coursLigne->supports_count > 1 ? 's' : '' }}@endif</span>
-                            </div>
-                            <a href="{{ route('portail.elearning.cours', ['eleve' => $eleve->id, 'cours' => $coursLigne->id]) }}" class="{{ $lienRubrique }}">Ouvrir le cours</a>
+                        @php
+                            $exercicesLies = $enLigne['par_cours']->get($coursLigne->id);
+                            $vignette = $enLigne['vignettes'][$coursLigne->id] ?? null;
+                        @endphp
+                        <li>
+                            <a href="{{ route('portail.elearning.cours', ['eleve' => $eleve->id, 'cours' => $coursLigne->id]) }}" class="group -mx-3 flex items-center gap-4 rounded-champ px-3 py-4 text-courant text-texte no-underline transition-colors hover:bg-survol">
+                                @if ($vignette !== null)
+                                    {{-- Le dessin distingue les leçons ; la pastille garde ce qu'elle annonçait : vidéo, son, PDF, leçon écrite. --}}
+                                    <span class="relative shrink-0" aria-hidden="true">
+                                        <x-ui.vignette-lecon :dessin="$vignette" :fond="$fondMatiere" />
+                                        <span class="absolute -right-1.5 -bottom-1.5 flex size-7 items-center justify-center rounded-full border border-trait bg-white text-encre-700"><x-ui.icone :nom="$coursLigne->icone()" taille="size-4" /></span>
+                                    </span>
+                                @else
+                                    <span class="flex size-16 shrink-0 items-center justify-center rounded-champ bg-encre-50 text-encre-700" aria-hidden="true"><x-ui.icone :nom="$coursLigne->icone()" taille="size-7" /></span>
+                                @endif
+                                <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                                    <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                        <span class="min-w-0 font-semibold break-words group-hover:text-encre-700">{{ $coursLigne->titre }}</span>
+                                        @if (\App\Domaine\Elearning\Services\MatieresEnLigne::estNouveau($coursLigne))
+                                            <span class="inline-flex h-6 items-center rounded-full bg-encre-50 px-2.5 text-sm font-semibold text-encre-700">Nouveau</span>
+                                        @endif
+                                    </span>
+                                    <span class="text-sm">{{ implode(' · ', $coursLigne->contenus()) }}</span>
+                                    <span class="text-sm text-texte-2">{{ $coursLigne->auteur() }} · <span class="whitespace-nowrap">le {{ $coursLigne->publie_le->translatedFormat('j F') }}</span></span>
+                                    @if ($exercicesLies !== null && $exercicesLies['a_faire'] > 0)
+                                        <span class="text-sm font-semibold text-ocre-700">{{ $exercicesLies['a_faire'] }} exercice{{ $exercicesLies['a_faire'] > 1 ? 's' : '' }} à faire</span>
+                                    @elseif ($exercicesLies !== null)
+                                        <span class="text-sm text-texte-2">{{ $exercicesLies['total'] }} exercice{{ $exercicesLies['total'] > 1 ? 's' : '' }}</span>
+                                    @endif
+                                </span>
+                                <x-ui.icone nom="chevron-droite" class="text-texte-3 transition group-hover:translate-x-0.5 group-hover:text-encre-600" />
+                            </a>
                         </li>
                     @endforeach
                 </ul>

@@ -32,6 +32,8 @@ class LectureCours extends Component
         return view('livewire.elearning.lecture-cours', [
             'cours' => $cours,
             'etat' => $cours->etat(),
+            // Retour à la matière : dans son niveau, pour qui voit tout l'établissement.
+            'suivi' => $service->voitTout($this->utilisateur()),
             'modifiable' => $service->peutModifier($this->utilisateur(), $cours),
             'supports' => $service->supportsALire($cours, fn ($support) => route('elearning.cours.fichier', ['cours' => $cours->id, 'support' => $support->id])),
             'exercices' => $cours->exercices()->orderBy('titre')->get(['id', 'titre', 'cours_id']),

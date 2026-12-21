@@ -14,12 +14,12 @@ roles: parent
 
 ## Étapes
 
-1. Ouvrez la carte de votre enfant, puis **Cours en ligne** (en bas de l'écran, touchez **Plus** si besoin). En haut, **À faire** rappelle les exercices pas encore faits, le plus pressé d'abord. En dessous, chaque matière a sa carte.
+1. Ouvrez la carte de votre enfant, puis **Cours en ligne** (en bas de l'écran, touchez **Plus** si besoin). En haut, **À faire** rappelle les exercices pas encore faits, le plus pressé d'abord. En dessous, chaque matière a sa carte et son dessin.
 
    ![Cours en ligne : à faire et matières](../images/partie-7/7-08-1.png)
 
-2. Touchez une matière pour voir ses cours et ses exercices.
-3. Touchez **Ouvrir le cours** pour le lire. Le texte de la leçon, les documents, les photos, les vidéos, les sons et les liens s'affichent les uns sous les autres, dans la page.
+2. Touchez une matière pour voir ses cours et ses exercices. Chaque cours a son dessin et annonce ce qu'il contient (leçon écrite, PDF, vidéo, son…) et la taille des fichiers. **Nouveau** signale un cours mis en ligne depuis moins de 7 jours.
+3. Touchez un cours pour le lire. Le texte de la leçon, les documents, les photos, les vidéos, les sons et les liens s'affichent les uns sous les autres, dans la page.
 4. Pour un exercice, touchez **Faire l'exercice** ; pour une interrogation, **Commencer l'interrogation** ; pour un devoir, **Rendre le devoir**.
 5. Répondez à toutes les questions. Selon la question :
    - cochez la ou les bonnes réponses (quand plusieurs sont justes, l'exercice le dit : cochez-les toutes) ;

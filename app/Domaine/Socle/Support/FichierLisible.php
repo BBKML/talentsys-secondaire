@@ -80,6 +80,14 @@ final class FichierLisible
         return ['fichier_chemin' => $chemin, 'fichier_nom' => $nom.'.'.$extension, 'fichier_taille' => $taille, 'fichier_type' => $type];
     }
 
+    /** Taille lisible par tous : « 340 ko », « 2,4 Mo ». */
+    public static function taille(int $octets): string
+    {
+        return $octets >= 1048576
+            ? number_format($octets / 1048576, 1, ',', ' ').' Mo'
+            : max(1, (int) round($octets / 1024)).' ko';
+    }
+
     /** Poids maximal de l'image d'une question d'exercice en ligne (figure, schéma, photo). */
     public const POIDS_MAXIMUM_IMAGE = 2 * 1024 * 1024;
 

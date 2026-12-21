@@ -12,6 +12,7 @@ use App\Domaine\Elearning\Services\MatieresEnLigne;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Support\FichierLisible;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
@@ -24,6 +25,8 @@ use Livewire\WithFileUploads;
  * leçons et ses exercices pour ses classes ; le censeur et le directeur suivent tout, sans modifier.
  * Demande du 18/12/2026 : l'écran s'ouvre sur les cartes des matières ; une carte ouvre les cours et
  * les exercices de la matière. Un cours porte un texte et plusieurs supports (fichiers et liens).
+ * Demande du 21/12/2026 : qui voit tout l'établissement (administration, directeur, censeur) choisit
+ * d'abord le niveau, puis la matière, et trouve alors la même liste que l'enseignant.
  * Toute écriture passe par les services CoursEnLigne et ExercicesEnLigne.
  */
 class CoursEtExercices extends Component
@@ -34,6 +37,10 @@ class CoursEtExercices extends Component
 
     #[Url]
     public string $onglet = 'cours';
+
+    /** Niveau ouvert, pour qui voit tout l'établissement ; null : les cartes des niveaux. */
+    #[Url(except: null)]
+    public ?int $niveau = null;
 
     /** Matière ouverte (carte choisie) ; null : les cartes des matières. */
     #[Url(except: null)]
@@ -85,9 +92,10 @@ class CoursEtExercices extends Component
         $this->onglet = array_key_exists($onglet, self::ONGLETS) ? $onglet : 'cours';
     }
 
-    /** Revenir aux cartes des matières. */
+    /** Revenir aux cartes (niveaux ou matières). */
     public function toutesLesMatieres(): void
     {
+        $this->niveau = null;
         $this->matiere = null;
         $this->classe = null;
         $this->onglet = 'cours';
@@ -97,8 +105,9 @@ class CoursEtExercices extends Component
     {
         abort_unless($this->peutPublier(), 403);
         $groupes = collect(app(CoursEnLigne::class)->groupesDe($this->utilisateur()));
-        // Dans une matière ouverte, le cours est d'abord proposé pour elle.
-        $premier = $groupes->firstWhere('matiere_id', $this->matiere) ?? $groupes->first();
+        // Dans une matière ou un niveau ouvert, le cours est d'abord proposé pour lui.
+        $duNiveau = $groupes->where('niveau_id', $this->niveau);
+        $premier = $duNiveau->firstWhere('matiere_id', $this->matiere) ?? $duNiveau->first() ?? $groupes->firstWhere('matiere_id', $this->matiere) ?? $groupes->first();
         $this->fiche = ['groupe' => $premier['cle'] ?? '', 'chapitre_id' => '', 'titre' => '', 'contenu' => ''];
         $this->classesChoisies = $premier !== null && count($premier['classes']) === 1 ? array_map('strval', array_keys($premier['classes'])) : [];
         $this->ouvrir(null);
@@ -233,8 +242,12 @@ class CoursEtExercices extends Component
         $groupes = $this->peutPublier() ? $cours->groupesDe($utilisateur) : [];
         $groupe = collect($groupes)->firstWhere('cle', (string) ($this->fiche['groupe'] ?? ''));
         $annee = AnneeScolaire::active();
-        $cartes = $matieres->pourEcran($utilisateur);
+        // Qui voit tout l'établissement choisit le niveau, puis la matière ; l'enseignant part de ses matières.
+        $niveaux = $suivi ? $matieres->niveaux($utilisateur) : [];
+        $niveau = $this->niveau !== null ? collect($niveaux)->firstWhere('id', $this->niveau) : null;
+        $cartes = $suivi ? ($niveau['matieres'] ?? []) : $matieres->pourEcran($utilisateur);
         $carte = $this->matiere !== null ? collect($cartes)->firstWhere('id', $this->matiere) : null;
+        $duNiveau = fn (Builder $requete) => $niveau !== null ? $requete->where('niveau_id', $niveau['id']) : $requete;
         $coursEnCours = $this->panneau && $this->coursEdite ? $cours->pourEcran($utilisateur)->with('supports')->find($this->coursEdite) : null;
 
         return view('livewire.elearning.cours-et-exercices', [
@@ -243,6 +256,8 @@ class CoursEtExercices extends Component
             'suivi' => $suivi,
             'groupes' => $groupes,
             'groupe' => $groupe,
+            'niveaux' => $niveaux,
+            'niveauOuvert' => $niveau,
             'cartes' => $cartes,
             'carte' => $carte,
             'lecons' => $this->panneau && $groupe !== null && $annee !== null
@@ -250,14 +265,14 @@ class CoursEtExercices extends Component
                 : collect(),
             'coursEnCours' => $coursEnCours,
             'listeCours' => $carte !== null && $this->onglet === 'cours'
-                ? $cours->pourEcran($utilisateur, $this->classe, $carte['id'])->with('supports')->withCount('exercices')->orderByDesc('updated_at')->limit(200)->get() : collect(),
+                ? $cours->pourEcran($utilisateur, $this->classe, $carte['id'])->tap($duNiveau)->with('supports')->withCount('exercices')->orderByDesc('updated_at')->limit(200)->get() : collect(),
             'listeExercices' => $carte !== null && $this->onglet === 'exercices'
-                ? $exercices->pourEcran($utilisateur, $this->classe, $carte['id'])->orderByDesc('updated_at')->limit(200)->get() : collect(),
-            'classesFiltre' => $carte !== null ? $matieres->classes($utilisateur, $carte['id']) : [],
+                ? $exercices->pourEcran($utilisateur, $this->classe, $carte['id'])->tap($duNiveau)->orderByDesc('updated_at')->limit(200)->get() : collect(),
+            'classesFiltre' => $niveau['classes'] ?? ($carte !== null ? $matieres->classes($utilisateur, $carte['id']) : []),
             'service' => $cours,
             'utilisateur' => $utilisateur,
             'maximumSupports' => Support::MAXIMUM,
-        ])->title($carte !== null ? $carte['libelle'].' · Cours en ligne' : 'Cours en ligne');
+        ])->title(implode(' · ', array_filter([$carte['libelle'] ?? null, $niveau['libelle'] ?? null, 'Cours en ligne'])));
     }
 
     private function ouvrir(?int $coursId): void

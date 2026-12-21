@@ -151,6 +151,10 @@ class DesignTest extends TestCase
             ['succes', 'succes-fond'], ['succes', 'blanc'], ['attention', 'attention-fond'], ['attention', 'blanc'],
             ['erreur', 'erreur-fond'], ['erreur', 'blanc'], ['blanc', 'erreur'], ['ocre-700', 'ocre-50'],
         ];
+        // Fonds des illustrations de matière : le nom de l'élève et le titre s'écrivent dessus.
+        foreach (array_filter(array_keys($couleurs), fn (string $c) => str_starts_with($c, 'matiere-')) as $fond) {
+            array_push($paires, ['texte', $fond], ['texte-2', $fond]);
+        }
         $faibles = [];
         foreach ($paires as [$texte, $fond]) {
             $rapport = self::contraste($couleurs[$texte], $couleurs[$fond]);

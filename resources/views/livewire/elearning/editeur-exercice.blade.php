@@ -21,12 +21,14 @@
         'copie' => 'L’élève fait le travail sur papier et en rend la photo ou le PDF (5 fichiers au plus) ; vous le notez dans « Résultats et copies ».',
     ];
     $matiereRetour = $exercice?->matiere ?? ($groupe !== null ? \App\Domaine\Pedagogie\Modeles\Matiere::query()->find($groupe['matiere_id']) : null);
+    // Retour à la matière : dans son niveau, pour qui voit tout l'établissement.
+    $niveauRetour = $suivi ? ($exercice?->niveau ?? ($groupe !== null ? \App\Domaine\Pedagogie\Modeles\Niveau::query()->find($groupe['niveau_id']) : null)) : null;
     $etatsCopie = ['juste' => ['Juste', 'succes'], 'partiel' => ['En partie', 'attention'], 'faux' => ['Faux', 'erreur'], 'attente' => ['À corriger', 'neutre']];
 @endphp
 <div class="flex flex-col gap-6">
     <div class="flex flex-col gap-3">
-        <a href="{{ route('elearning', array_filter(['matiere' => $matiereRetour?->id, 'onglet' => 'exercices'])) }}" wire:navigate class="inline-flex min-h-11 items-center gap-1.5 self-start text-courant font-medium text-texte-2 no-underline hover:text-encre-700">
-            <x-ui.icone nom="chevron-gauche" taille="size-4" />{{ $matiereRetour?->libelle ?? 'Cours en ligne' }}
+        <a href="{{ route('elearning', array_filter(['niveau' => $niveauRetour?->id, 'matiere' => $matiereRetour?->id, 'onglet' => 'exercices'])) }}" wire:navigate class="inline-flex min-h-11 items-center gap-1.5 self-start text-courant font-medium text-texte-2 no-underline hover:text-encre-700">
+            <x-ui.icone nom="chevron-gauche" taille="size-4" />{{ $matiereRetour?->libelle ?? 'Cours en ligne' }}{{ $niveauRetour !== null ? ' · '.$niveauRetour->libelle : '' }}
         </a>
         <x-ui.en-tete :titre="$exercice?->titre ?? $titresNouveaux[$nature]"
             :sous-titre="$exercice ? $exercice->niveau->libelle.' · '.$exercice->classes->sortBy('nom')->pluck('nom')->implode(', ').' · '.$exercice->auteur() : 'Choix multiple, réponse courte, calcul, rédaction ou copie à rendre, avec un barème par question : les élèves le font sur leur portail.'">

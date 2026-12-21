@@ -15,6 +15,7 @@ use App\Domaine\Finances\Enums\StatutEncaissement;
 use App\Domaine\Finances\Modeles\Encaissement;
 use App\Domaine\Finances\Services\ComptesEleves;
 use App\Domaine\Finances\Services\MontantEnLettres;
+use App\Domaine\Pedagogie\Support\VignetteLecon;
 use App\Domaine\Portail\Services\Annonces;
 use App\Domaine\Portail\Services\Portail;
 use App\Domaine\Portail\Support\MenuPortail;
@@ -101,22 +102,28 @@ class PortailController extends Controller
      * Rubrique « Cours en ligne » : les cartes des matières et ce qui est à faire ; avec une matière
      * choisie (parmi celles de sa classe), ses cours et ses exercices.
      *
-     * @return array<string, mixed> matieres (cartes), matiere (choisie ou null), cours, exercices, a_faire
+     * @return array<string, mixed> matieres (cartes), matiere (choisie ou null), cours, vignettes (par cours), exercices, a_faire,
+     *                              par_cours (exercices liés à chaque cours : total et à faire)
      */
     private function enLigne(Inscription $inscription, int $matiereId): array
     {
         $matieres = app(MatieresEnLigne::class)->pourEleve($inscription);
         $matiere = collect($matieres)->firstWhere('id', $matiereId);
         $exercices = collect(app(ExercicesEnLigne::class)->pourEleve($inscription));
+        $aFaire = fn (array $e) => ($e['ouvert'] || ! $e['commence']) && $e['essais_faits'] === 0;
+        $cours = $matiere !== null ? app(CoursEnLigne::class)->deLaMatiere($inscription, $matiere['id']) : collect();
 
         return [
             'matieres' => $matieres,
             'matiere' => $matiere,
-            'cours' => $matiere !== null ? app(CoursEnLigne::class)->pourEleve($inscription)->where('matiere_id', $matiere['id'])->values() : collect(),
+            'cours' => $cours,
+            'vignettes' => $matiere !== null ? VignetteLecon::pour($matiere['libelle'], $cours->pluck('titre', 'id')->all()) : [],
+            'par_cours' => $exercices->whereNotNull('exercice.cours_id')->groupBy('exercice.cours_id')
+                ->map(fn ($lies) => ['total' => $lies->count(), 'a_faire' => $lies->filter($aFaire)->count()]),
             'exercices' => $matiere !== null ? $exercices->filter(fn (array $e) => $e['exercice']->matiere_id === $matiere['id'])->values() : collect(),
             // À faire, toutes matières : épreuves ouvertes jamais faites et interrogations à venir, la plus
             // pressée d'abord (heure de début d'une interrogation à venir, sinon date limite).
-            'a_faire' => $exercices->filter(fn (array $e) => ($e['ouvert'] || ! $e['commence']) && $e['essais_faits'] === 0)
+            'a_faire' => $exercices->filter($aFaire)
                 ->sortBy(fn (array $e) => ! $e['commence'] && $e['exercice']->ouvre_le !== null ? $e['exercice']->ouvre_le->timestamp
                     : ($e['exercice']->date_limite !== null ? $e['exercice']->date_limite->timestamp : PHP_INT_MAX))->values(),
         ];

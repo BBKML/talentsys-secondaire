@@ -5,15 +5,18 @@
         'retire' => ['Retiré', 'attention'],
     ];
     $icones = ['PDF' => 'document', 'Vidéo' => 'video', 'Son' => 'son', 'Image' => 'image', 'Texte' => 'document', 'Lien' => 'lien'];
-    $sousTitre = $peutPublier
-        ? 'Choisissez une matière pour mettre en ligne vos leçons (texte, PDF, vidéo, son, liens) et vos exercices : vos élèves les retrouvent sur leur portail.'
-        : 'Les cours et les exercices que les enseignants mettent en ligne pour leurs classes, matière par matière, avec les résultats des élèves.';
+    $sousTitre = 'Choisissez une matière pour mettre en ligne vos leçons (texte, PDF, vidéo, son, liens) et vos exercices : vos élèves les retrouvent sur leur portail.';
     $peutCreer = $peutPublier && $groupes !== [];
+    $contexte = array_filter(['niveau' => $niveauOuvert['id'] ?? null, 'matiere' => $carte['id'] ?? null]);
     $classeOnglet = fn (bool $actif) => '-mb-px inline-flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-courant '.($actif ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte');
     $classeChamp = 'rounded-champ border border-trait-fort px-3 py-2 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none';
 @endphp
 <div class="flex flex-col gap-6">
-    @if ($carte === null)
+    @if ($suivi && $niveauOuvert === null)
+        @include('livewire.elearning.partiels.cartes-niveaux')
+    @elseif ($suivi && $carte === null)
+        @include('livewire.elearning.partiels.matieres-du-niveau')
+    @elseif ($carte === null)
         {{-- Cartes des matières (demande du 18/12/2026) : une carte par matière, ses cours et ses exercices dedans. --}}
         <x-ui.en-tete titre="Cours en ligne" :sous-titre="$sousTitre">
             @if ($peutCreer)
@@ -35,56 +38,26 @@
         @else
             <ul class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-label="Matières">
                 @foreach ($cartes as $c)
-                    @php $vide = $c['cours'] === 0 && $c['exercices'] === 0; @endphp
-                    <li wire:key="matiere-{{ $c['id'] }}">
-                        <a href="{{ route('elearning', ['matiere' => $c['id']]) }}" wire:navigate
-                            class="group flex h-full flex-col gap-4 rounded-panneau border border-trait bg-white p-5 text-texte no-underline shadow-pose transition hover:border-encre-300 hover:shadow-[0_4px_14px_rgb(23_28_38/0.08)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-encre-600">
-                            <span class="flex items-start gap-3">
-                                <span class="flex size-12 shrink-0 items-center justify-center rounded-champ {{ $vide ? 'bg-discret text-texte-2' : 'bg-encre-50 text-encre-700' }} text-intertitre font-bold" aria-hidden="true">{{ $c['sigle'] }}</span>
-                                <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-                                    <span class="text-intertitre leading-6 font-semibold">{{ $c['libelle'] }}</span>
-                                    <span class="text-sm text-texte-2">{{ $c['niveaux'] !== [] ? implode(', ', $c['niveaux']) : 'Aucun niveau' }}</span>
-                                </span>
-                                <x-ui.icone nom="chevron-droite" class="mt-1 text-texte-3 transition group-hover:translate-x-0.5 group-hover:text-encre-600" />
-                            </span>
-                            <span class="grid grid-cols-2 gap-2">
-                                <span class="flex flex-col rounded-champ bg-survol px-3 py-2">
-                                    <span class="text-valeur font-semibold tabular-nums">{{ $c['cours'] }}</span>
-                                    <span class="text-sm text-texte-2">cours{{ $c['cours'] > 0 ? ' · '.$c['en_ligne'].' en ligne' : '' }}</span>
-                                </span>
-                                <span class="flex flex-col rounded-champ bg-survol px-3 py-2">
-                                    <span class="text-valeur font-semibold tabular-nums">{{ $c['exercices'] }}</span>
-                                    <span class="text-sm text-texte-2">exercice{{ $c['exercices'] > 1 ? 's' : '' }}</span>
-                                </span>
-                            </span>
-                            @if ($c['a_corriger'] > 0)
-                                <span class="inline-flex items-center gap-2 self-start rounded-full bg-ocre-50 px-2.5 py-0.5 text-sm font-semibold text-ocre-700">
-                                    <span class="size-2 rounded-full bg-ocre-500" aria-hidden="true"></span>{{ $c['a_corriger'] }} copie{{ $c['a_corriger'] > 1 ? 's' : '' }} à corriger
-                                </span>
-                            @elseif ($vide)
-                                <span class="text-sm text-texte-2">Rien encore : ouvrez la matière pour ajouter un cours.</span>
-                            @endif
-                        </a>
-                    </li>
+                    @include('livewire.elearning.partiels.carte-matiere')
                 @endforeach
             </ul>
         @endif
     @else
         {{-- Une matière ouverte : ses cours et ses exercices. --}}
         <div class="flex flex-col gap-3">
-            <a href="{{ route('elearning') }}" wire:navigate class="inline-flex min-h-11 items-center gap-1.5 self-start text-courant font-medium text-texte-2 no-underline hover:text-encre-700">
-                <x-ui.icone nom="chevron-gauche" taille="size-4" />Toutes les matières
+            <a href="{{ route('elearning', array_filter(['niveau' => $niveauOuvert['id'] ?? null])) }}" wire:navigate class="inline-flex min-h-11 items-center gap-1.5 self-start text-courant font-medium text-texte-2 no-underline hover:text-encre-700">
+                <x-ui.icone nom="chevron-gauche" taille="size-4" />{{ $niveauOuvert !== null ? 'Matières de '.mb_strtolower($niveauOuvert['libelle']) : 'Toutes les matières' }}
             </a>
-            <x-ui.en-tete :titre="$carte['libelle']" :sous-titre="($carte['niveaux'] !== [] ? implode(', ', $carte['niveaux']).' · ' : '').$carte['cours'].' cours, '.$carte['exercices'].' exercice'.($carte['exercices'] > 1 ? 's' : '')">
+            <x-ui.en-tete :titre="$carte['libelle']" :sous-titre="($niveauOuvert !== null || $carte['niveaux'] !== [] ? implode(', ', $carte['niveaux'] ?? [$niveauOuvert['libelle']]).' · ' : '').$carte['cours'].' cours, '.$carte['exercices'].' exercice'.($carte['exercices'] > 1 ? 's' : '')">
                 @if ($peutCreer)
                     <x-slot:actions>
                         @if ($onglet === 'cours')
                             <x-ui.bouton icone="plus" wire:click="nouveauCours">Nouveau cours</x-ui.bouton>
                         @else
                             {{-- La nature se choisit aussi dans l'éditeur ; ces raccourcis la cochent d'avance. --}}
-                            <x-ui.bouton variante="secondaire" icone="horloge" :href="route('elearning.exercice.nouveau', ['matiere' => $carte['id'], 'nature' => 'interrogation'])" wire:navigate>Nouvelle interrogation</x-ui.bouton>
-                            <x-ui.bouton variante="secondaire" icone="document" :href="route('elearning.exercice.nouveau', ['matiere' => $carte['id'], 'nature' => 'devoir'])" wire:navigate>Nouveau devoir</x-ui.bouton>
-                            <x-ui.bouton icone="plus" :href="route('elearning.exercice.nouveau', ['matiere' => $carte['id']])" wire:navigate>Nouvel exercice</x-ui.bouton>
+                            <x-ui.bouton variante="secondaire" icone="horloge" :href="route('elearning.exercice.nouveau', $contexte + ['nature' => 'interrogation'])" wire:navigate>Nouvelle interrogation</x-ui.bouton>
+                            <x-ui.bouton variante="secondaire" icone="document" :href="route('elearning.exercice.nouveau', $contexte + ['nature' => 'devoir'])" wire:navigate>Nouveau devoir</x-ui.bouton>
+                            <x-ui.bouton icone="plus" :href="route('elearning.exercice.nouveau', $contexte)" wire:navigate>Nouvel exercice</x-ui.bouton>
                         @endif
                     </x-slot:actions>
                 @endif
@@ -120,39 +93,7 @@
                 @else
                     <ul class="flex flex-col divide-y divide-trait-doux">
                         @foreach ($listeCours as $ligne)
-                            @php
-                                [$libelleEtat, $ton] = $etats[$ligne->etat()];
-                                $modifiable = $peutPublier && $service->peutModifier($utilisateur, $ligne, $groupes);
-                                $natures = $ligne->supports->map(fn ($s) => $s->nature())->countBy();
-                            @endphp
-                            <li wire:key="cours-{{ $ligne->id }}" class="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4">
-                                <div class="flex min-w-0 flex-1 flex-col gap-1">
-                                    <a href="{{ route('elearning.cours', $ligne->id) }}" wire:navigate class="text-courant font-semibold text-texte">{{ $ligne->titre }}</a>
-                                    <span class="text-sm text-texte-2">{{ $ligne->niveau->libelle }} · {{ $ligne->classes->sortBy('nom')->pluck('nom')->implode(', ') }} · {{ $ligne->auteur() }}@if ($ligne->exercices_count > 0) · {{ $ligne->exercices_count }} exercice{{ $ligne->exercices_count > 1 ? 's' : '' }}@endif</span>
-                                    <span class="flex flex-wrap items-center gap-1.5">
-                                        <x-ui.etiquette :ton="$ton">{{ $libelleEtat }}@if ($ligne->publie_le && ! $ligne->retire_le) depuis le {{ $ligne->publie_le->format('d/m') }}@endif</x-ui.etiquette>
-                                        @if ($ligne->contenu)
-                                            <span class="inline-flex h-6 items-center gap-1 rounded-full border border-trait px-2 text-sm text-texte-2"><x-ui.icone nom="cahier" taille="size-3.5" />Texte</span>
-                                        @endif
-                                        @foreach ($natures as $nature => $nombre)
-                                            <span class="inline-flex h-6 items-center gap-1 rounded-full border border-trait px-2 text-sm text-texte-2"><x-ui.icone :nom="$icones[$nature] ?? 'document'" taille="size-3.5" />{{ $nombre > 1 ? $nombre.' × ' : '' }}{{ $nature }}</span>
-                                        @endforeach
-                                    </span>
-                                </div>
-                                @if ($modifiable)
-                                    <div class="flex shrink-0 items-center gap-1">
-                                        <x-ui.bouton variante="discret" class="h-9 px-2.5" wire:click="editerCours({{ $ligne->id }})">Modifier</x-ui.bouton>
-                                        @if ($ligne->etat() === 'en_ligne')
-                                            <x-ui.confirmation titre="Retirer « {{ $ligne->titre }} » du portail ?" confirmer="Retirer" action="retirerCours({{ $ligne->id }})">
-                                                <x-slot:declencheur><x-ui.bouton variante="discret" class="h-9 px-2.5">Retirer</x-ui.bouton></x-slot:declencheur>
-                                                Les élèves ne le verront plus. Rien n’est effacé : vous pourrez le remettre en ligne.
-                                            </x-ui.confirmation>
-                                        @else
-                                            <x-ui.bouton variante="secondaire" class="h-9 px-3" wire:click="publierCours({{ $ligne->id }})">Mettre en ligne</x-ui.bouton>
-                                        @endif
-                                    </div>
-                                @endif
-                            </li>
+                            @include('livewire.elearning.partiels.ligne-cours', ['avecNiveau' => $niveauOuvert === null])
                         @endforeach
                     </ul>
                 @endif
@@ -164,45 +105,7 @@
                 @else
                     <ul class="flex flex-col divide-y divide-trait-doux">
                         @foreach ($listeExercices as $ligne)
-                            @php
-                                [$libelleEtat, $ton] = $etats[$ligne->etat()];
-                                $modifiable = $peutPublier && $service->peutModifier($utilisateur, $ligne, $groupes);
-                                $aCorriger = (int) $ligne->a_corriger_count;
-                            @endphp
-                            <li wire:key="exercice-{{ $ligne->id }}" class="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4">
-                                <div class="flex min-w-0 flex-1 flex-col gap-1">
-                                    <a href="{{ route('elearning.exercice', $ligne->id) }}" wire:navigate class="text-courant font-semibold text-texte">{{ $ligne->titre }}</a>
-                                    <span class="text-sm text-texte-2">{{ $ligne->niveau->libelle }} · {{ $ligne->classes->sortBy('nom')->pluck('nom')->implode(', ') }} · {{ $ligne->questions_count }} question{{ $ligne->questions_count > 1 ? 's' : '' }} · {{ $ligne->auteur() }}</span>
-                                    <span class="flex flex-wrap items-center gap-1.5">
-                                        <x-ui.etiquette :ton="$ton">{{ $libelleEtat }}</x-ui.etiquette>
-                                        @if ($ligne->notee())
-                                            <span class="inline-flex items-center gap-1 text-sm font-medium text-encre-700"><x-ui.icone :nom="$ligne->nature === 'interrogation' ? 'horloge' : 'document'" taille="size-4" />{{ $ligne->nature === 'interrogation' ? 'Interrogation' : 'Devoir' }}</span>
-                                        @endif
-                                        @if ($ligne->nature === 'interrogation')
-                                            <span class="text-sm text-texte-2">le {{ $ligne->ouvre_le?->format('d/m') }} de {{ $ligne->ouvre_le?->format('H\hi') }} à {{ $ligne->date_limite?->format('H\hi') }}</span>
-                                        @elseif ($ligne->date_limite)
-                                            <span class="text-sm text-texte-2">{{ $ligne->nature === 'devoir' ? 'à rendre avant le' : 'jusqu’au' }} {{ $ligne->date_limite->format('d/m à H\hi') }}</span>
-                                        @endif
-                                        <span class="text-sm text-texte-2">· {{ $ligne->tentatives_count }} {{ $ligne->notee() ? 'copie'.($ligne->tentatives_count > 1 ? 's' : '').' rendue'.($ligne->tentatives_count > 1 ? 's' : '') : 'essai'.($ligne->tentatives_count > 1 ? 's' : '').' d’élèves' }}</span>
-                                        @if ($aCorriger > 0)
-                                            <span class="inline-flex h-6 items-center rounded-full bg-ocre-50 px-2.5 text-sm font-semibold text-ocre-700">{{ $aCorriger }} à corriger</span>
-                                        @endif
-                                    </span>
-                                </div>
-                                <div class="flex shrink-0 items-center gap-1">
-                                    <x-ui.bouton variante="discret" class="h-9 px-2.5" :href="route('elearning.exercice', ['exercice' => $ligne->id, 'onglet' => 'resultats'])" wire:navigate>{{ $aCorriger > 0 && $modifiable ? 'Corriger' : 'Résultats' }}</x-ui.bouton>
-                                    @if ($modifiable)
-                                        @if ($ligne->etat() === 'en_ligne')
-                                            <x-ui.confirmation titre="Retirer « {{ $ligne->titre }} » du portail ?" confirmer="Retirer" action="retirerExercice({{ $ligne->id }})">
-                                                <x-slot:declencheur><x-ui.bouton variante="discret" class="h-9 px-2.5">Retirer</x-ui.bouton></x-slot:declencheur>
-                                                Les élèves ne pourront plus le faire. Les notes déjà obtenues restent.
-                                            </x-ui.confirmation>
-                                        @else
-                                            <x-ui.bouton variante="secondaire" class="h-9 px-3" wire:click="publierExercice({{ $ligne->id }})">Mettre en ligne</x-ui.bouton>
-                                        @endif
-                                    @endif
-                                </div>
-                            </li>
+                            @include('livewire.elearning.partiels.ligne-exercice', ['avecNiveau' => $niveauOuvert === null])
                         @endforeach
                     </ul>
                 @endif

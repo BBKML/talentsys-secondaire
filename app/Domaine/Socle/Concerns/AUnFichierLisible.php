@@ -20,13 +20,7 @@ trait AUnFichierLisible
     /** Taille du fichier lisible par tous (« 2,4 Mo »). */
     public function tailleLisible(): ?string
     {
-        if ($this->fichier_taille === null) {
-            return null;
-        }
-
-        return $this->fichier_taille >= 1048576
-            ? number_format($this->fichier_taille / 1048576, 1, ',', ' ').' Mo'
-            : max(1, (int) round($this->fichier_taille / 1024)).' ko';
+        return $this->fichier_taille === null ? null : FichierLisible::taille($this->fichier_taille);
     }
 
     /** Extension du fichier, en majuscules (« PDF »), pour l'annoncer avant le téléchargement. */

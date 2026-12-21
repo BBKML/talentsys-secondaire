@@ -5,8 +5,8 @@
 <div class="flex flex-col gap-5">
     {{-- Cours en ligne vu par le personnel : le même lecteur que le portail des élèves. --}}
     <div class="flex flex-col gap-2">
-        <a href="{{ route('elearning', ['matiere' => $cours->matiere_id]) }}" wire:navigate class="inline-flex min-h-10 w-fit items-center gap-1.5 text-courant font-medium text-encre-700 no-underline hover:underline">
-            <x-ui.icone nom="chevron-gauche" taille="size-4" />{{ $cours->matiere->libelle }}
+        <a href="{{ route('elearning', array_filter(['niveau' => $suivi ? $cours->niveau_id : null, 'matiere' => $cours->matiere_id])) }}" wire:navigate class="inline-flex min-h-10 w-fit items-center gap-1.5 text-courant font-medium text-encre-700 no-underline hover:underline">
+            <x-ui.icone nom="chevron-gauche" taille="size-4" />{{ $cours->matiere->libelle }}{{ $suivi ? ' · '.$cours->niveau->libelle : '' }}
         </a>
         <h1 class="text-titre leading-8 font-semibold tracking-[-0.01em]">{{ $cours->titre }}</h1>
         <p class="text-courant text-texte-2">{{ collect([$cours->matiere->libelle.' · '.$cours->niveau->libelle, $cours->classes->sortBy('nom')->pluck('nom')->implode(', '), $cours->chapitre ? 'Leçon : '.$cours->chapitre->titre : null, $cours->auteur()])->filter()->implode(' · ') }}</p>

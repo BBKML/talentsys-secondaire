@@ -15,8 +15,10 @@ roles: enseignant, administrateur, censeur, directeur
 
 ## Étapes
 
-1. Dans le menu, cliquez sur **Cours en ligne** (rubrique **Aussi** si le menu est plein). Chaque matière a sa carte, avec le nombre de cours, d'exercices et de copies à corriger. L'enseignant y voit aussi ses matières encore vides.
-2. Cliquez sur une matière, puis sur **Nouveau cours**.
+1. Dans le menu, cliquez sur **Cours en ligne** (rubrique **Aussi** si le menu est plein).
+   - **Enseignant** : chaque matière a sa carte, avec le nombre de cours, d'exercices et de copies à corriger. Vos matières encore vides y sont aussi.
+   - **Administrateur, censeur, directeur** : chaque niveau a sa carte (Sixième, Cinquième…). Cliquez sur un niveau : chaque matière de son programme a sa carte, français d'abord, en gris quand elle est encore vide.
+2. Cliquez sur une matière : ses cours et ses exercices s'affichent, et **Classe** réduit la liste à une classe. Cliquez ensuite sur **Nouveau cours**.
 
    ![Écran Cours en ligne : les cartes des matières](../images/partie-8/8-11-1.png)
 
