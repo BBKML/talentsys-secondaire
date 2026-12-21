@@ -232,7 +232,7 @@
                     @if ($conseil->statut->value === 'valide' || ($retenus !== [] && $conseil->statut->value !== 'termine'))
                         <x-ui.confirmation titre="Publier les bulletins de la {{ $conseil->classe->nom }} ?" confirmer="Publier" action="publier">
                             <x-slot:declencheur><x-ui.bouton>Publier</x-ui.bouton></x-slot:declencheur>
-                            Les bulletins deviennent visibles pour les familles (portail des parents, lot L7).
+                            Les bulletins deviennent visibles pour les familles, sur le portail.
                         </x-ui.confirmation>
                     @endif
                 @endif

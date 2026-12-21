@@ -42,7 +42,6 @@ Vos appréciations figurent sur les bulletins. Votre observation et vos signalem
 
 ## ⚠️ Attention
 
-- Sur téléphone, dans la version 1.3, le bouton **Enregistrer** du panneau **Signaler** est caché sous la barre du bas (défaut D-23). Faites vos signalements sur un ordinateur.
 - Un signalement n'apparaît ni sur le bulletin ni sur le portail des parents.
 - Les observations se ferment à l'ouverture de la séance. Les appréciations ne changent plus après la clôture du conseil.
 

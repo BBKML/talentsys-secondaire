@@ -76,17 +76,17 @@ async function saisirNotes(navigateur, mdp) {
     await bureau.context().close();
     const page = await session(navigateur, 'enseignant', mdp, chemin, 'telephone');
     await capturer(page, `${P}/4-02-1.png`, { defiler: false, marques: [
-        { cible: cases(page).first(), n: 1, pastille: 'gauche' },
+        { cible: cases(page).first(), n: 2, pastille: 'gauche' },
     ] });
     await noter(page, ['12', '15,5', '9']);
     await cases(page).nth(3).scrollIntoViewIfNeeded();
     await capturer(page, `${P}/4-02-2.png`, { defiler: false, marques: [
-        { cible: cases(page).nth(1), n: 2, pastille: 'gauche' },
+        { cible: cases(page).nth(1), n: 3, pastille: 'gauche' },
     ] });
     const terminer = bouton(page.locator('main'), 'Terminer');
     await terminer.scrollIntoViewIfNeeded();
     await attendre(page, 400);
-    await capturer(page, `${P}/4-02-3.png`, { defiler: false, marques: [{ cible: terminer, n: 3, pastille: 'haut' }] });
+    await capturer(page, `${P}/4-02-3.png`, { defiler: false, marques: [{ cible: terminer, n: 4, pastille: 'haut' }] });
     await terminer.click();
     await attendre(page, 1500);
     await sansMessages(page);
@@ -107,9 +107,9 @@ async function absentDispense(navigateur, mdp) {
     await attendre(page, 1500);
     await page.locator('main tbody tr').first().scrollIntoViewIfNeeded();
     await capturer(page, `${P}/4-03-1.png`, { defiler: false, marques: [
-        { cible: cases(page).nth(0), n: 1, pastille: 'gauche' },
-        { cible: cases(page).nth(1), n: 2, pastille: 'gauche' },
-        { cible: ligne3.getByRole('button', { name: /^Dispensé/ }), n: 3, pastille: 'gauche' },
+        { cible: cases(page).nth(0), n: 2, pastille: 'gauche' },
+        { cible: cases(page).nth(1), n: 3, pastille: 'gauche' },
+        { cible: ligne3.getByRole('button', { name: /^Dispensé/ }), n: 4, pastille: 'gauche' },
     ] });
     await page.context().close();
     const ordi = await session(navigateur, 'enseignant', mdp, chemin);
@@ -131,8 +131,8 @@ async function corrigerNote(navigateur, mdp) {
     await attendre(page, 2000);
     const modifiee = page.locator('main tbody tr').nth(2).getByRole('button', { name: /Modifiée/ });
     await capturer(page, `${P}/4-04-1.png`, { zone: HAUT(600), defiler: false, marques: [
-        { cible: c, n: 1, pastille: 'gauche' },
-        { cible: modifiee, n: 2, pastille: 'droite' },
+        { cible: c, n: 2, pastille: 'gauche' },
+        { cible: modifiee, n: 4, pastille: 'droite' },
     ] });
     await modifiee.click();
     await attendre(page, 900);
@@ -147,10 +147,9 @@ async function releve(navigateur, mdp) {
     const lienReleve = main.getByRole('link', { name: 'Relevé de notes', exact: true }).first();
     const imprimer = bouton(main, 'Imprimer la classe');
     await capturer(page, `${P}/4-05-1.png`, { zone: HAUT(560), defiler: false, marques: [
-        { cible: id(main, 'cours'), n: 1, pastille: 'haut' },
-        { cible: id(main, 'periode'), n: 2, pastille: 'haut' },
-        { cible: lienReleve, n: 3, pastille: 'haut' },
-        { cible: imprimer, n: 4, pastille: 'haut' },
+        { cible: id(main, 'cours'), n: 2, pastille: 'haut' },
+        { cible: id(main, 'periode'), n: 3, pastille: 'haut' },
+        { cible: lienReleve, n: 4, pastille: 'haut' },
     ] });
     const adresse = await lienReleve.getAttribute('href');
     await capturerPdf(page, adresse, `${P}/4-05-resultat.png`, { hauteur: 900 });
@@ -187,8 +186,8 @@ async function suivi(navigateur, mdp) {
     await attendre(page, 900);
     const p = panneau(page);
     await capturer(page, `${P}/4-06-resultat.png`, { zone: p, marge: 0, defiler: false, marques: [
-        { cible: p.getByRole('link', { name: 'Ouvrir', exact: true }).first(), n: 5, pastille: 'gauche' },
-        { cible: p.getByRole('link', { name: 'Relevé de notes', exact: true }), n: 6, pastille: 'haut' },
+        { cible: p.getByRole('link', { name: 'Ouvrir', exact: true }).first(), n: null, pastille: 'gauche' },
+        { cible: p.getByRole('link', { name: 'Relevé de notes', exact: true }), n: null, pastille: 'haut' },
     ] });
     await page.context().close();
 }

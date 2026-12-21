@@ -139,6 +139,8 @@ class ParentsEtClubsForumTest extends ForumTestCase
         $this->get(route('portail.forum.groupe', ['groupe' => $groupe->id]))->assertOk()
             ->assertSee('Les parents de la classe, son professeur principal et son éducateur')
             ->assertSee('name="texte"', false)
+            ->assertSee('Les autres parents y répondent dans son fil')
+            ->assertDontSee('Vos camarades y répondent')
             ->assertDontSee('Le groupe des parents sert aux informations de la classe');
         $this->post(route('portail.forum.envoyer', ['groupe' => $groupe->id]), ['texte' => 'La réunion de rentrée est jeudi à 17 h.'])
             ->assertRedirect(route('portail.forum.groupe', ['groupe' => $groupe->id]));

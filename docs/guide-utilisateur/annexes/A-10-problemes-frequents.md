@@ -19,14 +19,8 @@ roles: tous
 - L'entrée n'existe pas du tout ? Votre rôle n'a pas ce droit (annexe A-12). Demandez à l'administrateur.
 - Le module est peut-être désactivé (fiche 1-14).
 
-## Sur téléphone
-
-- **Le bouton en bas d'un panneau ne répond pas** (Enregistrer, Proposer, Annuler) : dans la version 1.3, la barre du menu le recouvre (défaut D-23). Faites la démarche sur un ordinateur.
-
 ## Saisies
 
-- **Pas de bouton « Nouvelle dépense » ni « Nouveau passage »** : défaut D-25. Suivez les fiches 3-12 et 3-17.
-- **Le panneau « Annuler le document » s'ouvre tout seul** dans **Documents** : ne remplissez pas le motif et quittez l'écran (défaut D-28).
 - **Une note ne se modifie plus** : la période est verrouillée. Adressez-vous au censeur (fiche 4-04).
 - **Bibliothèque : « Choisissez la catégorie. » alors qu'une catégorie est affichée** : choisissez-la dans la liste (défaut D-36, fiche 8-08).
 - **Réunion de parents refusée** : cochez au moins une classe dont les parents sont convoqués (fiche 8-02).
@@ -35,7 +29,6 @@ roles: tous
 ## Les familles
 
 - **Un parent n'a pas reçu son code d'accès** : le secrétariat ouvre un nouvel accès (fiche 2-11) ou imprime le courrier (fiche 3-16).
-- **Sur téléphone, le choix « Parent » de la page d'accueil est caché** : tapez l'adresse de TalentSys suivie de `/parent` (défaut D-33, fiche 7-01).
 - **Un bulletin n'apparaît pas sur le portail** : il n'est publié qu'après la validation du procès-verbal (fiches 5-05 et 5-07).
 
 ## 💡 Astuce

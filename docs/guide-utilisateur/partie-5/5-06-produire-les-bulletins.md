@@ -15,7 +15,7 @@ roles: censeur, secretaire
 
 1. Dans **Conseils de classe**, cliquez sur **Ouvrir** sur la ligne de la classe.
 2. Si le message « Génération en cours » s'affiche, attendez : la barre avance toute seule.
-3. Cliquez sur **Procès-verbal** pour imprimer le procès-verbal du conseil.
+3. Cliquez sur **Procès-verbal (PDF)** pour imprimer le procès-verbal du conseil. **Procès-verbal (Excel)** donne le même en tableaux.
 4. Cliquez sur **Bulletins de la classe** pour imprimer tous les bulletins en un seul fichier.
 5. Pour un seul élève, cliquez sur **Bulletin** sur sa ligne.
 

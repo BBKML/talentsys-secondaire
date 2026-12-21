@@ -4,8 +4,8 @@
 // Le jeu de démonstration n'a ni trésorier du COGES ni bibliothécaire : des comptes provisoires sont
 // créés pour ces fiches et effacés par la restauration.
 
-import { attendre, capturer, ouvrir, tinker } from './outils.mjs';
-import { HAUT, allerA, bouton, compteTemporaire, confirmation, executerFiches, id, lien, panneau, sansMessages, session } from './aides.mjs';
+import { COMPTES, artisan, attendre, capturer, ouvrir, tinker } from './outils.mjs';
+import { HAUT, allerA, bouton, compteTemporaire, confirmation, discussionsDuForum, executerFiches, id, jourOuvre, leconsEnLigne, lien, panneau, prochainSamedi, sansMessages, session } from './aides.mjs';
 
 const P = 'partie-8';
 const ECRAN = { x: 0, y: 0, width: 1366, height: 768 };
@@ -13,6 +13,7 @@ const ECRAN = { x: 0, y: 0, width: 1366, height: 768 };
 const FICHES = {
     '8-01': coges, '8-02': reunions, '8-03': clubs, '8-04': stock, '8-05': prets,
     '8-06': contrats, '8-07': paie, '8-08': bibliotheque, '8-09': groupe, '8-10': journal, '8-11': coursEnLigne,
+    '8-12': interrogation, '8-13': forum,
 };
 
 export async function executer(navigateur, mdp) {
@@ -90,19 +91,21 @@ async function reunions(navigateur, mdp) {
     const p = panneau(page);
     await premiereOption(id(p, 'saisie.type'));
     await id(p, 'saisie.titre').fill('Réunion des parents de 6e');
-    await id(p, 'saisie.debut_le').fill('2026-12-19T09:00');
+    await id(p, 'saisie.debut_le').fill(`${prochainSamedi()}T09:00`);
     await id(p, 'saisie.lieu').fill('Salle polyvalente');
     // Une réunion de parents exige au moins une classe convoquée.
     const classe = p.getByLabel('6e 1', { exact: true });
     await classe.check();
     await attendre(page, 400);
+    // Écran plus haut le temps de l'image : les classes et le bouton sont sous le bord de la fenêtre.
+    await page.setViewportSize({ width: 1366, height: 1050 });
     await capturer(page, `${P}/8-02-2.png`, { zone: p, marge: 0, defiler: false, marques: [
         { cible: id(p, 'saisie.type'), n: 3, pastille: 'haut' },
         { cible: id(p, 'saisie.titre'), n: 4, pastille: 'haut' },
         { cible: id(p, 'saisie.debut_le'), n: 5, pastille: 'haut' },
-        { cible: id(p, 'saisie.lieu'), n: 6, pastille: 'haut' },
-        { cible: classe, n: 7, pastille: 'gauche' },
-        { cible: bouton(p, 'Programmer'), n: 8, pastille: 'haut' },
+        { cible: id(p, 'saisie.lieu'), n: 7, pastille: 'haut' },
+        { cible: classe.locator('xpath=ancestor::label[1]'), n: 8, pastille: 'gauche' },
+        { cible: bouton(p, 'Programmer'), n: 9, pastille: 'haut' },
     ] });
     await bouton(p, 'Programmer').click();
     await p.waitFor({ state: 'hidden', timeout: 10000 }).catch(() => {});
@@ -286,7 +289,11 @@ async function bibliotheque(navigateur, mdp) {
 
 // 8-09 Vue d'ensemble du groupe -----------------------------------------------------------------------------
 async function groupe(navigateur, mdp) {
-    const page = await session(navigateur, 'directeur', mdp);
+    // Le directeur de la démonstration ne voit que son campus : le tableau comparatif demande un compte qui les voit tous.
+    artisan(['talensys:super-administrateur', COMPTES.administrateur], { silencieux: true });
+    const page = await session(navigateur, 'administrateur', mdp);
+    await page.locator('main').getByText('Entrer').first().click();
+    await attendre(page, 1000);
     const entree = await allerA(page, 'Groupe');
     const main = page.locator('main');
     await capturer(page, `${P}/8-09-1.png`, { zone: ECRAN, defiler: false, marques: [
@@ -294,11 +301,9 @@ async function groupe(navigateur, mdp) {
         { cible: main.getByText('Exporter en Excel', { exact: true }), n: 3, pastille: 'haut' },
     ] });
     const comparaison = main.getByText('Comparaison des campus', { exact: true }).first();
-    if (await comparaison.isVisible().catch(() => false)) {
-        await comparaison.evaluate((el) => el.scrollIntoView({ block: 'start' }));
-        await attendre(page, 600);
-        await capturer(page, `${P}/8-09-resultat.png`, { zone: HAUT(704), defiler: false });
-    }
+    await comparaison.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await attendre(page, 600);
+    await capturer(page, `${P}/8-09-resultat.png`, { zone: HAUT(704), defiler: false });
     await page.context().close();
 }
 
@@ -321,19 +326,55 @@ async function journal(navigateur, mdp) {
     await page.context().close();
 }
 
-// 8-11 Cours en ligne et exercices (E-learning, 17/12/2026 ; cartes des matières, supports et types de questions le 18/12/2026) ---
+/** Quatre élèves de la 6e 1 répondent au dernier exercice mis en ligne, comme depuis leur portail. */
+function copiesDeLaClasse() {
+    const sortie = tinker(`
+        app(App\\Domaine\\Socle\\Services\\EntiteCourante::class)->pour(1, function () {
+            setPermissionsTeamId(1);
+            $service = app(App\\Domaine\\Elearning\\Services\\ExercicesEnLigne::class);
+            $exercice = App\\Domaine\\Elearning\\Modeles\\Exercice::query()->latest('id')->firstOrFail();
+            [$choix, $courte] = $exercice->questions()->with('choix')->get()->values()->all();
+            $bon = $choix->choix->firstWhere('correct', true)->id;
+            $mauvais = $choix->choix->firstWhere('correct', false)->id;
+            $eleves = App\\Domaine\\Eleves\\Modeles\\Inscription::query()->where('classe_id', 29)->orderBy('id')->limit(4)->get();
+            $compte = App\\Domaine\\Comptes\\Modeles\\User::query()->findOrFail(15);
+            foreach ([[$bon, 'La morale'], [$bon, 'la fin'], [$mauvais, 'morale'], [$bon, 'la morale']] as $rang => [$coche, $mot]) {
+                $service->repondre($exercice, $eleves[$rang], [$choix->id => [$coche], $courte->id => $mot], $compte);
+            }
+        });
+        echo 'COPIES=ok';`);
+    if (!sortie.includes('COPIES=ok')) throw new Error('Copies des élèves non créées.');
+}
+
+// 8-11 Cours en ligne et exercices (E-learning, 17/12/2026 ; cartes des matières, supports et types de questions le 18/12/2026 ; niveaux le 21/12/2026) ---
 async function coursEnLigne(navigateur, mdp) {
-    // E-learning « sur demande » (18/12/2026) : activé comme le ferait le super administrateur (fiche 1-20).
-    tinker(`app(App\\Domaine\\Socle\\Services\\Parametres::class)->definir('modules.actives', ['elearning'], 1); echo 'ok';`);
+    leconsEnLigne();
     const page = await session(navigateur, 'enseignant', mdp);
     const entree = await allerA(page, 'Cours en ligne');
+    // La page change sans recharger : on attend son adresse et ses cartes avant de capturer.
+    await page.waitForURL(/\/cours-en-ligne/);
     const main = page.locator('main');
     // Une carte par matière : l'enseignant voit aussi ses matières encore vides.
-    const carte = main.locator('ul.grid a').first();
+    const carte = main.locator('ul.grid a[href*="matiere="]').first();
+    await carte.waitFor();
+    await attendre(page, 1200);
     await capturer(page, `${P}/8-11-1.png`, { zone: ECRAN, defiler: false, marques: [
         { cible: entree, n: 1 },
         { cible: carte, n: 2, pastille: 'haut' },
     ] });
+
+    // L'administrateur part des niveaux, puis des matières du niveau.
+    const admin = await session(navigateur, 'administrateur', mdp, '/cours-en-ligne');
+    const niveau = admin.locator('main ul[aria-label="Niveaux"] a').first();
+    await capturer(admin, `${P}/8-11-2.png`, { zone: HAUT(704), defiler: false, marques: [{ cible: niveau, n: 1, pastille: 'haut' }] });
+    await niveau.click();
+    await admin.waitForURL(/niveau=/);
+    await attendre(admin, 900);
+    await capturer(admin, `${P}/8-11-3.png`, { zone: HAUT(704), defiler: false, marques: [
+        { cible: admin.locator('main ul[aria-label="Matières"] a').first(), n: 2, pastille: 'haut' },
+    ] });
+    await admin.context().close();
+
     await carte.click();
     await attendre(page, 1200);
     await bouton(main, 'Nouveau cours').click();
@@ -345,15 +386,23 @@ async function coursEnLigne(navigateur, mdp) {
     await id(p, 'fiche.titre').fill('Leçon 3 : le conte africain');
     await p.locator('#champ-contenu').fill('Le conte commence souvent par « Il était une fois ». Un personnage principal affronte une épreuve, '
         + 'aidé ou trompé par d’autres personnages ; la fin donne une leçon de vie : la morale.');
-    // Un lien parmi les supports (un fichier se choisit avec « Ajouter des fichiers »).
-    await bouton(p, 'Ajouter un lien').click();
-    await attendre(page, 700);
+    // Le formulaire dépasse l'écran : une capture pour le haut, une pour les supports.
+    await id(p, 'fiche.groupe').scrollIntoViewIfNeeded();
+    await attendre(page, 400);
+    await capturer(page, `${P}/8-11-4.png`, { zone: p, marge: 0, defiler: false, marques: [
+        { cible: id(p, 'fiche.groupe'), n: 3, pastille: 'haut' },
+        { cible: id(p, 'fiche.titre'), n: 4, pastille: 'haut' },
+    ] });
+    // Un lien parmi les supports (un fichier se choisit avec « Ajouter des fichiers ») : la première ligne est déjà là.
+    if (!(await p.getByLabel('Adresse du lien 1').isVisible().catch(() => false))) {
+        await bouton(p, 'Ajouter un lien').click();
+        await attendre(page, 700);
+    }
     await p.getByLabel('Adresse du lien 1').fill('https://fr.wikipedia.org/wiki/Conte');
     await p.getByLabel('Titre du lien 1').fill('Le conte, sur Wikipédia');
     const enregistrer = p.getByRole('button', { name: 'Enregistrer', exact: true }).last();
-    await capturer(page, `${P}/8-11-2.png`, { zone: p, marge: 0, defiler: false, marques: [
-        { cible: id(p, 'fiche.groupe'), n: 3, pastille: 'haut' },
-        { cible: id(p, 'fiche.titre'), n: 4, pastille: 'haut' },
+    await p.getByLabel('Titre du lien 1').blur();
+    await capturer(page, `${P}/8-11-5.png`, { zone: p, marge: 0, defiler: false, marques: [
         { cible: p.getByText('Ajouter des fichiers', { exact: true }), n: 4, pastille: 'gauche' },
         { cible: enregistrer, n: 5, pastille: 'haut' },
     ] });
@@ -390,8 +439,8 @@ async function coursEnLigne(navigateur, mdp) {
     await main.locator('#enonce-1').scrollIntoViewIfNeeded();
     await attendre(page, 400);
     const valider = bouton(main, 'Enregistrer');
-    await capturer(page, `${P}/8-11-3.png`, { zone: HAUT(704), defiler: false, marques: [
-        { cible: main.getByText('Type de question', { exact: true }).nth(1), n: 9, pastille: 'haut' },
+    await capturer(page, `${P}/8-11-6.png`, { zone: HAUT(704), defiler: false, marques: [
+        { cible: main.getByText('Type de question', { exact: true }).nth(1), n: 9, pastille: 'droite' },
         { cible: main.locator('#points-1'), n: 9, pastille: 'haut' },
     ] });
     await valider.click();
@@ -399,8 +448,164 @@ async function coursEnLigne(navigateur, mdp) {
     await bouton(main, 'Mettre en ligne').click();
     await attendre(page, 1200);
     await sansMessages(page);
+    copiesDeLaClasse();
+    // Fenêtre plus haute : les copies, la réussite par question et la moyenne de la classe ensemble.
+    await page.setViewportSize({ width: 1366, height: 1180 });
     await main.getByRole('button', { name: /^Résultats et copies/ }).first().click();
-    await attendre(page, 900);
-    await capturer(page, `${P}/8-11-resultat.png`, { zone: HAUT(704), defiler: false });
+    await attendre(page, 1200);
+    await capturer(page, `${P}/8-11-resultat.png`, { zone: HAUT(1116), defiler: false });
     await page.context().close();
+}
+
+// 8-12 Interrogations et devoirs en ligne (18/12/2026) ------------------------------------------------------
+/** Une interrogation du dernier jour de classe, terminée : quatre élèves de la 6e 1 ont rendu leur copie. Rend son numéro. */
+function interrogationTerminee() {
+    const sortie = tinker(`
+        app(App\\Domaine\\Socle\\Services\\EntiteCourante::class)->pour(1, function () {
+            setPermissionsTeamId(1);
+            $prof = App\\Domaine\\Comptes\\Modeles\\User::query()->findOrFail(15);
+            Illuminate\\Support\\Facades\\Auth::setUser($prof);
+            $service = app(App\\Domaine\\Elearning\\Services\\ExercicesEnLigne::class);
+            $jour = Carbon\\CarbonImmutable::parse('${jourOuvre(-1)} 09:00');
+            Carbon\\CarbonImmutable::setTestNow($jour);
+            $exercice = $service->enregistrer(null, ['groupe' => '1-'.App\\Domaine\\Pedagogie\\Modeles\\Classe::query()->findOrFail(29)->niveau_id, 'classes' => [29],
+                'nature' => 'interrogation', 'titre' => 'Interrogation n° 1 : le conte', 'ouvre_le' => $jour->format('Y-m-d').'T10:00', 'duree' => '30', 'questions' => [
+                    ['type' => 'choix', 'points' => '4', 'enonce' => 'Comment commence souvent un conte ?', 'choix' => [
+                        ['libelle' => '« Il était une fois… »', 'correct' => true], ['libelle' => '« Cher ami… »', 'correct' => false]]],
+                    ['type' => 'courte', 'points' => '6', 'enonce' => 'Comment appelle-t-on la leçon de vie donnée à la fin d’un conte ?', 'acceptees' => ['la morale']],
+                ]], $prof);
+            $service->publier($exercice, $prof);
+            Carbon\\CarbonImmutable::setTestNow($jour->setTime(10, 12));
+            $exercice = $exercice->fresh();
+            [$choix, $courte] = $exercice->questions()->with('choix')->get()->values()->all();
+            $bon = $choix->choix->firstWhere('correct', true)->id;
+            $mauvais = $choix->choix->firstWhere('correct', false)->id;
+            $eleves = App\\Domaine\\Eleves\\Modeles\\Inscription::query()->where('classe_id', 29)->orderBy('id')->limit(4)->get();
+            foreach ([[$bon, 'La morale'], [$bon, 'la fin'], [$mauvais, 'la morale'], [$bon, 'la morale']] as $rang => [$coche, $mot]) {
+                $service->repondre($exercice, $eleves[$rang], [$choix->id => [$coche], $courte->id => $mot], $prof);
+            }
+            Carbon\\CarbonImmutable::setTestNow();
+            echo 'EXERCICE=', $exercice->id, "\\n";
+        });`);
+    const numero = /EXERCICE=(\d+)/.exec(sortie)?.[1];
+    if (!numero) throw new Error('Interrogation terminée non créée.');
+    return numero;
+}
+
+async function interrogation(navigateur, mdp) {
+    leconsEnLigne();
+    const page = await session(navigateur, 'enseignant', mdp, '/cours-en-ligne');
+    const main = page.locator('main');
+    await main.locator('ul.grid a[href*="matiere="]').first().click();
+    await page.waitForURL(/matiere=/);
+    await attendre(page, 900);
+    const exercices = main.getByRole('button', { name: /^Exercices/ }).first();
+    await exercices.click();
+    const nouvelle = lien(main, 'Nouvelle interrogation');
+    await nouvelle.waitFor();
+    await attendre(page, 700);
+    await capturer(page, `${P}/8-12-1.png`, { zone: HAUT(560), defiler: false, marques: [
+        { cible: exercices, n: null },
+        { cible: nouvelle, n: 1, pastille: 'haut' },
+    ] });
+    await nouvelle.click();
+    await page.waitForURL(/exercices\/nouveau/);
+    await attendre(page, 1200);
+    await id(main, 'fiche.titre').fill('Interrogation n° 2 : la lettre');
+    const classe = main.getByLabel('6e 1', { exact: true });
+    if (await classe.count() && !(await classe.first().isChecked())) await classe.first().check();
+    await id(main, 'fiche.ouvre_le').fill(`${jourOuvre(1)}T10:00`);
+    await id(main, 'fiche.duree').fill('30');
+    await main.locator('#enonce-0').fill('Quelle formule finale convient à une lettre adressée à un ami ?');
+    // Fenêtre haute : les réglages, la première question et « Enregistrer » ensemble.
+    await page.setViewportSize({ width: 1366, height: 1500 });
+    await attendre(page, 500);
+    await capturer(page, `${P}/8-12-2.png`, { zone: HAUT(1436), defiler: false, marques: [
+        { cible: id(main, 'fiche.ouvre_le'), n: 2, pastille: 'haut' },
+        { cible: id(main, 'fiche.duree'), n: 2, pastille: 'haut' },
+        { cible: main.locator('#enonce-0'), n: 3, pastille: 'haut' },
+        { cible: bouton(main, 'Enregistrer'), n: 4, pastille: 'haut' },
+    ] });
+
+    // Après la fin : les copies, les notes à montrer, puis le cahier de notes.
+    await ouvrir(page, `/cours-en-ligne/exercices/${interrogationTerminee()}`);
+    await page.setViewportSize({ width: 1366, height: 900 });
+    await main.getByRole('button', { name: /^Résultats et copies/ }).first().click();
+    await attendre(page, 1200);
+    const montrer = bouton(main, 'Montrer les notes aux élèves');
+    await capturer(page, `${P}/8-12-3.png`, { zone: HAUT(836), defiler: false, marques: [{ cible: montrer, n: 6, pastille: 'haut' }] });
+    await montrer.click();
+    await attendre(page, 600);
+    await bouton(confirmation(page), 'Montrer les notes').click();
+    await attendre(page, 1500);
+    await sansMessages(page);
+    await bouton(main, 'Reporter dans le cahier de notes').click();
+    await attendre(page, 900);
+    const p = panneau(page);
+    await id(p, 'report.type').selectOption({ index: 1 });
+    await id(p, 'report.bareme').fill('20');
+    await capturer(page, `${P}/8-12-4.png`, { zone: p, marge: 0, defiler: false, marques: [
+        { cible: id(p, 'report.type'), n: 7, pastille: 'haut' },
+        { cible: bouton(p, 'Reporter les notes'), n: 7, pastille: 'haut' },
+    ] });
+    await bouton(p, 'Reporter les notes').click();
+    await p.waitFor({ state: 'hidden', timeout: 30000 });
+    // Le message flottant arrive après la fermeture du panneau : on l'attend pour le retirer.
+    await page.locator('[aria-live=polite] > div').filter({ hasText: 'reportées' }).waitFor();
+    await sansMessages(page);
+    await capturer(page, `${P}/8-12-resultat.png`, { zone: HAUT(836), defiler: false });
+    await page.context().close();
+}
+
+// 8-13 Le forum du personnel (18 et 19/12/2026) -------------------------------------------------------------
+async function forum(navigateur, mdp) {
+    discussionsDuForum();
+    const page = await session(navigateur, 'enseignant', mdp);
+    const entree = await allerA(page, 'Forum');
+    await page.waitForURL(/\/forum/);
+    const main = page.locator('main');
+    const groupe = main.locator('section[aria-label="Vos groupes"] a').filter({ hasText: /^\s*6e 1/ }).first();
+    await groupe.click();
+    await main.locator('#forum-texte').waitFor();
+    await attendre(page, 1200);
+    await main.locator('#forum-texte').fill('Bravo à ceux qui ont déjà relu le conte !');
+    await capturer(page, `${P}/8-13-1.png`, { zone: ECRAN, defiler: false, marques: [
+        { cible: entree, n: 1, pastille: 'haut' },
+        { cible: groupe, n: 2, pastille: 'haut' },
+        { cible: bouton(main, 'Envoyer'), n: 3, pastille: 'haut' },
+    ] });
+    // Une question et sa réponse : l'enseignant met en avant la bonne.
+    await main.getByRole('tab', { name: /^Questions/ }).click();
+    await attendre(page, 900);
+    await main.locator('button[wire\\:click^="ouvrirQuestion"]').first().click();
+    await attendre(page, 900);
+    let p = panneau(page);
+    await capturer(page, `${P}/8-13-2.png`, { zone: p, marge: 0, defiler: false, marques: [
+        { cible: bouton(p, 'Bonne réponse'), n: null },
+    ] });
+    await bouton(p, 'Fermer').click();
+    await attendre(page, 600);
+    // Modération : le message à masquer, avec son motif.
+    await main.getByRole('tab').first().click();
+    await attendre(page, 900);
+    await bouton(main, 'Masquer').click();
+    await attendre(page, 900);
+    p = panneau(page);
+    await p.locator('#forum-motif').fill('Message sans rapport avec la classe');
+    await capturer(page, `${P}/8-13-3.png`, { zone: p, marge: 0, defiler: false, marques: [
+        { cible: p.locator('#forum-motif'), n: null },
+        { cible: bouton(p, 'Masquer le message'), n: null },
+    ] });
+    await page.context().close();
+    // Groupe libre, créé par l'administrateur.
+    const admin = await session(navigateur, 'administrateur', mdp, '/forum');
+    await bouton(admin.locator('main'), 'Nouveau groupe').click();
+    await attendre(admin, 900);
+    p = panneau(admin);
+    await id(p, 'fiche.nom').fill('Délégués de 3e');
+    await capturer(admin, `${P}/8-13-4.png`, { zone: p, marge: 0, defiler: false, marques: [
+        { cible: id(p, 'fiche.nom'), n: 1, pastille: 'haut' },
+        { cible: bouton(p, 'Créer le groupe'), n: 1, pastille: 'haut' },
+    ] });
+    await admin.context().close();
 }

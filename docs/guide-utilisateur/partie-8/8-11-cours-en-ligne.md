@@ -18,11 +18,19 @@ roles: enseignant, administrateur, censeur, directeur
 1. Dans le menu, cliquez sur **Cours en ligne** (rubrique **Aussi** si le menu est plein).
    - **Enseignant** : chaque matière a sa carte, avec le nombre de cours, d'exercices et de copies à corriger. Vos matières encore vides y sont aussi.
    - **Administrateur, censeur, directeur** : chaque niveau a sa carte (Sixième, Cinquième…). Cliquez sur un niveau : chaque matière de son programme a sa carte, français d'abord, en gris quand elle est encore vide.
+
+   ![Enseignant : une carte par matière](../images/partie-8/8-11-1.png)
+
+   ![Administrateur, censeur, directeur : une carte par niveau](../images/partie-8/8-11-2.png)
+
 2. Cliquez sur une matière : ses cours et ses exercices s'affichent, et **Classe** réduit la liste à une classe. Cliquez ensuite sur **Nouveau cours**.
 
-   ![Écran Cours en ligne : les cartes des matières](../images/partie-8/8-11-1.png)
+   ![Un niveau ouvert : les matières de son programme](../images/partie-8/8-11-3.png)
 
 3. Choisissez la **Matière et niveau**, puis cochez les classes.
+
+   ![Nouveau cours : la matière, les classes, le titre et le texte](../images/partie-8/8-11-4.png)
+
 4. Écrivez le **Titre**, puis le contenu de la leçon. Un même cours peut réunir plusieurs choses à la fois :
    - le **Texte de la leçon** : résumé, définitions, exemples ;
    - des fichiers, avec **Ajouter des fichiers** : PDF, photos du tableau, son MP3, vidéo MP4 ;
@@ -31,7 +39,7 @@ roles: enseignant, administrateur, censeur, directeur
    Donnez un titre à chaque support si vous voulez, par exemple « Résumé à recopier ». Les élèves les trouvent dans cet ordre.
 5. Cliquez sur **Enregistrer**. Le cours est enregistré en **Brouillon** : les élèves ne le voient pas encore.
 
-   ![Nouveau cours avec ses supports](../images/partie-8/8-11-2.png)
+   ![Les supports d'un cours : fichiers et liens](../images/partie-8/8-11-5.png)
 
 6. Relisez-le en cliquant sur son titre, puis cliquez sur **Mettre en ligne**.
 7. Pour un exercice, cliquez sur **Nouvel exercice** dans la matière.
@@ -46,7 +54,7 @@ roles: enseignant, administrateur, censeur, directeur
 10. Ajoutez les questions suivantes avec les boutons **Ajouter une question**. Le bas de l'écran rappelle le barème total.
 11. Cliquez sur **Enregistrer**, vérifiez l'exercice, puis cliquez sur **Mettre en ligne**.
 
-   ![Nouvel exercice : types de questions et barème](../images/partie-8/8-11-3.png)
+   ![Nouvel exercice : types de questions et barème](../images/partie-8/8-11-6.png)
 
 12. Quand des élèves ont répondu à une rédaction, ouvrez l'onglet **Résultats et copies** de l'exercice. Cliquez sur **Corriger** devant une copie **À corriger**, donnez les points de chaque rédaction, ajoutez un commentaire si besoin, puis cliquez sur **Enregistrer la correction**.
 

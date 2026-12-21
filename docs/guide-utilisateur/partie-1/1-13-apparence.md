@@ -15,18 +15,19 @@ roles: administrateur
 
 ## Étapes
 
-1. Dans **Paramètres**, cliquez sur l'onglet **Apparence**.
+1. Dans **Paramètres**, cliquez sur **Apparence**, dans la liste de gauche (en haut sur téléphone).
 2. Dans **Logo**, cliquez sur **Choisir un logo**, puis choisissez le fichier.
 
    ![Section Logo](../images/partie-1/1-13-1.png)
 
-3. Dans **Couleur principale**, cliquez sur une nuance du **Nuancier** (une colonne par couleur, de la nuance la plus claire en haut à la plus foncée en bas), ou tapez votre couleur. Son nom s'affiche sous le nuancier.
-4. Vérifiez l'**Aperçu**, puis cliquez sur **Enregistrer la couleur**.
+3. Dans **Couleurs**, choisissez l'espace à colorer : **Administration**, **Espace enseignant**, **Portail des parents** ou **Portail des élèves**. La couleur de l'administration sert aussi aux autres espaces, sauf si vous leur en donnez une.
+4. Cliquez sur une nuance du **Nuancier** (une colonne par couleur, de la nuance la plus claire en haut à la plus foncée en bas), ou tapez votre couleur. Son nom s'affiche sous le nuancier.
+5. Vérifiez l'**Aperçu**, puis cliquez sur **Enregistrer la couleur**.
 
-   ![Section Couleur principale](../images/partie-1/1-13-2.png)
+   ![Section Couleurs](../images/partie-1/1-13-2.png)
 
-5. Dans **Page d'accueil**, cliquez sur **Changer la photo** pour remplacer la photo.
-6. Modifiez le **Titre**, l'**Accroche (facultatif)** et la **Phrase de présentation**, puis cliquez sur **Enregistrer les textes**.
+6. Dans **Page d'accueil**, cliquez sur **Changer la photo** pour remplacer la photo.
+7. Modifiez le **Titre**, l'**Accroche (facultatif)** et la **Phrase de présentation**, puis cliquez sur **Enregistrer les textes**.
 
    ![Section Page d'accueil](../images/partie-1/1-13-3.png)
 

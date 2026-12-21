@@ -27,7 +27,7 @@ Le tableau **Comparaison des campus** met les établissements côte à côte.
 
 ## ⚠️ Attention
 
-Cet écran est en lecture seule : pour agir dans un campus, changez d'établissement en haut de l'écran.
+Cet écran est en lecture seule : pour agir dans un campus, cliquez sur **Changer d'établissement**, sous le nom du campus dans le menu.
 
 ## 💡 Astuce
 

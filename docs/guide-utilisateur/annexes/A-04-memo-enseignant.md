@@ -33,4 +33,3 @@ roles: enseignant
 ## ⚠️ Attention
 
 - Vos notes restent modifiables jusqu'au verrouillage de la période. Après, adressez-vous au censeur (fiche 4-04).
-- Sur téléphone, dans la version 1.3, certains boutons en bas des panneaux sont cachés par la barre du menu (défaut D-23) : faites ces démarches sur un ordinateur.

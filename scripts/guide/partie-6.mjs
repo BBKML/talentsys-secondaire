@@ -50,7 +50,7 @@ async function decisionsAnnuelles(navigateur, mdp) {
     await attendre(page, 600);
     const ligne = titre.locator('xpath=ancestor::*[.//tbody][1]').locator('tbody tr').first();
     await capturer(page, `${P}/6-01-1.png`, { defiler: false, marques: [
-        { cible: ligne.getByLabel('Décision', { exact: true }), n: 1, pastille: 'haut' },
+        { cible: ligne.getByLabel('Décision', { exact: true }), n: 4, pastille: 'haut' },
     ] });
     // Une décision différente de la proposition demande un motif.
     const choix = ligne.getByLabel('Décision', { exact: true });
@@ -70,8 +70,8 @@ async function decisionsAnnuelles(navigateur, mdp) {
     await motif.evaluate((el) => el.scrollIntoView({ block: 'nearest', inline: 'end' }));
     await attendre(page, 500);
     await capturer(page, `${P}/6-01-resultat.png`, { defiler: false, marques: [
-        { cible: ligne.getByLabel('Décision', { exact: true }), n: 2, pastille: 'gauche' },
-        { cible: motif, n: 3, pastille: 'haut' },
+        { cible: ligne.getByLabel('Décision', { exact: true }), n: 5, pastille: 'gauche' },
+        { cible: motif, n: 6, pastille: 'haut' },
     ] });
     await page.context().close();
 }
@@ -121,7 +121,7 @@ async function ministere(navigateur, mdp) {
     const page = await session(navigateur, 'directeur', mdp);
     const entree = await allerA(page, 'Rapports au ministère');
     const main = page.locator('main');
-    // Le menu « Aussi » se déplie en glissant : on attend qu'il soit en place avant de poser la marque.
+    // La rubrique du menu se déplie en glissant : on attend qu'il soit en place avant de poser la marque.
     await entree.scrollIntoViewIfNeeded();
     await attendre(page, 1500);
     await capturer(page, `${P}/6-03-1.png`, { zone: { x: 0, y: 0, width: 1366, height: 768 }, defiler: false, marques: [
@@ -147,8 +147,8 @@ async function financiers(navigateur, mdp) {
     await capturer(page, `${P}/6-04-1.png`, { zone: { x: 0, y: 0, width: 1366, height: 768 }, defiler: false, marques: [
         { cible: entree, n: 1 },
         { cible: main.getByRole('button', { name: 'Recouvrement par classe', exact: true }), n: 2, pastille: 'haut' },
-        { cible: lien(main, 'Imprimer'), n: 3, pastille: 'haut' },
-        { cible: lien(main, 'Exporter (Excel)'), n: 4, pastille: 'haut' },
+        { cible: lien(main, 'Imprimer'), n: 4, pastille: 'haut' },
+        { cible: lien(main, 'Exporter (Excel)'), n: 5, pastille: 'haut' },
     ] });
     // « Imprimer » ouvre une page HTML prête à imprimer (pas un PDF) : on la capture telle quelle.
     const impression = await page.context().newPage();
@@ -173,8 +173,8 @@ async function cloture(navigateur, mdp) {
     await formulaire.scrollIntoViewIfNeeded();
     await attendre(page, 500);
     await capturer(page, `${P}/6-05-resultat.png`, { defiler: false, marques: [
-        { cible: main.locator('#motif'), n: 2, pastille: 'haut' },
-        { cible: main.getByRole('button', { name: /^Clôturer l’année/ }), n: 3, pastille: 'haut' },
+        { cible: main.locator('#motif'), n: 4, pastille: 'haut' },
+        { cible: main.getByRole('button', { name: /^Clôturer l’année/ }), n: 5, pastille: 'haut' },
     ] });
     await page.context().close();
 }
@@ -187,10 +187,10 @@ async function anneeSuivante(navigateur, mdp) {
     await attendre(page, 900);
     const p = panneau(page);
     await capturer(page, `${P}/6-06-1.png`, { zone: p, marge: 0, defiler: false, marques: [
-        { cible: id(p, 'libelle'), n: 1, pastille: 'haut' },
-        { cible: id(p, 'dateDebut'), n: 2, pastille: 'haut' },
-        { cible: p.locator('fieldset'), n: 3, pastille: 'haut' },
-        { cible: bouton(p, 'Créer l\'année'), n: 4, pastille: 'haut' },
+        { cible: id(p, 'libelle'), n: 2, pastille: 'haut' },
+        { cible: id(p, 'dateDebut'), n: 3, pastille: 'haut' },
+        { cible: p.locator('fieldset'), n: 4, pastille: 'haut' },
+        { cible: bouton(p, 'Créer l\'année'), n: 5, pastille: 'haut' },
     ] });
     await bouton(p, 'Créer l\'année').click();
     await attendre(page, 2000);
@@ -202,8 +202,8 @@ async function anneeSuivante(navigateur, mdp) {
     await attendre(page, 1200);
     const reprendre = main.getByRole('button', { name: /^Reprendre la structure/ });
     await capturer(page, `${P}/6-06-3.png`, { zone: HAUT(560), defiler: false, marques: [
-        { cible: page.locator('#annee-classes'), n: 5, pastille: 'haut' },
-        { cible: reprendre, n: 6, pastille: 'haut' },
+        { cible: page.locator('#annee-classes'), n: 7, pastille: 'haut' },
+        { cible: reprendre, n: 8, pastille: 'haut' },
     ] });
     await reprendre.click();
     await attendre(page, 2500);

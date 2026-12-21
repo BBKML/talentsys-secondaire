@@ -4,11 +4,13 @@
 // étape à l'écran. La base de démonstration est restaurée après chaque fiche (voir aides.mjs).
 
 import { artisan, attendre, capturer, ouvrir, tinker } from './outils.mjs';
-import { HAUT, allerA, bouton, capturerPdf, confirmation, executerFiches, id, lien, panneau, sansMessages, session } from './aides.mjs';
+import { HAUT, allerA, bouton, capturerPdf, confirmation, executerFiches, id, jourOuvre, lien, panneau, sansMessages, session } from './aides.mjs';
 
 const P = 'partie-5';
 const PERIODE = 13;
 const CLASSE = 29;
+// Un conseil ne se convoque pas à une date passée : le jeu garde toujours une date proche à venir.
+const JOUR_CONSEIL = jourOuvre(1);
 
 const FICHES = {
     '5-01': preparer, '5-02': appreciationsMatiere, '5-03': appreciationGenerale, '5-04': seance,
@@ -55,7 +57,7 @@ function etapes(de, a) {
             }
             $prog = app(S\\ProgrammationConseils::class);
             if ($de <= 1 && $a >= 1) {
-                ['conseil' => $c] = $prog->programmer($periode, $classe, ['date' => '2026-12-17', 'heure' => '15:00', 'lieu' => 'Salle des professeurs'], $cen);
+                ['conseil' => $c] = $prog->programmer($periode, $classe, ['date' => '${JOUR_CONSEIL}', 'heure' => '15:00', 'lieu' => 'Salle des professeurs'], $cen);
                 $prog->composerParDefaut($c, $cen);
                 $prog->ajouterMembre($c, ['qualite' => 'secretaire', 'personnel_id' => $u(4)->personnel_id], $cen);
                 $prog->convoquer($c->fresh(), $cen);
@@ -135,7 +137,7 @@ async function preparer(navigateur, mdp) {
     await bouton(ligne, 'Programmer').click();
     await attendre(page, 900);
     let p = panneau(page);
-    await id(p, 'programme.date').fill('2026-12-17');
+    await id(p, 'programme.date').fill(JOUR_CONSEIL);
     await id(p, 'programme.heure').fill('15:00');
     await id(p, 'programme.lieu').fill('Salle des professeurs');
     await capturer(page, `${P}/5-01-2.png`, { zone: p, marge: 0, defiler: false, marques: [
@@ -270,13 +272,14 @@ async function appreciationGenerale(navigateur, mdp) {
     const champ = main.locator('tbody input').first();
     await champ.fill('Bon trimestre. Élève appliquée et régulière : continuez ainsi au 2e trimestre.');
     await champ.press('Tab');
+    await champ.evaluate(() => document.activeElement.blur());
     await attendre(page, 1500);
     await sansMessages(page);
     await capturer(page, `${P}/5-03-1.png`, { zone: { x: 0, y: 0, width: 1366, height: 768 }, defiler: false, marques: [
         { cible: entree, n: 1 },
         { cible: id(main, 'periode'), n: 2, pastille: 'haut' },
         { cible: champ, n: 3, pastille: 'haut' },
-        { cible: main.locator('[data-compteur-max]').first(), n: 4, pastille: 'droite' },
+        { cible: main.locator('[data-compteur-max]').first(), n: 4, pastille: 'droite', cadre: false },
     ] });
     await page.context().close();
 }
@@ -336,11 +339,16 @@ async function seance(navigateur, mdp) {
         { cible: id(p, 'decision-travail'), n: 10, pastille: 'haut' },
         { cible: bouton(p, 'Examiné · élève suivant'), n: 11, pastille: 'haut' },
     ] });
-    // Un clic par élève, pas un de plus : un clic de trop après le dernier élève affiche une erreur 404 (D-31).
+    // Jusqu'à la fermeture du panneau, après le dernier élève : jamais un clic de plus (D-31). Un clic perdu
+    // sur un poste chargé est refait ; deux élèves de suite peuvent porter le même nom.
     const nbEleves = await main.locator('tbody tr').count();
-    for (let i = 0; i < nbEleves; i++) {
+    const contenu = () => page.evaluate(() => [...document.querySelectorAll('[role=dialog]')].find((d) => d.offsetParent !== null || d.getClientRects().length)?.innerText ?? '');
+    for (let clic = 0; clic < nbEleves * 2; clic += 1) {
+        const avant = await contenu();
+        if (avant === '') break;
         await bouton(panneau(page), 'Examiné · élève suivant').click();
-        await attendre(page, 900);
+        for (let essai = 0; essai < 60 && await contenu() === avant; essai += 1) await page.waitForTimeout(150);
+        await attendre(page, 150);
     }
     await attendre(page, 800);
     await sansMessages(page);
@@ -381,7 +389,7 @@ async function valider(navigateur, mdp) {
     const soumettre = bouton(main, 'Soumettre au président');
     await soumettre.scrollIntoViewIfNeeded();
     await capturer(page, `${P}/5-05-3.png`, { defiler: false, marques: [
-        { cible: soumettre, n: 3, pastille: 'haut' },
+        { cible: soumettre, n: 4, pastille: 'haut' },
     ] });
     await soumettre.click();
     await attendre(page, 600);
@@ -396,12 +404,15 @@ async function valider(navigateur, mdp) {
     const valider = bouton(d, 'Valider le procès-verbal');
     await valider.scrollIntoViewIfNeeded();
     await capturer(dir, `${P}/5-05-4.png`, { defiler: false, marques: [
-        { cible: lien(d, 'Procès-verbal (PDF)'), n: 4, pastille: 'haut' },
-        { cible: valider, n: 5, pastille: 'haut' },
+        { cible: lien(d, 'Procès-verbal (PDF)'), n: 5, pastille: 'haut' },
+        { cible: valider, n: 6, pastille: 'haut' },
     ] });
     await valider.click();
     await attendre(dir, 600);
     await confirmer(dir, 'Valider');
+    await valider.waitFor({ state: 'hidden', timeout: 60000 });
+    await attendre(dir, 600);
+    await sansMessages(dir);
     const titre = d.getByRole('heading', { name: 'Rédaction du procès-verbal' });
     await titre.scrollIntoViewIfNeeded();
     await capturer(dir, `${P}/5-05-resultat.png`, { defiler: false });
@@ -415,9 +426,9 @@ async function bulletins(navigateur, mdp) {
     const main = page.locator('main');
     const premier = main.locator('tbody tr').first().getByRole('link', { name: 'Bulletin', exact: true });
     await capturer(page, `${P}/5-06-1.png`, { zone: HAUT(704), defiler: false, marques: [
-        { cible: lien(main, 'Procès-verbal'), n: 1, pastille: 'haut' },
-        { cible: lien(main, 'Bulletins de la classe'), n: 2, pastille: 'haut' },
-        { cible: premier, n: 3, pastille: 'gauche' },
+        { cible: lien(main, 'Procès-verbal (PDF)'), n: 3, pastille: 'haut' },
+        { cible: lien(main, 'Bulletins de la classe'), n: 4, pastille: 'haut' },
+        { cible: premier, n: 5, pastille: 'gauche' },
     ] });
     await capturerPdf(page, await premier.getAttribute('href'), `${P}/5-06-resultat.png`, { hauteur: 1100 });
     await page.context().close();
@@ -436,8 +447,8 @@ async function bulletins(navigateur, mdp) {
     await titre.scrollIntoViewIfNeeded();
     const ligne = titre.locator('xpath=ancestor::*[.//tbody][1]').locator('tbody tr').first();
     await capturer(sec, `${P}/5-06-2.png`, { defiler: false, marques: [
-        { cible: s.getByRole('button', { name: 'Documents', exact: true }), n: 4, pastille: 'haut' },
-        { cible: ligne.getByRole('link', { name: 'Ouvrir' }), n: 5, pastille: 'gauche' },
+        { cible: s.getByRole('button', { name: 'Documents', exact: true }), n: 6, pastille: 'haut' },
+        { cible: ligne.getByRole('link', { name: 'Ouvrir' }), n: 7, pastille: 'gauche' },
     ] });
     await sec.context().close();
 }
@@ -448,7 +459,7 @@ async function publier(navigateur, mdp) {
     const page = await session(navigateur, 'censeur', mdp, `/conseils/${PERIODE}/${CLASSE}`);
     const main = page.locator('main');
     await capturer(page, `${P}/5-07-1.png`, { zone: HAUT(500), defiler: false, marques: [
-        { cible: bouton(main, 'Publier'), n: 1, pastille: 'haut' },
+        { cible: bouton(main, 'Publier'), n: 2, pastille: 'haut' },
     ] });
     await bouton(main, 'Publier').click();
     await attendre(page, 600);

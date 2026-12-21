@@ -33,7 +33,6 @@ Le document est numéroté (par exemple « CS-2026-00001 ») et inscrit au regis
 ## ⚠️ Attention
 
 - Chaque clic sur un document en délivre un nouveau, avec un nouveau numéro. Ne cliquez qu'une fois.
-- Dans la version 1.3, le registre **Documents** ouvre tout seul le panneau « Annuler le document » sur le dernier document de la liste (défaut D-28). Ne remplissez pas le motif : quittez l'écran ou cliquez sur une autre entrée du menu.
 - Un document délivré par erreur ne s'efface pas : annulez-le depuis le registre, avec un motif. Son code QR indiquera alors qu'il n'est plus valable.
 
 ## 💡 Astuce

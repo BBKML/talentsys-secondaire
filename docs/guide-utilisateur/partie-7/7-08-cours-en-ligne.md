@@ -19,6 +19,9 @@ roles: parent
    ![Cours en ligne : à faire et matières](../images/partie-7/7-08-1.png)
 
 2. Touchez une matière pour voir ses cours et ses exercices. Chaque cours a son dessin et annonce ce qu'il contient (leçon écrite, PDF, vidéo, son…) et la taille des fichiers. **Nouveau** signale un cours mis en ligne depuis moins de 7 jours.
+
+   ![Une matière : ses exercices et ses leçons](../images/partie-7/7-08-2.png)
+
 3. Touchez un cours pour le lire. Le texte de la leçon, les documents, les photos, les vidéos, les sons et les liens s'affichent les uns sous les autres, dans la page.
 4. Pour un exercice, touchez **Faire l'exercice** ; pour une interrogation, **Commencer l'interrogation** ; pour un devoir, **Rendre le devoir**.
 5. Répondez à toutes les questions. Selon la question :
@@ -29,7 +32,7 @@ roles: parent
    - pour une **copie à rendre**, faites le travail sur papier, puis joignez la photo de chaque page (ou un PDF), 5 fichiers au plus.
 6. Touchez **Envoyer mes réponses**, ou **Rendre ma copie** pour une interrogation ou un devoir.
 
-   ![Répondre à un exercice](../images/partie-7/7-08-2.png)
+   ![Répondre à un exercice](../images/partie-7/7-08-3.png)
 
 ## Résultat
 

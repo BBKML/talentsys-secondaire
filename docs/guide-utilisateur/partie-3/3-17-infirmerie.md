@@ -33,7 +33,6 @@ Le message « Passage enregistré. » s'affiche. Le passage apparaît dans **Pas
 
 ## ⚠️ Attention
 
-- Dans la version 1.3, les boutons **Nouveau passage** et **Nouvelle visite médicale** n'apparaissent pas à l'écran (défaut D-25). Les captures montrent le panneau tel qu'il s'ouvre une fois le bouton rétabli.
 - En cas de renvoi à la maison, les absences restantes de la journée sont justifiées avec le motif « Maladie ».
 - Le registre est confidentiel : les données de santé ne sont jamais visibles sur les portails.
 

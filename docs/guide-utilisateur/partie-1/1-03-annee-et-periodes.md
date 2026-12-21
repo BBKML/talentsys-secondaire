@@ -14,7 +14,7 @@ roles: administrateur
 
 ## Étapes
 
-1. Dans **Paramètres**, cliquez sur l'onglet **Années scolaires**.
+1. Dans **Paramètres**, cliquez sur **Années scolaires**, dans la liste de gauche (en haut sur téléphone).
 2. Cliquez sur **Nouvelle année**.
 
    ![Onglet Années scolaires et bouton Nouvelle année](../images/partie-1/1-03-1.png)

@@ -1,6 +1,6 @@
 ---
 titre: Activer ou désactiver l'E-learning
-roles: super administrateur
+roles: super administrateur, administrateur, directeur
 ---
 
 # 1-20 Activer ou désactiver l'E-learning
@@ -17,7 +17,7 @@ L'E-learning met en ligne des cours (texte, documents, vidéos, sons, liens) et 
 
 ## Étapes
 
-1. Dans **Paramètres**, cliquez sur l'onglet **E-learning**.
+1. Dans **Paramètres**, cliquez sur **E-learning**, dans la liste de gauche (en haut sur téléphone).
 
    ![Onglet E-learning](../images/partie-1/1-20-1.png)
 

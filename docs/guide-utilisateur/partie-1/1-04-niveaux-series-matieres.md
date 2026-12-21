@@ -14,7 +14,7 @@ roles: administrateur, censeur
 
 ## Étapes
 
-1. Dans **Paramètres**, cliquez sur l'onglet **Niveaux et séries**. Le tableau **Niveaux** montre chaque niveau, son examen et le niveau suivant.
+1. Dans **Paramètres**, cliquez sur **Niveaux et séries**, dans la liste de gauche (en haut sur téléphone). Le tableau **Niveaux** montre chaque niveau, son examen et le niveau suivant.
 
    ![Onglet Niveaux et séries](../images/partie-1/1-04-1.png)
 
@@ -24,7 +24,7 @@ roles: administrateur, censeur
 
    ![Séries : Ne plus proposer et Proposer](../images/partie-1/1-04-2.png)
 
-5. Cliquez sur l'onglet **Matières**.
+5. Dans la même liste, cliquez sur **Matières**.
 6. Pour une matière qui manque, cliquez sur **Ajouter une matière**.
 7. Pour corriger une matière, cliquez sur **Modifier** sur sa ligne.
 

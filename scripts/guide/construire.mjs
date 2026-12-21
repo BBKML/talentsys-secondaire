@@ -12,13 +12,13 @@
 // Les numéros du sommaire sont trouvés en deux passes : des repères invisibles placés au début de
 // chaque fiche sont relus dans le PDF de la première passe.
 
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { marked } from 'marked';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { chromium } from 'playwright-core';
-import { RACINE, REGLAGES } from './outils.mjs';
+import { RACINE, REGLAGES, ecrireImage } from './outils.mjs';
 
 const GUIDE = join(RACINE, 'docs', 'guide-utilisateur');
 const VERSION = '1.3';
@@ -77,9 +77,12 @@ export function lireFiches() {
 
 const echapper = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+/** Espaces insécables du français : un guillemet, un deux-points ou un point d'interrogation ne passe jamais seul à la ligne (« ![ » est une image). */
+const insecables = (texte) => texte.replace(/« /g, '«\u00a0').replace(/ (?=[»;?]|!(?!\[)|:(?![-:]))/g, '\u00a0');
+
 /** Markdown d'une fiche → HTML prêt pour l'impression. */
 function ficheEnHtml(fiche, partie, numerosPresents) {
-    let html = marked.parse(fiche.corps);
+    let html = marked.parse(insecables(fiche.corps));
     // Images : chemins absolus ; une image seule dans son paragraphe devient une figure.
     html = html.replace(/src="\.\.\/images\/([^"]+)"/g, (_t, chemin) => `src="${pathToFileURL(join(GUIDE, 'images', chemin)).href}"`);
     html = html.replace(/<p>(<img [^>]+>)<\/p>/g, '<figure>$1</figure>');
@@ -116,7 +119,7 @@ function css() {
     img { max-width: 100%; height: auto; }
     figure img { max-width: 100%; height: auto; border: 0.75pt solid #777; border-radius: 2mm; }
     .fiche { break-before: page; }
-    .encadre { border: 1.2pt solid #222; border-left-width: 5pt; border-radius: 2mm; padding: 1mm 4mm 2mm; margin: 5mm 0; }
+    .encadre { border: 1.2pt solid #222; border-left-width: 5pt; border-radius: 2mm; padding: 1mm 4mm 2mm; margin: 5mm 0; break-inside: avoid; }
     .encadre h2 { margin-top: 2mm; display: flex; align-items: center; gap: 2.5mm; color: #111; }
     .encadre.attention { background: #fdf1ef; border-color: #9b1c1c; }
     .encadre.astuce { background: #eef3fb; border-color: #0f2b5c; border-style: solid dashed dashed solid; }
@@ -184,8 +187,9 @@ async function lireReperes(pdf) {
     return { reperes, total: document.numPages };
 }
 
-async function imprimer(navigateur, html) {
-    const fichier = join(REGLAGES.stockage, 'guide-construction.html');
+async function imprimer(navigateur, html, nom) {
+    // Un fichier de travail par guide : deux guides se construisent en même temps.
+    const fichier = join(REGLAGES.stockage, `construction-${nom}.html`);
     mkdirSync(REGLAGES.stockage, { recursive: true });
     writeFileSync(fichier, html);
     const page = await navigateur.newPage();
@@ -203,6 +207,7 @@ async function imprimer(navigateur, html) {
     });
     const pdf = await page.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true });
     await page.close();
+    rmSync(fichier, { force: true });
     return pdf;
 }
 
@@ -237,7 +242,7 @@ export async function construire(navigateur, parties, options, sortie) {
     let pdf;
     let reperes;
     for (let passe = 0; passe < 3; passe++) {
-        pdf = await imprimer(navigateur, documentHtml(parties, options, pages));
+        pdf = await imprimer(navigateur, documentHtml(parties, options, pages), basename(sortie, '.pdf'));
         ({ reperes } = await lireReperes(pdf));
         const nouvelles = new Map(parties.flatMap((p) => p.fiches.map((f) => [f.numero, reperes.get(`F${f.numero}`)])));
         const stable = pages && [...nouvelles].every(([k, v]) => pages.get(k) === v);
@@ -246,30 +251,36 @@ export async function construire(navigateur, parties, options, sortie) {
     }
     const manquantes = [...pages].filter(([, v]) => !v).map(([k]) => k);
     if (manquantes.length) throw new Error(`Repères introuvables dans le PDF pour : ${manquantes.join(', ')}`);
-    writeFileSync(sortie, await tamponner(pdf, reperes, parties));
-    return { pages: (await PDFDocument.load(readFileSync(sortie))).getPageCount() };
+    // Un PDF ouvert dans un lecteur est verrouillé par Windows : on réessaie avant d'abandonner.
+    const octets = await tamponner(pdf, reperes, parties);
+    await ecrireImage(sortie, octets);
+    return { pages: (await PDFDocument.load(octets)).getPageCount() };
 }
 
+/** GUIDE_PDF=secretaire,parent : seulement ces guides (« complet » pour le guide complet). */
 export async function construireTout() {
     const parties = lireFiches();
     const navigateur = await chromium.launch({ executablePath: REGLAGES.navigateur, headless: true });
-    const resultats = [];
-    try {
-        const complet = join(GUIDE, `Guide-TalentSys-Secondaire-v${VERSION}.pdf`);
-        const { pages } = await construire(navigateur, parties, { titre: 'Guide d’utilisation', public: 'Tous les utilisateurs' }, complet);
-        resultats.push([complet, pages]);
-        for (const [cle, role] of Object.entries(ROLES)) {
-            const choisies = parties.map((p) => ({ ...p, fiches: p.fiches.filter((f) => f.roles.includes('tous') || f.roles.includes(cle)) }))
-                .filter((p) => p.fiches.length);
-            if (!choisies.length) continue;
-            const sortie = join(GUIDE, role.fichier);
-            const r = await construire(navigateur, choisies, { titre: 'Guide d’utilisation', public: `Guide du rôle : ${role.libelle}` }, sortie);
-            resultats.push([sortie, r.pages]);
+    // Le guide complet d'abord (le plus long), puis un guide par rôle.
+    const voulus = process.env.GUIDE_PDF?.split(',') ?? ['complet', ...Object.keys(ROLES)];
+    const aFaire = voulus.includes('complet') ? [{ fichier: `Guide-TalentSys-Secondaire-v${VERSION}.pdf`, public: 'Tous les utilisateurs', parties }] : [];
+    for (const [cle, role] of Object.entries(ROLES).filter(([c]) => voulus.includes(c))) {
+        const choisies = parties.map((p) => ({ ...p, fiches: p.fiches.filter((f) => f.roles.includes('tous') || f.roles.includes(cle)) }))
+            .filter((p) => p.fiches.length);
+        if (choisies.length) aFaire.push({ fichier: role.fichier, public: `Guide du rôle : ${role.libelle}`, parties: choisies });
+    }
+    // Deux guides à la fois : l'impression attend surtout le navigateur.
+    const suite = async () => {
+        for (let guide = aFaire.shift(); guide; guide = aFaire.shift()) {
+            const { pages } = await construire(navigateur, guide.parties, { titre: 'Guide d’utilisation', public: guide.public }, join(GUIDE, guide.fichier));
+            console.log(`  ${guide.fichier} (${pages} pages)`);
         }
+    };
+    try {
+        await Promise.all([suite(), suite()]);
     } finally {
         await navigateur.close();
     }
-    for (const [fichier, pages] of resultats) console.log(`  ${fichier.slice(RACINE.length + 1)} (${pages} pages)`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

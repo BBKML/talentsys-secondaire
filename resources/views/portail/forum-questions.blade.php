@@ -15,9 +15,9 @@
             </select>
         </label>
         @if ($matieres->isNotEmpty())
-            <label class="flex flex-col gap-1 text-sm font-semibold text-texte">
+            <label class="max-w-full flex flex-col gap-1 text-sm font-semibold text-texte">
                 Matière
-                <select name="matiere" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-courant font-normal focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+                <select name="matiere" class="h-10 max-w-full rounded-champ border border-trait-fort bg-white px-3 text-courant font-normal focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                     <option value="">Toutes les matières</option>
                     @foreach ($matieres as $matiere)
                         <option value="{{ $matiere->id }}" @selected($filtres['matiere'] === $matiere->id)>{{ $matiere->libelle }}</option>
@@ -67,7 +67,7 @@
         @empty
             <div class="flex flex-col items-center gap-2 rounded-panneau border border-trait bg-white px-6 py-10 text-center shadow-pose">
                 <p class="text-courant font-semibold">{{ $filtres['etat'] === 'ouvertes' ? 'Aucune question à résoudre' : 'Aucune question' }}</p>
-                <p class="text-sm text-texte-2">Un exercice vous bloque ? Posez une question : cochez « C’est une question » sous la conversation, ou utilisez le bouton d’un cours en ligne.</p>
+                <p class="text-sm text-texte-2">{{ $groupe->type === \App\Domaine\Forum\Modeles\GroupeForum::CLASSE ? 'Un exercice vous bloque ? Posez une question : cochez « C’est une question » sous la conversation, ou utilisez le bouton d’un cours en ligne.' : 'Pour poser une question, cochez « C’est une question » sous la conversation.' }}</p>
             </div>
         @endforelse
         @if ($plus)

@@ -1,5 +1,5 @@
 <div class="flex flex-col gap-6" wire:poll.6s.visible="actualiser">
-    <x-ui.en-tete titre="Forum" sous-titre="Les groupes de vos classes, des enseignants et du personnel. L’établissement les surveille : un message déplacé se signale et se masque.">
+    <x-ui.en-tete titre="Forum" sous-titre="Les groupes de vos classes, des enseignants et du personnel. L’établissement les surveille : un message déplacé se signale et se masque.">
         @if ($gere)
             <x-slot:actions>
                 <x-ui.bouton variante="secondaire" icone="plus" wire:click="nouveauGroupe">Nouveau groupe</x-ui.bouton>

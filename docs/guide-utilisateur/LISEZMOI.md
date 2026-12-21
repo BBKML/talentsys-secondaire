@@ -37,9 +37,11 @@ Prérequis :
    | Commande | Effet |
    |---|---|
    | `npm run guide:captures` | Captures seules (toutes les parties). Pour une seule partie : `node scripts/captures-guide.mjs partie-0`. |
-   | `npm run guide:pdf` | PDF seuls, à partir des fiches et des captures déjà faites. |
+   | `npm run guide:pdf` | PDF seuls, à partir des fiches et des captures déjà faites (environ 3 minutes). Pour quelques guides seulement : `GUIDE_PDF=complet,parent node scripts/guide/construire.mjs`. Fermez les PDF ouverts : Windows les verrouille. |
 
    Pour refaire seulement quelques fiches : `GUIDE_FICHES=1-03,1-11 node scripts/captures-guide.mjs partie-1`.
+
+   Pour mettre au point un script sans s'arrêter à la première erreur : `GUIDE_CONTINUER=1` note chaque fiche en échec (`ÉCHEC`), garde une photo de son écran dans `storage/guide-demo/echecs/` et passe à la suivante. Une ligne `À VÉRIFIER` signale un repère caché sous une barre ou hors de l'écran.
 
 Le script de captures lance lui-même un serveur sur `http://127.0.0.1:8123` et l'arrête à la fin. Ce serveur utilise :
 - la base de démonstration ;
@@ -48,9 +50,9 @@ Le script de captures lance lui-même un serveur sur `http://127.0.0.1:8123` et 
 
 Les comptes modifiés pendant les captures (double authentification, mot de passe, adresse e-mail fictive) sont remis dans leur état d'origine à la fin. La partie 1 retire aussi ce qu'elle crée (année 2027-2028, salle, compte de la secrétaire, plan de paiement) et remet les modules et la politique de double authentification comme avant. Les réglages qu'elle enregistre (signataire, DRENA, code MENA) restent dans la base de démonstration.
 
-Les parties 2 et suivantes créent beaucoup de données (classes, inscriptions, paiements, caisse, appels, sanctions, dépenses…). Avant la première fiche, le script copie toute la base de démonstration dans `storage/guide-demo/instantane-<partie>.sql`, puis la restaure après chaque fiche, même en cas d'erreur (environ 30 secondes par fiche). Les commandes `mysqldump` et `mysql` doivent être accessibles (c'est le cas dans le terminal de Laragon). Le fichier d'exemple de la fiche 2-06 (`storage/guide-demo/import-exemple.xlsx`) est fabriqué à partir du vrai modèle de l'application. Ces fichiers ne sont pas versionnés. Quand un rôle n'a pas de compte dans le jeu de démonstration (infirmier, parent…), le script crée un compte provisoire avec le mot de passe de démonstration ; la restauration l'efface. Quand un bouton manque à l'écran (défaut D-25), le script ouvre le vrai panneau par son action (`appelerAction` dans `scripts/guide/aides.mjs`).
+Les parties 2 et suivantes créent beaucoup de données (classes, inscriptions, paiements, caisse, appels, sanctions, dépenses…). Avant la première fiche, le script copie toute la base de démonstration dans `storage/guide-demo/instantane-<partie>.sql`, puis la restaure après chaque fiche, même en cas d'erreur : seules les tables changées par la fiche sont remises, en quelques secondes. Le jeu de démonstration vit au 1er trimestre ; après la fin de ce trimestre, le script le prolonge le temps de chaque fiche, pour que les écrans s'ouvrent sur des notes et des conseils. Les commandes `mysqldump` et `mysql` doivent être accessibles (c'est le cas dans le terminal de Laragon). Le fichier d'exemple de la fiche 2-06 (`storage/guide-demo/import-exemple.xlsx`) est fabriqué à partir du vrai modèle de l'application. Ces fichiers ne sont pas versionnés. Quand un rôle n'a pas de compte dans le jeu de démonstration (infirmier, parent…), le script crée un compte provisoire avec le mot de passe de démonstration ; la restauration l'efface. Les fiches du forum (7-09 et 7-10) se prennent entre 6 h et 21 h : en dehors, un élève ne peut pas écrire.
 
-La copie est effacée à la fin normale de la partie 2. Si la capture est arrêtée de force (fenêtre fermée, Ctrl+C), la copie reste : relancez la capture, elle remet d'abord la base d'origine. Si vous régénérez la base de démonstration (`talensys:demo`), supprimez ce fichier avant.
+La copie est effacée à la fin normale de la partie. Si la capture est arrêtée de force (fenêtre fermée, Ctrl+C), la copie reste : relancez la capture, elle remet d'abord la base d'origine. Si vous régénérez la base de démonstration (`talensys:demo`), supprimez ce fichier avant.
 
 ## Règles des captures
 
@@ -84,7 +86,7 @@ Plan de chaque fiche :
 1. titre ;
 2. **Qui peut le faire** ;
 3. **Avant de commencer** ;
-4. **Étapes** numérotées, chacune avec sa capture ;
+4. **Étapes** numérotées, chacune avec sa capture. Le numéro d'une pastille est celui de l'étape qu'elle montre ; un cadre sans numéro montre un élément cité dans le texte ;
 5. **Résultat** ;
 6. **⚠️ Attention** : messages réels et que faire ;
 7. **💡 Astuce** (facultatif).

@@ -14,7 +14,7 @@ roles: administrateur
 
 ## Étapes
 
-1. Dans **Paramètres**, cliquez sur l'onglet **Sécurité**.
+1. Dans **Paramètres**, cliquez sur **Sécurité**, dans la liste de gauche (en haut sur téléphone).
 
    ![Onglet Sécurité](../images/partie-1/1-17-1.png)
 

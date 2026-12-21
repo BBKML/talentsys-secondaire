@@ -29,6 +29,8 @@ La double authentification protège votre compte. En plus du mot de passe, Talen
 
 5. Vos **10 codes de secours** s'affichent. Recopiez-les sur papier ou imprimez la page, puis cliquez sur **J'ai noté mes codes**. Ils ne seront plus affichés.
 
+   ![Les codes de secours (masqués sur l'image)](../images/partie-0/0-02-5.png)
+
 ## Résultat
 
 TalentSys revient à votre page d'accueil. Si vous rouvrez **Double authentification**, la page indique « Double authentification activée ».

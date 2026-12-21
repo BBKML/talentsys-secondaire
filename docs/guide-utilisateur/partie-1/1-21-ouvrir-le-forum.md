@@ -17,16 +17,23 @@ Le forum ressemble aux groupes WhatsApp, mais il est surveillé par l'établisse
 
 ## Étapes
 
-1. Dans **Paramètres**, cliquez sur l'onglet **Forum**.
+1. Dans **Paramètres**, cliquez sur **Forum**, dans la liste de gauche (en haut sur téléphone).
 2. Cliquez sur **Ouvrir le forum**.
+
+   ![Onglet Forum, bouton Ouvrir le forum](../images/partie-1/1-21-1.png)
+
 3. Réglez au besoin les **heures où les élèves écrivent** (de 6 h à 21 h au départ), puis cliquez sur **Enregistrer les heures**.
 4. Relisez la **charte du forum**, adaptez-la à votre établissement, puis cliquez sur **Enregistrer la charte**.
 5. Dans **Groupes des parents et des clubs**, cochez **Un groupe pour les parents de chaque classe** si l'établissement le veut (décoché au départ). **Un groupe pour chaque club** est coché au départ. Cliquez sur **Enregistrer les groupes**.
 6. Si vous ouvrez les groupes des parents, relisez la **charte des parents**, puis cliquez sur **Enregistrer la charte des parents**.
 
+   ![Groupes, heures et chartes du forum](../images/partie-1/1-21-2.png)
+
 ## Résultat
 
 Le message « Le forum est ouvert : le personnel le trouve dans son menu, les élèves sur leur portail. » s'affiche. Les groupes des classes, des enseignants et du personnel se créent d'eux-mêmes, et ceux des parents et des clubs quand vous les ouvrez. L'onglet montre ensuite les groupes ouverts, les messages des 7 derniers jours et les signalements à traiter.
+
+![Message d'ouverture du forum](../images/partie-1/1-21-resultat.png)
 
 ## ⚠️ Attention
 

@@ -298,6 +298,17 @@ mettre à jour.
 - Une adresse e-mail mal formée est refusée à l'enregistrement d'un compte.
 
 ### Corrections
+- **Guide d'utilisation 1.3** (21/12/2026) : le bouton « Guide complet (PDF) » de l'Aide menait à
+  une erreur, le fichier n'ayant jamais été fabriqué. Les dix PDF sont refaits avec les écrans
+  d'aujourd'hui (toutes les captures reprises), et les fiches du forum, des interrogations en ligne,
+  des signatures et de l'E-learning sont illustrées. Un test vérifie que chaque guide proposé existe.
+- **Cours en ligne** (21/12/2026) : le total du barème d'un exercice suit les points dès qu'on les
+  change (il gardait l'ancienne valeur jusqu'à l'action suivante).
+- **Forum du portail** (21/12/2026) : la liste « Matière » ne s'affiche plus que pour une question
+  et tient dans l'écran du téléphone ; dans le groupe des parents ou d'un club, l'aide ne parle plus
+  de « vos camarades ».
+- **Conseils de classe** (21/12/2026) : la confirmation « Publier » n'affiche plus de terme de
+  travail interne.
 - **Onglet « Fins de contrat »** : il montre aussi les contrats terminés ou résiliés (date de fin,
   motif, pièce), sous ceux à renouveler ou à clôturer ; ils n'apparaissaient que dans l'onglet
   « Contrats », filtre « Terminés ou résiliés ».

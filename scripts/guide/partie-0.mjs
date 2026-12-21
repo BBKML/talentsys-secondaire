@@ -4,6 +4,7 @@
 // état d'origine avant et après, pour que le script puisse être relancé autant de fois qu'il faut.
 
 import { ADRESSE, COMPTES, attendre, capturer, codeTemporel, nouvellePage, ouvrir, seConnecter, tinker } from './outils.mjs';
+import { executerFiche } from './aides.mjs';
 
 const P = 'partie-0';
 const USER = 'App\\Domaine\\Comptes\\Modeles\\User';
@@ -34,22 +35,20 @@ async function menuCompte(page) {
 
 const section = (page, titre) => page.locator('section', { has: page.getByRole('heading', { name: titre, exact: true }) }).first();
 
+const FICHES = {
+    '0-01': seConnecterFiche, '0-02': doubleAuthentification, '0-04': changerMotDePasse, '0-05': deconnexion, '0-06': accueil,
+    '0-07': menu, '0-08': recherche, '0-09': aide, '0-10': notifications, '0-11': profil,
+};
+
 export async function executer(navigateur, mdp) {
+    const choix = process.env.GUIDE_FICHES ? process.env.GUIDE_FICHES.split(',').filter((n) => FICHES[n]) : Object.keys(FICHES);
+    if (choix.length === 0) return;
     tinker('Illuminate\\Support\\Facades\\Cache::flush();');
     remettreCompte(COMPTES.surveillant, mdp, EMAIL_FICTIF);
     remettreCompte(COMPTES.secretaire, mdp);
     rolesProteges('[]');
     try {
-        await seConnecterFiche(navigateur, mdp);
-        await doubleAuthentification(navigateur, mdp);
-        await changerMotDePasse(navigateur, mdp);
-        await deconnexion(navigateur, mdp);
-        await accueil(navigateur, mdp);
-        await menu(navigateur, mdp);
-        await recherche(navigateur, mdp);
-        await aide(navigateur, mdp);
-        await notifications(navigateur, mdp);
-        await profil(navigateur, mdp);
+        for (const numero of choix) await executerFiche(numero, FICHES[numero], navigateur, mdp);
     } finally {
         rolesProteges('[]');
         remettreCompte(COMPTES.surveillant, mdp);
@@ -237,9 +236,10 @@ async function menu(navigateur, mdp) {
     const page = await nouvellePage(navigateur, 'bureau');
     await seConnecter(page, 'secretaire', mdp);
     const nav = page.locator('aside nav[aria-label="Menu principal"]');
-    const aussi = nav.getByRole('button', { name: /Aussi/ });
+    // « Aussi » : des rubriques à déplier (19/12/2026) ; la première est ouverte pour la capture.
+    const aussi = nav.locator('button[aria-expanded]').first();
     await aussi.click();
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(400);
     await capturer(page, `${P}/0-07-1.png`, { zone: page.locator('aside'), marge: 0, marques: [
         { cible: nav.getByRole('link', { name: 'Élèves' }).first(), n: 1, bulle: 'Vos écrans de travail' },
         { cible: aussi, n: 2, bulle: 'Les autres écrans' },

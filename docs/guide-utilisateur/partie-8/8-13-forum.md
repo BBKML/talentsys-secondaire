@@ -1,6 +1,6 @@
 ---
 titre: Le forum, groupes et modération
-roles: enseignant, professeur principal, éducateur, censeur, surveillant, administrateur, directeur, tout le personnel
+roles: secretaire, caissier, comptable, enseignant, educateur, censeur, directeur, administrateur
 ---
 
 # 8-13 Le forum : groupes et modération
@@ -17,6 +17,9 @@ roles: enseignant, professeur principal, éducateur, censeur, surveillant, admin
 1. Cliquez sur **Forum**. Vos groupes s'affichent à gauche, les plus actifs d'abord, avec le nombre de messages non lus.
 2. Cliquez sur un groupe pour lire la conversation. Les nouveaux messages arrivent tout seuls.
 3. Écrivez dans la zone du bas, puis cliquez sur **Envoyer** (sur ordinateur, la touche Entrée envoie ; Maj + Entrée va à la ligne). **Joindre** ajoute jusqu'à 4 photos (JPG, PNG) ou PDF de 10 Mo au plus.
+
+   ![Les groupes à gauche, la conversation à droite](../images/partie-8/8-13-1.png)
+
 4. Sous un message : **Répondre** le cite dans votre réponse ; **Signaler** prévient les modérateurs.
 5. Tapez **@** puis le début d'un nom pour citer un membre du groupe. Un membre du personnel cité reçoit une notification dans sa cloche (une seule tant qu'il ne l'a pas lue) ; un élève cité voit un **@** sur le groupe.
 6. **Rechercher** (à droite des onglets) retrouve les messages qui contiennent un mot ; **Voir dans la conversation** vous y amène.
@@ -27,12 +30,16 @@ roles: enseignant, professeur principal, éducateur, censeur, surveillant, admin
 - L'onglet **Questions** les liste, avec le nombre **à résoudre** : filtrez par état et par matière, ou cherchez un mot. Cliquez sur une question pour lire son fil.
 - Dans le fil (modérateurs) : **Bonne réponse** sous une réponse la met en avant et marque la question résolue ; **Retirer la bonne réponse** l'enlève. **Marquer résolue** ou **Rouvrir la question** (l'auteur de la question le peut aussi). **Répondre** écrit dans le fil de la question.
 
+![Le fil d'une question et sa bonne réponse](../images/partie-8/8-13-2.png)
+
 ### Modérer (modérateurs du groupe)
 
 - **Masquer** un message : donnez le motif. Le groupe voit « Message masqué par la modération » ; l'auteur voit le motif ; les modérateurs lisent encore le texte et peuvent le **Rétablir**.
 - Un message **signalé** s'affiche en rouge avec les raisons : **Masquer le message** ou **Le laisser**. Les signalements arrivent aussi dans votre cloche.
 - **Infos** > **Lecture seule** à côté d'un membre : il lit toujours, mais n'écrit plus pendant le temps choisi (une heure à une semaine), avec un motif.
 - **Infos** > **Mettre en lecture seule** : seuls les modérateurs écrivent dans le groupe pendant ce temps.
+
+![Masquer un message, avec le motif](../images/partie-8/8-13-3.png)
 
 ### Groupes des parents et des clubs
 
@@ -43,6 +50,9 @@ roles: enseignant, professeur principal, éducateur, censeur, surveillant, admin
 ### Groupes libres (administrateur, directeur)
 
 1. Cliquez sur **Nouveau groupe**, donnez un nom (« Délégués de 3e »), puis **Créer le groupe**. Cochez « Seuls les modérateurs écrivent » pour un groupe d'information.
+
+   ![Créer un groupe libre](../images/partie-8/8-13-4.png)
+
 2. Ajoutez des membres : **toute une classe** (ses élèves qui ont un compte) ou **une personne** par son nom.
 3. Dans **Infos** : **Faire modérateur** (personnel seulement), **Retirer** un membre, **Fermer le groupe** (il reste lisible ; rouvrez-le depuis « Groupes fermés »).
 

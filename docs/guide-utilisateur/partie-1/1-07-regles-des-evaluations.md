@@ -14,7 +14,7 @@ roles: administrateur, censeur
 
 ## Étapes
 
-1. Dans **Paramètres**, cliquez sur l'onglet **Évaluations**.
+1. Dans **Paramètres**, cliquez sur **Évaluations**, dans la liste de gauche (en haut sur téléphone).
 2. Dans **Types d'évaluation**, vérifiez le **Poids** de chaque type. Pour le changer, cliquez sur **Modifier** sur sa ligne.
 
    ![Types d'évaluation et leur poids](../images/partie-1/1-07-1.png)

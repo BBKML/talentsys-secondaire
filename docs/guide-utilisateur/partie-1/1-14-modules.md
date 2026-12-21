@@ -14,7 +14,7 @@ roles: directeur
 
 ## Étapes
 
-1. Dans **Paramètres**, cliquez sur l'onglet **Modules**.
+1. Dans **Paramètres**, cliquez sur **Modules**, dans la liste de gauche (en haut sur téléphone).
 
    ![Onglet Modules](../images/partie-1/1-14-1.png)
 

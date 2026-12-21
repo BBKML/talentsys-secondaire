@@ -14,7 +14,7 @@ roles: administrateur
 
 ## Étapes
 
-1. Dans **Paramètres**, cliquez sur l'onglet **Communication**.
+1. Dans **Paramètres**, cliquez sur **Communication**, dans la liste de gauche (en haut sur téléphone).
 2. À gauche, dans **Envoi des messages**, cliquez sur **Vérifier la connexion au serveur**, puis envoyez un e-mail d'essai à votre adresse avec **Envoyer un e-mail d'essai**.
 3. À droite, dans **Modèles de messages**, cliquez sur **Modifier** sur le message à adapter, par exemple **Confirmation de paiement**.
 

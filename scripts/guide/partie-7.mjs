@@ -6,7 +6,7 @@
 // champ qui le reçoit est un champ de mot de passe. Le numéro du parent est masqué sur les captures.
 
 import { attendre, capturer, motDePasseDemo, nouvellePage, ouvrir, seConnecter, tinker, ADRESSE } from './outils.mjs';
-import { capturerPdf, executerFiches, sansMessages } from './aides.mjs';
+import { capturerPdf, discussionsDuForum, enFrancais, executerFiches, jourOuvre, leconsEnLigne, prochainSamedi, sansMessages } from './aides.mjs';
 import { amener } from './partie-5.mjs';
 
 const P = 'partie-7';
@@ -16,6 +16,7 @@ const MASQUE_TEL = ['input[autocomplete="username"]', 'input[type="tel"]'];
 const FICHES = {
     '7-01': premiereConnexion, '7-02': notesEtAbsences, '7-03': bulletin, '7-04': paiements,
     '7-05': annoncesEtCarnet, '7-06': coursEtDevoirs, '7-07': profilEtBibliotheque, '7-08': coursEnLigne,
+    '7-09': forumDeLaClasse, '7-10': forumDesParents,
 };
 
 export async function executer(navigateur, mdp) {
@@ -59,14 +60,14 @@ function contenus() {
             $u = fn ($id) => App\\Domaine\\Comptes\\Modeles\\User::query()->find($id);
             Illuminate\\Support\\Facades\\Auth::setUser($u(2));
             app(App\\Domaine\\Portail\\Services\\Annonces::class)->publier(['titre' => 'Réunion des parents d’élèves', 'cible' => 'etablissement',
-                'contenu' => 'Les parents sont invités à la réunion de fin de trimestre le samedi 19/12/2026 à 9 h, dans la cour du collège.'], 1, $u(2));
+                'contenu' => 'Les parents sont invités à la réunion de fin de trimestre le samedi ${enFrancais(prochainSamedi())} à 9 h, dans la cour du collège.'], 1, $u(2));
             Illuminate\\Support\\Facades\\Auth::setUser($u(15));
             $inscription = App\\Domaine\\Eleves\\Modeles\\Inscription::query()->where('eleve_id', ${ELEVE})->where('classe_id', 29)->firstOrFail();
             app(App\\Domaine\\VieScolaire\\Services\\MotsParents::class)->ecrire($inscription, 'Cahier oublié',
                 'Ines a oublié son cahier de français deux fois cette semaine. Merci de vérifier son cartable le soir.', $u(15));
-            app(App\\Domaine\\CahierTextes\\Services\\CahierTextes::class)->enregistrer(['classe_id' => 29, 'matiere_id' => 1, 'date_seance' => '2026-12-10',
+            app(App\\Domaine\\CahierTextes\\Services\\CahierTextes::class)->enregistrer(['classe_id' => 29, 'matiere_id' => 1, 'date_seance' => '${jourOuvre(-1)}',
                 'heure_debut' => '08:00', 'titre' => 'Le conte : lecture et compréhension', 'contenu' => 'Lecture du conte « La tortue et le lièvre ».',
-                'travail' => 'Relire le conte et répondre aux questions 1 à 4.', 'travail_pour' => '2026-12-15'], $u(15));
+                'travail' => 'Relire le conte et répondre aux questions 1 à 4.', 'travail_pour' => '${jourOuvre(1)}'], $u(15));
         });
         echo 'ok';`);
 }
@@ -104,11 +105,13 @@ async function premiereConnexion(navigateur) {
     await attendre(page, 500);
     const espace = page.getByText('Élève / Parent', { exact: true }).first();
     await espace.click();
+    // Téléphone un peu plus long : la liste ouverte tient dans l'image.
+    await page.setViewportSize({ width: 390, height: 920 });
     await attendre(page, 500);
     await capturer(page, `${P}/7-01-1.png`, { defiler: false, marques: [
         { cible: page.getByRole('link', { name: 'Parent', exact: true }), n: 1, pastille: 'haut' },
     ] });
-    // Sur téléphone, le pied de page recouvre le choix « Parent » (D-33) : clic direct sur le lien.
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole('link', { name: 'Parent', exact: true }).evaluate((el) => el.click());
     await page.waitForURL(/\/parent$/);
     await attendre(page, 500);
@@ -152,7 +155,7 @@ async function notesEtAbsences(navigateur, mdp) {
     const assiduite = section(page, 'Assiduité');
     await assiduite.scrollIntoViewIfNeeded();
     await attendre(page, 400);
-    await capturer(page, `${P}/7-02-resultat.png`, { defiler: false, marques: [{ cible: assiduite.getByRole('heading').first(), n: 2, pastille: 'droite' }] });
+    await capturer(page, `${P}/7-02-resultat.png`, { defiler: false, marques: [{ cible: assiduite.getByRole('heading').first(), n: 3, pastille: 'droite' }] });
     await page.context().close();
 }
 
@@ -164,7 +167,7 @@ async function bulletin(navigateur, mdp) {
     await bulletins.scrollIntoViewIfNeeded();
     await attendre(page, 400);
     const lien = bulletins.locator('a').first();
-    await capturer(page, `${P}/7-03-1.png`, { defiler: false, marques: [{ cible: lien, n: 1, pastille: 'haut' }] });
+    await capturer(page, `${P}/7-03-1.png`, { defiler: false, marques: [{ cible: lien, n: 3, pastille: 'haut' }] });
     await capturerPdf(page, await lien.getAttribute('href'), `${P}/7-03-resultat.png`, { hauteur: 1000 });
     await page.context().close();
 }
@@ -176,7 +179,7 @@ async function paiements(navigateur, mdp) {
     const recu = page.locator('main a[href*="/portail/recus/"]').first();
     await recu.scrollIntoViewIfNeeded();
     await attendre(page, 400);
-    await capturer(page, `${P}/7-04-2.png`, { defiler: false, marques: [{ cible: recu, n: 1, pastille: 'haut' }] });
+    await capturer(page, `${P}/7-04-2.png`, { defiler: false, marques: [{ cible: recu, n: 3, pastille: 'haut' }] });
     // Le reçu s'ouvre en page HTML prête à imprimer (pas un PDF) : on la capture sur le téléphone.
     // Sur téléphone, la page du reçu dépasse l'écran (D-34) : on la montre en entier, à la largeur d'un ordinateur.
     const feuille = await page.context().newPage();
@@ -202,7 +205,7 @@ async function annoncesEtCarnet(navigateur, mdp) {
     await carnet.scrollIntoViewIfNeeded();
     await attendre(page, 400);
     const lu = carnet.getByRole('button').first();
-    await capturer(page, `${P}/7-05-2.png`, { defiler: false, marques: [{ cible: lu, n: 1, pastille: 'haut' }] });
+    await capturer(page, `${P}/7-05-2.png`, { defiler: false, marques: [{ cible: lu, n: 4, pastille: 'haut' }] });
     await lu.click();
     await attendre(page, 1200);
     await sansMessages(page);
@@ -234,20 +237,18 @@ async function profilEtBibliotheque(navigateur, mdp) {
     await securite.scrollIntoViewIfNeeded();
     await attendre(page, 400);
     await capturer(page, `${P}/7-07-2.png`, { defiler: false, masques: MASQUE_TEL, marques: [
-        { cible: page.getByRole('button', { name: /^Enregistrer/ }).last(), n: 1, pastille: 'haut' },
-        { cible: securite, n: 2, pastille: 'haut' },
+        { cible: page.getByRole('button', { name: /^Enregistrer/ }).last(), n: 2, pastille: 'haut' },
+        { cible: securite, n: 3, pastille: 'haut' },
     ] });
     await ouvrir(page, '/portail/bibliotheque');
     await capturer(page, `${P}/7-07-resultat.png`, { defiler: false });
     await page.context().close();
 }
 
-// 7-08 Cours en ligne et exercices (E-learning, 17/12/2026) -------------------------------------------------
+// 7-08 Cours en ligne et exercices (E-learning, 17/12/2026 ; dessins des matières et des leçons, 21/12/2026) ----
 /** Le professeur de français de la 6e 1 (compte 15) met en ligne un cours (texte + lien) et un exercice de trois questions (choix, réponse courte, nombre). */
 function contenusEnLigne() {
     const sortie = tinker(`
-        // E-learning « sur demande » (18/12/2026) : activé comme le ferait le super administrateur (fiche 1-20).
-        app(App\\Domaine\\Socle\\Services\\Parametres::class)->definir('modules.actives', ['elearning'], 1);
         app(App\\Domaine\\Socle\\Services\\EntiteCourante::class)->pour(1, function () {
             setPermissionsTeamId(1);
             $prof = App\\Domaine\\Comptes\\Modeles\\User::query()->find(15);
@@ -276,10 +277,22 @@ function contenusEnLigne() {
 }
 
 async function coursEnLigne(navigateur, mdp) {
+    leconsEnLigne();
     contenusEnLigne();
     const page = await parent(navigateur, mdp, 'en-ligne');
-    await capturer(page, `${P}/7-08-1.png`, { defiler: false });
-    await page.getByRole('link', { name: 'Faire l’exercice' }).first().click();
+    const francais = page.locator('main ul.grid a', { hasText: 'Français' }).first();
+    await capturer(page, `${P}/7-08-1.png`, { defiler: false, marques: [{ cible: francais, n: 2, pastille: 'haut' }] });
+    await Promise.all([page.waitForURL(/matiere=/), francais.click()]);
+    await attendre(page, 600);
+    const faire = page.getByRole('link', { name: 'Faire l’exercice' }).first();
+    // L'exercice et les trois leçons ensemble : la page descend jusqu'à la liste.
+    await section(page, 'Exercices').evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 90));
+    await attendre(page, 400);
+    await capturer(page, `${P}/7-08-2.png`, { defiler: false, marques: [
+        { cible: page.locator('main a[href*="/cours-en-ligne/"]').first(), n: 3, pastille: 'haut' },
+        { cible: faire, n: 4, pastille: 'haut' },
+    ] });
+    await faire.click();
     await page.waitForLoadState('networkidle');
     await page.getByLabel('« Il était une fois… »').check();
     // Réponse courte et nombre (18/12/2026) : les deux champs écrits, dans l'ordre des questions.
@@ -289,10 +302,69 @@ async function coursEnLigne(navigateur, mdp) {
     const envoyer = page.getByRole('button', { name: 'Envoyer mes réponses' });
     await envoyer.scrollIntoViewIfNeeded();
     await attendre(page, 400);
-    await capturer(page, `${P}/7-08-2.png`, { defiler: false, marques: [{ cible: envoyer, n: 5, pastille: 'haut' }] });
+    await capturer(page, `${P}/7-08-3.png`, { defiler: false, marques: [{ cible: envoyer, n: 6, pastille: 'haut' }] });
     await Promise.all([page.waitForLoadState('networkidle'), envoyer.click()]);
     await attendre(page, 800);
     await page.evaluate(() => window.scrollTo(0, 0));
     await capturer(page, `${P}/7-08-resultat.png`, { defiler: false });
+    await page.context().close();
+}
+
+// 7-09 et 7-10 Le forum (18 et 19/12/2026) : à prendre entre 6 h et 21 h, heures où les élèves écrivent ---------
+/** Connexion d'un élève, par son matricule, dans l'espace « Élève ». */
+async function eleve(navigateur, mdp, matricule) {
+    const page = await nouvellePage(navigateur, 'telephone');
+    await page.goto(`${ADRESSE}/eleve`, { waitUntil: 'networkidle' });
+    await page.getByLabel('Matricule').fill(matricule);
+    await page.getByLabel('Mot de passe').fill(mdp);
+    await Promise.all([page.waitForURL(/\/portail/), page.getByRole('button', { name: 'Se connecter' }).click()]);
+    await attendre(page, 600);
+    return page;
+}
+
+/** Charte acceptée, groupe ouvert, message envoyé : les mêmes gestes pour l'élève et pour le parent. */
+async function ecrireAuForum(page, fiche, titre, message) {
+    await ouvrir(page, '/portail/forum');
+    const accepter = page.getByRole('button', { name: 'J’ai lu la charte et je l’accepte' });
+    await capturer(page, `${P}/${fiche}-1.png`, { marques: [{ cible: accepter, n: 2, pastille: 'haut' }] });
+    await Promise.all([page.waitForLoadState('networkidle'), accepter.click()]);
+    await ouvrir(page, '/portail/forum');
+    const groupe = page.locator('section[aria-label="Vos groupes"] a').filter({ hasText: titre }).first();
+    await capturer(page, `${P}/${fiche}-2.png`, { defiler: false, marques: [{ cible: groupe, n: 3, pastille: 'haut' }] });
+    await groupe.click();
+    await page.waitForURL(/\/portail\/forum\/\d+/);
+    await attendre(page, 800);
+    await page.locator('#forum-texte').fill(message);
+    const envoyer = page.getByRole('button', { name: 'Envoyer', exact: true });
+    await envoyer.scrollIntoViewIfNeeded();
+    await capturer(page, `${P}/${fiche}-3.png`, { marques: [
+        { cible: page.locator('#forum-texte'), n: 3, pastille: 'haut' },
+        { cible: envoyer, n: 3, pastille: 'haut' },
+    ] });
+    await Promise.all([page.waitForLoadState('networkidle'), envoyer.click()]);
+    const envoye = page.locator('section[aria-label="Conversation"]').getByText(message).last();
+    await envoye.waitFor();
+    await attendre(page, 800);
+    await envoye.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await capturer(page, `${P}/${fiche}-resultat.png`, { defiler: false });
+}
+
+async function forumDeLaClasse(navigateur, mdp) {
+    const page = await eleve(navigateur, mdp, discussionsDuForum().eleve);
+    await ecrireAuForum(page, '7-09', 'Ma classe', 'Merci Monsieur. J’ai relu le conte : pourquoi la tortue gagne-t-elle ?');
+    const questions = page.getByRole('navigation', { name: 'Affichage du groupe' }).getByRole('link', { name: /^Questions/ });
+    await questions.click();
+    await page.waitForURL(/\/questions/);
+    await attendre(page, 800);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await capturer(page, `${P}/7-09-4.png`, { defiler: false, marques: [{ cible: questions, n: null }] });
+    await page.context().close();
+}
+
+async function forumDesParents(navigateur, mdp) {
+    const { parent: identifiant } = discussionsDuForum();
+    const page = await nouvellePage(navigateur, 'telephone');
+    await seConnecter(page, identifiant, mdp);
+    await ecrireAuForum(page, '7-10', 'Parents', 'Bonjour. Je serai là samedi, merci.');
     await page.context().close();
 }

@@ -38,7 +38,6 @@ Le message « Dépense soumise à la direction pour validation. » s'affiche. La
 
 ## ⚠️ Attention
 
-- Dans la version 1.3, le bouton **Nouvelle dépense** n'apparaît pas à l'écran (défaut D-25) : la saisie d'une dépense est impossible tant que ce défaut n'est pas corrigé. Les captures montrent le panneau tel qu'il s'ouvre une fois le bouton rétabli.
 - La dépense n'est réglée qu'après la validation du directeur (fiche 3-13).
 
 ## 💡 Astuce

@@ -6,6 +6,7 @@
 import { existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { REGLAGES, attendre, capturer, instantane, nouvellePage, ouvrir, restaurerInstantane, seConnecter, tinker } from './outils.mjs';
+import { executerFiche } from './aides.mjs';
 
 const P = 'partie-2';
 
@@ -41,7 +42,7 @@ export async function executer(navigateur, mdp) {
     // Chaque fiche part de la même base : on la restaure après chacune (environ 30 s).
     for (const numero of choix) {
         try {
-            await FICHES[numero](navigateur, mdp);
+            await executerFiche(numero, FICHES[numero], navigateur, mdp);
         } finally {
             restaurerInstantane(P);
         }
@@ -126,8 +127,8 @@ async function personnel(navigateur, mdp) {
     const ligne = page.locator('main tr').filter({ hasText: '6e 2' }).first();
     const choix = ligne.locator('select').first();
     await capturer(page, `${P}/2-02-3.png`, { zone: ENTETE, defiler: false, marques: [
-        { cible: onglet(page, 'Affectations'), n: 3, pastille: 'haut' },
-        { cible: choix, n: 4, pastille: 'gauche' },
+        { cible: onglet(page, 'Affectations'), n: 7, pastille: 'haut' },
+        { cible: choix, n: 9, pastille: 'gauche' },
     ] });
     await choix.selectOption({ label: 'BAMBA A.' });
     await attendre(page, 1200);
@@ -179,7 +180,7 @@ async function inscription(navigateur, mdp) {
     await attendre(page, 500);
     await capturer(page, `${P}/2-04-2.png`, { zone: eleve, marques: [
         { cible: id(eleve, 'nom'), n: 3, pastille: 'haut' },
-        { cible: eleve.getByLabel('Fille'), n: 4, pastille: 'droite' },
+        { cible: eleve.getByLabel('Fille').locator('xpath=ancestor::label[1]'), n: 4, pastille: 'droite' },
         { cible: id(eleve, 'dateNaissance'), n: 5, pastille: 'haut' },
     ] });
     const parents = page.locator('[data-etape="etape-2"]');
@@ -281,22 +282,22 @@ async function importer(navigateur, mdp) {
     const main = page.locator('main');
     const cadre = section(page, 'Importer une liste d\'élèves');
     await capturer(page, `${P}/2-06-1.png`, { zone: cadre, marques: [
-        { cible: cadre.getByText('Téléchargez le modèle Excel'), n: 1, pastille: 'haut' },
-        { cible: cadre.getByText('Choisir le fichier Excel'), n: 2, pastille: 'gauche' },
+        { cible: cadre.getByText('Téléchargez le modèle Excel'), n: 2, pastille: 'haut' },
+        { cible: cadre.getByText('Choisir le fichier Excel'), n: 3, pastille: 'gauche' },
     ] });
     await cadre.locator('input[type=file]').setInputFiles(fichier);
     await attendre(page, 2000);
     const apercu = bouton(cadre, 'Afficher l\'aperçu');
-    await capturer(page, `${P}/2-06-2.png`, { zone: cadre, marques: [{ cible: apercu, n: 3, pastille: 'haut' }] });
+    await capturer(page, `${P}/2-06-2.png`, { zone: cadre, marques: [{ cible: apercu, n: 4, pastille: 'haut' }] });
     await apercu.click();
     await attendre(page, 2500);
     await capturer(page, `${P}/2-06-3.png`, { zone: { x: 280, y: 64, width: 1086, height: 704 }, defiler: false, marques: [
-        { cible: section(page, 'Lignes en erreur : elles ne seront pas importées'), n: 4, pastille: 'haut', cadre: false },
+        { cible: section(page, 'Lignes en erreur : elles ne seront pas importées'), n: 5, pastille: 'haut', cadre: false },
     ] });
     const importerBouton = main.getByRole('button', { name: /^Importer \d+ élève/ });
     await importerBouton.scrollIntoViewIfNeeded();
     await capturer(page, `${P}/2-06-4.png`, { zone: importerBouton.locator('xpath=..'), marge: 20, marques: [
-        { cible: bouton(main, 'Annuler : ne rien importer'), n: 5, pastille: 'haut' },
+        { cible: bouton(main, 'Annuler : ne rien importer'), n: null, pastille: 'haut' },
         { cible: importerBouton, n: 6, pastille: 'haut' },
     ] });
     await importerBouton.click();
@@ -323,7 +324,7 @@ async function boursiers(navigateur, mdp) {
     const main = page.locator('main');
     const corriger = bouton(main, 'Corriger');
     await capturer(page, `${P}/2-07-1.png`, { zone: ENTETE, defiler: false, marques: [
-        { cible: main.getByText('Statut', { exact: true }).first().locator('xpath=..'), n: 1, pastille: 'gauche' },
+        { cible: main.getByText('Statut', { exact: true }).first().locator('xpath=..'), n: null, pastille: 'gauche' },
         { cible: corriger, n: 2, pastille: 'haut' },
     ] });
     await corriger.click();
@@ -396,7 +397,7 @@ async function changerDeClasse(navigateur, mdp) {
     await ficheDuPremierEleve(page, '6e 1');
     const main = page.locator('main');
     const changer = bouton(main, 'Changer de classe');
-    await capturer(page, `${P}/2-08-1.png`, { zone: ENTETE, defiler: false, marques: [{ cible: changer, n: 1, pastille: 'haut' }] });
+    await capturer(page, `${P}/2-08-1.png`, { zone: ENTETE, defiler: false, marques: [{ cible: changer, n: 2, pastille: 'haut' }] });
     await changer.click();
     await attendre(page, 700);
     const p = panneau(page);
@@ -405,10 +406,10 @@ async function changerDeClasse(navigateur, mdp) {
     await id(p, 'mouvement.motif').fill('Rapprochement avec un frère');
     await attendre(page, 300);
     await capturer(page, `${P}/2-08-2.png`, { zone: p, marge: 0, defiler: false, marques: [
-        { cible: choix.locator('xpath=ancestor::label[1]'), n: 2, pastille: 'gauche' },
-        { cible: id(p, 'mouvement.date'), n: 3, pastille: 'haut' },
-        { cible: id(p, 'mouvement.motif'), n: 4, pastille: 'haut' },
-        { cible: bouton(p, 'Valider'), n: 5, pastille: 'haut' },
+        { cible: choix.locator('xpath=ancestor::label[1]'), n: 3, pastille: 'gauche' },
+        { cible: id(p, 'mouvement.date'), n: 4, pastille: 'haut' },
+        { cible: id(p, 'mouvement.motif'), n: 5, pastille: 'haut' },
+        { cible: bouton(p, 'Valider'), n: 6, pastille: 'haut' },
     ] });
     await bouton(p, 'Valider').click();
     await attendre(page, 1500);
@@ -447,9 +448,9 @@ async function encaisser(navigateur, mdp) {
     await attendre(page, 800);
     const valider = bouton(p, 'Encaisser et imprimer');
     await capturer(page, `${P}/2-09-2.png`, { zone: p, marge: 0, defiler: false, marques: [
-        { cible: id(p, 'montant'), n: 3, pastille: 'haut' },
-        { cible: id(p, 'modePaiementId'), n: 4, pastille: 'haut' },
-        { cible: valider, n: 5, pastille: 'haut' },
+        { cible: id(p, 'montant'), n: 4, pastille: 'haut' },
+        { cible: id(p, 'modePaiementId'), n: 5, pastille: 'haut' },
+        { cible: valider, n: 6, pastille: 'haut' },
     ] });
     const [recu] = await Promise.all([
         page.context().waitForEvent('page', { timeout: 8000 }).catch(() => null),
@@ -458,13 +459,13 @@ async function encaisser(navigateur, mdp) {
     await attendre(page, 1500);
     if (recu) await recu.close();
     await capturer(page, `${P}/2-09-3.png`, { zone: p, marge: 0, defiler: false, marques: [
-        { cible: p.getByText('Encaissement enregistré').locator('xpath=ancestor::div[1]'), n: 6, pastille: 'gauche' },
+        { cible: p.getByText('Encaissement enregistré').locator('xpath=ancestor::div[1]'), n: 7, pastille: 'gauche' },
     ] });
     await page.keyboard.press('Escape');
     await attendre(page, 600);
     const derniers = section(page, 'Derniers reçus');
     await capturer(page, `${P}/2-09-4.png`, { zone: derniers, marques: [
-        { cible: derniers.getByText('Reçu A5').first(), n: 7, pastille: 'gauche' },
+        { cible: derniers.getByText('Reçu A5').first(), n: null, pastille: 'gauche' },
     ] });
     // Le reçu lui-même
     const href = await derniers.getByText('Reçu A5').first().getAttribute('href');
@@ -472,7 +473,7 @@ async function encaisser(navigateur, mdp) {
     await attendre(page, 1200);
     const boite = await page.locator('main.receipt').boundingBox();
     await capturer(page, `${P}/2-09-resultat.png`, { zone: { x: boite.x - 24, y: 0, width: boite.width + 48, height: boite.y + boite.height + 24 }, defiler: false, marques: [
-        { cible: page.getByRole('button', { name: 'Imprimer le reçu' }), n: 8, pastille: 'gauche' },
+        { cible: page.getByRole('button', { name: 'Imprimer le reçu' }), n: null, pastille: 'gauche' },
     ] });
     await page.context().close();
 }
@@ -544,10 +545,11 @@ async function portail(navigateur, mdp) {
         { cible: bouton(c, 'Ouvrir et imprimer les codes'), n: 6, pastille: 'haut' },
     ] });
     const [telechargement] = await Promise.all([
-        page.waitForEvent('download', { timeout: 15000 }).catch(() => null),
+        page.waitForEvent('download', { timeout: 90000 }).catch(() => null),
         bouton(c, 'Ouvrir et imprimer les codes').click(),
     ]);
     if (telechargement) await telechargement.cancel().catch(() => {});
+    await main.getByText('Code remis').first().waitFor({ timeout: 60000 });
     await attendre(page, 1200);
     await sansMessages(page);
     await capturer(page, `${P}/2-11-4.png`, { zone: { x: 280, y: 64, width: 1086, height: 560 }, defiler: false });
@@ -566,7 +568,7 @@ async function portail(navigateur, mdp) {
     await attendre(page, 1500);
     await sansMessages(page);
     await capturer(page, `${P}/2-11-resultat.png`, { zone: section(page, 'Responsables'), masques: ['main strong.font-mono'], marques: [
-        { cible: main.getByText('Remettez à').first().locator('xpath=ancestor::div[1]'), n: 9, pastille: 'gauche' },
+        { cible: main.getByText('Remettez à').first().locator('xpath=ancestor::div[1]'), n: null, pastille: 'gauche' },
     ] });
     await page.context().close();
 }
@@ -643,8 +645,8 @@ async function responsablesDeClasse(navigateur, mdp) {
     await attendre(page, 800);
     const designer = bouton(main, 'Désigner un élève');
     await capturer(page, `${P}/2-13-1.png`, { zone: ENTETE, defiler: false, marques: [
-        { cible: id(main, 'classeId'), n: 1, pastille: 'haut' },
-        { cible: designer, n: 2, pastille: 'haut' },
+        { cible: id(main, 'classeId'), n: 2, pastille: 'haut' },
+        { cible: designer, n: 3, pastille: 'haut' },
     ] });
     await designer.click();
     await attendre(page, 700);
@@ -653,10 +655,10 @@ async function responsablesDeClasse(navigateur, mdp) {
     await id(p, 'designation.inscription').selectOption({ index: 1 });
     await attendre(page, 400);
     await capturer(page, `${P}/2-13-2.png`, { zone: p, marge: 0, defiler: false, marques: [
-        { cible: id(p, 'designation.role'), n: 3, pastille: 'haut' },
-        { cible: id(p, 'designation.inscription'), n: 4, pastille: 'haut' },
-        { cible: id(p, 'designation.date'), n: 5, pastille: 'haut' },
-        { cible: bouton(p, 'Désigner'), n: 6, pastille: 'haut' },
+        { cible: id(p, 'designation.role'), n: 4, pastille: 'haut' },
+        { cible: id(p, 'designation.inscription'), n: 5, pastille: 'haut' },
+        { cible: id(p, 'designation.date'), n: 6, pastille: 'haut' },
+        { cible: bouton(p, 'Désigner'), n: 7, pastille: 'haut' },
     ] });
     await bouton(p, 'Désigner').click();
     await attendre(page, 1500);

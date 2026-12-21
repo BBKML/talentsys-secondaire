@@ -15,18 +15,31 @@ roles: enseignant, administrateur, censeur, directeur
 ## Étapes
 
 1. Dans **Cours en ligne**, ouvrez la matière, puis l'onglet **Exercices**. Cliquez sur **Nouvelle interrogation** ou **Nouveau devoir**.
+
+   ![Nouvelle interrogation, dans l'onglet Exercices](../images/partie-8/8-12-1.png)
+
 2. Sous **C'est**, la nature est déjà cochée :
    - **Interrogation en temps limité** : donnez le **Jour et heure du début** et la **Durée, en minutes** (5 à 240). Les questions ne s'affichent qu'à l'heure du début. À la fin du temps, la copie part d'elle-même ;
    - **Devoir à rendre** : donnez la date et l'heure de **À rendre avant le**.
 3. Écrivez les questions, avec leur barème. Pour un travail sur papier, choisissez le type **Copie à rendre** : l'élève envoie la photo ou le PDF de son travail. Le sujet peut être une image ou un PDF, dans **Image ou sujet en PDF**.
 4. Cliquez sur **Enregistrer**, vérifiez, puis cliquez sur **Mettre en ligne**.
+
+   ![Préparer une interrogation en temps limité](../images/partie-8/8-12-2.png)
+
 5. Après la fin, ouvrez l'onglet **Résultats et copies**. Cliquez sur **Corriger** devant chaque copie **À corriger** : ouvrez les photos rendues, donnez les points, ajoutez un commentaire si besoin, puis cliquez sur **Enregistrer la correction**.
 6. Quand tout est corrigé, cliquez sur **Montrer les notes aux élèves**, puis confirmez.
+
+   ![Les copies rendues et les notes à montrer](../images/partie-8/8-12-3.png)
+
 7. Pour que les notes comptent dans les moyennes, cliquez sur **Reporter dans le cahier de notes**. Choisissez le **Type d'évaluation**, le barème (**Noté sur**) et le **Coefficient**. Choisissez ce que reçoit l'élève qui n'a pas rendu de copie : absent ou zéro. Cochez les classes, puis cliquez sur **Reporter les notes**.
+
+   ![Reporter les notes dans le cahier de notes](../images/partie-8/8-12-4.png)
 
 ## Résultat
 
 Chaque élève a rendu une seule copie. Il voit sa note, la correction et vos commentaires quand vous les montrez (fiche [7-08](../partie-7/7-08-cours-en-ligne.md)). Après le report, chaque classe a son évaluation dans **Notes**, au jour de l'interrogation ou à la date limite du devoir, avec la note de chaque élève.
+
+![Notes montrées aux élèves et reportées au cahier de notes](../images/partie-8/8-12-resultat.png)
 
 ## ⚠️ Attention
 

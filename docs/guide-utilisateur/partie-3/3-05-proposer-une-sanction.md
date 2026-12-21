@@ -35,7 +35,6 @@ Le message « Proposition transmise à la vie scolaire. » s'affiche. La proposi
 ## ⚠️ Attention
 
 - Une proposition n'est pas une sanction : la famille n'est prévenue que si la vie scolaire la prononce.
-- Sur téléphone, dans la version 1.3, les boutons **Proposer** et **Annuler** sont cachés sous la barre du bas (défaut D-23). Faites cette démarche sur un ordinateur.
 
 ## 💡 Astuce
 

@@ -39,7 +39,6 @@ Le portail s'ouvre. Il vous salue et montre la carte de chacun de vos enfants in
 
 ## ⚠️ Attention
 
-- Sur certains téléphones, dans la version 1.3, le choix **Parent** est caché en bas de l'écran et ne répond pas (défaut D-33). Tapez alors dans la barre d'adresse l'adresse de TalentSys suivie de **/parent**.
 - Le code provisoire ne sert qu'une fois. Ne le donnez à personne.
 - Gardez votre nouveau mot de passe pour vous. En cas d'oubli, présentez-vous au secrétariat : il vous remet un nouveau code (fiche 0-03).
 

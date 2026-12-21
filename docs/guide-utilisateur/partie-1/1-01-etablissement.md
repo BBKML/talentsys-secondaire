@@ -19,7 +19,7 @@ roles: administrateur
 
    ![Menu Paramètres](../images/partie-1/1-01-1.png)
 
-2. Restez sur l'onglet **Établissement**.
+2. Restez sur **Établissement**.
 3. La page montre la fiche du campus ouvert dans le menu. Cliquez sur **Modifier**, en haut à droite.
 
    ![Fiche du campus et bouton Modifier](../images/partie-1/1-01-2.png)

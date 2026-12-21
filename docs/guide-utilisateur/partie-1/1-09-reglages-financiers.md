@@ -13,7 +13,7 @@ roles: administrateur, comptable
 
 ## Étapes
 
-1. Dans **Paramètres**, cliquez sur l'onglet **Finances**.
+1. Dans **Paramètres**, cliquez sur **Finances**, dans la liste de gauche (en haut sur téléphone).
 2. Dans **Validation des remises**, tapez les deux seuils : **Jusqu'à (pourcentage du frais)** et **Et jusqu'à (montant)**.
 
    ![Validation des remises](../images/partie-1/1-09-1.png)

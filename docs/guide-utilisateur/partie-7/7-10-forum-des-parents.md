@@ -19,12 +19,22 @@ Chaque classe a un groupe pour ses parents, comme un groupe WhatsApp : une réun
 
 1. Cliquez sur **Forum**. Le groupe des parents de la classe de chacun de vos enfants s'affiche (« Parents · 6e 1 »).
 2. La première fois, lisez la **charte des parents**, puis cliquez sur **J'ai lu la charte et je l'accepte**.
+
+   ![La charte des parents, à accepter une fois](../images/partie-7/7-10-1.png)
+
 3. Ouvrez le groupe, écrivez votre message (ajoutez si besoin une photo ou un PDF), puis cliquez sur **Envoyer**.
+
+   ![Le groupe des parents de la classe](../images/partie-7/7-10-2.png)
+
+   ![Écrire un message aux parents de la classe](../images/partie-7/7-10-3.png)
+
 4. Sous un message : **Répondre** ; **Signaler** si un message vous gêne. Tapez **@** puis le début d'un nom pour citer quelqu'un.
 
 ## Résultat
 
 Votre message s'affiche dans la conversation, avec à côté de votre nom votre lien avec votre enfant (« Mère d'Awa »). Un point sur **Plus**, et le chiffre à côté de **Forum**, signalent les groupes où un message vous attend ; un **@** marque le groupe quand on vous cite ou qu'on vous répond.
+
+![Votre message dans la conversation](../images/partie-7/7-10-resultat.png)
 
 ## ⚠️ Attention
 

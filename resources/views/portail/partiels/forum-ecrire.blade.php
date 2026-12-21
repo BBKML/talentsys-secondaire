@@ -6,6 +6,12 @@
     $retour = $retour ?? null;
     $ressource = $ressource ?? null;
     $questionPossible = $retour === null && $reponse === null;
+    // Qui répond à une question, selon le groupe : la classe, ses parents ou un club.
+    $quiRepond = match ($groupe->type) {
+        \App\Domaine\Forum\Modeles\GroupeForum::PARENTS => 'Les autres parents y répondent dans son fil, le professeur principal met en avant la bonne réponse.',
+        \App\Domaine\Forum\Modeles\GroupeForum::CLUB => 'Les membres du club y répondent dans son fil, votre encadreur met en avant la bonne réponse.',
+        default => 'Vos camarades y répondent dans son fil, vos enseignants valident la bonne réponse.',
+    };
 @endphp
 <form id="ecrire" method="POST" action="{{ route('portail.forum.envoyer', ['groupe' => $groupe->id]) }}" enctype="multipart/form-data"
     class="relative flex scroll-mt-4 flex-col gap-2 border-t border-trait px-3 py-3 sm:px-4" @if ($retour === null) data-forum-envoi @endif
@@ -39,10 +45,11 @@
             @else
                 <label class="flex min-h-10 items-start gap-2 text-courant">
                     <input type="checkbox" name="question" value="1" @checked($enQuestion) class="mt-1 size-4 accent-encre-600">
-                    <span>C’est une question <span class="block text-sm text-texte-2">Vos camarades y répondent dans son fil, vos enseignants valident la bonne réponse. Elle se retrouve dans l’onglet « Questions ».</span></span>
+                    <span>C’est une question <span class="block text-sm text-texte-2">{{ $quiRepond }} Elle se retrouve dans l’onglet « Questions ».</span></span>
                 </label>
+                {{-- « has-checked » seul voit aussi l'option choisie de la liste : c'est la case qu'on regarde. --}}
                 @if ($matieres->isNotEmpty())
-                    <label class="hidden max-w-xs flex-col gap-1 text-sm font-semibold text-texte group-has-checked/question:flex">
+                    <label class="hidden max-w-xs flex-col gap-1 text-sm font-semibold text-texte group-has-[input:checked]/question:flex">
                         Matière <span class="font-normal text-texte-2">(facultatif)</span>
                         <select name="matiere_id" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-courant font-normal focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
                             <option value="">Aucune</option>

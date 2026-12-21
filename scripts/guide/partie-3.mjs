@@ -4,7 +4,7 @@
 
 import { attendre, capturer, ouvrir } from './outils.mjs';
 import {
-    ENTETE, HAUT, allerA, appelerAction, bouton, compteTemporaire, eleveId, executerFiches, ficheDuPremierEleve, id, panneau, sansMessages, section, session,
+    ENTETE, HAUT, allerA, bouton, compteTemporaire, deplier, eleveId, executerFiches, ficheDuPremierEleve, id, panneau, sansMessages, section, session,
 } from './aides.mjs';
 
 const P = 'partie-3';
@@ -34,9 +34,9 @@ async function appel(navigateur, mdp) {
     await attendre(page, 500);
     const commencer = bouton(main, 'Commencer l’appel');
     await capturer(page, `${P}/3-01-1.png`, { marques: [
-        { cible: id(main, 'classe'), n: 1, pastille: 'haut' },
-        { cible: id(main, 'date'), n: 2, pastille: 'haut' },
-        { cible: commencer, n: 3, pastille: 'haut' },
+        { cible: id(main, 'classe'), n: 2, pastille: 'haut' },
+        { cible: id(main, 'date'), n: 3, pastille: 'haut' },
+        { cible: commencer, n: 4, pastille: 'haut' },
     ] });
     await commencer.click();
     await attendre(page, 1500);
@@ -47,13 +47,13 @@ async function appel(navigateur, mdp) {
     await attendre(page, 300);
     const minutes = eleves.nth(3).locator('xpath=..').locator('input[type=number]');
     await capturer(page, `${P}/3-01-2.png`, { marques: [
-        { cible: eleves.nth(1), n: 4, pastille: 'haut' },
-        { cible: eleves.nth(3), n: 5, pastille: 'haut' },
-        { cible: minutes, n: 6, pastille: 'gauche' },
+        { cible: eleves.nth(1), n: 5, pastille: 'haut' },
+        { cible: eleves.nth(3), n: 6, pastille: 'haut' },
+        { cible: minutes, n: 7, pastille: 'gauche' },
     ] });
     const valider = bouton(main, 'Valider l’appel');
     await valider.scrollIntoViewIfNeeded();
-    await capturer(page, `${P}/3-01-3.png`, { marques: [{ cible: valider, n: 7, pastille: 'haut' }] });
+    await capturer(page, `${P}/3-01-3.png`, { marques: [{ cible: valider, n: 9, pastille: 'haut' }] });
     await valider.click();
     await attendre(page, 2000);
     await sansMessages(page);
@@ -74,15 +74,15 @@ async function appelPapier(navigateur, mdp) {
     const commencer = bouton(main, 'Commencer l’appel');
     await capturer(page, `${P}/3-02-1.png`, { zone: { x: 0, y: 0, width: 1366, height: 560 }, defiler: false, marques: [
         ...(entree ? [{ cible: entree, n: 1 }] : []),
-        { cible: id(main, 'date'), n: 2, pastille: 'haut' },
-        { cible: commencer, n: 3, pastille: 'haut' },
+        { cible: id(main, 'date'), n: 3, pastille: 'haut' },
+        { cible: commencer, n: 5, pastille: 'haut' },
     ] });
     await commencer.click();
     await attendre(page, 1500);
     const eleves = main.locator('ul li > button');
     await eleves.nth(2).click();
     await attendre(page, 300);
-    await capturer(page, `${P}/3-02-2.png`, { zone: ENTETE, defiler: false, marques: [{ cible: eleves.nth(2), n: 4, pastille: 'haut' }] });
+    await capturer(page, `${P}/3-02-2.png`, { zone: ENTETE, defiler: false, marques: [{ cible: eleves.nth(2), n: 6, pastille: 'haut' }] });
     await bouton(main, 'Valider l’appel').click();
     await attendre(page, 2000);
     await sansMessages(page);
@@ -127,7 +127,7 @@ async function absences(navigateur, mdp) {
     await attendre(page, 1500);
     await sansMessages(page);
     await capturer(page, `${P}/3-03-resultat.png`, { zone: retard, marques: [
-        { cible: retard.getByText('Imprimer le billet d’entrée'), n: 8, pastille: 'droite' },
+        { cible: retard.getByText('Imprimer le billet d’entrée'), n: null, pastille: 'droite' },
     ] });
     await page.context().close();
 }
@@ -141,9 +141,9 @@ async function carnet(navigateur, mdp) {
     await id(cadre, 'objet').fill('Tenue scolaire');
     await cadre.locator('#contenu').fill('Bonjour, votre enfant est venu sans tenue scolaire ce matin. Merci de veiller à ce qu’il la porte demain.');
     await capturer(page, `${P}/3-04-1.png`, { zone: ENTETE, defiler: false, marques: [
-        { cible: id(cadre, 'objet'), n: 1, pastille: 'haut' },
-        { cible: cadre.locator('#contenu'), n: 2, pastille: 'haut' },
-        { cible: bouton(cadre, 'Publier le mot'), n: 3, pastille: 'haut' },
+        { cible: id(cadre, 'objet'), n: 3, pastille: 'haut' },
+        { cible: cadre.locator('#contenu'), n: 4, pastille: 'haut' },
+        { cible: bouton(cadre, 'Publier le mot'), n: 5, pastille: 'haut' },
     ] });
     await bouton(cadre, 'Publier le mot').click();
     await attendre(page, 1500);
@@ -184,7 +184,7 @@ async function proposer(navigateur, mdp) {
         { cible: id(p, 'recherche').or(p.getByRole('button', { name: 'Changer' })).first(), n: 3, pastille: 'haut' },
         { cible: id(p, 'sanction.type_sanction_id'), n: 4, pastille: 'haut' },
         { cible: id(p, 'sanction.motif_disciplinaire_id'), n: 5, pastille: 'haut' },
-        { cible: valider, n: 6, pastille: 'haut' },
+        { cible: valider, n: 7, pastille: 'haut' },
     ] });
     await valider.click();
     await attendre(page, 1500);
@@ -214,10 +214,10 @@ async function prononcer(navigateur, mdp) {
     ] });
     const p = await prononcerSanction(page, 'BAMBA');
     await capturer(page, `${P}/3-06-2.png`, { zone: p, marge: 0, defiler: false, marques: [
-        { cible: id(p, 'sanction.type_sanction_id'), n: 4, pastille: 'haut' },
-        { cible: id(p, 'sanction.motif_disciplinaire_id'), n: 5, pastille: 'haut' },
-        { cible: id(p, 'sanction.date_faits'), n: 6, pastille: 'haut' },
-        { cible: bouton(p, 'Prononcer'), n: 7, pastille: 'haut' },
+        { cible: id(p, 'sanction.type_sanction_id'), n: 5, pastille: 'haut' },
+        { cible: id(p, 'sanction.motif_disciplinaire_id'), n: 6, pastille: 'haut' },
+        { cible: id(p, 'sanction.date_faits'), n: 7, pastille: 'haut' },
+        { cible: bouton(p, 'Prononcer'), n: 8, pastille: 'haut' },
     ] });
     await bouton(p, 'Prononcer').click();
     await attendre(page, 1500);
@@ -230,7 +230,7 @@ async function prononcer(navigateur, mdp) {
 async function ecrirePage(page, avecCaptures) {
     const main = page.locator('main');
     const autre = bouton(main, 'Autre séance');
-    if (avecCaptures) await capturer(page, `${P}/3-07-1.png`, { zone: ENTETE, defiler: false, marques: [{ cible: autre, n: 1, pastille: 'haut' }] });
+    if (avecCaptures) await capturer(page, `${P}/3-07-1.png`, { zone: ENTETE, defiler: false, marques: [{ cible: autre, n: 2, pastille: 'haut' }] });
     await autre.click();
     await attendre(page, 800);
     const p = panneau(page);
@@ -242,11 +242,16 @@ async function ecrirePage(page, avecCaptures) {
     await p.locator('#champ-page-travail').fill('Relire le conte et répondre aux questions 4 et 5 page 43.');
     await attendre(page, 400);
     if (avecCaptures) {
+        // Écran plus haut le temps de l'image : le panneau est plus long que la fenêtre.
+        await page.setViewportSize({ width: 1366, height: 1200 });
         await capturer(page, `${P}/3-07-2.png`, { zone: p, marge: 0, defiler: false, marques: [
-            { cible: p.locator('#champ-page-affectation'), n: 2, pastille: 'haut' },
-            { cible: id(p, 'page.titre'), n: 3, pastille: 'haut' },
-            { cible: p.locator('#champ-page-travail'), n: 4, pastille: 'haut' },
+            { cible: p.locator('#champ-page-affectation'), n: 3, pastille: 'haut' },
+            { cible: id(p, 'page.titre'), n: 4, pastille: 'haut' },
+            { cible: p.locator('#champ-page-contenu'), n: 5, pastille: 'haut' },
+            { cible: p.locator('#champ-page-travail'), n: 6, pastille: 'haut' },
+            { cible: bouton(p, 'Enregistrer'), n: 7, pastille: 'haut' },
         ] });
+        await page.setViewportSize({ width: 1366, height: 768 });
     }
     await bouton(p, 'Enregistrer').click();
     await attendre(page, 1500);
@@ -261,7 +266,7 @@ async function cahier(navigateur, mdp) {
     await bouton(page.locator('main'), 'Ma progression').click();
     await attendre(page, 800);
     await capturer(page, `${P}/3-07-3.png`, { zone: HAUT(460), defiler: false, marques: [
-        { cible: bouton(page.locator('main'), 'Ma progression'), n: 5, pastille: 'haut' },
+        { cible: bouton(page.locator('main'), 'Ma progression'), n: null, pastille: 'haut' },
     ] });
     await page.context().close();
 }
@@ -301,21 +306,21 @@ async function ficheEleve(navigateur, mdp) {
     await attendre(page, 1200);
     const ligne = main.locator('tbody tr').first();
     await capturer(page, `${P}/3-09-1.png`, { zone: HAUT(560), defiler: false, marques: [
-        { cible: main.getByLabel('Rechercher'), n: 1, pastille: 'haut' },
-        { cible: main.getByLabel('Classe'), n: 2, pastille: 'haut' },
-        { cible: ligne.locator('a').first(), n: 3, pastille: 'gauche' },
+        { cible: main.getByLabel('Rechercher'), n: 2, pastille: 'haut' },
+        { cible: main.getByLabel('Classe'), n: 3, pastille: 'haut' },
+        { cible: ligne.locator('a').first(), n: 4, pastille: 'gauche' },
     ] });
     await ligne.locator('a').first().click();
     await page.waitForURL(/\/eleves\/\d+/);
     await attendre(page, 800);
     const onglets = main.locator('nav').filter({ hasText: 'Responsables' }).first();
     await capturer(page, `${P}/3-09-2.png`, { zone: ENTETE, defiler: false, marques: [
-        { cible: onglets, n: 4, pastille: 'gauche' },
-        { cible: bouton(main, 'Plus'), n: 5, pastille: 'haut' },
+        { cible: onglets, n: 5, pastille: 'gauche' },
+        { cible: bouton(main, 'Plus'), n: 6, pastille: 'haut' },
     ] });
     await bouton(main, 'Finances').click();
     await attendre(page, 1200);
-    await capturer(page, `${P}/3-09-3.png`, { zone: HAUT(600), defiler: false, marques: [{ cible: bouton(main, 'Finances'), n: 6, pastille: 'haut' }] });
+    await capturer(page, `${P}/3-09-3.png`, { zone: HAUT(600), defiler: false, marques: [{ cible: bouton(main, 'Finances'), n: 7, pastille: 'haut' }] });
     const url = page.url();
     await page.context().close();
     const tel = await session(navigateur, 'secretaire', mdp, new URL(url).pathname, 'telephone');
@@ -332,8 +337,8 @@ async function documents(navigateur, mdp) {
     await attendre(page, 800);
     const certificat = bouton(main, 'Certificat de scolarité');
     await capturer(page, `${P}/3-10-1.png`, { zone: HAUT(600), defiler: false, marques: [
-        { cible: bouton(main, 'Documents'), n: 1, pastille: 'haut' },
-        { cible: certificat, n: 2, pastille: 'haut' },
+        { cible: bouton(main, 'Documents'), n: 2, pastille: 'haut' },
+        { cible: certificat, n: 3, pastille: 'haut' },
     ] });
     const [pdf] = await Promise.all([
         page.context().waitForEvent('page', { timeout: 8000 }).catch(() => null),
@@ -347,12 +352,9 @@ async function documents(navigateur, mdp) {
     await page.context().close();
     const registre = await session(navigateur, 'secretaire', mdp, '/documents');
     const lienDocuments = registre.locator('aside nav').getByRole('link', { name: 'Documents' }).first();
-    if (!(await lienDocuments.isVisible().catch(() => false))) {
-        await registre.locator('aside nav').getByText(/^Aussi/).first().click().catch(() => {});
-        await attendre(registre, 400);
-    }
+    await deplier(registre, 'Documents');
     await capturer(registre, `${P}/3-10-resultat.png`, { zone: { x: 0, y: 0, width: 1366, height: 460 }, defiler: false, marques: [
-        { cible: lienDocuments, n: 3 },
+        { cible: lienDocuments, n: null },
     ] });
     await registre.context().close();
     return;
@@ -376,36 +378,36 @@ async function impayes(navigateur, mdp) {
     const relancer = bouton(main, 'Relancer par e-mail');
     await relancer.scrollIntoViewIfNeeded();
     await capturer(page, `${P}/3-11-2.png`, { zone: relancer.locator('xpath=ancestor::div[2]'), marques: [
-        { cible: bouton(main, 'Lettres PDF'), n: 4, pastille: 'haut' },
-        { cible: relancer, n: 5, pastille: 'haut' },
+        { cible: bouton(main, 'Lettres PDF'), n: null, pastille: 'haut' },
+        { cible: relancer, n: 4, pastille: 'haut' },
     ] });
     await relancer.click();
-    await attendre(page, 1500);
+    const apercu = panneau(page);
+    await apercu.getByText('Aperçu des relances').first().waitFor({ timeout: 60000 });
+    await attendre(page, 1000);
     await sansMessages(page);
-    const apercu = section(page, 'Aperçu des relances');
-    if (await apercu.count()) await capturer(page, `${P}/3-11-resultat.png`, { zone: apercu });
-    else await capturer(page, `${P}/3-11-resultat.png`, { zone: HAUT(700) });
+    await capturer(page, `${P}/3-11-resultat.png`, { zone: apercu, marge: 0, defiler: false });
     await page.context().close();
 }
 
 /** Saisit une dépense (fiches 3-12 et 3-13). */
 async function saisirDepense(page, montant, avecCaptures) {
     const main = page.locator('main');
-    // Défaut D-25 : le bouton « Nouvelle dépense » n'apparaît pas. On ouvre le vrai panneau par son action.
     if (avecCaptures) {
         await capturer(page, `${P}/3-12-1.png`, { zone: { x: 0, y: 0, width: 1366, height: 520 }, defiler: false, marques: [
             { cible: page.locator('aside nav').getByRole('link', { name: 'Dépenses' }).first(), n: 1 },
-            { cible: main.locator('h1').first(), n: 2, pastille: 'droite', cadre: false },
+            { cible: bouton(main, 'Nouvelle dépense'), n: 2, pastille: 'haut' },
         ] });
     }
-    await appelerAction(page, 'ouvrirCreation');
+    await bouton(main, 'Nouvelle dépense').click();
+    await attendre(page, 1000);
     const p = panneau(page);
     if ((await id(p, 'categorieId').locator('option').count()) < 2) {
         await id(p, 'nouvelleCategorie').fill('Fournitures de bureau');
         if (avecCaptures) {
             await capturer(page, `${P}/3-12-3.png`, { zone: p, marge: 0, defiler: false, marques: [
                 { cible: id(p, 'nouvelleCategorie'), n: 3, pastille: 'haut' },
-                { cible: bouton(p, 'Ajouter'), n: 4, pastille: 'haut' },
+                { cible: bouton(p, 'Ajouter'), n: null, pastille: 'haut' },
             ] });
         }
         await bouton(p, 'Ajouter').click();
@@ -421,9 +423,9 @@ async function saisirDepense(page, montant, avecCaptures) {
     await attendre(page, 300);
     if (avecCaptures) {
         await capturer(page, `${P}/3-12-2.png`, { zone: p, marge: 0, defiler: false, marques: [
-            { cible: id(p, 'categorieId'), n: 5, pastille: 'haut' },
-            { cible: id(p, 'libelle'), n: 6, pastille: 'haut' },
-            { cible: id(p, 'montant'), n: 7, pastille: 'haut' },
+            { cible: id(p, 'categorieId'), n: 4, pastille: 'haut' },
+            { cible: id(p, 'libelle'), n: 5, pastille: 'haut' },
+            { cible: id(p, 'montant'), n: 6, pastille: 'haut' },
             { cible: bouton(p, 'Enregistrer la dépense'), n: 8, pastille: 'haut' },
         ] });
     }
@@ -453,8 +455,8 @@ async function validations(navigateur, mdp) {
     const valider = main.getByRole('button', { name: 'Valider', exact: true }).first();
     await capturer(page, `${P}/3-13-1.png`, { zone: { x: 0, y: 0, width: 1366, height: 560 }, defiler: false, marques: [
         { cible: entree, n: 1 },
-        { cible: valider, n: 2, pastille: 'haut' },
-        { cible: main.getByRole('button', { name: 'Refuser', exact: true }).first(), n: 3, pastille: 'haut' },
+        { cible: valider, n: 3, pastille: 'haut' },
+        { cible: main.getByRole('button', { name: 'Refuser', exact: true }).first(), n: null, pastille: 'haut' },
     ] });
     await valider.click();
     await attendre(page, 1500);
@@ -480,7 +482,7 @@ async function absencesEnseignants(navigateur, mdp) {
     await attendre(page, 600);
     await capturer(page, `${P}/3-14-2.png`, { zone: p, marge: 0, defiler: false, marques: [
         { cible: p.locator('select').first(), n: 3, pastille: 'haut' },
-        { cible: bouton(p, 'Enregistrer'), n: 4, pastille: 'haut' },
+        { cible: bouton(p, 'Enregistrer'), n: 7, pastille: 'haut' },
     ] });
     await bouton(p, 'Enregistrer').click();
     await attendre(page, 1500);
@@ -490,8 +492,8 @@ async function absencesEnseignants(navigateur, mdp) {
     const dir = await session(navigateur, 'directeur', mdp);
     const heures = await allerA(dir, 'Heures des enseignants');
     await capturer(dir, `${P}/3-14-resultat.png`, { zone: { x: 0, y: 0, width: 1366, height: 560 }, defiler: false, marques: [
-        { cible: heures, n: 5 },
-        { cible: dir.locator('main').getByText('Exporter pour la paie').first(), n: 6, pastille: 'haut' },
+        { cible: heures, n: 9 },
+        { cible: dir.locator('main').getByText('Exporter pour la paie').first(), n: 10, pastille: 'haut' },
     ] });
     await dir.context().close();
 }
@@ -519,7 +521,7 @@ async function annonce(navigateur, mdp) {
         { cible: id(p, 'annonce.titre'), n: 3, pastille: 'haut' },
         { cible: p.locator('#champ-annonce-contenu'), n: 4, pastille: 'haut' },
         { cible: p.getByLabel('Un niveau').locator('xpath=ancestor::label[1]'), n: 5, pastille: 'gauche' },
-        { cible: bouton(p, 'Publier'), n: 6, pastille: 'haut' },
+        { cible: bouton(p, 'Publier'), n: 7, pastille: 'haut' },
     ] });
     await bouton(p, 'Publier').click();
     await attendre(page, 1500);
@@ -541,7 +543,7 @@ async function courriers(navigateur, mdp) {
     const imprimer = main.getByRole('button', { name: /^Imprimer/ }).first();
     await capturer(page, `${P}/3-16-1.png`, { zone: { x: 0, y: 0, width: 1366, height: 600 }, defiler: false, marques: [
         { cible: entree, n: 1 },
-        { cible: imprimer, n: 2, pastille: 'haut' },
+        { cible: imprimer, n: 3, pastille: 'haut' },
     ] });
     await Promise.all([page.waitForEvent('download', { timeout: 10000 }).catch(() => null), imprimer.click().catch(() => {})]);
     await attendre(page, 1500);
@@ -556,12 +558,12 @@ async function infirmerie(navigateur, mdp) {
     const page = await session(navigateur, compte, mdp);
     const entree = await allerA(page, 'Infirmerie');
     const main = page.locator('main');
-    // Défaut D-25 : les boutons « Nouveau passage » et « Nouvelle visite médicale » n'apparaissent pas.
     await capturer(page, `${P}/3-17-1.png`, { zone: { x: 0, y: 0, width: 1366, height: 520 }, defiler: false, marques: [
         { cible: entree, n: 1 },
-        { cible: main.locator('h1').first(), n: 2, pastille: 'droite', cadre: false },
+        { cible: bouton(main, 'Nouveau passage'), n: 2, pastille: 'haut' },
     ] });
-    await appelerAction(page, 'ouvrirPassage');
+    await bouton(main, 'Nouveau passage').click();
+    await attendre(page, 1000);
     const p = panneau(page);
     await id(p, 'recherche').fill('BAMBA');
     await attendre(page, 1200);

@@ -13,7 +13,7 @@ roles: administrateur
 
 ## Étapes
 
-1. Dans **Paramètres**, cliquez sur l'onglet **Pièces du dossier**.
+1. Dans **Paramètres**, cliquez sur **Pièces du dossier**, dans la liste de gauche (en haut sur téléphone).
 2. Pour une nouvelle pièce, cliquez sur **Ajouter une pièce**.
 3. Pour changer une pièce, cliquez sur **Modifier** sur sa ligne.
 

@@ -203,7 +203,7 @@
                                 <div class="flex w-32 flex-col gap-1.5">
                                     <label for="points-{{ $i }}" class="text-sm font-semibold">Barème</label>
                                     <div class="flex items-center gap-2">
-                                        <input id="points-{{ $i }}" type="text" inputmode="decimal" wire:model.blur="questions.{{ $i }}.points" maxlength="6" @disabled(! $editionQuestions) class="h-10 w-20 text-right tabular-nums {{ $zone }}">
+                                        <input id="points-{{ $i }}" type="text" inputmode="decimal" wire:model.live.blur="questions.{{ $i }}.points" maxlength="6" @disabled(! $editionQuestions) class="h-10 w-20 text-right tabular-nums {{ $zone }}">
                                         <span class="text-courant text-texte-2">pts</span>
                                     </div>
                                 </div>

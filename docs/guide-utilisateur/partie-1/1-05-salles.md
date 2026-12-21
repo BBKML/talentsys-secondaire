@@ -13,7 +13,7 @@ roles: administrateur
 
 ## Étapes
 
-1. Dans **Paramètres**, cliquez sur l'onglet **Salles**.
+1. Dans **Paramètres**, cliquez sur **Salles**, dans la liste de gauche (en haut sur téléphone).
 2. Cliquez sur **Ajouter une salle**.
 
    ![Onglet Salles et bouton Ajouter une salle](../images/partie-1/1-05-1.png)

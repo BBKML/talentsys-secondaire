@@ -14,7 +14,7 @@ roles: administrateur, directeur
 
 ## Étapes
 
-1. Dans **Paramètres**, cliquez sur l'onglet **En-tête des documents**.
+1. Dans **Paramètres**, cliquez sur **En-tête des documents**, dans la liste de gauche (en haut sur téléphone).
 
    ![Onglet En-tête des documents](../images/partie-1/1-02-1.png)
 

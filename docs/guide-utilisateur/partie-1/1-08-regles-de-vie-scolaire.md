@@ -14,7 +14,7 @@ roles: administrateur
 
 ## Étapes
 
-1. Dans **Paramètres**, cliquez sur l'onglet **Vie scolaire**.
+1. Dans **Paramètres**, cliquez sur **Vie scolaire**, dans la liste de gauche (en haut sur téléphone).
 2. Dans **L'appel**, choisissez le **Mode d'appel** : **Par demi-journée** ou **Par séance**. Complétez les durées qui s'affichent et cochez les **Jours de classe**. La phrase sous chaque durée dit combien de temps est compté à un élève absent.
 
    ![Section L'appel](../images/partie-1/1-08-1.png)

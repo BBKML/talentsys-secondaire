@@ -262,6 +262,16 @@ class InterrogationsEtDevoirsTest extends EvaluationsTestCase
         $this->assertStringContainsString('Seules les interrogations et les devoirs', (string) $reports->etat($entrainement, $this->professeur)[0]['raison']);
     }
 
+    /** « .blur » seul n'envoie rien au serveur (Livewire 4) : le barème total restait à l'ancienne valeur. */
+    public function test_le_bareme_total_suit_les_points_des_questions(): void
+    {
+        $this->connecter($this->professeur, $this->entite);
+        Livewire::test(EditeurExercice::class)
+            ->assertSeeHtml('wire:model.live.blur="questions.0.points"')
+            ->assertSee('barème 1 point')
+            ->set('questions.0.points', '2,5')->assertSee('barème 2,5 points');
+    }
+
     public function test_l_editeur_fait_une_interrogation_et_reporte_ses_notes(): void
     {
         $this->connecter($this->professeur, $this->entite);

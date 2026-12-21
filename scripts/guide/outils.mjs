@@ -5,7 +5,7 @@
 
 import { spawn, spawnSync } from 'node:child_process';
 import { createHmac } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -58,26 +58,75 @@ export function environnement() {
  * une partie qui inscrit des élèves ou encaisse des paiements repart ainsi de l'état exact du jeu
  * de démonstration. Refusé sur toute base dont le nom ne finit pas par _test.
  */
+let connexion = null;
 function connexionMysql() {
+    if (connexion) return connexion;
     const c = JSON.parse(tinker("echo json_encode(config('database.connections.mysql'));").trim().split('\n').pop());
     const options = [`--host=${c.host}`, `--port=${c.port}`, `--user=${c.username}`];
     if (c.password) options.push(`--password=${c.password}`);
+    connexion = options;
     return options;
 }
 
+/** Résultat d'une requête sur la base de démonstration, une ligne par rangée. */
+function requete(options, sql) {
+    const r = spawnSync('mysql', [...options, '-N', '-e', sql, REGLAGES.base], { env: environnement(), encoding: 'utf8', maxBuffer: 1 << 28 });
+    if (r.status !== 0) throw new Error(`Requête refusée par la base de démonstration : ${r.stderr}`);
+    return r.stdout.trim().split(/\r?\n/).filter(Boolean);
+}
+
+/** Somme de contrôle de chaque table : elle dit quelles tables une fiche a changées. */
+function sommes(options) {
+    const tables = requete(options, "SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'");
+    return Object.fromEntries(requete(options, `CHECKSUM TABLE ${tables.map((t) => `\`${t}\``).join(', ')}`)
+        .map((ligne) => ligne.split('\t')).map(([table, somme]) => [table.split('.').pop(), somme]));
+}
+
+/**
+ * Le jeu de démonstration vit au 1er trimestre : ses évaluations, ses moyennes et ses conseils y sont. Après la fin
+ * de ce trimestre, les écrans s'ouvriraient sur un 2e trimestre vide. On le prolonge donc de dix jours après
+ * aujourd'hui, le temps d'une fiche (la restauration qui suit remet les vraies dates).
+ */
+export function resterAuPremierTrimestre() {
+    verifierBase();
+    requete(connexionMysql(), `UPDATE periodes un
+        JOIN periodes deux ON deux.annee_scolaire_id = un.annee_scolaire_id AND deux.entite_id = un.entite_id AND deux.ordre = 2
+        JOIN annees_scolaires a ON a.id = un.annee_scolaire_id AND a.active_unique = 1
+        SET un.date_fin = CURDATE() + INTERVAL 10 DAY, deux.date_debut = CURDATE() + INTERVAL 11 DAY
+        WHERE un.ordre = 1 AND un.date_fin < CURDATE() + INTERVAL 10 DAY AND deux.date_fin > CURDATE() + INTERVAL 30 DAY`);
+}
+
+const DEBUT_TABLE = '\n-- Dumping data for table `';
+
+/** Copie des données (pas de la structure, qu'aucune fiche ne change), avec la somme de chaque table en première ligne. */
 export function instantane(nom) {
     verifierBase();
     const fichier = join(REGLAGES.stockage, `instantane-${nom}.sql`);
-    const r = spawnSync('mysqldump', [...connexionMysql(), '--single-transaction', '--routines', `--result-file=${fichier}`, REGLAGES.base], { env: environnement(), encoding: 'utf8' });
+    const options = connexionMysql();
+    const controle = sommes(options);
+    const r = spawnSync('mysqldump', [...options, '--single-transaction', '--no-create-info', '--skip-triggers', '--skip-add-locks', '--skip-disable-keys', `--result-file=${fichier}`, REGLAGES.base], { env: environnement(), encoding: 'utf8' });
     if (r.status !== 0) throw new Error(`mysqldump a échoué : ${r.stderr}`);
+    writeFileSync(fichier, Buffer.concat([Buffer.from(`-- sommes ${JSON.stringify(controle)}\n`), readFileSync(fichier)]));
     return fichier;
 }
 
+/** Remet la base dans l'état de la copie : seules les tables changées sont vidées puis remplies, d'un seul coup. */
 export function restaurerInstantane(nom) {
     verifierBase();
     const fichier = join(REGLAGES.stockage, `instantane-${nom}.sql`);
     if (!existsSync(fichier)) return;
-    const r = spawnSync('mysql', [...connexionMysql(), REGLAGES.base], { env: environnement(), input: readFileSync(fichier), maxBuffer: 1 << 30 });
+    const options = connexionMysql();
+    // Lu octet par octet (latin1) : rien n'est converti, ni les accents ni les contenus binaires.
+    const [entete, ...blocs] = readFileSync(fichier, 'latin1').replace(/\r\n/g, '\n').split(DEBUT_TABLE);
+    const attendues = JSON.parse(/^-- sommes (.*)$/m.exec(entete)?.[1] ?? 'null');
+    if (!attendues) throw new Error(`${fichier} : copie d'une ancienne version, à supprimer après avoir régénéré la base de démonstration.`);
+    const presentes = sommes(options);
+    const changees = Object.keys(presentes).filter((table) => presentes[table] !== attendues[table]);
+    if (!changees.length) return;
+    const donnees = new Map(blocs.map((bloc) => [bloc.slice(0, bloc.indexOf('`')), bloc.slice(bloc.indexOf('\n') + 1)]));
+    const sql = ['SET NAMES utf8mb4; SET FOREIGN_KEY_CHECKS=0; SET UNIQUE_CHECKS=0; SET SQL_MODE=\'NO_AUTO_VALUE_ON_ZERO\'; SET TIME_ZONE=\'+00:00\'; START TRANSACTION;',
+        ...changees.map((table) => `DELETE FROM \`${table}\`;\n${(donnees.get(table) ?? '').split('\n').filter((ligne) => ligne.startsWith('INSERT INTO')).join('\n')}`), 'COMMIT;'].join('\n');
+    const r = spawnSync('mysql', [...options, REGLAGES.base], { env: environnement(), input: Buffer.from(sql, 'latin1'), maxBuffer: 1 << 30 });
     if (r.status !== 0) throw new Error(`Restauration de la base de démonstration échouée : ${r.stderr}`);
 }
 
@@ -196,7 +245,8 @@ export async function masquer(page, selecteurs = []) {
         }
         for (const selecteur of selecteurs) {
             for (const element of document.querySelectorAll(selecteur)) {
-                if ('value' in element && element.tagName !== 'BUTTON') element.value = element.value.replace(/[A-Za-z0-9]/g, '•');
+                if (element.tagName === 'IMG') element.style.filter = 'blur(6px)'; // QR code : la clé s'y lit aussi
+                else if ('value' in element && element.tagName !== 'BUTTON') element.value = element.value.replace(/[A-Za-z0-9]/g, '•');
                 else element.textContent = element.textContent.replace(/[A-Za-z0-9]/g, '•');
             }
         }
@@ -224,9 +274,26 @@ export async function annoter(page, marques) {
         boites.push({ ...boite, n: marque.n ?? null, bulle: marque.bulle ?? null, cote: marque.cote ?? 'droite', cadre: marque.cadre !== false, pastille: marque.pastille ?? 'gauche' });
     }
     await page.evaluate((boites) => {
+        // Vrai si un texte, un bouton ou un champ occupe déjà la place d'une pastille (32 px de côté).
+        const occupee = (gauche, haut) => {
+            for (const [x, y] of [[16, 16], [4, 10], [28, 10], [4, 22], [28, 22]].map(([dx, dy]) => [gauche + dx, haut + dy])) {
+                const el = document.elementFromPoint(x, y);
+                if (!el) return true;
+                if (el.closest('button, a, select, input, textarea')) return true;
+                for (const noeud of el.childNodes) {
+                    if (noeud.nodeType !== Node.TEXT_NODE || !noeud.textContent.trim()) continue;
+                    const etendue = document.createRange();
+                    etendue.selectNodeContents(noeud);
+                    if ([...etendue.getClientRects()].some((r) => r.left < gauche + 32 && r.right > gauche && r.top < haut + 32 && r.bottom > haut)) return true;
+                }
+            }
+            return false;
+        };
         const calque = document.createElement('div');
         calque.id = 'guide-annotations';
         calque.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483647;font-family:"Source Sans 3",Arial,sans-serif';
+        // Dans la page d'abord : la largeur d'une bulle ne se mesure qu'affichée.
+        document.body.appendChild(calque);
         for (const b of boites) {
             if (b.cadre) {
                 const cadre = document.createElement('div');
@@ -239,10 +306,12 @@ export async function annoter(page, marques) {
                 // À gauche du cadre, centrée en hauteur ; à défaut de place, au-dessus à gauche.
                 // À défaut de place, sur le coin haut droit du cadre (zone en général vide).
                 // pastille : « gauche » (par défaut), « droite » ou « haut » (coin haut droit du cadre).
-                const place = b.pastille === 'gauche' && b.x - 50 >= 2;
+                // Une pastille de côté qui cacherait un texte ou un bouton passe aussi au coin.
+                const milieu = b.y + b.height / 2 - 16;
+                const place = b.pastille === 'gauche' && b.x - 50 >= 2 && !occupee(b.x - 50, milieu);
                 let gauche; let haut;
                 if (place) { gauche = b.x - 50; haut = b.y + b.height / 2 - 16; }
-                else if (b.pastille === 'droite') { gauche = b.x + b.width + 14; haut = b.y + b.height / 2 - 16; }
+                else if (b.pastille === 'droite' && b.x + b.width + 48 <= window.innerWidth && !occupee(b.x + b.width + 14, milieu)) { gauche = b.x + b.width + 14; haut = b.y + b.height / 2 - 16; }
                 else { gauche = Math.min(window.innerWidth - 36, b.x + b.width - 20); haut = Math.max(2, b.y - 20); }
                 pastille.textContent = String(b.n);
                 pastille.style.cssText = `position:absolute;left:${gauche}px;top:${haut}px;width:32px;height:32px;border-radius:50%;`
@@ -268,8 +337,29 @@ export async function annoter(page, marques) {
                 if (gauche === null) bulle.style.left = `${Math.max(8, b.x - (b.n !== null && b.pastille === 'gauche' ? 54 : 14) - bulle.offsetWidth - 10)}px`;
             }
         }
-        document.body.appendChild(calque);
     }, boites);
+}
+
+/**
+ * Repères cachés : sous la barre du haut, sous le pied d'un panneau, ou hors de l'écran. Rend leurs rangs.
+ * Un repère sans surface propre (case à cocher dans son étiquette…) est jugé sur le centre de son cadre.
+ */
+async function repereCaches(marques) {
+    const caches = [];
+    for (const [rang, marque] of marques.entries()) {
+        const cache = await marque.cible.evaluate((el) => {
+            const r = el.getBoundingClientRect();
+            if (!r.width || !r.height) return false;
+            const x = r.left + Math.min(r.width / 2, 200);
+            return [r.top + 3, r.bottom - 3].some((y) => {
+                if (y < 0 || y > window.innerHeight || x < 0 || x > window.innerWidth) return true;
+                const dessus = document.elementFromPoint(x, y);
+                return dessus !== null && !el.contains(dessus) && !dessus.contains(el);
+            });
+        }).catch(() => false);
+        if (cache) caches.push(rang);
+    }
+    return caches;
 }
 
 export async function retirerAnnotations(page) {
@@ -281,6 +371,30 @@ export async function retirerAnnotations(page) {
  * options.zone : Locator à recadrer (avec `marge` px), « ecran » (vue entière, par défaut) ou
  * { x, y, width, height } ; options.masques : sélecteurs supplémentaires à masquer.
  */
+/** Attend la fin d'un mouvement (panneau qui glisse, rubrique qui s'ouvre) : deux mesures égales de suite, 3 s au plus. */
+async function attendreImmobile(cibles) {
+    let avant = null;
+    for (let essai = 0; essai < 25; essai += 1) {
+        const mesure = JSON.stringify(await Promise.all(cibles.map((c) => c.boundingBox().catch(() => null))));
+        if (mesure === avant) return;
+        avant = mesure;
+        await new Promise((suite) => { setTimeout(suite, 120); });
+    }
+}
+
+/** Écrit une image ; Windows peut tenir le fichier un instant (antivirus, aperçu) : on réessaie. */
+export async function ecrireImage(fichier, octets) {
+    for (let essai = 1; ; essai += 1) {
+        try {
+            writeFileSync(fichier, octets);
+            return;
+        } catch (erreur) {
+            if (essai === 10) throw erreur;
+            await new Promise((suite) => { setTimeout(suite, 500); });
+        }
+    }
+}
+
 export async function capturer(page, chemin, { marques = [], zone = 'ecran', marge = 24, masques = [], defiler = true } = {}) {
     const fichier = join(IMAGES, chemin);
     mkdirSync(dirname(fichier), { recursive: true });
@@ -288,6 +402,15 @@ export async function capturer(page, chemin, { marques = [], zone = 'ecran', mar
     if (defiler && marques[0]) await marques[0].cible.scrollIntoViewIfNeeded().catch(() => {});
     if (defiler && zone !== 'ecran' && typeof zone === 'object' && zone.boundingBox) await zone.scrollIntoViewIfNeeded().catch(() => {});
     await page.waitForTimeout(150);
+    await attendreImmobile([...marques.map((m) => m.cible), ...(zone?.boundingBox ? [zone] : [])]);
+    let caches = await repereCaches(marques);
+    if (caches.length) {
+        // On ramène le premier repère caché au milieu, dans la page ou dans le panneau qui défile.
+        await marques[caches[0]].cible.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+        await page.waitForTimeout(250);
+        caches = await repereCaches(marques);
+        if (caches.length) console.log(`    À VÉRIFIER ${chemin} : repère caché ${caches.map((i) => marques[i].n ?? '(cadre)').join(', ')}`);
+    }
     await masquer(page, masques);
     await annoter(page, marques);
     let clip;
@@ -302,7 +425,7 @@ export async function capturer(page, chemin, { marques = [], zone = 'ecran', mar
         x1 = Math.max(0, x1); y1 = Math.max(0, y1); x2 = Math.min(viewport.width, x2); y2 = Math.min(viewport.height, y2);
         clip = { x: x1, y: y1, width: x2 - x1, height: y2 - y1 };
     }
-    await page.screenshot({ path: fichier, clip, animations: 'disabled', caret: 'hide' });
+    await ecrireImage(fichier, await page.screenshot({ clip, animations: 'disabled', caret: 'hide' }));
     await retirerAnnotations(page);
     console.log(`  ${chemin}`);
     return fichier;

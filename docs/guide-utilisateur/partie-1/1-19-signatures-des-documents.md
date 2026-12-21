@@ -15,7 +15,7 @@ roles: administrateur, directeur
 
 ## Étapes
 
-1. Dans **Paramètres**, cliquez sur l'onglet **Signatures**.
+1. Dans **Paramètres**, cliquez sur **Signatures**, dans la liste de gauche (en haut sur téléphone).
 
    ![Onglet Signatures](../images/partie-1/1-19-1.png)
 
