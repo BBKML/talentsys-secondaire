@@ -1,6 +1,6 @@
 <div class="flex flex-col gap-6">
     <x-ui.en-tete titre="Paramètres" sous-titre="Forum : des groupes de discussion pour chaque classe, les enseignants et le personnel, surveillés par l’établissement. À vous de choisir de l’ouvrir." />
-    <x-parametres.onglets />
+    <x-parametres.cadre>
 
     <x-ui.panneau>
         <div class="flex flex-wrap items-start justify-between gap-4 px-5 py-5">
@@ -152,4 +152,5 @@
             </div>
         </section>
     @endif
+    </x-parametres.cadre>
 </div>

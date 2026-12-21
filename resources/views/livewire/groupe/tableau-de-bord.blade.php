@@ -48,7 +48,7 @@
                 ])>
                     <header class="flex items-start justify-between gap-3">
                         <div class="flex min-w-0 flex-col">
-                            <h2 class="truncate text-intertitre font-semibold">{{ $ligne['entite']->nom }}</h2>
+                            <h2 class="line-clamp-2 text-intertitre font-semibold break-words" title="{{ $ligne['entite']->nom }}">{{ $ligne['entite']->nom }}</h2>
                             <span class="text-sm text-texte-2">{{ $ligne['entite']->code }} · {{ $ligne['entite']->type->libelle() }}</span>
                         </div>
                         @if ($ligne['entite']->estSiege())<x-ui.etiquette ton="info">Siège</x-ui.etiquette>@endif
@@ -87,12 +87,14 @@
             @endforeach
         </div>
 
+        {{-- Critique de design du 19/12 : une comparaison n'a de sens qu'à partir de deux campus. --}}
+        @if (count($lignes) > 1)
         <x-ui.panneau titre="Comparaison des campus">
             <div class="overflow-x-auto">
                 <table class="tableau">
                     <thead>
                         <tr>
-                            <th>Campus</th><th class="text-right">Élèves</th><th class="text-right">Filles</th><th class="text-right">Garçons</th><th class="text-right">Classes</th>
+                            <th class="sticky left-0 z-10 min-w-48 bg-survol">Campus</th><th class="text-right">Élèves</th><th class="text-right">Filles</th><th class="text-right">Garçons</th><th class="text-right">Classes</th>
                             <th class="text-right">Enseignants</th><th class="text-right">Absences du mois</th><th class="text-right">Moyenne</th><th class="text-right">Réussite</th>
                             @if ($finances)<th class="text-right">Encaissé ce mois</th><th class="text-right">Dépenses du mois</th><th class="text-right">Recouvrement</th>@endif
                         </tr>
@@ -100,7 +102,7 @@
                     <tbody>
                         @foreach ([...$lignes, ['entite' => null] + $total] as $ligne)
                             <tr @class(['font-semibold bg-fond' => $ligne['entite'] === null])>
-                                <td>{{ $ligne['entite']?->nom ?? 'Total du groupe' }}</td>
+                                <td class="sticky left-0 z-10 min-w-48 {{ $ligne['entite'] === null ? 'bg-fond' : 'bg-white' }}">{{ $ligne['entite']?->nom ?? 'Total du groupe' }}</td>
                                 <td class="text-right tabular-nums">{{ $ligne['eleves'] }}</td>
                                 <td class="text-right tabular-nums">{{ $ligne['filles'] }}</td>
                                 <td class="text-right tabular-nums">{{ $ligne['garcons'] }}</td>
@@ -120,6 +122,7 @@
                 </table>
             </div>
         </x-ui.panneau>
+        @endif
         <p class="text-sm text-texte-2">La moyenne du groupe pondère chaque campus par son nombre de bulletins validés. Les montants ne figurent que pour les campus dont vous voyez les finances.</p>
     @endif
 </div>

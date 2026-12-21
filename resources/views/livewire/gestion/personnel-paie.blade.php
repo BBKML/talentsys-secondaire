@@ -28,10 +28,10 @@
         </x-slot:actions>
     </x-ui.en-tete>
 
-    <nav aria-label="Sections du personnel et de la paie" class="flex flex-wrap gap-1 border-b border-trait">
+    <nav aria-label="Sections du personnel et de la paie" class="-mx-4 flex gap-1 overflow-x-auto border-b border-trait px-4 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0">
         @foreach ($onglets as $cle => $libelle)
             <button type="button" wire:click="$set('onglet', '{{ $cle }}')" @if ($onglet === $cle) aria-current="page" @endif
-                class="-mb-px border-b-2 px-3 py-2.5 text-courant {{ $onglet === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">
+                class="-mb-px shrink-0 border-b-2 px-3 py-2.5 whitespace-nowrap text-courant {{ $onglet === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">
                 {{ $libelle }}@if ($cle === 'echeances' && $echeances->isNotEmpty()) <span class="ml-1 rounded-full bg-attention-fond px-2 text-sm text-attention">{{ $echeances->count() }}</span>@endif
             </button>
         @endforeach
@@ -50,22 +50,24 @@
                 <x-ui.etat-vide titre="Aucun contrat" texte="Saisissez le contrat de chaque membre du personnel : type, dates, salaire ou taux horaire, numéro CNPS." />
             @else
                 <div class="overflow-x-auto">
-                    <table class="tableau">
+                    {{-- Critique de design du 19/12 : une fiche par contrat sur téléphone (les actions étaient hors écran),
+                         nom sur une ligne et « Clôturer » plus discret que « Modifier » sur ordinateur. --}}
+                    <table class="tableau tableau-adaptatif">
                         <thead><tr><th>Personne</th><th>Type</th><th>Début</th><th>Fin</th><th class="text-right">Salaire ou taux</th><th>CNPS</th><th>Statut</th><th class="text-right"><span class="sr-only">Actions</span></th></tr></thead>
                         <tbody>
                             @foreach ($contrats as $c)
                                 <tr wire:key="contrat-{{ $c->id }}">
-                                    <td><span class="font-semibold">{{ $c->personnel->nomComplet() }}</span> <span class="text-sm text-texte-2">{{ $c->personnel->matricule }}</span></td>
-                                    <td>{{ $c->type->libelle() }}</td>
-                                    <td class="whitespace-nowrap tabular-nums">{{ $c->date_debut->format('d/m/Y') }}</td>
-                                    <td class="whitespace-nowrap tabular-nums">{{ $c->cloture_le?->format('d/m/Y') ?? $c->date_fin?->format('d/m/Y') ?? '—' }}</td>
-                                    <td class="text-right whitespace-nowrap tabular-nums">{{ $c->type->estVacation() ? $fcfa($c->taux_horaire).' / h' : $fcfa($c->salaire_base).' / mois' }}</td>
-                                    <td class="text-sm">{{ $c->numero_cnps ?? '—' }}@if ($c->declare_cnps_le)<span class="block text-texte-2">déclaré le {{ $c->declare_cnps_le->format('d/m/Y') }}</span>@endif</td>
-                                    <td>
+                                    <td class="principale min-w-48"><span class="flex flex-col"><span class="font-semibold whitespace-nowrap">{{ $c->personnel->nomComplet() }}</span><span class="text-sm text-texte-2 tabular-nums">{{ $c->personnel->matricule }}</span></span></td>
+                                    <td data-libelle="Type">{{ $c->type->libelle() }}</td>
+                                    <td data-libelle="Début" class="whitespace-nowrap tabular-nums">{{ $c->date_debut->format('d/m/Y') }}</td>
+                                    <td data-libelle="Fin" class="whitespace-nowrap tabular-nums">{{ $c->cloture_le?->format('d/m/Y') ?? $c->date_fin?->format('d/m/Y') ?? '—' }}</td>
+                                    <td data-libelle="Salaire ou taux" class="text-right whitespace-nowrap tabular-nums">{{ $c->type->estVacation() ? $fcfa($c->taux_horaire).' / h' : $fcfa($c->salaire_base).' / mois' }}</td>
+                                    <td data-libelle="CNPS" class="text-sm whitespace-nowrap">{{ $c->numero_cnps ?? '—' }}@if ($c->declare_cnps_le)<span class="block text-texte-2">déclaré le {{ $c->declare_cnps_le->format('d/m/Y') }}</span>@endif</td>
+                                    <td data-libelle="Statut">
                                         <x-ui.etiquette :ton="$c->statut === 'actif' ? 'succes' : 'neutre'">{{ $c->statutEnTexte() }}</x-ui.etiquette>
                                         @if ($c->motif_fin)<span class="block text-sm text-texte-2">{{ $c->motif_fin }}</span>@endif
                                     </td>
-                                    <td class="text-right whitespace-nowrap">
+                                    <td class="actions text-right whitespace-nowrap">
                                         {{-- Icône seule, à la demande du client (14/12/2026) : libellé pour les lecteurs d'écran et au survol. --}}
                                         <x-ui.bouton variante="discret" class="w-10 px-0!" icone="imprimer" :href="route('personnel-paie.contrat', $c->id)" target="_blank" aria-label="Imprimer le contrat de {{ $c->personnel->nomComplet() }}" title="Imprimer le contrat"></x-ui.bouton>
                                         @if ($c->piece_chemin)
@@ -74,7 +76,7 @@
                                         @if ($c->statut === 'actif')
                                             @can('contrats.gerer')
                                                 <x-ui.bouton variante="secondaire" class="h-8 px-2.5" wire:click="modifierContrat({{ $c->id }})">Modifier</x-ui.bouton>
-                                                <x-ui.bouton variante="secondaire" class="h-8 px-2.5" wire:click="ouvrirCloture({{ $c->id }})">Clôturer</x-ui.bouton>
+                                                <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="ouvrirCloture({{ $c->id }})">Clôturer</x-ui.bouton>
                                             @endcan
                                         @endif
                                     </td>
@@ -446,7 +448,7 @@
                         @endforeach
                         <dt class="font-semibold">Brut</dt><dd class="text-right font-semibold tabular-nums">{{ $fcfa($fiche->brut) }}</dd>
                         <dt class="text-texte-2">Brut imposable</dt><dd class="text-right tabular-nums">{{ $fcfa($fiche->elements['brut_imposable']) }}</dd>
-                        <dt class="text-texte-2">CNPS retraite ({{ str_replace('.', ',', $fiche->elements['taux']['cnps_retraite_salarie']) }} %)</dt><dd class="text-right tabular-nums">− {{ $fcfa($fiche->elements['cnps_salarie']) }}</dd>
+                        <dt class="text-texte-2">CNPS retraite ({{ \App\Domaine\Socle\Support\Nombre::pourcentage(\App\Domaine\Socle\Support\Nombre::decimal((string) $fiche->elements['taux']['cnps_retraite_salarie'])) }})</dt><dd class="text-right tabular-nums">− {{ $fcfa($fiche->elements['cnps_salarie']) }}</dd>
                         <dt class="text-texte-2">Impôt sur salaire ({{ str_replace('.', ',', $fiche->elements['parts']) }} part(s), réduction {{ $fcfa($fiche->elements['ricf']) }})</dt><dd class="text-right tabular-nums">− {{ $fcfa($fiche->elements['its']) }}</dd>
                     @endif
                     @foreach ($fiche->retenues() as $rang => $r)

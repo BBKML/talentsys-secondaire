@@ -220,7 +220,7 @@
                     <option value="precis">Découpage précis…</option>
                 </x-ui.selecteur>
                 @if (($regles['decoupage'] ?? '') === 'precis')
-                    <x-ui.champ libelle="Découpage précis" nom="regles.precis" wire:model="regles.precis" maxlength="20" placeholder="2+2+1" aide="Des séances de 1 à 4 h séparées par « + »." />
+                    <x-ui.champ libelle="Découpage précis" nom="regles.precis" wire:model="regles.precis" maxlength="20" placeholder="Ex. : 2+2+1" aide="Des séances de 1 à 4 h séparées par « + »." />
                 @endif
                 <x-ui.selecteur libelle="Heures au plus par jour" nom="regles.heures_max_jour" wire:model="regles.heures_max_jour" aide="Vide : 2 h.">
                     <option value="">Par défaut (2 h)</option>
@@ -276,7 +276,7 @@
                         <label class="flex items-center gap-2 text-courant"><input type="radio" wire:model="indisponibilite.niveau" value="{{ $niveau->value }}" class="size-[18px] accent-encre-600"> {{ $niveau->libelle() }}</label>
                     @endforeach
                 </fieldset>
-                <x-ui.champ libelle="Motif" nom="indisponibilite.motif" wire:model="indisponibilite.motif" maxlength="200" facultatif placeholder="Cours dans un autre établissement" />
+                <x-ui.champ libelle="Motif" nom="indisponibilite.motif" wire:model="indisponibilite.motif" maxlength="200" facultatif placeholder="Ex. : Cours dans un autre établissement" />
                 @if ($indisponibiliteId)
                     <div class="flex items-center justify-between gap-3 border-t border-trait pt-4">
                         <span class="text-sm text-texte-2">Le moment redevient disponible.</span>

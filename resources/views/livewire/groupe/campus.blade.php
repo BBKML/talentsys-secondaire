@@ -12,7 +12,7 @@
         $taux = \App\Domaine\Socle\Services\TableauGroupe::taux($totaux['encaisse'], $totaux['attendu']);
         $tuiles = [
             ['Campus', number_format($totaux['campus'], 0, ',', ' '), number_format($totaux['eleves'], 0, ',', ' ').' élèves · '.$totaux['classes'].' classes'],
-            ['Encaissé cette année', \App\Domaine\Socle\Support\Montant::formater($totaux['encaisse']), 'sur '.\App\Domaine\Socle\Support\Montant::formater($totaux['attendu']).' attendus'.($taux !== null ? ' · '.$taux.' %' : '')],
+            ['Encaissé cette année', \App\Domaine\Socle\Support\Montant::formater($totaux['encaisse']), 'sur '.\App\Domaine\Socle\Support\Montant::formater($totaux['attendu']).' attendus'.($taux !== null ? ' · '.\App\Domaine\Socle\Support\Nombre::pourcentage($taux) : '')],
             ['Reste à percevoir', \App\Domaine\Socle\Support\Montant::formater($totaux['reste']), 'tous campus'],
             ['Encaissé ce mois', \App\Domaine\Socle\Support\Montant::formater($totaux['mois']), 'tous campus'],
         ];

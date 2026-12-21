@@ -7,7 +7,7 @@
     </nav>
 
     @if ($generation?->estEnCours() && $etape !== 'generation')
-        <x-ui.alerte ton="info">Un calcul est en cours ({{ $generation->progression }} %). Suivez-le à l’étape « Génération ».</x-ui.alerte>
+        <x-ui.alerte ton="info">Un calcul est en cours ({{ \App\Domaine\Socle\Support\Nombre::pourcentage($generation->progression) }}). Suivez-le à l’étape « Génération ».</x-ui.alerte>
     @endif
 
     @if ($etape === 'preparation')
@@ -26,7 +26,7 @@
                     @else
                         <x-ui.jauge :valeur="$generation->progression" :minimum="4" fond="encre" hauteur="h-3" libelle="Avancement du calcul" />
                         <p class="text-courant">
-                            <span class="font-semibold">{{ $generation->progression }} %</span> · {{ $generation->tranche }} tranche(s) de calcul · {{ $generation->secondes_calcul }} s de calcul
+                            <span class="font-semibold">{{ \App\Domaine\Socle\Support\Nombre::pourcentage($generation->progression) }}</span> · {{ $generation->tranche }} tranche(s) de calcul · {{ $generation->secondes_calcul }} s de calcul
                             @if ($estimation) · fin estimée vers {{ $estimation }} @endif
                         </p>
                     @endif

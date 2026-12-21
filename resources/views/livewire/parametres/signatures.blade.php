@@ -1,7 +1,7 @@
 <div class="flex flex-col gap-6">
     <x-ui.en-tete titre="Paramètres" />
 
-    <x-parametres.onglets />
+    <x-parametres.cadre>
 
     <x-ui.panneau titre="Signatures des documents">
         @if ($signatures->isNotEmpty())
@@ -89,8 +89,8 @@
         <x-ui.panneau-lateral :titre="$signatureEditee ? 'Modifier la signature' : 'Nouvelle signature'">
             <form id="form-signature" wire:submit="enregistrer" class="flex flex-col gap-5">
                 @error('signature')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
-                <x-ui.champ libelle="Nom du signataire" nom="nom" wire:model="nom" placeholder="KONÉ Ibrahim" />
-                <x-ui.champ libelle="Fonction" nom="fonction" wire:model="fonction" placeholder="Le Proviseur" aide="Telle qu’elle s’imprime au-dessus de la signature : « Le Proviseur », « La Directrice des études », « Le Censeur »…" />
+                <x-ui.champ libelle="Nom du signataire" nom="nom" wire:model="nom" placeholder="Ex. : KONÉ Ibrahim" />
+                <x-ui.champ libelle="Fonction" nom="fonction" wire:model="fonction" placeholder="Ex. : Le Proviseur" aide="Telle qu’elle s’imprime au-dessus de la signature : « Le Proviseur », « La Directrice des études », « Le Censeur »…" />
                 <label class="flex items-start gap-2.5 text-courant">
                     <input type="checkbox" wire:model="parDelegation" class="mt-0.5 size-[18px] shrink-0 accent-encre-600">
                     <span>Signe par délégation du chef d’établissement<span class="block text-sm text-texte-2">Le document portera « Pour le chef d’établissement et par délégation ».</span></span>
@@ -137,4 +137,5 @@
             </x-slot:pied>
         </x-ui.panneau-lateral>
     @endif
+    </x-parametres.cadre>
 </div>

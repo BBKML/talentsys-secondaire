@@ -26,7 +26,7 @@
 </div>
 <div class="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
     <x-ui.champ libelle="Signataire" nom="form.signataire_nom" wire:model="form.signataire_nom" facultatif />
-    <x-ui.champ libelle="Titre du signataire" nom="form.signataire_titre" wire:model="form.signataire_titre" facultatif placeholder="Le Proviseur" />
+    <x-ui.champ libelle="Titre du signataire" nom="form.signataire_titre" wire:model="form.signataire_titre" facultatif placeholder="Ex. : Le Proviseur" />
 </div>
 @if ($creation)
     <label class="flex min-h-11 items-start gap-2.5 text-courant">

@@ -7,6 +7,8 @@ use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Services\Apparence;
 use App\Domaine\Socle\Services\Entites;
+use App\Domaine\Socle\Services\PageAccueil;
+use App\Livewire\Comptes\Connexion;
 use App\Livewire\Parametres\Apparence as EcranApparence;
 use Closure;
 use Illuminate\Http\UploadedFile;
@@ -237,6 +239,42 @@ class ApparenceTest extends FeatureTestCase
             ->assertSee('--color-encre-600:#8a1c4a;', false)->assertDontSee('--color-encre-600:#0f6e5c;', false);
         $this->connecter($this->admin, $this->college)->get(route('accueil'))->assertOk()
             ->assertSee('--color-encre-600:#0f6e5c;', false)->assertDontSee('--color-encre-600:#8a1c4a;', false);
+    }
+
+    /**
+     * Demande du client du 20/12/2026 : chaque page de connexion prend la couleur de son espace, sur la
+     * maquette validée (l'établissement en grand, la photo de la page d'accueil chargée sur ordinateur
+     * seulement, pied de page). Le type n'est pas répété quand le nom le contient déjà. La connexion
+     * générale garde la couleur principale et ne nomme aucun espace.
+     */
+    public function test_chaque_page_de_connexion_prend_la_couleur_de_son_espace(): void
+    {
+        $apparence = app(Apparence::class);
+        $apparence->definirCouleur($this->college, '#0f6e5c', $this->admin);
+        $apparence->definirCouleur($this->college, '#8a1c4a', $this->admin, 'enseignant');
+        $apparence->definirCouleur($this->college, '#6a3fa0', $this->admin, 'portail');
+        $apparence->definirCouleur($this->college, '#1f5f8b', $this->admin, 'eleve');
+        auth()->logout();
+
+        $attendus = ['administration' => '#0f6e5c', 'enseignant' => '#8a1c4a', 'parent' => '#6a3fa0', 'eleve' => '#1f5f8b'];
+        foreach ($attendus as $espace => $couleur) {
+            $page = $this->get(route('connexion.espace', $espace))->assertOk()
+                ->assertSee('--color-encre-600:'.$couleur.';', false)
+                ->assertSee(Connexion::ESPACES[$espace])
+                ->assertSee('Collège Les Flamboyants')->assertDontSee('Collège Les Flamboyants – Collège')
+                ->assertSee('Afficher')->assertSee('Se connecter')->assertSee('Tous droits réservés')
+                ->assertSee('<source media="(min-width: 64rem)" srcset="'.asset(PageAccueil::PHOTO_DEFAUT).'">', false);
+            foreach (array_diff($attendus, [$couleur]) as $autre) {
+                $page->assertDontSee('--color-encre-600:'.$autre.';', false);
+            }
+        }
+
+        $this->get(route('connexion'))->assertOk()
+            ->assertSee('--color-encre-600:#0f6e5c;', false)
+            ->assertSee('Tous droits réservés')
+            ->assertDontSee('Espace administration');
+        // Les autres pages de la même mise en page (activation, mot de passe, double authentification) restent sobres.
+        $this->assertStringNotContainsString('Tous droits réservés', (string) view('layouts.invite', ['slot' => ''])->render());
     }
 
     public function test_l_ecran_regle_la_couleur_d_un_espace(): void

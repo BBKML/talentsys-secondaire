@@ -152,7 +152,7 @@
             @push('scripts')
                 @vite('resources/js/chrono.js')
             @endpush
-            <div data-chrono data-reste="{{ $etat['secondes_restantes'] }}" data-formulaire="copie" class="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 rounded-panneau border border-trait bg-white/95 px-5 py-3 shadow-pose backdrop-blur">
+            <div data-chrono data-reste="{{ $etat['secondes_restantes'] }}" data-formulaire="copie" class="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 rounded-panneau md:top-20 border border-trait bg-white/95 px-5 py-3 shadow-pose backdrop-blur">
                 <span class="flex items-center gap-2 text-courant font-semibold"><x-ui.icone nom="horloge" />Temps restant : <span data-chrono-affichage class="text-valeur tabular-nums">{{ intdiv($etat['secondes_restantes'], 60) }} min</span></span>
                 <span class="text-sm text-texte-2">Fin à {{ $exercice->date_limite?->format('H\hi') }} : la copie part d’elle-même.</span>
                 <span data-chrono-annonce class="sr-only" aria-live="assertive"></span>

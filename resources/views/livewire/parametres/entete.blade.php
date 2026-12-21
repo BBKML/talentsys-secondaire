@@ -1,6 +1,6 @@
 <div class="flex flex-col gap-6">
     <x-ui.en-tete titre="Paramètres" :sous-titre="'En-tête officiel des documents de '.$entite->nom.' : bulletins, certificats, procès-verbaux et listes imprimées.'" />
-    <x-parametres.onglets />
+    <x-parametres.cadre>
 
     <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-6 max-lg:grid-cols-1">
         <x-ui.panneau titre="En-tête des documents">
@@ -57,4 +57,5 @@
             </div>
         </x-ui.panneau>
     </div>
+    </x-parametres.cadre>
 </div>
