@@ -11,6 +11,7 @@ use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Services\EntiteCourante;
 use App\Domaine\Socle\Support\Montant;
 use App\Domaine\Socle\Support\Nombre;
+use App\Domaine\Socle\Support\Pourcentage;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -63,11 +64,13 @@ final class PlansPaiement
                 throw new RegleMetierException("La tranche « $libelle » tombe après la fin de l’année {$annee->libelle}.");
             }
 
-            $pourcentage = trim(str_replace(',', '.', (string) ($tranche['pourcentage'] ?? '')));
+            $saisi = trim((string) ($tranche['pourcentage'] ?? ''));
             $montant = trim((string) ($tranche['montant'] ?? ''));
+            // Audit du 26/12/2026 : lu en décimal exact (« 1e1 » passait is_numeric puis faisait échouer bcadd).
+            $pourcentage = $saisi === '' ? '' : Pourcentage::lire($saisi);
             if ($pourcentage !== '') {
-                if (! is_numeric($pourcentage) || (float) $pourcentage <= 0 || (float) $pourcentage > 100) {
-                    throw new RegleMetierException("Pourcentage invalide pour la tranche « $libelle ».");
+                if ($pourcentage === null) {
+                    throw new RegleMetierException("Pourcentage invalide pour la tranche « $libelle » : un nombre de 0,01 à 100, deux décimales au plus (par exemple 33,33).");
                 }
                 $modes['pourcentage'] = true;
                 $totalPourcentage = bcadd($totalPourcentage, $pourcentage, 2);

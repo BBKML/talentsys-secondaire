@@ -265,9 +265,10 @@ final class Tarifs
     public function reprendre(AnneeScolaire $source, AnneeScolaire $cible, string $pourcentage = '0'): array
     {
         $cible->exigerModifiable();
-        $pourcentage = str_replace(',', '.', trim($pourcentage)) ?: '0';
-        if (! is_numeric($pourcentage) || (float) $pourcentage < -50 || (float) $pourcentage > 100) {
-            throw new RegleMetierException('Pourcentage d’augmentation invalide : entre -50 et 100.');
+        // Audit du 26/12/2026 : lu en décimal exact (« 1e1 » passait is_numeric puis faisait échouer bcmul).
+        $pourcentage = str_replace([',', '%', ' '], ['.', '', ''], trim($pourcentage)) ?: '0';
+        if (preg_match('/^-?\d{1,3}(\.\d{1,2})?$/', $pourcentage) !== 1 || bccomp($pourcentage, '-50', 2) < 0 || bccomp($pourcentage, '100', 2) > 0) {
+            throw new RegleMetierException('Pourcentage d’augmentation invalide : entre -50 et 100, deux décimales au plus.');
         }
 
         $decalage = (int) $source->date_debut->diffInYears($cible->date_debut, true) ?: 1;

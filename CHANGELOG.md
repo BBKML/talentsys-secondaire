@@ -703,7 +703,12 @@ Analyse complète du 26/12/2026 (`docs/audits/AUDIT-COMPLET-2026-12-26.md`) :
   copies qui ont cette réponse, mais laisse les points donnés à la main en partie (par exemple 1,5 sur
   2), qui ne sont plus effacés.
 - **Pourcentage d'une bourse ou d'une remise** (A-11) : lu exactement, sans nombre à virgule flottante ;
-  « 12,5 », « 12.5 » et « 12,5 % » sont acceptés, au plus deux décimales, entre 1 et 100.
+  « 12,5 », « 12.5 » et « 12,5 % » sont acceptés, au plus deux décimales, entre 1 et 100. De même pour
+  les tranches d'un plan de paiement et l'augmentation à la reprise des tarifs (de -50 à 100) : une
+  saisie comme « 1e1 » menait à une erreur au lieu d'un message, et « 33,333 » était arrondi sans le
+  dire (A-15).
+- **Rapport de clôture de l'année** : la moyenne de chaque classe se calcule en décimal exact, arrondie
+  au centième, et non plus en nombre à virgule flottante (A-16).
 - **Deux actions au même instant** (A-12) : deux bourses attribuées en même temps sur la même
   scolarité ne peuvent plus ensemble dépasser ce qui reste à payer ; deux élèves qui se défient au même
   instant n'ouvrent plus deux parties.

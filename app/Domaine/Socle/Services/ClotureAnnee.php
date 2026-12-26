@@ -102,7 +102,7 @@ final class ClotureAnnee
                     'filles' => $actives->filter(fn (Inscription $i) => $i->eleve?->sexe === 'F')->count(),
                     'garcons' => $actives->filter(fn (Inscription $i) => $i->eleve?->sexe === 'M')->count(),
                     'departs' => $siennes->count() - $actives->count(),
-                    'moyenne' => $moyennes->isEmpty() ? null : number_format((float) $moyennes->avg(), 2, ',', ''),
+                    'moyenne' => $moyennes->isEmpty() ? null : self::moyenneDeClasse($moyennes),
                     'moyenne_10' => $moyennes->filter(fn ($m) => bccomp((string) $m, '10', 2) >= 0)->count(),
                     'decisions' => $sesDecisions->countBy()->all(),
                     'attendu' => $finances['attendu'] ?? 0,
@@ -144,6 +144,20 @@ final class ClotureAnnee
      *
      * @return list<RapportCloture>
      */
+    /**
+     * Moyenne des moyennes annuelles imprimées d'une classe, en décimal exact (audit du 26/12/2026 : jamais
+     * de `float` pour une note), arrondie au centième le plus proche comme avant (« 11,57 »).
+     *
+     * @param  Collection<int, mixed>  $moyennes
+     */
+    public static function moyenneDeClasse(Collection $moyennes): string
+    {
+        $somme = $moyennes->reduce(fn (string $total, mixed $moyenne) => bcadd($total, (string) $moyenne, 6), '0');
+
+        // Les moyennes vont de 0 à 20 : ajouter un demi-centième puis tronquer arrondit au plus proche.
+        return str_replace('.', ',', bcadd(bcdiv($somme, (string) $moyennes->count(), 6), '0.005', 2));
+    }
+
     public function cloturer(AnneeScolaire $annee, User $auteur, ?string $motif = null): array
     {
         if (! $auteur->can('annees.cloturer')) {

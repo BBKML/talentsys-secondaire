@@ -163,6 +163,17 @@ class TarifsEtObligationsTest extends ElevesTestCase
         $this->refus(fn () => $plans->enregistrer($this->annee, $sco, null, [
             ['date_limite' => '2027-01-01', 'pourcentage' => '50'], ['date_limite' => '2026-10-01', 'pourcentage' => '50'],
         ]), 'doivent se suivre');
+        // Audit du 26/12/2026 : lu en décimal exact ; « 1e1 » menait à une erreur de bcadd, « 33,333 » était arrondi en base.
+        foreach (['1e1', '33,333', '0', '-10'] as $saisie) {
+            $this->refus(fn () => $plans->enregistrer($this->annee, $sco, null, [
+                ['date_limite' => '2026-10-01', 'pourcentage' => $saisie], ['date_limite' => '2027-01-01', 'pourcentage' => '50'],
+            ]), 'deux décimales au plus');
+        }
+        $tiers = $plans->enregistrer($this->annee, $sco, $this->niveau('5e'), [
+            ['date_limite' => '2026-10-01', 'pourcentage' => '33,33 %'], ['date_limite' => '2027-01-01', 'pourcentage' => '33.33'],
+            ['date_limite' => '2027-03-01', 'pourcentage' => '33,34'],
+        ]);
+        $this->assertSame(['33.33', '33.33', '33.34'], $tiers->tranches->pluck('pourcentage')->map(fn ($p) => (string) $p)->all());
 
         // En montants : la dernière tranche reçoit le reste.
         $plan = $plans->enregistrer($this->annee, $sco, null, [
@@ -299,6 +310,12 @@ class TarifsEtObligationsTest extends ElevesTestCase
 
         // Une seconde reprise n'ajoute rien et ne touche pas aux montants saisis.
         $this->assertSame(['lignes' => 0, 'plans' => 0], app(Tarifs::class)->reprendre($this->annee, $rentree, '10'));
+        $this->assertSame(['lignes' => 0, 'plans' => 0], app(Tarifs::class)->reprendre($this->annee, $rentree, '-2,5 %'));
+
+        // Audit du 26/12/2026 : lu en décimal exact ; « 1e1 » menait à une erreur de bcmul.
+        foreach (['1e1', '2,555', '-51', '101', 'cinq'] as $saisie) {
+            $this->refus(fn () => app(Tarifs::class)->reprendre($this->annee, $rentree, $saisie), 'entre -50 et 100');
+        }
     }
 
     /** RG-FIN-03 à l'écran : élèves inscrits avant les tarifs signalés, « Aucun frais » à la caisse, puis réapplication. */
