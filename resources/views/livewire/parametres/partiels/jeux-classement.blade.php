@@ -21,6 +21,8 @@
 <p class="text-courant text-texte-2">
     {{ $contreOrdinateur ? 'Les élèves sont classés au nombre de victoires contre l’ordinateur.' : ($definition['record'] === 'moins' ? 'Les élèves sont classés à leur record : le moins de coups.' : 'Les élèves sont classés à leur record : le meilleur score.') }}
     Seule l’administration voit ce classement : chaque élève ne voit que ses propres records.
+    {{-- Audit A-08 du 26/12/2026 : le jeu tourne sur le téléphone de l'élève, qui envoie son résultat. --}}
+    Les résultats viennent des jeux, sur le téléphone des élèves : ils montrent l’activité et les progrès, ce n’est pas une évaluation.
 </p>
 
 <x-ui.panneau titre="{{ $definition['libelle'] }} · {{ $definition['variantes'][$variante] }}">

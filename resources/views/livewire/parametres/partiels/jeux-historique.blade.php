@@ -14,6 +14,8 @@
         @foreach (\App\Domaine\Jeux\Services\JeuxEducatifs::PERIODES as $cle => [$libelle])<option value="{{ $cle }}">{{ $libelle }}</option>@endforeach
     </x-ui.selecteur></div>
 </div>
+{{-- Audit A-08 du 26/12/2026 : scores et fins de partie viennent du jeu, sur le téléphone des élèves. --}}
+<p class="text-courant text-texte-2">Les scores et les issues des parties viennent des jeux, sur le téléphone des élèves : ils montrent l’activité, ce n’est pas une évaluation.</p>
 
 <x-ui.panneau titre="Parties ({{ $historique->total() }})">
     @if ($historique->isEmpty())

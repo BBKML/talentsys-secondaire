@@ -23,6 +23,8 @@ use App\Domaine\Socle\Services\Parametres;
 use App\Livewire\Elearning\CoursEtExercices;
 use App\Livewire\Elearning\EditeurExercice;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\Feature\Evaluations\EvaluationsTestCase;
@@ -380,6 +382,16 @@ class LeconsTest extends EvaluationsTestCase
         $this->assertSame([[$lecons[1]->id, 'Cours 1'], [$lecons[2]->id, 'Cours 1'], [$lecons[1]->id, 'temps  verbaux'], [$angles->id, 'Cours 1']],
             array_map(fn (Cours $c) => [$c->fresh()->chapitre_id, $c->fresh()->titre], [$temps, $articles, $suite, $angle]));
         $this->assertSame($lecons[1]->id, $exercice->fresh()->chapitre_id);
+
+        // Audit A-10 : chaque cours rangé laisse une ligne au journal, sans auteur, avec son ancien titre.
+        $journal = DB::table('journal_audit')->where('sujet_type', 'elearning_cours')->where('action', 'modification')->whereNull('user_id')
+            ->whereIn('sujet_id', [$temps->id, $articles->id, $suite->id, $angle->id])->orderBy('sujet_id')->get();
+        $this->assertSame([
+            ['Lesson 1:Temps verbaux', 'Cours 1', 'Temps verbaux'], ['Lesson 1:AN,A et THE', 'Cours 1', 'AN,A et THE'],
+            ['LEÇON 1 : temps  verbaux', 'temps  verbaux', 'Temps verbaux'], ['Les ANGLES', 'Cours 1', 'Les angles'],
+        ], $journal->map(fn (object $ligne) => [json_decode($ligne->avant, true)['titre'], json_decode($ligne->apres, true)['titre'],
+            Str::between((string) $ligne->motif, '« ', ' »')])->all());
+        $this->assertSame([$this->entite->id], $journal->pluck('entite_id')->map(fn ($id) => (int) $id)->unique()->values()->all());
 
         $this->connecter($this->professeur, $this->entite);
         $this->get(route('elearning', ['matiere' => $this->maths->id]))->assertOk()

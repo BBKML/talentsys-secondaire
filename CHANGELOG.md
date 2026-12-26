@@ -488,6 +488,20 @@ mettre à jour.
   Migration 000080 (`forum_groupes.club_id`). Fiches du guide 1-21, 7-09, 7-10 (nouvelle) et 8-13.
 
 ### Changements visibles
+Analyse complète du 26/12/2026 (`docs/audits/AUDIT-COMPLET-2026-12-26.md`) :
+- **Un document payant demandé au portail se retire toujours au secrétariat** (A-04). Il n'existe pas
+  de paiement en ligne : un document réglé « Sur le portail » avec des frais (Paramètres › Documents)
+  se téléchargeait dès qu'il était prêt, sans que la caisse ait rien encaissé. Désormais la famille
+  est prévenue qu'il est prêt, règle les frais à la caisse et le retire au secrétariat sur
+  présentation du reçu ; le portail le dit, et le registre des documents aussi. Un document gratuit
+  réglé « Sur le portail » reste téléchargeable dès qu'il est prêt. Aucun réglage à refaire.
+- **La direction est prévenue de chaque bourse attribuée ou retirée** (A-05) : une bourse de
+  l'établissement s'applique tout de suite (25/12/2026), sans validation par un autre compte. Les
+  comptes qui ont le droit de régler les bourses (`bourses.parametrer`) reçoivent un avis dans la
+  cloche : qui, quelle bourse, quel élève, et le montant retiré ou de nouveau dû sur la scolarité.
+  L'auteur ne reçoit pas son propre avis.
+- **Jeux éducatifs** : le classement et l'historique de la direction rappellent que les résultats
+  viennent des jeux, sur le téléphone des élèves, et ne sont pas une évaluation (A-08).
 - **Plus de choix « C'est » dans l'éditeur d'exercice** (23/12/2026, demande du responsable) : le
   bouton qui ouvre l'éditeur donne déjà la nature de l'épreuve. « Exercice » ou « Interrogation » sous
   un cours ou une leçon, « Nouveau devoir » dans l'onglet Devoirs, « Nouvel exercice » en haut de la
@@ -569,6 +583,10 @@ mettre à jour.
   **Les cours d'avant les leçons rangés à la mise à jour** (migration 000084, données seulement) :
   chaque cours écrit avant les leçons entre dans une leçon, comme par « En faire une leçon ». Une
   matière comme l'Anglais affiche ainsi la liste de ses leçons, et non plus seulement « Autres cours ».
+  **Le titre d'un cours peut changer** : seul dans sa leçon, « Lesson 1:Temps verbaux » devient
+  « Cours 1 » (son titre nomme la leçon). Chaque cours rangé laisse une ligne au journal d'audit
+  (auteur « Système », objet « Cours en ligne », action « Modification »), avec son ancien titre et la
+  leçon reçue : un enseignant qui ne retrouve pas son cours le retrouve là (A-10).
   La direction garde son parcours (confirmé le 23/12/2026) : carte du niveau, cartes des matières du
   niveau, leçons, puis cours de la leçon. Un enseignant de plusieurs niveaux voit les leçons d'une
   matière rangées sous le titre de chaque niveau.
@@ -676,6 +694,21 @@ mettre à jour.
 - Une adresse e-mail mal formée est refusée à l'enregistrement d'un compte.
 
 ### Corrections
+Analyse complète du 26/12/2026 (`docs/audits/AUDIT-COMPLET-2026-12-26.md`) :
+- **Copie rendue depuis le compte d'un parent** (A-06) : une interrogation ou un devoir peut être rendu
+  depuis le portail des parents ; la liste des copies et la copie ouverte l'écrivent désormais
+  (« rendue depuis le compte de … »). Ouvrir une copie qui contient une question à choix ne mène plus à
+  une erreur.
+- **« Revenir » dans « Réponses à valider »** (A-07) : remet la correction de la plateforme sur les
+  copies qui ont cette réponse, mais laisse les points donnés à la main en partie (par exemple 1,5 sur
+  2), qui ne sont plus effacés.
+- **Pourcentage d'une bourse ou d'une remise** (A-11) : lu exactement, sans nombre à virgule flottante ;
+  « 12,5 », « 12.5 » et « 12,5 % » sont acceptés, au plus deux décimales, entre 1 et 100.
+- **Deux actions au même instant** (A-12) : deux bourses attribuées en même temps sur la même
+  scolarité ne peuvent plus ensemble dépasser ce qui reste à payer ; deux élèves qui se défient au même
+  instant n'ouvrent plus deux parties.
+- **Journal d'audit** : les actions « Jeux proposés changés » et « Heures de jeu changées » ont leur
+  nom courant au lieu du code (A-13).
 - **Emplois du temps, « Corriger » des créneaux** (22/12/2026) : dans l'état de préparation de la
   génération automatique, le bouton menait à une erreur 500 (« Public property [$vue] not found ») au
   lieu d'ouvrir l'onglet « Créneaux ».
@@ -779,6 +812,9 @@ mettre à jour.
   être modifié depuis le navigateur pour atteindre celle d'un autre établissement (B-10).
 
 ### Exploitation
+- **Intégration continue** (A-03) : à chaque envoi sur GitHub, le style (`pint --test`), l'analyse
+  (`phpstan`), les dépendances (`composer audit`) et la suite complète passent sur PHP 8.3 et
+  MySQL 8.4 (`.github/workflows/tests.yml`). Rien ne change chez l'établissement.
 - **Pages plus rapides en production** (diagnostic des lenteurs du 18/12/2026) :
   `talensys:installer` et `talensys:mettre-a-jour` gardent désormais en cache la configuration, les
   événements, les routes et les vues (`php artisan optimize`) quand `APP_ENV=production` ; hors
@@ -789,6 +825,11 @@ mettre à jour.
   base du `.env`.
 
 ### Sécurité
+Analyse complète du 26/12/2026 (`docs/audits/AUDIT-COMPLET-2026-12-26.md`) :
+- **Dépendances mises à jour** (A-01) : Symfony 7.4.27, Guzzle 8.8.1, CommonMark 2.11.5, qui
+  corrigent 27 avis publiés le 16/12/2026 (lecture des paramètres et des fichiers envoyés, en-têtes
+  d'e-mail piégés). `composer audit` ne signale plus rien.
+- **Journal d'audit** : la liste « Auteur » ne nomme plus le personnel d'un autre campus (A-09).
 - **Mot de passe oublié** : plus de lien par e-mail (demande du responsable, 17/12/2026). La
   personne se présente à l'administration, qui lui remet un mot de passe temporaire à changer à
   la connexion ; la page de connexion le dit. La réinitialisation déconnecte le compte de tous les
