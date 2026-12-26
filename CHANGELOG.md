@@ -709,6 +709,10 @@ Analyse complète du 26/12/2026 (`docs/audits/AUDIT-COMPLET-2026-12-26.md`) :
   dire (A-15).
 - **Rapport de clôture de l'année** : la moyenne de chaque classe se calcule en décimal exact, arrondie
   au centième, et non plus en nombre à virgule flottante (A-16).
+- **Page « Action impossible pour le moment »** (A-17) : un bulletin retenu pour impayé, un état du
+  Coges, une fiche de paie, un rapport de clôture ou des résultats annuels pas encore prêts affichaient
+  en production une page d'erreur en anglais, sans dire pourquoi. La page est en français et donne la
+  raison (par exemple « Bulletin retenu… »), avec un bouton pour revenir à la page précédente.
 - **Deux actions au même instant** (A-12) : deux bourses attribuées en même temps sur la même
   scolarité ne peuvent plus ensemble dépasser ce qui reste à payer ; deux élèves qui se défient au même
   instant n'ouvrent plus deux parties.
