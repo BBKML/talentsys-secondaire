@@ -122,7 +122,9 @@ final class ReponsesAValider
         $question = $this->question($exercice, $questionId, $auteur);
 
         return DB::transaction(function () use ($exercice, $question, $cle) {
-            $liste = $this->duGroupe($exercice, $question, $cle);
+            // Audit A-07 du 26/12/2026 : une copie que l'enseignant a notée à la main, en partie (ni zéro ni tous
+            // les points), n'a pas été tranchée ici : elle garde ses points.
+            $liste = $this->duGroupe($exercice, $question, $cle)->reject(fn (Correction $c) => self::noteeEnPartie($c, $question))->values();
             if ($liste->doesntContain(fn (Correction $c) => $c->corrige_par !== null)) {
                 throw new RegleMetierException('Cette réponse n’a pas été validée : rien à défaire.');
             }
@@ -165,6 +167,13 @@ final class ReponsesAValider
 
         return ['texte' => (string) $liste->countBy(fn (Correction $c) => trim((string) $c->texte))->sortDesc()->keys()->first(),
             'copies' => count($tentatives), 'ecartees' => array_values(array_unique($ecartees))];
+    }
+
+    /** Points donnés à la main par l'enseignant, ni zéro ni tous les points : jamais par « Accepter » ou « Laisser faux ». */
+    private static function noteeEnPartie(Correction $correction, Question $question): bool
+    {
+        return $correction->corrige_par !== null && $correction->points !== null
+            && bccomp($correction->points, '0', 2) > 0 && bccomp($correction->points, $question->points, 2) < 0;
     }
 
     /** La question « réponse courte » de l'épreuve, pour qui la corrige. */

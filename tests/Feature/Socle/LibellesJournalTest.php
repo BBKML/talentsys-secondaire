@@ -57,4 +57,23 @@ class LibellesJournalTest extends FeatureTestCase
             ->set('objet', 'forum_groupe')
             ->assertSee('Lecture seule levée')->assertDontSee('Module activé');
     }
+
+    /** Audit A-09 du 26/12/2026 : le filtre « Auteur » ne nomme que les auteurs des entrées du campus ouvert. */
+    public function test_le_filtre_auteur_ne_nomme_pas_le_personnel_d_un_autre_campus(): void
+    {
+        $campusA = $this->creerEntite();
+        $campusB = $this->creerEntite();
+        $auditeur = $this->creerUtilisateur($campusA, 'administrateur', ['doit_changer_mdp' => false, 'nom' => 'AUDITEUR', 'prenoms' => 'Awa']);
+        $collegue = $this->creerUtilisateur($campusA, 'secretaire', ['nom' => 'COLLEGUE', 'prenoms' => 'Ali']);
+        $autre = $this->creerUtilisateur($campusB, 'secretaire', ['nom' => 'ETRANGER', 'prenoms' => 'Paul']);
+        foreach ([[$collegue, $campusA], [$autre, $campusB]] as [$auteur, $entite]) {
+            DB::table('journal_audit')->insert(['sujet_type' => 'entite', 'sujet_id' => $entite->id, 'action' => 'modification', 'entite_id' => $entite->id, 'user_id' => $auteur->id, 'cree_le' => now()]);
+        }
+
+        $this->connecter($auditeur, $campusA);
+        // Les entrées de niveau groupe (création des comptes) restent visibles : seule la liste des auteurs compte ici.
+        Livewire::test(Journal::class)
+            ->assertSeeHtml('<option value="'.$collegue->id.'">COLLEGUE Ali</option>')
+            ->assertDontSeeHtml('<option value="'.$autre->id.'">');
+    }
 }

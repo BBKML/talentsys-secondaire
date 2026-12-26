@@ -67,6 +67,9 @@ final class DefisJeux
         $this->expirer($moi, $maintenant);
 
         return DB::transaction(function () use ($moi, $jeu, $adversaire, $maintenant) {
+            // Audit A-12 du 26/12/2026 : l'index unique ne vaut que dans un sens (A défie B) ; les deux
+            // inscriptions verrouillées, deux défis croisés envoyés au même instant ne s'ouvrent pas tous les deux.
+            Inscription::query()->whereKey([$moi->id, $adversaire->id])->orderBy('id')->lockForUpdate()->get();
             $dejaOuvert = DefiJeu::query()->where('jeu', $jeu)->whereIn('statut', [DefiJeu::PROPOSE, DefiJeu::EN_COURS])
                 ->where(fn (Builder $q) => $q->where(fn (Builder $a) => $a->where('inscription_id', $moi->id)->where('adversaire_inscription_id', $adversaire->id))
                     ->orWhere(fn (Builder $b) => $b->where('inscription_id', $adversaire->id)->where('adversaire_inscription_id', $moi->id)))

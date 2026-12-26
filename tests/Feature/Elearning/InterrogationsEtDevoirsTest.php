@@ -15,6 +15,7 @@ use App\Domaine\Evaluations\Enums\EtatNote;
 use App\Domaine\Evaluations\Modeles\Evaluation;
 use App\Domaine\Evaluations\Modeles\Note;
 use App\Domaine\Evaluations\Modeles\TypeEvaluation;
+use App\Domaine\Portail\Services\AccesEleves;
 use App\Domaine\Portail\Services\AccesPortail;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Services\Modules;
@@ -260,6 +261,34 @@ class InterrogationsEtDevoirsTest extends EvaluationsTestCase
         $entrainement = $this->exercices->enregistrer(null, ['groupe' => $this->groupe(), 'classes' => [$this->sixieme1->id], 'titre' => 'Entraînement',
             'date_limite' => '2026-10-05T12:00', 'questions' => [$this->questions()[0]]], $this->professeur);
         $this->assertStringContainsString('Seules les interrogations et les devoirs', (string) $reports->etat($entrainement, $this->professeur)[0]['raison']);
+    }
+
+    /**
+     * Audit A-06 du 26/12/2026 : le portail laisse un parent rendre la copie avec son enfant ; pour une épreuve
+     * notée, l'enseignant voit qu'elle vient du compte du parent (liste des copies et copie ouverte).
+     */
+    public function test_une_copie_rendue_depuis_le_compte_d_un_parent_se_voit(): void
+    {
+        $this->connecter($this->professeur, $this->entite);
+        $exercice = $this->interrogation();
+        [$choix, $redaction] = $this->questionsDe($exercice);
+        [$adou, $brou] = $this->eleves;
+        $parent = $this->parent($adou);
+        app(AccesEleves::class)->ouvrirClasse($this->sixieme1, $this->secretaire);
+        app(PermissionRegistrar::class)->setPermissionsTeamId($this->entite->id);
+        $compteBrou = User::query()->where('eleve_id', $brou->eleve_id)->firstOrFail();
+
+        $this->travelTo(CarbonImmutable::parse('2026-10-05 10:10'));
+        $this->exercices->repondre($exercice, $adou, [$choix->id => $choix->choix[0]->id, $redaction->id => 'Même dénominateur.'], $parent);
+        $this->exercices->repondre($exercice, $brou, [$choix->id => $choix->choix[1]->id, $redaction->id => 'Je ne sais pas.'], $compteBrou);
+        $copieAdou = Tentative::query()->where('eleve_id', $adou->eleve_id)->sole();
+        $copieBrou = Tentative::query()->where('eleve_id', $brou->eleve_id)->sole();
+        $this->assertSame('rendue depuis le compte de '.$parent->nomComplet(), $copieAdou->renduePar());
+        $this->assertNull($copieBrou->renduePar(), 'Le compte de l’élève : rien à signaler.');
+
+        Livewire::test(EditeurExercice::class, ['exercice' => $exercice->id])->call('changerOnglet', 'resultats')
+            ->assertSee('rendue depuis le compte de '.$parent->nomComplet())
+            ->call('ouvrirCopie', $copieAdou->id)->assertSee(', rendue depuis le compte de '.$parent->nomComplet());
     }
 
     /** « .blur » seul n'envoie rien au serveur (Livewire 4) : le barème total restait à l'ancienne valeur. */

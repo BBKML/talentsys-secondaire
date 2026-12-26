@@ -2,6 +2,7 @@
 
 namespace App\Domaine\Elearning\Modeles;
 
+use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Eleves\Modeles\Eleve;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Socle\Concerns\AppartientAUneEntite;
@@ -75,6 +76,31 @@ class Tentative extends Model
     public function inscription(): BelongsTo
     {
         return $this->belongsTo(Inscription::class);
+    }
+
+    /**
+     * Compte qui a envoyé la copie : celui de l'élève, ou celui d'un parent (portail).
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function auteur(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'fait_par');
+    }
+
+    /**
+     * Audit A-06 du 26/12/2026 : copie envoyée depuis le compte d'un parent, et non celui de l'élève. Le
+     * portail le permet (l'élève fait l'exercice avec son parent) ; l'enseignant doit le voir, surtout
+     * pour une épreuve notée : « rendue depuis le compte de Jean KOUASSI ». Null : le compte de l'élève.
+     */
+    public function renduePar(): ?string
+    {
+        $compte = $this->auteur;
+        if ($compte === null || $compte->eleve_id === $this->eleve_id) {
+            return null;
+        }
+
+        return 'rendue depuis le compte de '.$compte->nomComplet();
     }
 
     /** @return HasMany<Reponse, $this> */

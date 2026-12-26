@@ -617,7 +617,7 @@
                         <li wire:key="copie-{{ $ligneCopie->id }}" class="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
                             <div class="flex min-w-0 flex-1 flex-col">
                                 <span class="text-courant font-semibold">{{ $ligneCopie->eleve->nom }} {{ $ligneCopie->eleve->prenoms }}</span>
-                                <span class="text-sm text-texte-2">{{ $ligneCopie->inscription->classe->nom }} · essai {{ $ligneCopie->numero }} · le {{ $ligneCopie->created_at->format('d/m à H\hi') }}</span>
+                                <span class="text-sm text-texte-2">{{ $ligneCopie->inscription->classe->nom }} · essai {{ $ligneCopie->numero }} · le {{ $ligneCopie->created_at->format('d/m à H\hi') }}{{ $ligneCopie->renduePar() ? ' · '.$ligneCopie->renduePar() : '' }}</span>
                             </div>
                             @if (isset($ressemblances[$ligneCopie->id]))
                                 <x-ui.etiquette ton="attention">À vérifier : presque identique</x-ui.etiquette>
@@ -701,7 +701,7 @@
                         <x-ui.jauge :valeur="count($ordreQuestion) - $resteSuivie" :max="max(1, count($ordreQuestion))" />
                     </div>
                 @else
-                    <p class="text-courant text-texte-2">{{ $copie->inscription->classe->nom }} · essai {{ $copie->numero }} · envoyé le {{ $copie->created_at->translatedFormat('j F à H\hi') }}</p>
+                    <p class="text-courant text-texte-2">{{ $copie->inscription->classe->nom }} · essai {{ $copie->numero }} · envoyé le {{ $copie->created_at->translatedFormat('j F à H\hi') }}{{ $copie->renduePar() ? ', '.$copie->renduePar() : '' }}</p>
                 @endif
                 <div class="flex items-center justify-between rounded-champ bg-survol px-4 py-3">
                     <span class="text-courant font-semibold">{{ $copie->note !== null ? 'Note' : 'Note après correction' }}</span>

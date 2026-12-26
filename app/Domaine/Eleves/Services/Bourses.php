@@ -23,6 +23,7 @@ use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Services\EntiteCourante;
 use App\Domaine\Socle\Support\Classeur;
 use App\Domaine\Socle\Support\Montant;
+use App\Domaine\Socle\Support\Pourcentage;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -125,11 +126,8 @@ final class Bourses
                 throw new RegleMetierException('Indiquez le montant de la bourse, en francs CFA, par exemple 25 000.');
             }
         } else {
-            $saisie = trim(str_replace([',', '%', ' '], ['.', '', ''], (string) ($donnees['pourcentage'] ?? '')));
-            if (! is_numeric($saisie) || (float) $saisie <= 0 || (float) $saisie > 100) {
-                throw new RegleMetierException('Indiquez le pourcentage de la scolarité retiré, entre 1 et 100.');
-            }
-            $pourcentage = number_format((float) $saisie, 2, '.', '');
+            $pourcentage = Pourcentage::lire($donnees['pourcentage'] ?? '')
+                ?? throw new RegleMetierException('Indiquez le pourcentage de la scolarité retiré, entre 1 et 100 (deux décimales au plus, par exemple 12,5).');
         }
         $existe = BourseEtablissement::query()->when($bourse, fn ($q) => $q->whereKeyNot($bourse->id))->get()
             ->first(fn (BourseEtablissement $b) => mb_strtolower($b->libelle) === mb_strtolower($libelle));

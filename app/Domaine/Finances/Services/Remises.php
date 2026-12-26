@@ -15,6 +15,7 @@ use App\Domaine\Socle\Enums\StatutDemande;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\DemandeValidation;
 use App\Domaine\Socle\Support\Montant;
+use App\Domaine\Socle\Support\Pourcentage;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -38,26 +39,26 @@ final class Remises implements TraitementDemande
             throw new RegleMetierException('Indiquez le motif de la remise.');
         }
 
-        $valeur = trim(str_replace(',', '.', $valeur));
         if ($mode === ModeRemise::Pourcentage) {
-            if (! is_numeric($valeur) || (float) $valeur <= 0 || (float) $valeur > 100) {
-                throw new RegleMetierException('Pourcentage de remise invalide : entre 0 et 100.');
-            }
+            $valeur = Pourcentage::lire($valeur) ?? throw new RegleMetierException('Pourcentage de remise invalide : entre 0 et 100, deux décimales au plus.');
             $montant = (int) bcdiv(bcmul((string) $obligation->montant_brut, $valeur, 2), '100', 0);
         } else {
-            $montant = Montant::lire($valeur) ?? throw new RegleMetierException('Montant de remise invalide.');
+            $montant = Montant::lire(trim($valeur)) ?? throw new RegleMetierException('Montant de remise invalide.');
             $valeur = (string) $montant;
         }
-
-        $restant = $obligation->echeances->sum(fn (Echeance $e) => $e->reste());
         if ($montant <= 0) {
             throw new RegleMetierException('La remise doit être supérieure à zéro.');
         }
-        if ($montant > $restant) {
-            throw new RegleMetierException('La remise dépasse ce qui reste à payer sur ce frais : '.Montant::formater($restant).' au plus.');
-        }
 
         return DB::transaction(function () use ($obligation, $type, $mode, $valeur, $montant, $motif, $auteur) {
+            // Audit A-12 du 26/12/2026 : le frais est verrouillé, puis relu. Deux remises au même instant sur
+            // le même frais : la seconde voit ce que la première a déjà retiré.
+            $obligation = Obligation::query()->lockForUpdate()->findOrFail($obligation->id);
+            $obligation->load('echeances');
+            $restant = $obligation->echeances->sum(fn (Echeance $e) => $e->reste());
+            if ($montant > $restant) {
+                throw new RegleMetierException('La remise dépasse ce qui reste à payer sur ce frais : '.Montant::formater($restant).' au plus.');
+            }
             $remise = Remise::query()->create([
                 'obligation_id' => $obligation->id, 'type' => $type, 'mode' => $mode, 'valeur' => $valeur, 'montant' => $montant,
                 'motif' => trim($motif), 'statut' => StatutRemise::Validee, 'creee_par' => $auteur->id,

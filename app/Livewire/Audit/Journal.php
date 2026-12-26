@@ -40,9 +40,10 @@ class Journal extends Component
         // Écrit sans « OR » : MySQL lit alors les dernières entrées par la clé primaire (7 ms au
         // lieu de 180 ms sur 90 000 entrées) au lieu de trier tout le journal de l'entité.
         $entites = [0, ...$entiteCourante->ids()];
+        $visibles = 'COALESCE(journal_audit.entite_id, 0) IN ('.implode(', ', array_fill(0, count($entites), '?')).')';
         $entrees = DB::table('journal_audit')
             ->leftJoin('users', 'users.id', '=', 'journal_audit.user_id')
-            ->whereRaw('COALESCE(journal_audit.entite_id, 0) IN ('.implode(', ', array_fill(0, count($entites), '?')).')', $entites)
+            ->whereRaw($visibles, $entites)
             ->when($this->objet !== '', fn ($q) => $q->where('sujet_type', $this->objet))
             ->when($this->utilisateur !== '', fn ($q) => $q->where('journal_audit.user_id', (int) $this->utilisateur))
             ->when($this->du !== '', fn ($q) => $q->where('cree_le', '>=', $this->du.' 00:00:00'))
@@ -53,7 +54,9 @@ class Journal extends Component
 
         return view('livewire.audit.journal', [
             'entrees' => $entrees,
-            'auteurs' => User::query()->whereIn('id', DB::table('journal_audit')->whereNotNull('user_id')->distinct()->pluck('user_id'))->orderBy('nom')->get(['id', 'nom', 'prenoms']),
+            // Audit A-09 du 26/12/2026 : seulement les auteurs des entrées visibles ici, jamais le personnel des autres campus.
+            'auteurs' => User::query()->whereIn('id', DB::table('journal_audit')->whereRaw($visibles, $entites)->whereNotNull('user_id')->distinct()->select('user_id'))
+                ->orderBy('nom')->get(['id', 'nom', 'prenoms']),
             'objets' => $this->objets(),
         ]);
     }

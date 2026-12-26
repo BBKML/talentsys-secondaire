@@ -570,14 +570,14 @@ final class ExercicesEnLigne
      */
     public function copies(Exercice $exercice): Collection
     {
-        return Tentative::query()->where('exercice_id', $exercice->id)->with(['eleve', 'inscription.classe'])
+        return Tentative::query()->where('exercice_id', $exercice->id)->with(['eleve', 'inscription.classe', 'auteur'])
             ->orderByRaw('corrigee_le is null desc')->orderByDesc('created_at')->orderByDesc('id')->get();
     }
 
     /** Une copie de cet exercice, avec ses réponses et ses corrections ; null si elle n'en est pas. */
     public function copie(Exercice $exercice, int $id): ?Tentative
     {
-        return Tentative::query()->where('exercice_id', $exercice->id)->with(['eleve', 'inscription.classe', 'reponses', 'corrections.fichiers'])->find($id);
+        return Tentative::query()->where('exercice_id', $exercice->id)->with(['eleve', 'inscription.classe', 'auteur', 'reponses', 'corrections.fichiers'])->find($id);
     }
 
     /**
@@ -632,7 +632,8 @@ final class ExercicesEnLigne
      */
     public function correction(Exercice $exercice, Tentative $tentative): array
     {
-        $exercice->loadMissing('questions.criteres');
+        // Les choix aussi : une copie qui a une question à choix les affiche (sans eux, une requête par question).
+        $exercice->loadMissing(['questions.criteres', 'questions.choix']);
         $tentative->loadMissing('corrections.criteresAtteints');
         $parQuestion = $tentative->reponses->groupBy('question_id');
         $corrections = $tentative->corrections->keyBy('question_id');

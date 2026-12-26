@@ -197,6 +197,32 @@ class ReponsesCourtesTest extends EvaluationsTestCase
         $this->refuse(fn () => $this->reponses->valider($exercice, $question->id, 'houphouet boigny', true, $this->professeur2), 'Vous validez seulement');
     }
 
+    /**
+     * Audit A-07 du 26/12/2026 : « Revenir » rend la correction de la plateforme aux copies tranchées par
+     * « Accepter » ; une copie notée à la main en partie (1 sur 2) garde ses points.
+     */
+    public function test_revenir_garde_les_points_donnes_a_la_main(): void
+    {
+        $exercice = $this->exercice();
+        $question = $exercice->questions()->sole();
+        [$adou, $brou] = $this->eleves;
+        $this->exercices->repondre($exercice, $adou, [$question->id => 'Houphouët Boigny'], $this->professeur);
+        $this->exercices->repondre($exercice, $brou, [$question->id => 'houphouet boigny'], $this->professeur);
+        $this->reponses->valider($exercice, $question->id, 'houphouet boigny', true, $this->professeur);
+        $copieBrou = Tentative::query()->where('eleve_id', $brou->eleve_id)->sole();
+        $this->exercices->corriger($copieBrou, [$question->id => '1'], [$question->id => 'Le prénom manque.'], $this->professeur);
+        $this->assertSame('10.00', $copieBrou->fresh()->note);
+
+        $retour = $this->reponses->revenir($exercice, $question->id, 'houphouet boigny', $this->professeur);
+        $this->assertSame(1, $retour['copies'], 'Seule la copie acceptée en bloc revient.');
+        $this->assertSame('0.00', Tentative::query()->where('eleve_id', $adou->eleve_id)->value('note'));
+        $this->assertSame('10.00', $copieBrou->fresh()->note, 'La note mise à la main reste.');
+        $this->assertSame(['1.00', 'Le prénom manque.'], [
+            Correction::query()->where('tentative_id', $copieBrou->id)->value('points'),
+            Correction::query()->where('tentative_id', $copieBrou->id)->value('commentaire'),
+        ]);
+    }
+
     public function test_l_onglet_des_resultats(): void
     {
         $exercice = $this->exercice(['petits_mots' => true]);
