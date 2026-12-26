@@ -29,6 +29,9 @@
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>
+        <!-- Comme en production, quel que soit le .env du poste (audit du 26/12/2026 : avec APP_DEBUG=true sur le
+             poste, une page d'erreur sans mode débogage n'était jamais essayée). -->
+        <env name="APP_DEBUG" value="false"/>
         <!-- Caches de Laravel du poste (php artisan optimize) ignorés : ces fichiers n'existent pas, les
              tests lisent toujours la configuration ci-dessous et les routes du code (sinon la base du .env). -->
         <env name="APP_CONFIG_CACHE" value="bootstrap/cache/tests-config.php"/>

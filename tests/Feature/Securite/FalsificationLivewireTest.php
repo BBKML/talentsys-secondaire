@@ -96,10 +96,13 @@ class FalsificationLivewireTest extends ElevesTestCase
         ]);
     }
 
-    /** Refus du verrou (#[Locked]) : 403 pour l'action $set, erreur 500 pour une mise à jour directe. */
+    /**
+     * Refus du verrou (#[Locked]) : 403 pour l'action $set ; pour une mise à jour directe, 419 sans détail
+     * (APP_DEBUG=false, comme en production : phpunit.xml) ou 500 avec le mode débogage.
+     */
     private function refuseParLeVerrou(TestResponse $reponse): void
     {
-        $this->assertContains($reponse->status(), [403, 500]);
+        $this->assertContains($reponse->status(), [403, 419, 500]);
         $this->assertInstanceOf(CannotUpdateLockedPropertyException::class, $reponse->exception);
     }
 
