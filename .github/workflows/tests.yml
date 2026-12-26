@@ -1,0 +1,91 @@
+# Contrôle automatique de chaque envoi sur GitHub (audit A-03 du 26/12/2026) : style (pint),
+# analyse statique (phpstan, niveau 5), failles connues des dépendances, puis la suite complète
+# sur MySQL 8.4, comme sur le poste. Une demande de fusion affiche le résultat de son dernier
+# commit ; « main » ne devrait accepter qu'un commit au vert (protection de branche, réglée sur GitHub).
+name: Tests
+
+on:
+  push:
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  qualite:
+    name: Style, analyse et dépendances
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: bcmath, gd, intl, zip, mbstring, pdo_mysql, fileinfo, sodium, exif
+          coverage: none
+
+      - name: Dépendances PHP
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Style (pint)
+        run: vendor/bin/pint --test
+
+      - name: Analyse statique (phpstan)
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=2G
+
+      - name: Failles connues (composer audit)
+        run: composer audit --no-interaction
+
+  tests:
+    name: Suite complète
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
+          MYSQL_DATABASE: talensys_secondaire_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: bcmath, gd, intl, zip, mbstring, pdo_mysql, fileinfo, sodium, exif
+          coverage: none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Dépendances PHP
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Interface (vite build : les vues des tests lisent le manifeste)
+        run: |
+          npm ci
+          npm run build
+
+      - name: Fichier .env des tests
+        run: |
+          cp .env.example .env
+          php artisan key:generate --ansi
+
+      # La base de test se crée depuis database/schema/mysql-tests-schema.sql (client mysql du
+      # runner), une base par processus : talensys_secondaire_test_test_1, _2…
+      - name: Suite complète
+        run: php artisan test --parallel --processes=4
