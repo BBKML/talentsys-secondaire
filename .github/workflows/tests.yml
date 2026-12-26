@@ -75,7 +75,8 @@ jobs:
       - name: Dépendances PHP
         run: composer install --no-interaction --no-progress --prefer-dist
 
-      - name: Interface (vite build : les vues des tests lisent le manifeste)
+      # Les vues des tests lisent le manifeste de Vite : l'interface se construit avant la suite.
+      - name: Interface (vite build)
         run: |
           npm ci
           npm run build
