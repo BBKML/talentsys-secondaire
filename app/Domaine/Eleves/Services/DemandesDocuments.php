@@ -78,6 +78,18 @@ final class DemandesDocuments
     }
 
     /**
+     * Remise d'un document : sur le portail seulement s'il se génère et qu'il est gratuit. Audit A-04 du
+     * 26/12/2026 : les frais se règlent à la caisse, le secrétariat remet le document sur présentation du
+     * reçu ; un document payant téléchargé ne serait jamais payé (aucun frais n'entre au compte de l'élève).
+     */
+    public static function mode(string $type, string $choisi, int $montant): string
+    {
+        return $choisi === DemandeDocument::TELECHARGEMENT && $montant === 0 && ! in_array($type, self::RETRAIT_SEULEMENT, true)
+            ? DemandeDocument::TELECHARGEMENT
+            : DemandeDocument::RETRAIT;
+    }
+
+    /**
      * Réglages de l'établissement, complétés par les réglages livrés.
      *
      * @return array<string, array{propose: bool, mode: string, delai: int, montant: int, pour_eleve: bool, libelle: string, retrait_seulement: bool}>
@@ -92,11 +104,12 @@ final class DemandesDocuments
             $ligne = (array) ($enregistres[$type] ?? []) + (array) ($livres[$type] ?? []);
             $retrait = in_array($type, self::RETRAIT_SEULEMENT, true);
             $delai = (int) ($ligne['delai'] ?? 0);
+            $montant = max(0, (int) ($ligne['montant'] ?? 0));
             $reglages[$type] = [
                 'propose' => (bool) ($ligne['propose'] ?? false),
-                'mode' => ! $retrait && ($ligne['mode'] ?? null) === DemandeDocument::TELECHARGEMENT ? DemandeDocument::TELECHARGEMENT : DemandeDocument::RETRAIT,
+                'mode' => self::mode($type, (string) ($ligne['mode'] ?? ''), $montant),
                 'delai' => isset(self::DELAIS[$delai]) ? $delai : 48,
-                'montant' => max(0, (int) ($ligne['montant'] ?? 0)),
+                'montant' => $montant,
                 'pour_eleve' => $pourEleve,
                 'libelle' => self::libelle($type),
                 'retrait_seulement' => $retrait,
@@ -128,11 +141,7 @@ final class DemandesDocuments
             if ($montant === null || $montant > self::MONTANT_MAXIMUM) {
                 throw new RegleMetierException("Les frais de « $libelle » s’écrivent en chiffres, de 0 à ".Montant::formater(self::MONTANT_MAXIMUM).' (0 : gratuit).');
             }
-            $mode = (string) ($ligne['mode'] ?? DemandeDocument::RETRAIT);
-            if (! in_array($mode, [DemandeDocument::TELECHARGEMENT, DemandeDocument::RETRAIT], true)
-                || ($mode === DemandeDocument::TELECHARGEMENT && in_array($type, self::RETRAIT_SEULEMENT, true))) {
-                $mode = DemandeDocument::RETRAIT;
-            }
+            $mode = self::mode($type, (string) ($ligne['mode'] ?? ''), $montant);
             $nouveaux[$type] = ['propose' => (bool) ($ligne['propose'] ?? false), 'mode' => $mode, 'delai' => $delai, 'montant' => $montant];
         }
         $entite = $this->entiteCourante->pourSaisie();
@@ -280,11 +289,11 @@ final class DemandesDocuments
             $demande->update(['statut' => DemandeDocument::PRETE, 'prete_le' => CarbonImmutable::now(), 'traitee_par' => $auteur->id,
                 'document_delivre_id' => $document?->id]);
         });
-        $consigne = $demande->mode === DemandeDocument::TELECHARGEMENT
+        $consigne = $demande->seTelecharge()
             ? 'Il se télécharge sur le portail des familles, rubrique « Documents ».'
             : 'Il est à retirer au secrétariat.';
         if ($demande->montant > 0) {
-            $consigne .= ' Frais : '.Montant::formater($demande->montant).', à régler à la caisse.';
+            $consigne .= ' Frais : '.Montant::formater($demande->montant).', à régler d’abord à la caisse ; présentez le reçu au secrétariat.';
         }
         app(AvisFamilles::class)->prevenir($demande->inscription, 'document_pret', ['document' => $demande->libelle(), 'consigne' => $consigne], $demande);
     }
@@ -322,8 +331,10 @@ final class DemandesDocuments
     {
         $demande->loadMissing('document');
         if (! in_array($demande->statut, [DemandeDocument::PRETE, DemandeDocument::REMISE], true)
-            || $demande->mode !== DemandeDocument::TELECHARGEMENT || $demande->document === null) {
-            throw new RegleMetierException('Ce document ne se télécharge pas : il est à retirer au secrétariat.');
+            || ! $demande->seTelecharge() || $demande->document === null) {
+            throw new RegleMetierException($demande->montant > 0
+                ? 'Ce document est payant : réglez les frais à la caisse, puis retirez-le au secrétariat avec le reçu.'
+                : 'Ce document ne se télécharge pas : il est à retirer au secrétariat.');
         }
         if ($compte->eleve_id !== null && ! (self::DOCUMENTS[$demande->type] ?? false)) {
             throw new RegleMetierException('Ce document se télécharge depuis le compte d’un parent.');

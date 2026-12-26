@@ -2,6 +2,8 @@
 
 namespace App\Domaine\Eleves\Services;
 
+use App\Domaine\Communication\Notifications\NotificationInterne;
+use App\Domaine\Communication\Services\Destinataires;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Eleves\Enums\EtatInscription;
 use App\Domaine\Eleves\Enums\TypeBourse;
@@ -207,7 +209,7 @@ final class Bourses
             ->whereHas('typeFrais', fn ($q) => $q->where('nature', NatureFrais::Scolarite))->first()
             ?? throw new RegleMetierException('Aucun frais de scolarité dû pour cet élève : la bourse n’a rien à réduire.');
 
-        return DB::transaction(function () use ($inscription, $donnees, $auteur, $bourse, $obligation) {
+        $attribuee = DB::transaction(function () use ($inscription, $donnees, $auteur, $bourse, $obligation) {
             $remise = $this->remises->demander(
                 $obligation, TypeRemise::Bourse, $bourse->mode,
                 $bourse->mode === ModeRemise::Pourcentage ? (string) $bourse->pourcentage : (string) $bourse->montant,
@@ -221,6 +223,31 @@ final class Bourses
                 'remise_id' => $remise->id, 'bourse_etablissement_id' => $bourse->id, 'saisie_par' => $auteur->id,
             ]);
         });
+        $this->prevenirDirection($attribuee, $auteur, true);
+
+        return $attribuee;
+    }
+
+    /**
+     * Audit A-05 du 26/12/2026 : la remise d'une bourse s'applique sans validation (décision du client du
+     * 25/12/2026) ; la direction, qui fixe les bourses, est prévenue de chaque attribution et de chaque
+     * retrait (cloche), pour garder un second regard sur ce qui réduit la scolarité.
+     */
+    private function prevenirDirection(Bourse $bourse, User $auteur, bool $attribuee): void
+    {
+        $bourse->loadMissing(['inscription.eleve', 'inscription.classe', 'bourseEtablissement']);
+        $inscription = $bourse->inscription;
+        $eleve = $inscription->eleve->nomComplet().' ('.$inscription->classe->nom.')';
+        $notification = new NotificationInterne(
+            $attribuee ? 'Bourse attribuée' : 'Bourse retirée',
+            $attribuee
+                ? $auteur->nomComplet().' a attribué « '.$bourse->libelle().' » à '.$eleve.' : '.Montant::formater($bourse->montant).' de moins sur la scolarité.'
+                : $auteur->nomComplet().' a retiré « '.$bourse->libelle().' » à '.$eleve.' : '.Montant::formater($bourse->montant).' de nouveau dus sur la scolarité.',
+            'bourses',
+            'info',
+        );
+        app(Destinataires::class)->avecPermission('bourses.parametrer', (int) $bourse->entite_id, $auteur)
+            ->each(fn (User $compte) => $compte->notify($notification));
     }
 
     /**
@@ -278,6 +305,9 @@ final class Bourses
             }
             $bourse->update(['annulee_le' => now(), 'annulee_par' => $auteur->id, 'motif_annulation' => 'Retirée du registre des bourses']);
         });
+        if ($bourse->remise !== null) {
+            $this->prevenirDirection($bourse, $auteur, false);
+        }
     }
 
     /** Liste des boursiers exportable (ELV-16). */

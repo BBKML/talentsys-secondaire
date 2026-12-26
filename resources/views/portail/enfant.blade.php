@@ -644,7 +644,7 @@
     {{-- « Demander un document » (lot 4 du 24/12/2026), sans JavaScript : chaque document s'ouvre sur place (<details>). --}}
     @php
         $delais = \App\Domaine\Eleves\Services\DemandesDocuments::DELAIS;
-        $remise = fn (string $mode) => $mode === \App\Domaine\Eleves\Modeles\DemandeDocument::TELECHARGEMENT ? 'à télécharger ici' : 'à retirer au secrétariat';
+        $remise = fn (bool $telechargement) => $telechargement ? 'à télécharger ici' : 'à retirer au secrétariat';
         $frais = fn (int $montant) => $montant > 0 ? \App\Domaine\Socle\Support\Montant::formater($montant).' à régler à la caisse' : 'gratuit';
         $tons = ['recue' => 'info', 'en_preparation' => 'info', 'prete' => 'succes', 'refusee' => 'erreur'];
     @endphp
@@ -660,7 +660,7 @@
                         <div class="flex flex-wrap items-start justify-between gap-2">
                             <span class="flex min-w-0 flex-col">
                                 <span class="font-semibold">{{ $document['libelle'] }}</span>
-                                <span class="text-sm text-texte-2">{{ $delais[$document['delai']] }} · {{ $remise($document['mode']) }} · {{ $frais($document['montant']) }}</span>
+                                <span class="text-sm text-texte-2">{{ $delais[$document['delai']] }} · {{ $remise($document['mode'] === \App\Domaine\Eleves\Modeles\DemandeDocument::TELECHARGEMENT) }} · {{ $frais($document['montant']) }}</span>
                             </span>
                             @if ($document['en_cours'])
                                 <x-ui.etiquette ton="info">Demande en cours</x-ui.etiquette>
@@ -704,7 +704,7 @@
             <ul class="flex flex-col divide-y divide-trait-doux">
                 @foreach ($documentsEnLigne['demandes'] as $demande)
                     @php
-                        $telechargeable = in_array($demande->statut, ['prete', 'remise'], true) && $demande->mode === \App\Domaine\Eleves\Modeles\DemandeDocument::TELECHARGEMENT
+                        $telechargeable = in_array($demande->statut, ['prete', 'remise'], true) && $demande->seTelecharge()
                             && $demande->document && ! $demande->document->estAnnule() && ! ($pourEleve && $demande->type === 'certificat_sortie');
                         $retirable = $demande->statut === 'recue' && $parent->exists && (! $pourEleve || $demande->demandee_par === $parent->id);
                     @endphp
@@ -722,7 +722,7 @@
                                 <span class="text-sm text-texte-2">Le secrétariat la prépare depuis le {{ $demande->preparee_le?->format('d/m/Y') }} · prête au plus tard le {{ $demande->prevue_le->format('d/m/Y') }}.</span>
                                 @break
                             @case('prete')
-                                <span class="text-sm text-succes">Prête depuis le {{ $demande->prete_le?->format('d/m/Y') }} : {{ $remise($demande->mode) }}.</span>
+                                <span class="text-sm text-succes">Prête depuis le {{ $demande->prete_le?->format('d/m/Y') }} : {{ $remise($demande->seTelecharge()) }}.</span>
                                 @break
                             @case('remise')
                                 <span class="text-sm text-texte-2">Remise le {{ $demande->remise_le?->format('d/m/Y') }}.</span>
@@ -734,7 +734,7 @@
                                 <span class="text-sm text-texte-2">Retirée le {{ $demande->retiree_le?->format('d/m/Y') }}.</span>
                         @endswitch
                         @if ($demande->montant > 0 && in_array($demande->statut, ['recue', 'en_preparation', 'prete'], true))
-                            <span class="text-sm text-texte-2">Frais : {{ \App\Domaine\Socle\Support\Montant::formater($demande->montant) }}, à régler à la caisse.</span>
+                            <span class="text-sm text-texte-2">Frais : {{ \App\Domaine\Socle\Support\Montant::formater($demande->montant) }}, à régler à la caisse ; présentez le reçu au secrétariat pour retirer le document.</span>
                         @endif
                         @if ($telechargeable || $retirable)
                             <div class="flex flex-wrap gap-2 pt-1">

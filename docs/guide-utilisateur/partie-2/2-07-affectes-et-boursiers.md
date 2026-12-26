@@ -66,7 +66,7 @@ Le message « « Bourse entière de l'État » attribuée à BAMBA Ines. » s'af
 ## ⚠️ Attention
 
 - Les bourses de l'État (entière ou demi) sont versées aux familles : elles ne changent pas les frais dus à l'établissement.
-- Une bourse de l'établissement s'applique **tout de suite** : la scolarité de l'élève baisse, sur les échéances qui restent à payer. Elle ne passe pas par **À valider** : c'est la direction qui fixe les montants en créant les bourses.
+- Une bourse de l'établissement s'applique **tout de suite** : la scolarité de l'élève baisse, sur les échéances qui restent à payer. Elle ne passe pas par **À valider** : c'est la direction qui fixe les montants en créant les bourses. La direction reçoit un avis dans sa cloche à chaque bourse attribuée ou retirée.
 - Seul le comptable attribue ou retire une bourse de l'établissement. Le secrétaire enregistre les bourses de l'État.
 - Une bourse modifiée ou désactivée dans l'onglet **Bourses de l'établissement** ne change pas celles déjà attribuées.
 - Bourse attribuée par erreur : cliquez sur **Retirer** sur la ligne du boursier, puis confirmez. La remise est retirée et la scolarité revient à son montant.

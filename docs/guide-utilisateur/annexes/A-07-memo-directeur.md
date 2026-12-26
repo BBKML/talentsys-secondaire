@@ -14,7 +14,7 @@ roles: directeur
 
 ## Avant la rentrée
 
-- Créer les bourses de l'établissement et leur montant (**Aussi** > **Bourses**, fiche 2-07). Le comptable les attribue ensuite aux élèves.
+- Créer les bourses de l'établissement et leur montant (**Aussi** > **Bourses**, fiche 2-07). Le comptable les attribue ensuite aux élèves ; vous recevez un avis dans la cloche à chaque bourse attribuée ou retirée.
 
 ## Chaque semaine
 

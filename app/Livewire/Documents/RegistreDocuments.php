@@ -116,9 +116,11 @@ class RegistreDocuments extends Component
         $this->agir($id, function (DemandeDocument $demande) use ($demandes) {
             $demandes->delivrer($demande, $this->auteur());
 
-            return $demande->mode === DemandeDocument::TELECHARGEMENT
-                ? 'Document délivré : la famille le télécharge sur son portail.'
-                : 'Document prêt : la famille est prévenue qu’elle peut venir le retirer.';
+            return match (true) {
+                $demande->seTelecharge() => 'Document délivré : la famille le télécharge sur son portail.',
+                $demande->montant > 0 => 'Document prêt : la famille est prévenue qu’elle le retire ici, avec le reçu de caisse des frais.',
+                default => 'Document prêt : la famille est prévenue qu’elle peut venir le retirer.',
+            };
         });
     }
 

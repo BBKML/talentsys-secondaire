@@ -18,7 +18,7 @@ Les parents, et les élèves pour les documents simples, demandent un certificat
 
 1. **Choisir les documents proposés (une fois).** Cliquez sur **Documents** dans le menu, puis sur l'onglet **Demandes des familles**, puis sur **Documents proposés**. Pour chaque document :
    - cochez-le pour que les familles puissent le demander ;
-   - choisissez la **remise** : **Sur le portail (PDF)**, la famille le télécharge, ou **Au secrétariat**, elle vient le retirer. La carte scolaire et les autres documents se retirent toujours au secrétariat ;
+   - choisissez la **remise** : **Sur le portail (PDF)**, la famille le télécharge, ou **Au secrétariat**, elle vient le retirer. La carte scolaire, les autres documents et **tout document payant** se retirent toujours au secrétariat ;
    - choisissez le **délai annoncé** : sous 24 heures, 48 heures, 3 jours ou une semaine ;
    - écrivez les **frais**, en F CFA (0 : gratuit). La famille les règle à la caisse : il n'y a pas de paiement en ligne.
 
@@ -44,7 +44,7 @@ La famille suit sa demande sur le portail : **Reçue**, **En préparation**, **P
 ## ⚠️ Attention
 
 - Le certificat de sortie (exeat) ne se délivre qu'après l'enregistrement du départ de l'élève, depuis sa fiche. Avant, **Délivrer** affiche un message : enregistrez le départ, ou refusez la demande avec un motif.
-- Quand un document a des frais, vérifiez le reçu de caisse avant de le délivrer (téléchargement) ou de le remettre (retrait).
+- Un document payant ne se télécharge jamais : il n'y a pas de paiement en ligne et ses frais n'entrent pas au compte de l'élève. Même réglé « Sur le portail », il se retire au secrétariat ; vérifiez le reçu de caisse avant de le remettre.
 - Une famille ne peut avoir qu'une demande en cours par document. Pour « Autre document », trois au plus.
 
 ## 💡 Astuce

@@ -30,7 +30,7 @@ Plus besoin de vous déplacer pour demander un certificat de scolarité, une att
 Votre demande apparaît sous **Vos demandes**, avec la date à laquelle elle sera prête au plus tard. Elle passe de **Reçue** à **En préparation**, puis **Prête** : un e-mail vous prévient si l'établissement connaît votre adresse.
 
 - Document à télécharger : touchez **Télécharger (PDF)**. Il porte son numéro et son code QR, comme un document remis au guichet.
-- Document à retirer : passez au secrétariat. S'il y a des frais, réglez-les d'abord à la caisse.
+- Document à retirer : passez au secrétariat. S'il y a des frais, réglez-les d'abord à la caisse et montrez le reçu au secrétariat. Un document payant se retire toujours au secrétariat : il ne se télécharge pas.
 - Demande refusée : le motif du secrétariat s'affiche ; vous pouvez refaire la demande.
 
 ## ⚠️ Attention

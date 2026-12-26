@@ -158,6 +158,19 @@ class BoursesTest extends ElevesTestCase
         // Retirée, elle peut être attribuée de nouveau.
         $bourses->enregistrer($this->paul, ['type' => 'etablissement', 'bourse_etablissement_id' => $sociale->id], $this->comptable);
         $this->assertSame($avant - 40000, $this->du($this->paul));
+
+        // Audit A-05 du 26/12/2026 : sans validation, la direction est prévenue de chaque attribution et de
+        // chaque retrait (cloche), le comptable n'est pas prévenu de ses propres actions.
+        $eleve = $this->paul->eleve->nomComplet().' ('.$this->paul->classe->nom.')';
+        // Même seconde, identifiants aléatoires : l'ordre des avis ne compte pas.
+        $avis = $this->directeur->notifications()->get()->map(fn ($n) => [$n->data['titre'], $n->data['texte']])->all();
+        $this->assertEqualsCanonicalizing([
+            ['Bourse attribuée', $this->comptable->nomComplet().' a attribué « Bourse sociale » à '.$eleve.' : '.Montant::formater(25000).' de moins sur la scolarité.'],
+            ['Bourse attribuée', $this->comptable->nomComplet().' a attribué « Réduction fratrie » à '.$eleve.' : '.Montant::formater(15000).' de moins sur la scolarité.'],
+            ['Bourse retirée', $this->comptable->nomComplet().' a retiré « Bourse sociale » à '.$eleve.' : '.Montant::formater(25000).' de nouveau dus sur la scolarité.'],
+            ['Bourse attribuée', $this->comptable->nomComplet().' a attribué « Bourse sociale » à '.$eleve.' : '.Montant::formater(25000).' de moins sur la scolarité.'],
+        ], $avis);
+        $this->assertSame(0, $this->comptable->notifications()->count());
     }
 
     public function test_ecran_des_bourses_de_l_etablissement(): void

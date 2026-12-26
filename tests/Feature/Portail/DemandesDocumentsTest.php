@@ -248,21 +248,62 @@ class DemandesDocumentsTest extends ElevesTestCase
             ->assertSee('Relevé de notes du 1er trimestre')->assertSee('En retard')
             ->assertSee('Frais du document : '.Montant::formater(1000))->assertSee('Frais scolaires échus impayés : '.Montant::formater($echu))
             ->assertSee('Prêt à retirer')
-            ->call('delivrerDemande', $demande->id)->assertDispatched('notifier', message: 'Document prêt : la famille est prévenue qu’elle peut venir le retirer.');
+            ->call('delivrerDemande', $demande->id)->assertDispatched('notifier', message: 'Document prêt : la famille est prévenue qu’elle le retire ici, avec le reçu de caisse des frais.');
         $demande->refresh();
         $this->assertSame([DemandeDocument::PRETE, null], [$demande->statut, $demande->document_delivre_id]);
-        $this->assertStringContainsString('Il est à retirer au secrétariat. Frais : '.Montant::formater(1000).', à régler à la caisse.', MessageSortant::query()->sole()->contenu);
+        $this->assertStringContainsString('Il est à retirer au secrétariat. Frais : '.Montant::formater(1000).', à régler d’abord à la caisse ; présentez le reçu au secrétariat.', MessageSortant::query()->sole()->contenu);
         Auth::logout();
 
         $this->connecter($parent, $this->entite);
         $this->get($this->page($this->aya))->assertSee('Prête depuis le 01/12/2026 : à retirer au secrétariat.')->assertDontSee('Télécharger (PDF)');
-        $this->get(route('portail.documents.telecharger', $demande->id))->assertSessionHas('erreur', 'Ce document ne se télécharge pas : il est à retirer au secrétariat.');
+        $this->get(route('portail.documents.telecharger', $demande->id))->assertSessionHas('erreur', 'Ce document est payant : réglez les frais à la caisse, puis retirez-le au secrétariat avec le reçu.');
         Auth::logout();
 
         $this->connecter($this->secretaire, $this->entite);
         Livewire::withQueryParams(['onglet' => 'demandes', 'filtre' => 'pretes'])->test(RegistreDocuments::class)
             ->call('remettre', $demande->id)->assertDispatched('notifier', message: 'Document remis à la famille.');
         $this->assertSame(DemandeDocument::REMISE, $demande->fresh()->statut);
+    }
+
+    /**
+     * Audit A-04 du 26/12/2026 : un document payant ne se télécharge jamais (les frais se règlent à la
+     * caisse, aucun frais n'entre au compte de l'élève) ; il se retire au secrétariat avec le reçu, même
+     * réglé « Sur le portail », et même pour une demande faite avant ce changement.
+     */
+    public function test_un_document_payant_se_retire_au_secretariat_jamais_en_telechargement(): void
+    {
+        $this->connecter($this->secretaire, $this->entite);
+        $this->regler(['certificat_scolarite' => ['mode' => DemandeDocument::TELECHARGEMENT, 'montant' => '500']]);
+        $reglage = app(DemandesDocuments::class)->reglages($this->entite->id)['certificat_scolarite'];
+        $this->assertSame([DemandeDocument::RETRAIT, 500], [$reglage['mode'], $reglage['montant']]);
+        // Redevenu gratuit, il se télécharge de nouveau.
+        $this->regler(['certificat_scolarite' => ['mode' => DemandeDocument::TELECHARGEMENT, 'montant' => '0']]);
+        $this->assertSame(DemandeDocument::TELECHARGEMENT, app(DemandesDocuments::class)->reglages($this->entite->id)['certificat_scolarite']['mode']);
+        Auth::logout();
+
+        // Demande d'avant le changement : téléchargement et frais. Délivrée, elle reste à retirer.
+        $parent = $this->compteParent($this->aya);
+        $this->connecter($parent, $this->entite);
+        $this->demander($this->aya, 'certificat_scolarite')->assertSessionHas('succes');
+        $demande = DemandeDocument::query()->sole();
+        $demande->forceFill(['montant' => 500])->save();
+        $this->assertSame(DemandeDocument::TELECHARGEMENT, $demande->mode);
+        Auth::logout();
+
+        Mail::fake();
+        $this->aya->eleve->tuteurs()->firstOrFail()->update(['email' => 'kouassi.jean@exemple.ci']);
+        $this->connecter($this->secretaire, $this->entite);
+        Livewire::withQueryParams(['onglet' => 'demandes'])->test(RegistreDocuments::class)
+            ->call('delivrerDemande', $demande->id)
+            ->assertDispatched('notifier', message: 'Document prêt : la famille est prévenue qu’elle le retire ici, avec le reçu de caisse des frais.');
+        $this->assertStringContainsString('Il est à retirer au secrétariat. Frais : '.Montant::formater(500), MessageSortant::query()->sole()->contenu);
+        Auth::logout();
+
+        $this->connecter($parent, $this->entite);
+        $this->get($this->page($this->aya))->assertSee('à retirer au secrétariat.')->assertDontSee('Télécharger (PDF)');
+        $this->get(route('portail.documents.telecharger', $demande->id))
+            ->assertSessionHas('erreur', 'Ce document est payant : réglez les frais à la caisse, puis retirez-le au secrétariat avec le reçu.');
+        $this->assertSame(DemandeDocument::PRETE, $demande->fresh()->statut, 'Rien n’est marqué remis.');
     }
 
     public function test_refus_avec_motif_puis_exeat_apres_le_depart(): void

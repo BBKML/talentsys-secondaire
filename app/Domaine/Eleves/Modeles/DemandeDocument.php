@@ -113,6 +113,16 @@ class DemandeDocument extends Model
         return in_array($this->statut, self::EN_COURS, true);
     }
 
+    /**
+     * Se télécharge sur le portail. Audit A-04 du 26/12/2026 : un document payant se retire toujours au
+     * secrétariat, sur présentation du reçu de caisse (pas de paiement en ligne) ; seul un document
+     * gratuit se télécharge, même pour une demande faite avant ce changement.
+     */
+    public function seTelecharge(): bool
+    {
+        return $this->mode === self::TELECHARGEMENT && (int) $this->montant === 0;
+    }
+
     /** Pas encore prête et après la date annoncée. */
     public function estEnRetard(?CarbonImmutable $maintenant = null): bool
     {

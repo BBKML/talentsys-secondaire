@@ -77,7 +77,7 @@
                                 <span class="text-sm text-texte-2">
                                     Demandée le {{ $demande->demandee_le->format('d/m/Y à H\hi') }} par {{ $demande->demandeur->nomComplet() }} ({{ $demande->demandeur->eleve_id !== null ? 'l’élève' : 'parent' }})
                                     @if (in_array($demande->statut, ['recue', 'en_preparation'], true)) · annoncée pour le {{ $demande->prevue_le->format('d/m/Y') }}@endif
-                                    @if ($demande->statut === 'prete') · prête le {{ $demande->prete_le?->format('d/m/Y') }}, {{ $demande->mode === 'telechargement' ? 'téléchargeable sur le portail' : 'à retirer ici' }}@endif
+                                    @if ($demande->statut === 'prete') · prête le {{ $demande->prete_le?->format('d/m/Y') }}, {{ $demande->seTelecharge() ? 'téléchargeable sur le portail' : 'à retirer ici' }}@endif
                                     @if ($demande->statut === 'remise') · remise le {{ $demande->remise_le?->format('d/m/Y') }}@endif
                                     @if ($demande->statut === 'retiree') · retirée par la famille le {{ $demande->retiree_le?->format('d/m/Y') }}@endif
                                 </span>
@@ -220,7 +220,7 @@
                         </fieldset>
                     @endforeach
                 </div>
-                <p class="text-sm text-texte-2">Pas de paiement en ligne : la famille règle les frais à la caisse. Un document téléchargé sur le portail porte son numéro et son QR de vérification, comme au guichet.</p>
+                <p class="text-sm text-texte-2">Pas de paiement en ligne : un document payant se retire toujours au secrétariat, sur présentation du reçu de caisse, même réglé « Sur le portail ». Un document gratuit téléchargé sur le portail porte son numéro et son QR de vérification, comme au guichet.</p>
             </form>
             <x-slot:pied>
                 <x-ui.bouton variante="secondaire" wire:click="fermerPanneau">Annuler</x-ui.bouton>
