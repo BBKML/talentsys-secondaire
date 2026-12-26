@@ -63,6 +63,8 @@ final class LibellesJournal
         'annulation_justif' => 'Justification annulée',
         'biblio_regles' => 'Règles de prêt changées',
         'documents_reglages' => 'Documents proposés en ligne changés',
+        'jeux_horaires' => 'Heures de jeu changées',
+        'jeux_proposes' => 'Jeux proposés changés',
         'passage_infirmerie' => 'Passage à l’infirmerie',
         'public_modifie' => 'Public modifié',
         'visite_medicale' => 'Visite médicale',
