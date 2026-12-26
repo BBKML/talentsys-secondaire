@@ -364,7 +364,7 @@ class EmploisDuTempsTest extends EvaluationsTestCase
         $parent = app(AccesPortail::class)->ouvrir($responsabilite, $this->secretaire)['compte'];
         $parent->forceFill(['doit_changer_mdp' => false])->save();
         $this->connecter($parent->fresh(), $this->entite);
-        $this->get(route('portail.enfant', ['eleve' => $this->eleves[0]->eleve_id, 'rubrique' => 'cours']))->assertOk()->assertSee('Emploi du temps')->assertSee('Maths')->assertSee($this->kouassi->nomComplet());
+        $this->get(route('portail.enfant', ['eleve' => $this->eleves[0]->eleve_id, 'rubrique' => 'cours']))->assertOk()->assertSee('Emploi du temps de la')->assertSee('Maths')->assertSee($this->kouassi->nomComplet());
     }
 
     /**
@@ -387,7 +387,7 @@ class EmploisDuTempsTest extends EvaluationsTestCase
         $parent->forceFill(['doit_changer_mdp' => false])->save();
         $this->connecter($parent->fresh(), $this->entite);
         $this->get(route('portail.enfant', ['eleve' => $this->eleves[0]->eleve_id, 'rubrique' => 'cours']))->assertOk()
-            ->assertSee('Emploi du temps')->assertSee('À partir du samedi 12 décembre')->assertSee('Maths');
+            ->assertSee('Emploi du temps de la')->assertSee('À partir du samedi 12 décembre')->assertSee('Maths');
 
         $this->connecter($this->censeur, $this->entite);
         $this->get(route('emplois-du-temps'))->assertOk()->assertSee('En vigueur, dernier jour')->assertSee('à venir, à partir du 12/12');

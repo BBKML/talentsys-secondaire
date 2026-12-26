@@ -254,7 +254,9 @@ class SuiviFamilleTest extends EvaluationsTestCase
         // Rubrique inconnue : la première (notes).
         $this->get(route('portail.enfant', ['eleve' => $frere->eleve_id, 'rubrique' => 'inconnue']))->assertOk()
             ->assertSee('Notes et bulletins')->assertSee('6e 2')->assertSee('aria-current="page"', false);
-        $this->get(route('portail.enfant', ['eleve' => $frere->eleve_id, 'rubrique' => 'cours']))->assertOk()->assertSee('Cours et devoirs');
+        // Demande du 26/12/2026 : la rubrique « Cours et devoirs » s'appelle « Emploi du temps » (même adresse).
+        $page = $this->get(route('portail.enfant', ['eleve' => $frere->eleve_id, 'rubrique' => 'cours']))->assertOk()->assertDontSee('Cours et devoirs');
+        $this->assertMatchesRegularExpression('/<h1[^>]*>Emploi du temps<\/h1>/', $page->getContent());
     }
 
     public function test_recu_de_paiement_telechargeable_par_le_responsable_financier(): void

@@ -21,6 +21,8 @@
         $administrer = auth()->user()?->can('entites.administrer') ?? false;
         // Espace insécable avant « ? » et « : » : ils ne passent pas seuls à la ligne.
         $insecable = "\u{00A0}";
+        // Texte cherché de chaque carte (recherche dans le navigateur, plus bas).
+        $textesRecherche = array_map(fn ($l) => mb_strtolower($l['entite']->nom.' '.$l['entite']->code.' '.$l['entite']->type?->libelle()), $campus);
     @endphp
     <dl class="grid grid-cols-4 gap-4 max-lg:grid-cols-2 max-sm:grid-cols-1">
         @foreach ($tuiles as [$libelle, $valeur, $detail, $teinte, $icone, $jauge])
@@ -38,7 +40,10 @@
         @endforeach
     </dl>
 
-    <div class="flex flex-col gap-4" x-data="{ q: '', textes: @js(array_map(fn ($l) => mb_strtolower($l['entite']->nom.' '.$l['entite']->code.' '.$l['entite']->type?->libelle()), $campus)), voit(texte) { return texte.includes(this.q.trim().toLowerCase()) }, get aucun() { return ! this.textes.some((t) => this.voit(t)) } }">
+    {{-- Recherche dans le navigateur. Signalé le 26/12/2026 : désactiver un campus cachait aussi la carte suivante
+         (chaque carte lisait son texte par sa position, et Alpine garde l'état d'avant la mise à jour). Chaque carte
+         porte maintenant son texte, et la clé de la liste change avec les campus actifs : Alpine repart de zéro. --}}
+    <div class="flex flex-col gap-4" wire:key="campus-actifs-{{ implode('-', array_map(fn ($l) => $l['entite']->id, $campus)) }}" x-data="{ q: '', textes: @js($textesRecherche), voit(texte) { return String(texte ?? '').includes(this.q.trim().toLowerCase()) }, get aucun() { return ! this.textes.some((t) => this.voit(t)) } }">
         @if ($recherche)
             <div class="flex flex-col gap-1.5 sm:max-w-sm">
                 <label for="recherche-campus" class="text-sm font-semibold">Rechercher un campus</label>
@@ -52,7 +57,7 @@
             @php
                 $entite = $ligne['entite'];
             @endphp
-            <li wire:key="campus-{{ $entite->id }}" class="flex" x-show="voit(textes[{{ $loop->index }}])">
+            <li wire:key="campus-{{ $entite->id }}" class="flex" x-show="voit(@js($textesRecherche[$loop->index]))">
                 {{-- Toute la carte mène au campus : la zone du bouton « Entrer » la couvre (after:inset-0). --}}
                 <article @class([
                     'group relative flex w-full flex-col gap-4 rounded-panneau border bg-white p-5 shadow-pose transition-colors hover:border-encre-600',

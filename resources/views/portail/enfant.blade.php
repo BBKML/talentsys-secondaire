@@ -1,5 +1,5 @@
 @php
-    $titres = ['notes' => 'Notes et bulletins', 'cours' => 'Cours et devoirs', 'en-ligne' => 'Cours en ligne', 'vie-scolaire' => 'Vie scolaire', 'paiements' => 'Paiements', 'clubs' => 'Clubs', 'dossier' => 'Dossier d’inscription', 'documents' => 'Documents', 'calendrier' => 'Calendrier', 'contacts' => 'Contacts utiles'];
+    $titres = ['notes' => 'Notes et bulletins', 'cours' => 'Emploi du temps', 'en-ligne' => 'Cours en ligne', 'vie-scolaire' => 'Vie scolaire', 'paiements' => 'Paiements', 'clubs' => 'Clubs', 'dossier' => 'Dossier d’inscription', 'documents' => 'Documents', 'calendrier' => 'Calendrier', 'contacts' => 'Contacts utiles'];
     // Cours en ligne : dans une matière, c'est elle le titre de la page (critique du 21/12/2026).
     $matiereOuverte = $enLigne['matiere'] ?? null;
     $titrePage = $matiereOuverte['libelle'] ?? $titres[$rubrique] ?? 'Notes';
@@ -111,24 +111,11 @@
         </section>
     @endif
     @elseif ($rubrique === 'cours')
-    @if ($devoirs->isNotEmpty())
-        <section id="travail" class="flex scroll-mt-32 flex-col gap-3 rounded-panneau border border-trait bg-white p-5 shadow-pose">
-            <h2 class="text-intertitre leading-7 font-semibold">Travail à faire</h2>
-            <ul class="flex flex-col divide-y divide-trait-doux">
-                @foreach ($devoirs as $devoir)
-                    <li class="flex flex-col gap-0.5 py-2 text-courant">
-                        <span class="text-sm text-texte-2">{{ $devoir->matiere->libelle }} · {{ $devoir->travail_pour ? 'pour le '.ucfirst($devoir->travail_pour->translatedFormat('l j F')) : 'donné le '.$devoir->date_seance->format('d/m') }}</span>
-                        <span class="whitespace-pre-line">{{ $devoir->travail }}</span>
-                    </li>
-                @endforeach
-            </ul>
-        </section>
-    @endif
-
+    {{-- Rubrique « Emploi du temps » (demande du 26/12/2026, avant « Cours et devoirs ») : l'emploi du temps d'abord. --}}
     @if ($emploiDuTemps)
         <section id="emploi-du-temps" class="flex scroll-mt-32 flex-col gap-3 rounded-panneau border border-trait bg-white p-5 shadow-pose">
             <div class="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 class="text-intertitre leading-7 font-semibold">Emploi du temps</h2>
+                <h2 class="text-intertitre leading-7 font-semibold">Emploi du temps de la {{ $inscription->classe->nom }}</h2>
                 @if ($emploiDuTemps['aPartirDu'])
                     <span class="text-sm text-texte-2">À partir du {{ $emploiDuTemps['aPartirDu']->translatedFormat('l j F') }}{{ $emploiDuTemps['semaine'] ? ' · semaine '.$emploiDuTemps['semaine'] : '' }}</span>
                 @elseif ($emploiDuTemps['semaine'])<span class="text-sm text-texte-2">Cette semaine : semaine {{ $emploiDuTemps['semaine'] }}</span>@endif
@@ -171,9 +158,23 @@
             </div>
         </section>
     @endif
+
+    @if ($devoirs->isNotEmpty())
+        <section id="travail" class="flex scroll-mt-32 flex-col gap-3 rounded-panneau border border-trait bg-white p-5 shadow-pose">
+            <h2 class="text-intertitre leading-7 font-semibold">Travail à faire</h2>
+            <ul class="flex flex-col divide-y divide-trait-doux">
+                @foreach ($devoirs as $devoir)
+                    <li class="flex flex-col gap-0.5 py-2 text-courant">
+                        <span class="text-sm text-texte-2">{{ $devoir->matiere->libelle }} · {{ $devoir->travail_pour ? 'pour le '.ucfirst($devoir->travail_pour->translatedFormat('l j F')) : 'donné le '.$devoir->date_seance->format('d/m') }}</span>
+                        <span class="whitespace-pre-line">{{ $devoir->travail }}</span>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
         @if ($devoirs->isEmpty() && ! $emploiDuTemps)
         <div class="flex flex-col items-center gap-2 rounded-panneau border border-trait bg-white px-6 py-10 text-center shadow-pose">
-            <p class="text-courant font-semibold">Ni travail à faire ni emploi du temps publié pour l’instant.</p>
+            <p class="text-courant font-semibold">Pas encore d’emploi du temps publié, ni de travail à faire.</p>
         </div>
         @endif
     @elseif ($rubrique === 'en-ligne')

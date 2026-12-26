@@ -13,11 +13,11 @@ roles: parent
 
 ## Étapes
 
-1. Ouvrez la carte de votre enfant. En bas de l'écran, touchez **Plus**, puis **Cours et devoirs**.
-2. Le cadre **Travail à faire** liste les devoirs donnés par les professeurs, avec la date de remise.
-3. Quand le censeur l'a publié, l'**Emploi du temps** de la semaine s'affiche aussi sur cette page.
+1. Ouvrez la carte de votre enfant. Dans le menu (sur téléphone : en bas de l'écran, **Plus**), touchez **Emploi du temps**.
+2. Quand le censeur l'a publié, l'**emploi du temps** de la semaine s'affiche en haut de la page.
+3. Dessous, le cadre **Travail à faire** liste les devoirs donnés par les professeurs, avec la date de remise.
 
-   ![Cours et devoirs](../images/partie-7/7-06-1.png)
+   ![Emploi du temps](../images/partie-7/7-06-1.png)
 
 ## Résultat
 

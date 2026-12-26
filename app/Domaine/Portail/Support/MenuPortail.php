@@ -23,7 +23,9 @@ final class MenuPortail
     /** Rubriques de la page d'un enfant, dans l'ordre du menu : clé => [libellé, icône]. */
     public const RUBRIQUES = [
         'notes' => ['Notes', 'crayon'],
-        'cours' => ['Cours et devoirs', 'cahier'],
+        // Demande du 26/12/2026 : « Cours et devoirs » devient « Emploi du temps » (même adresse, clé « cours ») ;
+        // la page montre l'emploi du temps de la classe, puis le travail à faire.
+        'cours' => ['Emploi du temps', 'grille'],
         // E-learning (demande du 17/12/2026) : cours en ligne et exercices de la classe.
         'en-ligne' => ['Cours en ligne', 'lecture'],
         'vie-scolaire' => ['Vie scolaire', 'appel'],

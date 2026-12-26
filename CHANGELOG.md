@@ -488,6 +488,9 @@ mettre à jour.
   Migration 000080 (`forum_groupes.club_id`). Fiches du guide 1-21, 7-09, 7-10 (nouvelle) et 8-13.
 
 ### Changements visibles
+- **Portail des élèves et des parents : « Cours et devoirs » devient « Emploi du temps »** (demande du
+  responsable, 26/12/2026). La page montre d'abord l'emploi du temps de la classe (« Emploi du temps de
+  la 6e 1 »), puis le travail à faire ; l'adresse ne change pas. Guide : fiche 7-06.
 Analyse complète du 26/12/2026 (`docs/audits/AUDIT-COMPLET-2026-12-26.md`) :
 - **Un document payant demandé au portail se retire toujours au secrétariat** (A-04). Il n'existe pas
   de paiement en ligne : un document réglé « Sur le portail » avec des frais (Paramètres › Documents)
@@ -694,6 +697,10 @@ Analyse complète du 26/12/2026 (`docs/audits/AUDIT-COMPLET-2026-12-26.md`) :
 - Une adresse e-mail mal formée est refusée à l'enregistrement d'un compte.
 
 ### Corrections
+- **Page Campus : désactiver un campus cachait aussi le suivant** (signalé le 26/12/2026). Seul le campus
+  choisi était désactivé, mais la carte qui le suivait disparaissait de l'écran jusqu'au rechargement de
+  la page (le campus restait actif). La liste se reconstruit maintenant après chaque désactivation ou
+  réactivation.
 Analyse complète du 26/12/2026 (`docs/audits/AUDIT-COMPLET-2026-12-26.md`) :
 - **Copie rendue depuis le compte d'un parent** (A-06) : une interrogation ou un devoir peut être rendu
   depuis le portail des parents ; la liste des copies et la copie ouverte l'écrivent désormais

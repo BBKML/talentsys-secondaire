@@ -178,12 +178,20 @@ class ChoixCampusTest extends FeatureTestCase
             ->assertSeeHtml('desactiver('.$this->lycee->id.')')
             ->assertDontSeeHtml('desactiver('.$this->college->id.')');
 
-        $this->actionSurLaPageCampus($super, 'desactiver', [$this->lycee->id], ['motifDesactivation' => 'Travaux de rénovation'])->assertOk();
+        $reponse = $this->actionSurLaPageCampus($super, 'desactiver', [$this->lycee->id], ['motifDesactivation' => 'Travaux de rénovation'])->assertOk();
 
         $this->lycee->refresh();
         $this->assertFalse($this->lycee->actif);
         $this->assertSame('Travaux de rénovation', $this->lycee->motif_desactivation);
         $this->assertDatabaseHas('journal_audit', ['action' => 'campus_desactive', 'sujet_id' => $this->lycee->id]);
+
+        // Signalé le 26/12/2026 : la carte qui suivait disparaissait aussi de l'écran, jusqu'au rechargement (chaque
+        // carte lisait son texte de recherche par sa position, qu'Alpine gardait d'avant la mise à jour). Chaque carte
+        // porte son texte, et la liste change de clé avec les campus actifs : Alpine la reconstruit.
+        $html = (string) $reponse->json('components.0.effects.html');
+        $this->assertStringNotContainsString('textes[', $html);
+        $this->assertStringContainsString('wire:key="campus-actifs-'.$this->college->id.'"', $html);
+        $this->assertStringContainsString('x-show="voit(', $html);
     }
 
     public function test_le_super_administrateur_reactive_un_campus_depuis_la_page_campus(): void
