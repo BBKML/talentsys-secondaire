@@ -221,8 +221,9 @@
                     @endforeach
                 </fieldset>
                 @if (($fiche['visibilite'] ?? '') === 'classes')
-                    <fieldset class="flex flex-col gap-2">
+                    <fieldset class="flex flex-col gap-2" data-cases>
                         <legend class="mb-1 text-sm font-semibold">Classes</legend>
+                        <x-ui.tout-cocher :nombre="count($classes)" class="-ml-1.5 self-start" />
                         @forelse ($classes as $classe)
                             <label wire:key="classe-{{ $classe->id }}" class="flex items-center gap-2 text-courant"><input type="checkbox" wire:model="classesChoisies" value="{{ $classe->id }}" class="size-[18px] accent-encre-600"> {{ $classe->nom }}</label>
                         @empty

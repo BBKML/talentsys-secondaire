@@ -120,6 +120,8 @@ avec photo) et lecteur de la bibliothèque.
 - **Tout tableau d'écran défile horizontalement (testé)** : parent direct `overflow-x-auto`, ou
   `tableau-adaptatif`.
 - Montants et nombres alignés à droite (`.nombre`, `text-right tabular-nums`).
+- Colonne de cases à cocher : `<x-ui.tout-cocher variante="case" :nombre="…" />` dans l'en-tête et
+  `data-cases` sur le tableau (case cochée, à moitié ou vide selon les lignes ; testé, 23/12/2026).
 - Grilles de travail hors modèle, volontairement : saisie des notes (`evaluations/saisie`) et grille
   d'emploi du temps (`emplois-du-temps/grille`).
 
@@ -130,6 +132,10 @@ avec photo) et lecteur de la bibliothèque.
 - Deux colonnes sur ordinateur (`grid grid-cols-2 gap-4 max-sm:grid-cols-1`).
 - Long formulaire : étapes repliables sur téléphone (`x-ui.etape`, S3-07), page unique sur ordinateur.
 - Récapitulatif avant l'action principale (nouvelle inscription).
+- Liste de plusieurs cases : `<x-ui.tout-cocher :nombre="…" />` (« Tout cocher · Tout décocher »)
+  juste avant les cases, et `data-cases` sur le `fieldset` qui les contient. Les cases désactivées ne
+  bougent pas ; `cases="[data-…]"` limite le contrôle à une partie des cases de la zone. Absent sous
+  deux cases. Testé (`DesignTest`, 23/12/2026).
 
 ## Boutons et cibles tactiles
 

@@ -27,7 +27,7 @@ roles: directeur, censeur
 
 ## Résultat
 
-Le message « « Congés de Noël » est déclaré : aucun appel ni cours n'est attendu ce jour-là. » s'affiche. Le congé apparaît dans la liste, avec le nombre de jours.
+Le message « « Congés de Noël » est déclaré : aucun appel ni cours n'est attendu ces jours-là. » s'affiche. Le congé apparaît dans la liste, avec le nombre de jours.
 
 ![Congé ajouté au calendrier](../images/partie-2/2-14-resultat.png)
 

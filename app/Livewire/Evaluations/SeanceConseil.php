@@ -11,6 +11,7 @@ use App\Domaine\Evaluations\Modeles\ConseilClasse;
 use App\Domaine\Evaluations\Modeles\DecisionConseil;
 use App\Domaine\Evaluations\Modeles\MembreConseil;
 use App\Domaine\Evaluations\Modeles\MesureEleveConseil;
+use App\Domaine\Evaluations\Services\GenerationBulletins;
 use App\Domaine\Evaluations\Services\ImportConseil;
 use App\Domaine\Evaluations\Services\PreparationConseils;
 use App\Domaine\Evaluations\Services\ProcesVerbaux;
@@ -19,6 +20,7 @@ use App\Domaine\Socle\Exceptions\RegleMetierException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -180,6 +182,10 @@ class SeanceConseil extends Component
 
     public function examineSuivant(SeancesConseil $seances, PreparationConseils $preparation): void
     {
+        // Second clic d'un double clic sur le dernier élève : le panneau se ferme déjà (D-31).
+        if ($this->eleveId === null) {
+            return;
+        }
         if (! $this->executer(fn () => $seances->examiner($this->conseil(), $this->eleve(), $this->auteur()))) {
             return;
         }
@@ -194,9 +200,13 @@ class SeanceConseil extends Component
         if ($this->executer(function () use ($seances, &$compte) {
             $compte = $seances->cloturer($this->conseil(), $this->auteur());
         })) {
-            $this->dispatch('notifier', message: 'Séance close : décisions arrêtées. Génération de '.$compte['a_generer'].' bulletin(s) en cours (écran du conseil). Le procès-verbal attend la validation du président.');
+            $this->dispatch('notifier', message: 'Séance close : décisions arrêtées. Génération de '.$compte['a_generer'].' bulletin(s) en cours. Le procès-verbal attend la validation du président.');
         }
     }
+
+    /** Après la génération lancée par l'écran (GenerateurBulletins) : la progression s'affiche aussitôt. */
+    #[On('bulletins-avancent')]
+    public function actualiser(): void {}
 
     // ── Procès-verbal (CC-4) ──────────────────────────────────
 
@@ -349,7 +359,7 @@ class SeanceConseil extends Component
         return $utilisateur;
     }
 
-    public function render(SeancesConseil $seances, PreparationConseils $preparation, ProcesVerbaux $pv)
+    public function render(SeancesConseil $seances, PreparationConseils $preparation, ProcesVerbaux $pv, GenerationBulletins $generation)
     {
         $conseil = $this->conseil();
         $utilisateur = $this->auteur();
@@ -374,6 +384,9 @@ class SeanceConseil extends Component
             'mesuresEleve' => $this->etape === 3 && $this->eleveId !== null ? $seances->mesures($conseil, $this->eleveId) : collect(),
             'catalogue' => $this->etape === 3 ? $seances->catalogue() : collect(),
             'bilan' => $this->etape === 5 ? $seances->bilan($conseil) : null,
+            // 22/12/2026 : séance close, l'écran lance la génération des bulletins et la suit.
+            'generation' => ! $conseil->statut->estModifiable() ? $generation->suivi($conseil) : null,
+            'peutGenerer' => $generation->peutGenerer($utilisateur),
             'distinctions' => Distinction::cases(),
             'sanctions' => Sanction::cases(),
         ])->title('Séance · '.$conseil->classe->nom.' · '.$conseil->periode->libelle);

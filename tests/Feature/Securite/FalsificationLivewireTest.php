@@ -3,8 +3,11 @@
 namespace Tests\Feature\Securite;
 
 use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Eleves\Modeles\DemandeDocument;
+use App\Domaine\Eleves\Modeles\DocumentDelivre;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Eleves\Modeles\Responsabilite;
+use App\Domaine\Eleves\Services\DemandesDocuments;
 use App\Domaine\Eleves\Services\Inscriptions;
 use App\Domaine\Forum\Modeles\GroupeForum;
 use App\Domaine\Forum\Modeles\MessageForum;
@@ -57,6 +60,9 @@ class FalsificationLivewireTest extends ElevesTestCase
                 'responsables' => [['telephone' => '05 05 05 05 05', 'nom' => 'Traore', 'prenoms' => 'Paul', 'lien' => 'pere']],
             ], $this->secretaireB)['inscription'];
         });
+        // Frais d'inscription payés : inscriptions confirmées, leurs documents se demandent (25/12/2026).
+        $this->payerFraisInscription($this->eleveA);
+        $this->payerFraisInscription($this->eleveB);
     }
 
     private function dansLeCampusB(callable $action): mixed
@@ -197,5 +203,54 @@ class FalsificationLivewireTest extends ElevesTestCase
             ['path' => '', 'method' => 'envoyer', 'params' => []],
         ])->assertNotFound();
         $this->assertSame(0, MessageForum::query()->where('groupe_id', $groupeB->id)->count());
+    }
+
+    /**
+     * Forum, lot 5 du 24/12/2026 : l'administration du campus A ne change pas qui écrit dans un groupe du
+     * campus B en remplaçant le groupe de l'adresse.
+     */
+    public function test_forum_l_ecriture_d_un_groupe_d_un_autre_campus_ne_se_change_pas(): void
+    {
+        foreach ([$this->entite->id, $this->campusB->id] as $entiteId) {
+            app(Parametres::class)->definir(Modules::ACTIVES, ['forum'], $entiteId);
+        }
+        app(Modules::class)->oublier();
+        $directeur = $this->creerUtilisateur($this->entite, 'directeur', ['doit_changer_mdp' => false]);
+        app(GroupesForum::class)->synchroniser($this->entite->id);
+        $groupeA = GroupeForum::query()->where('entite_id', $this->entite->id)->where('cle', GroupeForum::PERSONNEL)->firstOrFail();
+        $groupeB = $this->dansLeCampusB(function () {
+            app(GroupesForum::class)->synchroniser($this->campusB->id);
+
+            return GroupeForum::query()->where('entite_id', $this->campusB->id)->where('cle', GroupeForum::PERSONNEL)->firstOrFail();
+        });
+
+        $this->forger($directeur, route('forum', ['groupe' => $groupeA->id]), 'forum.forum', ['groupe' => $groupeB->id], [
+            ['path' => '', 'method' => 'changerEcriture', 'params' => [true]],
+        ])->assertNotFound();
+        $this->assertFalse($this->dansLeCampusB(fn () => (bool) $groupeB->fresh()->ecriture_moderateurs));
+    }
+
+    /** Lot 4 du 24/12/2026 : la demande de document d'un autre campus ne se délivre ni ne se refuse d'ici. */
+    public function test_documents_une_demande_d_un_autre_campus_ne_se_traite_pas(): void
+    {
+        $demandeB = $this->dansLeCampusB(fn () => app(DemandesDocuments::class)->demander($this->secretaireB, $this->eleveB, 'certificat_scolarite', null, null));
+
+        $this->forger($this->secretaire, route('documents', ['onglet' => 'demandes']), 'documents.registre-documents', [], [
+            ['path' => '', 'method' => 'delivrerDemande', 'params' => [$demandeB->id]],
+        ])->assertNotFound();
+
+        $this->assertSame(DemandeDocument::RECUE, $this->dansLeCampusB(fn () => $demandeB->fresh()->statut));
+        $this->assertSame(0, DocumentDelivre::query()->withoutGlobalScopes()->count());
+    }
+
+    /** La demande à refuser est verrouillée : on ne la remplace pas par celle d'un autre campus. */
+    public function test_documents_la_demande_a_refuser_ne_se_remplace_pas(): void
+    {
+        $demandeB = $this->dansLeCampusB(fn () => app(DemandesDocuments::class)->demander($this->secretaireB, $this->eleveB, 'certificat_scolarite', null, null));
+
+        $this->refuseParLeVerrou($this->forger($this->secretaire, route('documents', ['onglet' => 'demandes']), 'documents.registre-documents',
+            ['aRefuser' => $demandeB->id, 'motifRefus' => 'Refus pirate'], [['path' => '', 'method' => 'refuser', 'params' => []]]));
+
+        $this->assertSame(DemandeDocument::RECUE, $this->dansLeCampusB(fn () => $demandeB->fresh()->statut));
     }
 }

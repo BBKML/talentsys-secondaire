@@ -33,7 +33,9 @@ class CaisseTest extends ElevesTestCase
         $recu = Encaissement::query()->sole();
         // FIN-07 : la première impression est l'original ; toute réimpression, même par la même adresse, est un duplicata.
         $this->get(route('encaissements.recu', $recu->id))
-            ->assertOk()->assertSee('R-2026-000001')->assertDontSee('DUPLICATA');
+            ->assertOk()->assertSee('R-2026-000001')->assertDontSee('DUPLICATA')
+            // Largeur de l'écran sur téléphone, format A5 à l'impression (D-34).
+            ->assertSee('@media screen and (max-width: 600px)', false)->assertSee('size: A5 portrait', false);
         $this->assertNotNull($recu->refresh()->premiere_impression_le);
         $this->get(route('encaissements.recu', $recu->id))->assertOk()->assertSee('DUPLICATA');
         $this->get(route('encaissements.recu', ['encaissement' => $recu->id, 'duplicata' => 0]))->assertOk()->assertSee('DUPLICATA');

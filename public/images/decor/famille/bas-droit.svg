@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 300" width="340" height="300"><defs>
+  <filter id="lavis" x="-20%" y="-20%" width="140%" height="140%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="3" seed="7"/>
+    <feDisplacementMap in="SourceGraphic" scale="18"/>
+    <feGaussianBlur stdDeviation="1.2"/>
+  </filter>
+  <filter id="trait" x="-5%" y="-5%" width="110%" height="110%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="2"/>
+    <feDisplacementMap in="SourceGraphic" scale="1.6"/>
+  </filter>
+  <filter id="craie" x="-10%" y="-10%" width="120%" height="120%">
+    <feTurbulence type="fractalNoise" baseFrequency="1.3" numOctaves="2" seed="4" result="bruit"/>
+    <feColorMatrix in="bruit" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  2.6 0 0 0 -0.55" result="grain"/>
+    <feComposite in="SourceGraphic" in2="grain" operator="in" result="trace"/>
+    <feDisplacementMap in="trace" in2="bruit" scale="2.4"/>
+  </filter>
+</defs><g filter="url(#lavis)" transform="rotate(8 190 200)"><path d="M60,200 C60,112.0 164.0,104.0 229.0,128.0 C333.0,144.0 326.5,216.0 268.0,256.0 C203.0,296.0 99.0,284.0 60,200 Z" fill="#bfe3c6" opacity="0.42"/><path d="M60,200 C60,112.0 164.0,104.0 229.0,128.0 C333.0,144.0 326.5,216.0 268.0,256.0 C203.0,296.0 99.0,284.0 60,200 Z" fill="#bfe3c6" opacity="0.252" transform="translate(32.5,12.0) scale(0.7)" transform-origin="190 200"/></g><g filter="url(#lavis)" transform="rotate(-6 100 250)"><path d="M30,250 C30,206.0 86.0,202.0 121.0,214.0 C177.0,222.0 173.5,258.0 142.0,278.0 C107.0,298.0 51.0,292.0 30,250 Z" fill="#f9c6a0" opacity="0.4"/><path d="M30,250 C30,206.0 86.0,202.0 121.0,214.0 C177.0,222.0 173.5,258.0 142.0,278.0 C107.0,298.0 51.0,292.0 30,250 Z" fill="#f9c6a0" opacity="0.24" transform="translate(17.5,6.0) scale(0.7)" transform-origin="100 250"/></g><g transform="translate(56 96) rotate(-12) scale(1.0)" filter="url(#trait)">
+  <path d="M0 0 H96 L120 24 V150 H0 Z" fill="#fffdf6" stroke="#e2d6bd" stroke-width="2"/>
+  <path d="M96 0 V24 H120" fill="#efe6d2" stroke="#e2d6bd" stroke-width="2"/>
+  <rect x="12" y="14" width="72" height="22" rx="3" fill="#3e8ed0" opacity="0.85"/>
+  <path d="M20 25 H70" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
+  <path d="M16 54 H58" stroke="#c9cfd8" stroke-width="3" stroke-linecap="round"/><path d="M82 54 H100" stroke="#3e8ed0" stroke-width="3" stroke-linecap="round" opacity="0.8"/><path d="M16 68 H71" stroke="#c9cfd8" stroke-width="3" stroke-linecap="round"/><path d="M82 68 H100" stroke="#3e8ed0" stroke-width="3" stroke-linecap="round" opacity="0.8"/><path d="M16 82 H68" stroke="#c9cfd8" stroke-width="3" stroke-linecap="round"/><path d="M82 82 H100" stroke="#3e8ed0" stroke-width="3" stroke-linecap="round" opacity="0.8"/><path d="M16 96 H65" stroke="#c9cfd8" stroke-width="3" stroke-linecap="round"/><path d="M82 96 H100" stroke="#3e8ed0" stroke-width="3" stroke-linecap="round" opacity="0.8"/><path d="M16 110 H62" stroke="#c9cfd8" stroke-width="3" stroke-linecap="round"/><path d="M82 110 H100" stroke="#3e8ed0" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
+  <circle cx="92" cy="128" r="15" fill="none" stroke="#e5484d" stroke-width="3"/>
+  <polygon points="92.0,119.0 89.6,124.7 83.4,125.2 88.1,129.3 86.7,135.3 92.0,132.1 97.3,135.3 95.9,129.3 100.6,125.2 94.4,124.7" fill="#e5484d" opacity="0.9"/>
+  <path d="M14 128 L22 136 L38 118" fill="none" stroke="#46a758" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="translate(150 120) rotate(6) scale(1.05)" filter="url(#trait)">
+  <path d="M52 26 Q75 -4 98 26" fill="none" stroke="#be1b20" stroke-width="9" stroke-linecap="round"/>
+  <rect x="8" y="22" width="134" height="124" rx="20" fill="#e5484d"/>
+  <path d="M8 46 Q8 22 32 22 H118 Q142 22 142 46 V86 Q75 104 8 86 Z" fill="#ed7f82"/>
+  <path d="M17 48 Q17 31 34 31 H116 Q133 31 133 48 V79 Q75 95 17 79 Z" fill="none" stroke="#ffffff" stroke-width="2" stroke-dasharray="5 5" opacity="0.75"/>
+  <rect x="38" y="80" width="16" height="26" rx="3" fill="#f2c94c" stroke="#d9a520" stroke-width="1.5"/>
+  <rect x="96" y="80" width="16" height="26" rx="3" fill="#f2c94c" stroke="#d9a520" stroke-width="1.5"/>
+  <rect x="30" y="110" width="90" height="28" rx="9" fill="#be1b20"/>
+  <path d="M40 118 H110" stroke="#ffffff" stroke-width="2" opacity="0.3"/></g><g transform="translate(40 230) rotate(-70)" filter="url(#trait)">
+  <path d="M0 46 Q3.3 41 6.7 46 Q10.0 41 13.3 46 Q16.7 41 20.0 46 L10.0 2 Z" fill="#f1d2a3" stroke="#d9ad6f" stroke-width="1"/>
+  <path d="M5.5 15 L10.0 1 L14.5 15 Q10.0 18 5.5 15 Z" fill="#31753e"/>
+  <rect x="0" y="45" width="6.2" height="79" fill="#82cb8f"/>
+  <rect x="6.2" y="45" width="7.6" height="79" fill="#46a758"/>
+  <rect x="13.8" y="45" width="6.3" height="79" fill="#378245"/>
+  <path d="M0 46 Q3.3 41 6.7 46 Q10.0 41 13.3 46 Q16.7 41 20.0 46 L20 45" fill="none" stroke="#378245" stroke-width="0.8" opacity="0.5"/>
+  <rect x="2" y="52" width="3" height="66" rx="1.5" fill="#ffffff" opacity="0.35"/>
+  <rect x="-0.5" y="124" width="21" height="14" fill="#cfd4dc"/>
+  <path d="M0 128.5 H20 M0 133.5 H20" stroke="#a9b0bb" stroke-width="1.2"/>
+  <rect x="0" y="137" width="20" height="13" rx="4" fill="#f4a8b3"/>
+</g><path d="M70 81.4 C49.6 68.2 58.6 52.6 70 64.6 C81.4 52.6 90.4 68.2 70 81.4 Z" fill="#e93d82" opacity="0.95"/></svg>

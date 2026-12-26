@@ -37,8 +37,10 @@ se modifient dans Paramètres › Communication (modèles « WhatsApp : … »).
 
 ## Familles
 
-- **Comptes du portail** (dans « Aussi ») : ouvrez l'accès des parents ; ils reçoivent par e-mail un
-  lien d'activation pour choisir leur mot de passe.
+- **Portail des familles** : il s'ouvre de lui-même à l'inscription et à la réinscription ; les parents
+  qui ont une adresse e-mail reçoivent un lien d'activation pour choisir leur mot de passe. Après un
+  import : **Inscriptions › Import**, cadre « Portail à ouvrir ». Un code perdu, un accès à fermer : fiche
+  de l'élève, onglet **Responsables**. Familles non réinscrites : en bas de **Réinscriptions**.
 - **Courriers aux familles** (dans « Aussi ») : courriers à imprimer pour les familles sans e-mail.
 - **Annonces** : informations à tous les parents ou à une classe, avec jusqu'à 5 pièces jointes
   (PDF, Word, Excel, PowerPoint, texte, image, son, vidéo, archive ZIP ; 20 Mo chacune, 50 Mo pour un

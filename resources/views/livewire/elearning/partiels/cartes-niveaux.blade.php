@@ -8,7 +8,9 @@
     @if ($peutCreer)
         <x-slot:actions>
             <x-ui.bouton variante="secondaire" icone="plus" :href="route('elearning.exercice.nouveau')" wire:navigate>Nouvel exercice</x-ui.bouton>
-            <x-ui.bouton icone="plus" wire:click="nouveauCours">Nouveau cours</x-ui.bouton>
+            @if ($avecNouvelleLecon)
+                <x-ui.bouton icone="plus" wire:click="nouvelleLecon">Nouvelle leçon</x-ui.bouton>
+            @endif
         </x-slot:actions>
     @endif
 </x-ui.en-tete>

@@ -57,22 +57,25 @@
     @if ($panneau)
         <x-ui.panneau-lateral titre="Colonnes de l’export">
             <p class="text-courant text-texte-2">Cochez les colonnes à exporter et mettez-les dans l’ordre du fichier demandé. Le réglage vaut pour l’Excel et le PDF de cet établissement.</p>
-            <ol class="flex flex-col gap-1.5">
-                @foreach ($colonnes as $cle)
-                    <li class="flex items-center justify-between gap-2 rounded-champ border border-trait px-3 py-1.5 text-courant">
-                        <label class="flex items-center gap-2"><input type="checkbox" checked wire:click="basculer('{{ $cle }}')"> {{ $toutes[$cle] }}</label>
-                        <span class="flex gap-1">
-                            <x-ui.bouton variante="discret" class="h-8 px-2" wire:click="deplacer('{{ $cle }}', -1)" aria-label="Monter {{ $toutes[$cle] }}">Monter</x-ui.bouton>
-                            <x-ui.bouton variante="discret" class="h-8 px-2" wire:click="deplacer('{{ $cle }}', 1)" aria-label="Descendre {{ $toutes[$cle] }}">Descendre</x-ui.bouton>
-                        </span>
-                    </li>
-                @endforeach
-                @foreach (array_diff(array_keys($toutes), $colonnes) as $cle)
-                    <li class="flex items-center gap-2 rounded-champ border border-dashed border-trait px-3 py-1.5 text-courant text-texte-2">
-                        <label class="flex items-center gap-2"><input type="checkbox" wire:click="basculer('{{ $cle }}')"> {{ $toutes[$cle] }}</label>
-                    </li>
-                @endforeach
-            </ol>
+            <div class="flex flex-col gap-1.5" data-cases>
+                <x-ui.tout-cocher :nombre="count($toutes)" class="-ml-1.5 self-start" />
+                <ol class="flex flex-col gap-1.5">
+                    @foreach ($colonnes as $cle)
+                        <li class="flex items-center justify-between gap-2 rounded-champ border border-trait px-3 py-1.5 text-courant">
+                            <label class="flex items-center gap-2"><input type="checkbox" checked wire:click="basculer('{{ $cle }}')"> {{ $toutes[$cle] }}</label>
+                            <span class="flex gap-1">
+                                <x-ui.bouton variante="discret" class="h-8 px-2" wire:click="deplacer('{{ $cle }}', -1)" aria-label="Monter {{ $toutes[$cle] }}">Monter</x-ui.bouton>
+                                <x-ui.bouton variante="discret" class="h-8 px-2" wire:click="deplacer('{{ $cle }}', 1)" aria-label="Descendre {{ $toutes[$cle] }}">Descendre</x-ui.bouton>
+                            </span>
+                        </li>
+                    @endforeach
+                    @foreach (array_diff(array_keys($toutes), $colonnes) as $cle)
+                        <li class="flex items-center gap-2 rounded-champ border border-dashed border-trait px-3 py-1.5 text-courant text-texte-2">
+                            <label class="flex items-center gap-2"><input type="checkbox" wire:click="basculer('{{ $cle }}')"> {{ $toutes[$cle] }}</label>
+                        </li>
+                    @endforeach
+                </ol>
+            </div>
             @error('colonnes')<p class="text-sm text-erreur">{{ $message }}</p>@enderror
             <x-slot:pied>
                 <x-ui.bouton variante="discret" wire:click="parDefaut">Colonnes par défaut</x-ui.bouton>

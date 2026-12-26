@@ -35,21 +35,66 @@
                 @foreach ($avertissements as $avertissement)
                     <x-ui.alerte ton="attention">{{ $avertissement }}</x-ui.alerte>
                 @endforeach
+                @if ($resteFraisInscription > 0)
+                    <x-ui.alerte ton="info">Inscription à confirmer : le frais d’inscription ({{ \App\Domaine\Socle\Support\Montant::formater($resteFraisInscription) }}) se paie à la caisse. L’inscription est confirmée dès ce paiement ; d’ici là, {{ $inscription->eleve->prenoms }} est en classe, mais sans certificat de scolarité ni carte scolaire.</x-ui.alerte>
+                @endif
+                @if ($dette)
+                    <x-ui.alerte>{{ $inscription->eleve->prenoms }} doit encore {{ \App\Domaine\Socle\Support\Montant::formater($dette['reste']) }} des années passées ({{ implode(', ', $dette['annees']) }}). Au guichet, ce reste est encaissé juste après le frais d’inscription.</x-ui.alerte>
+                @endif
                 @if ($piecesManquantes->isNotEmpty())
                     <x-ui.alerte ton="attention">Dossier incomplet : il manque {{ $piecesManquantes->implode(', ') }}. Cochez les pièces sur la fiche à leur réception.</x-ui.alerte>
                 @else
                     <x-ui.alerte ton="succes">Dossier complet.</x-ui.alerte>
                 @endif
-                <div class="flex flex-wrap gap-3">
-                    <x-ui.bouton :href="route('eleves.fiche', $inscription->eleve_id)" wire:navigate>Voir la fiche</x-ui.bouton>
-                    @can('documents.delivrer')
-                        @if ($ficheImprimee)
-                            <x-ui.bouton variante="secondaire" :href="route('documents.pdf', $ficheImprimee)" target="_blank">Ouvrir la fiche d'inscription</x-ui.bouton>
-                        @else
-                            <x-ui.bouton variante="secondaire" wire:click="imprimerFiche" chargement="imprimerFiche">Imprimer la fiche d'inscription</x-ui.bouton>
+                {{-- 25/12/2026 : accès au portail ouverts à l'inscription ; les codes s'impriment sur la fiche remise. --}}
+                @if ($lignesPortail !== [] || $notesPortail !== [])
+                    <div class="flex flex-col gap-2 rounded-panneau border border-trait px-4 py-3">
+                        <h3 class="text-courant font-semibold">Accès au portail</h3>
+                        @foreach ($lignesPortail as $acces)
+                            <p class="text-sm">
+                                <span class="font-semibold">{{ $acces['qui'] }}</span> · identifiant <span class="tabular-nums">{{ $acces['identifiant'] }}</span> ·
+                                @if (isset($codesPortail[$acces['cle']]))
+                                    code provisoire <span class="font-mono font-semibold tracking-wider">{{ $codesPortail[$acces['cle']] }}</span>
+                                @else
+                                    <span class="text-texte-2">{{ $acces['etat'] }}</span>
+                                @endif
+                            </p>
+                        @endforeach
+                        @foreach ($notesPortail as $note)
+                            <p class="text-sm text-attention">{{ $note }}</p>
+                        @endforeach
+                        @if ($codesPortail !== [])
+                            @can('documents.delivrer')
+                                <p class="text-sm font-semibold">Les codes ne sont imprimés que sur la fiche d’inscription : imprimez-la avant de quitter cet écran.</p>
+                                <p class="text-sm text-texte-2">Ils y sont en coupons à découper : remettez à l’élève le sien. Ils ne seront plus affichés ensuite. Si le coupon se perd avant la première connexion, « Avec un nouveau code » sur la fiche de l’élève réimprime la fiche avec un autre code.</p>
+                            @else
+                                <p class="text-sm text-texte-2">Remettez ces codes maintenant : ils ne seront plus affichés ensuite. En cas d’oubli, « Nouveau code » sur la fiche de l’élève (onglet Responsables).</p>
+                            @endcan
                         @endif
+                    </div>
+                @endif
+                {{-- Les codes ne s'affichent qu'ici et sur la fiche téléchargée : quitter sans l'imprimer se confirme. --}}
+                @php
+                    $imprimerDabord = ! $ficheImprimee && auth()->user()?->can('documents.delivrer');
+                    $codesNonImprimes = $imprimerDabord && $codesPortail !== [];
+                @endphp
+                <div class="flex flex-wrap gap-3">
+                    @can('documents.delivrer')
+                        <x-ui.bouton :variante="$ficheImprimee ? 'secondaire' : 'principal'" wire:click="imprimerFiche" chargement="imprimerFiche">{{ $ficheImprimee ? 'Télécharger de nouveau la fiche d’inscription' : 'Imprimer la fiche d’inscription' }}</x-ui.bouton>
                     @endcan
-                    <x-ui.bouton variante="secondaire" icone="plus" wire:click="inscrireUnAutre">Inscrire un autre élève</x-ui.bouton>
+                    @if ($codesNonImprimes)
+                        <x-ui.confirmation titre="Quitter sans imprimer la fiche ?" confirmer="Quitter sans imprimer" action="voirFiche" variante="danger">
+                            <x-slot:declencheur><x-ui.bouton variante="secondaire">Voir la fiche de l’élève</x-ui.bouton></x-slot:declencheur>
+                            Les codes provisoires du portail ne sont imprimés que sur la fiche d’inscription. Sans elle, il faudra en donner de nouveaux.
+                        </x-ui.confirmation>
+                        <x-ui.confirmation titre="Quitter sans imprimer la fiche ?" confirmer="Quitter sans imprimer" action="inscrireUnAutre" variante="danger">
+                            <x-slot:declencheur><x-ui.bouton variante="secondaire" icone="plus">Inscrire un autre élève</x-ui.bouton></x-slot:declencheur>
+                            Les codes provisoires du portail ne sont imprimés que sur la fiche d’inscription. Sans elle, il faudra en donner de nouveaux.
+                        </x-ui.confirmation>
+                    @else
+                        <x-ui.bouton :variante="$imprimerDabord ? 'secondaire' : 'principal'" :href="route('eleves.fiche', $inscription->eleve_id)" wire:navigate>Voir la fiche de l’élève</x-ui.bouton>
+                        <x-ui.bouton variante="secondaire" icone="plus" wire:click="inscrireUnAutre">Inscrire un autre élève</x-ui.bouton>
+                    @endif
                 </div>
             </div>
         </x-ui.panneau>
@@ -69,6 +114,9 @@
                                 </div>
                                 <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="changerEleve">Changer</x-ui.bouton>
                             </div>
+                            @if ($dette)
+                                <x-ui.alerte>{{ $eleveChoisi->prenoms }} doit encore {{ \App\Domaine\Socle\Support\Montant::formater($dette['reste']) }} des années passées ({{ implode(', ', $dette['annees']) }}). Vous pouvez l’inscrire : au guichet, ce reste est encaissé juste après le frais d’inscription.</x-ui.alerte>
+                            @endif
                         @else
                             <div class="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
                                 <x-ui.champ libelle="Nom" nom="nom" wire:model.live.debounce.400ms="nom" autocomplete="off" />

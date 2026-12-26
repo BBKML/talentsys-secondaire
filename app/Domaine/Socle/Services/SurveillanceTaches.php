@@ -6,10 +6,11 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * S1-05 : les tâches automatiques (bulletins, emplois du temps, récapitulatif des absences,
- * rappels) tiennent au planificateur (`schedule:run` chaque minute) et à la file
- * d'attente ; les e-mails n'en dépendent plus (17/12/2026). Chacun laisse un « battement » daté ; un battement trop ancien veut dire
- * que le service s'est arrêté sans que personne ne s'en aperçoive.
+ * S1-05 : les tâches automatiques (récapitulatif des absences, rappels) tiennent au planificateur
+ * (`schedule:run` chaque minute) et à la file d'attente ; les e-mails n'en dépendent plus
+ * (17/12/2026), ni les bulletins et l'emploi du temps, générés depuis leur écran ouvert (22/12/2026).
+ * Chacun laisse un « battement » daté ; un battement trop ancien veut dire que le service s'est
+ * arrêté sans que personne ne s'en aperçoive.
  */
 final class SurveillanceTaches
 {

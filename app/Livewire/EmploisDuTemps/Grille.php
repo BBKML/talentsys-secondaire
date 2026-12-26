@@ -10,7 +10,9 @@ use App\Domaine\EmploisDuTemps\Modeles\EmploiDuTemps;
 use App\Domaine\EmploisDuTemps\Services\EmploisDuTemps;
 use App\Domaine\EmploisDuTemps\Services\Publication;
 use App\Domaine\Pedagogie\Modeles\Classe;
+use App\Domaine\Pedagogie\Modeles\Matiere;
 use App\Domaine\Pedagogie\Modeles\Personnel;
+use App\Domaine\Pedagogie\Modeles\Programme;
 use App\Domaine\Pedagogie\Modeles\Salle;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
@@ -20,6 +22,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -83,6 +86,21 @@ class Grille extends Component
         }
         $this->cible = null;
         $this->panneau = null;
+    }
+
+    /**
+     * Changement d'onglet demandé par un écran inclus : « Corriger » des créneaux dans la préparation
+     * de la génération. La préparation est dans Calcul, lui-même dans la grille : son `$parent` est
+     * Calcul, qui n'a pas de `vue` (PublicPropertyNotFoundException) ; d'où l'événement.
+     */
+    #[On('afficher-vue')]
+    public function afficherVue(string $vue): void
+    {
+        if (! in_array($vue, ['classe', 'enseignant', 'salle', 'creneaux', 'generation'], true)) {
+            return;
+        }
+        $this->vue = $vue;
+        $this->updatedVue();
     }
 
     public function updatedEmploiId(): void
@@ -209,6 +227,27 @@ class Grille extends Component
         }
         $fins = $service->finsPossibles($emploi, (int) $valeur);
         $this->cours['creneau_fin_id'] = $fins === [] ? null : $fins[min($duree, count($fins)) - 1]->id;
+    }
+
+    /**
+     * L'EPS : elle ne garde pas la salle de la classe (un terrain, ou sans salle) et se place
+     * d'office sur 2 h, sa séance unique de la semaine.
+     */
+    public function updatedCours(mixed $valeur, string $cle): void
+    {
+        if ($cle !== 'matiere_id' || ! Matiere::query()->find((int) $valeur)?->estEps()) {
+            return;
+        }
+        if (($this->cours['salle_id'] ?? null) && ! Salle::query()->find((int) $this->cours['salle_id'])?->typeSalle()->accueilleEps()) {
+            $this->cours['salle_id'] = null;
+        }
+        $emploi = $this->emploiChoisi();
+        if ($emploi !== null && (int) ($this->cours['creneau_fin_id'] ?? 0) === (int) ($this->cours['creneau_id'] ?? 0)) {
+            $fins = app(EmploisDuTemps::class)->finsPossibles($emploi, (int) ($this->cours['creneau_id'] ?? 0));
+            if (count($fins) > 1) {
+                $this->cours['creneau_fin_id'] = $fins[1]->id;
+            }
+        }
     }
 
     public function placer(EmploisDuTemps $service): void
@@ -388,8 +427,12 @@ class Grille extends Component
 
         $cours = $emploi && $this->cible && ! in_array($this->vue, ['creneaux', 'generation'], true) ? $service->grille($emploi, $this->vue, $this->cible) : collect();
         $classeEnCours = $this->panneau === 'cours' ? Classe::query()->find($this->cours['classe_id'] ?? 0) : null;
+        // L'EPS : seulement les terrains (et salles polyvalentes), ou sans salle.
+        $coursEps = $classeEnCours !== null && (bool) Matiere::query()->find((int) ($this->cours['matiere_id'] ?? 0))?->estEps();
+        $salles = Salle::query()->orderBy('nom')->get();
         $creneaux = $service->creneaux($entiteId);
         $cases = $service->parCase($cours);
+        $secondCours = $this->secondCours($cases, $emploi);
 
         // Panneau du cours : les fins possibles après le début choisi, et la durée qui en résulte.
         $fins = $classeEnCours && $emploi ? $service->finsPossibles($emploi, (int) ($this->cours['creneau_id'] ?? 0)) : [];
@@ -407,7 +450,7 @@ class Grille extends Component
             'gestion' => $gestion,
             'modifiable' => $gestion && $emploi !== null && ! $emploi->estPublie(),
             'coursEnCours' => $this->panneau === 'cours' && $this->coursId ? CoursPlanifie::query()->find($this->coursId) : null,
-            'avertissements' => $classeEnCours && $emploi && ($this->cours['matiere_id'] ?? null) ? $service->avertissements($emploi, $this->cours) : [],
+            'avertissements' => $classeEnCours && $emploi && ($this->cours['matiere_id'] ?? null) ? $service->avertissements($emploi, $this->cours, $this->coursId) : [],
             'lectureGlobale' => $utilisateur->can('emplois-du-temps.voir'),
             'versions' => $versions,
             'emploiCourant' => $emploi,
@@ -420,14 +463,47 @@ class Grille extends Component
             'creneaux' => $creneaux,
             'cases' => $cases,
             'fusions' => $service->fusions($cases, $creneaux),
+            'secondCours' => $secondCours,
             'fins' => $fins,
             'duree' => $duree,
             'bilan' => $emploi && $this->vue === 'classe' && $this->cible ? $service->bilan($emploi, Classe::query()->findOrFail($this->cible)) : [],
             'ecarts' => $gestion && $emploi && ! $emploi->estPublie() ? $service->ecartsAffectations($emploi)->count() : 0,
             'placables' => $classeEnCours && $emploi ? $service->affectationsPlacables($classeEnCours, $emploi) : collect(),
-            'salles' => Salle::query()->orderBy('nom')->get(),
+            'salles' => $coursEps ? $salles->filter(fn (Salle $s) => $s->typeSalle()->accueilleEps())->values() : $salles,
+            'coursEps' => $coursEps,
             'classeEnCours' => $classeEnCours,
             'conflits' => $classeEnCours && $emploi && ($this->cours['matiere_id'] ?? null) ? $service->apercuConflits($emploi, $this->cours, $this->coursId) : [],
         ]);
+    }
+
+    /**
+     * Le cours occupe toute sa case : une case occupée n'offre un second cours que dans les deux
+     * cas permis, une autre option en parallèle (LV2) ou l'autre semaine d'un cours A/B.
+     *
+     * @param  array<int, array<int, list<CoursPlanifie>>>  $cases
+     * @return array<int, array<int, string>> [jour][créneau] => libellé du bouton
+     */
+    private function secondCours(array $cases, ?EmploiDuTemps $emploi): array
+    {
+        $classe = $this->vue === 'classe' && $this->cible ? Classe::query()->find($this->cible) : null;
+        if ($classe === null || $emploi === null) {
+            return [];
+        }
+        $options = Programme::query()->where('annee_scolaire_id', $classe->annee_scolaire_id)->where('niveau_id', $classe->niveau_id)
+            ->where(fn ($q) => $q->whereNull('serie_id')->orWhere('serie_id', $classe->serie_id))
+            ->whereNotNull('option_id')->pluck('matiere_id')->map(fn ($id) => (int) $id)->all();
+        $boutons = [];
+        foreach ($cases as $jour => $parCreneau) {
+            foreach ($parCreneau as $creneauId => $liste) {
+                $semaines = array_values(array_unique(array_map(fn (CoursPlanifie $c) => $c->semaine, $liste)));
+                if ($options !== [] && collect($liste)->every(fn (CoursPlanifie $c) => in_array($c->matiere_id, $options, true))) {
+                    $boutons[$jour][$creneauId] = '+ Autre option en même temps';
+                } elseif ($emploi->alternance && count($semaines) === 1 && $semaines[0] !== null) {
+                    $boutons[$jour][$creneauId] = '+ Cours de la semaine '.($semaines[0] === 'A' ? 'B' : 'A');
+                }
+            }
+        }
+
+        return $boutons;
     }
 }

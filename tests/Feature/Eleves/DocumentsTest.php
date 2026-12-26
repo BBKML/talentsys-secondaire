@@ -6,17 +6,20 @@ use App\Domaine\Communication\Modeles\MessageSortant;
 use App\Domaine\Eleves\Enums\TypeDepart;
 use App\Domaine\Eleves\Enums\TypeDocument;
 use App\Domaine\Eleves\Modeles\DocumentDelivre;
+use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Eleves\Services\DocumentsEleves;
 use App\Domaine\Eleves\Services\Eleves;
 use App\Domaine\Eleves\Services\Mouvements;
 use App\Domaine\EmploisDuTemps\Modeles\Creneau;
 use App\Domaine\EmploisDuTemps\Services\EmploisDuTemps;
+use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Pedagogie\Modeles\Matiere;
 use App\Domaine\Pedagogie\Modeles\Niveau;
 use App\Domaine\Pedagogie\Services\Affectations;
 use App\Domaine\Pedagogie\Services\Personnels;
 use App\Domaine\Pedagogie\Services\Programmes;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
+use App\Domaine\Socle\Support\Montant;
 use App\Livewire\Documents\RegistreDocuments;
 use App\Livewire\Eleves\FicheEleve;
 use App\Livewire\Inscriptions\NouvelleInscription;
@@ -50,9 +53,42 @@ class DocumentsTest extends ElevesTestCase
         parent::tearDown();
     }
 
+    /** Frais d'inscription payé : l'inscription est confirmée, ses documents se délivrent (25/12/2026). */
+    protected function inscrire(array $valeurs = [], ?Classe $classe = null): Inscription
+    {
+        $inscription = parent::inscrire($valeurs, $classe);
+        $this->payerFraisInscription($inscription);
+
+        return $inscription;
+    }
+
     private function delivrer(TypeDocument $type, $inscription = null): DocumentDelivre
     {
         return app(DocumentsEleves::class)->delivrer($inscription ?? $this->inscrire(), $type, $this->secretaire);
+    }
+
+    /** Décision du 25/12/2026 : l'élève est en classe, mais certificat et carte attendent le frais d'inscription. */
+    public function test_inscription_non_confirmee_ni_certificat_ni_carte(): void
+    {
+        $inscription = parent::inscrire();
+        $message = 'L’inscription de Aya n’est pas encore confirmée : il reste '.Montant::formater(25000).' de frais d’inscription à payer à la caisse.';
+        foreach ([[TypeDocument::CertificatScolarite, 'Le certificat de scolarité'], [TypeDocument::CarteScolaire, 'La carte scolaire']] as [$type, $document]) {
+            try {
+                $this->delivrer($type, $inscription);
+                $this->fail("Refus attendu : {$type->value}.");
+            } catch (RegleMetierException $erreur) {
+                $this->assertSame("$message $document se délivre après ce paiement.", $erreur->getMessage());
+            }
+        }
+        $this->assertSame(0, DocumentDelivre::query()->count());
+        // Les autres documents restent possibles, et l'élève est bien dans sa classe.
+        $this->delivrer(TypeDocument::AttestationFrequentation, $inscription);
+        $this->assertTrue(Inscription::query()->actives()->nonConfirmees()->whereKey($inscription->id)->exists());
+
+        // Frais payé : confirmée, le certificat se délivre.
+        $this->payerFraisInscription($inscription);
+        $this->assertFalse(Inscription::query()->nonConfirmees()->whereKey($inscription->id)->exists());
+        $this->assertSame('CS-2026-00001', $this->delivrer(TypeDocument::CertificatScolarite, $inscription)->numero);
     }
 
     public function test_un_certificat_est_numerote_conserve_et_inscrit_au_registre(): void
@@ -274,7 +310,8 @@ class DocumentsTest extends ElevesTestCase
             ->call('inscrire')
             ->call('imprimerFiche')
             ->assertHasNoErrors()
-            ->assertSee("Ouvrir la fiche d'inscription", false);
+            ->assertFileDownloaded()
+            ->assertSee('Télécharger de nouveau la fiche d’inscription');
 
         $this->assertSame('fiche_inscription', DocumentDelivre::query()->sole()->type->value);
     }

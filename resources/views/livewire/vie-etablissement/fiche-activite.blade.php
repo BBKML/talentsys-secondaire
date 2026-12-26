@@ -40,8 +40,8 @@
         @else
             <form wire:submit="enregistrerPresences">
                 <div class="overflow-x-auto">
-                    <table class="tableau">
-                        <thead><tr><th>Élève</th><th>Classe</th><th>Autorisation</th><th>Part</th></tr></thead>
+                    <table class="tableau" data-cases>
+                        <thead><tr><th>Élève</th><th>Classe</th><th>Autorisation</th><th><span class="flex items-center gap-2">@if ($gerer && $validee && $prevue)<x-ui.tout-cocher variante="case" :nombre="count($participants)" />@endif Part</span></th></tr></thead>
                         <tbody>
                             @foreach ($participants as $participant)
                                 <tr wire:key="participant-{{ $participant->id }}">
@@ -99,6 +99,7 @@
                     @if ($activite->typeFrais)
                         <p class="text-sm text-texte-2">Les frais « {{ $activite->typeFrais->libelle }} » deviennent dus pour chaque élève inscrit.</p>
                     @endif
+                    <x-ui.tout-cocher :nombre="$proposes->count()" class="-ml-1.5 self-start" />
                     <div class="flex max-h-[60vh] flex-col gap-2 overflow-y-auto">
                         @foreach ($proposes as $inscription)
                             <label class="flex items-center gap-2 text-courant" wire:key="propose-{{ $inscription->id }}"><input type="checkbox" value="{{ $inscription->id }}" wire:model="choisis" class="size-[18px] accent-encre-600"> {{ $inscription->eleve->nomComplet() }} <span class="text-texte-2">· {{ $inscription->classe->nom }}</span></label>

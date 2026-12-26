@@ -119,9 +119,10 @@
                             <option value="{{ $suivant->id }}">{{ $suivant->code }} · {{ $suivant->libelle }}</option>
                         @endforeach
                     </x-ui.selecteur>
-                    <fieldset class="flex flex-col gap-2">
+                    <fieldset class="flex flex-col gap-2" data-cases>
                         <legend class="mb-1 text-sm font-semibold">Séries proposées à ce niveau</legend>
                         <p class="text-sm text-texte-2">Sans série cochée, les classes de ce niveau n'ont pas de série (premier cycle).</p>
+                        <x-ui.tout-cocher :nombre="count($series)" class="-ml-1.5 self-start" />
                         <div class="grid grid-cols-2 gap-x-4 gap-y-2">
                             @foreach ($series as $serie)
                                 <label wire:key="coche-serie-{{ $serie->id }}" class="flex items-center gap-2.5 text-courant">
@@ -143,8 +144,9 @@
                             <option value="{{ $typeSerie->value }}">{{ $typeSerie->libelle() }}</option>
                         @endforeach
                     </x-ui.selecteur>
-                    <fieldset class="flex flex-col gap-2">
+                    <fieldset class="flex flex-col gap-2" data-cases>
                         <legend class="mb-1 text-sm font-semibold">Niveaux où elle est proposée</legend>
+                        <x-ui.tout-cocher :nombre="count($niveaux)" class="-ml-1.5 self-start" />
                         <div class="grid grid-cols-3 gap-x-4 gap-y-2">
                             @foreach ($niveaux as $niveau)
                                 <label wire:key="coche-niveau-{{ $niveau->id }}" class="flex items-center gap-2.5 text-courant">

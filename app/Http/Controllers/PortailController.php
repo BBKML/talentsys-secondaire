@@ -9,6 +9,7 @@ use App\Domaine\Elearning\Services\ExercicesEnLigne;
 use App\Domaine\Elearning\Services\MatieresEnLigne;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Eleves\Modeles\Tuteur;
+use App\Domaine\Eleves\Services\DemandesDocuments;
 use App\Domaine\Eleves\Services\PiecesEnLigne;
 use App\Domaine\Evaluations\Services\Bulletins;
 use App\Domaine\Finances\Enums\StatutEncaissement;
@@ -95,6 +96,11 @@ class PortailController extends Controller
             'annonces' => $annonces->pour(collect([$enfant['inscription']]), 20),
             // E-learning : lu seulement pour sa rubrique ; cartes des matières, puis une matière (?matiere=…).
             'enLigne' => $rubrique === 'en-ligne' ? $this->enLigne($enfant['inscription'], $requete->integer('matiere')) : null,
+            // « Demander un document » (lot 4 du 24/12/2026) : ce que ce compte peut demander, et ses demandes.
+            'documentsEnLigne' => $rubrique === 'documents' ? [
+                'proposes' => app(DemandesDocuments::class)->proposes($enfant['inscription'], $parent),
+                'demandes' => app(DemandesDocuments::class)->deLInscription($enfant['inscription']),
+            ] : null,
         ]);
     }
 
@@ -103,7 +109,7 @@ class PortailController extends Controller
      * choisie (parmi celles de sa classe), ses cours et ses exercices.
      *
      * @return array<string, mixed> matieres (cartes), matiere (choisie ou null), cours, vignettes (par cours), exercices, a_faire,
-     *                              par_cours (exercices liés à chaque cours : total et à faire)
+     *                              par_cours (exercices d'un cours : total et à faire), par_lecon (ceux de toute une leçon)
      */
     private function enLigne(Inscription $inscription, int $matiereId): array
     {
@@ -117,8 +123,14 @@ class PortailController extends Controller
             'matieres' => $matieres,
             'matiere' => $matiere,
             'cours' => $cours,
-            'vignettes' => $matiere !== null ? VignetteLecon::pour($matiere['libelle'], $cours->pluck('titre', 'id')->all()) : [],
-            'par_cours' => $exercices->whereNotNull('exercice.cours_id')->groupBy('exercice.cours_id')
+            // Le dessin se choisit sur le titre de la leçon et du cours : « Cours 2 » seul ne dit rien.
+            'vignettes' => $matiere !== null ? VignetteLecon::pour($matiere['libelle'], $cours->mapWithKeys(fn ($c) => [$c->id => trim(($c->chapitre->titre ?? '').' '.$c->titre)])->all()) : [],
+            // Sous chaque cours, ses exercices et les devoirs qui portent sur lui ; sous la leçon, ceux qui valent pour
+            // toute la leçon (23/12/2026).
+            'par_cours' => $exercices->flatMap(fn (array $e) => array_map(fn (int $id) => ['cours' => $id, 'ligne' => $e],
+                array_unique(array_filter([$e['exercice']->cours_id, ...$e['exercice']->coursCouverts->modelKeys()]))))
+                ->groupBy('cours')->map(fn ($lies) => ['total' => $lies->count(), 'a_faire' => $lies->filter(fn (array $l) => $aFaire($l['ligne']))->count()]),
+            'par_lecon' => $exercices->whereNotNull('exercice.chapitre_id')->whereNull('exercice.cours_id')->groupBy('exercice.chapitre_id')
                 ->map(fn ($lies) => ['total' => $lies->count(), 'a_faire' => $lies->filter($aFaire)->count()]),
             'exercices' => $matiere !== null ? $exercices->filter(fn (array $e) => $e['exercice']->matiere_id === $matiere['id'])->values() : collect(),
             // À faire, toutes matières : épreuves ouvertes jamais faites et interrogations à venir, la plus

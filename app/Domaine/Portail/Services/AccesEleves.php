@@ -38,13 +38,42 @@ final class AccesEleves
      */
     public function listePdf(Classe $classe, array $codes): string
     {
+        return $this->couponsPdf(
+            'Accès au portail élève · '.$classe->nom,
+            'Classe de '.$classe->nom.'. Découpez et remettez à chaque élève sa ligne.',
+            array_map(fn (array $ligne) => self::coupon($ligne['eleve'], $ligne['code']), $codes),
+            Entite::query()->findOrFail($classe->entite_id),
+            AnneeScolaire::query()->findOrFail($classe->annee_scolaire_id),
+        );
+    }
+
+    /**
+     * Coupons à découper (format de la liste par classe), pour toute liste de comptes ouverts.
+     *
+     * @param  list<array{nom: string, precision: string, type: string, identifiant: string, code: string}>  $coupons
+     */
+    public function couponsPdf(string $titre, string $introduction, array $coupons, Entite $entite, AnneeScolaire $annee): string
+    {
         return $this->pdf->depuisVue('pdf.portail.codes-eleves', [
-            'classe' => $classe,
-            'codes' => $codes,
-            'adresse' => rtrim((string) config('app.url'), '/').'/connexion',
-            'entite' => Entite::query()->findOrFail($classe->entite_id),
-            'annee' => AnneeScolaire::query()->findOrFail($classe->annee_scolaire_id),
+            'titre' => $titre,
+            'introduction' => $introduction,
+            'coupons' => $coupons,
+            'adresse' => self::adresse(),
+            'entite' => $entite,
+            'annee' => $annee,
         ], numeroterPages: false);
+    }
+
+    /** @return array{nom: string, precision: string, type: string, identifiant: string, code: string} */
+    public static function coupon(Eleve $eleve, string $code, string $precision = ''): array
+    {
+        return ['nom' => $eleve->nom.' '.$eleve->prenoms, 'precision' => $precision, 'type' => 'matricule', 'identifiant' => (string) $eleve->matricule, 'code' => $code];
+    }
+
+    /** Adresse de connexion imprimée sur les coupons : celle du site déclarée à l'installation (APP_URL). */
+    public static function adresse(): string
+    {
+        return rtrim((string) config('app.url'), '/').'/connexion';
     }
 
     /**
@@ -60,7 +89,7 @@ final class AccesEleves
         DB::transaction(function () use ($classe, &$resultat, $auteur) {
             foreach ($this->inscrits($classe) as $inscription) {
                 $compte = $this->compte($inscription->eleve);
-                if ($compte !== null && $compte->actif) {
+                if ($this->garderMotDePasse($compte, $inscription->entite_id)) {
                     $resultat['deja']++;
 
                     continue;
@@ -71,6 +100,76 @@ final class AccesEleves
         usort($resultat['codes'], fn ($a, $b) => [$a['eleve']->nom, $a['eleve']->prenoms] <=> [$b['eleve']->nom, $b['eleve']->prenoms]);
 
         return $resultat;
+    }
+
+    /**
+     * Dès l'inscription (demande du responsable, 25/12/2026) : ouvre le portail de l'élève et rend
+     * son code provisoire, imprimé en coupon sur la fiche d'inscription et remis à l'élève. Le code
+     * se crée une seule fois : un compte déjà utilisé (élève réinscrit, même fermé depuis) garde
+     * son mot de passe, null ; un mot de passe oublié se remplace par « Nouveau code ».
+     */
+    public function ouvrirALInscription(Inscription $inscription, User $auteur): ?string
+    {
+        $this->exigerDroit($auteur);
+        $inscription->loadMissing('eleve');
+        $compte = $this->compte($inscription->eleve);
+        if ($this->garderMotDePasse($compte, $inscription->entite_id)) {
+            return null;
+        }
+
+        return DB::transaction(fn () => $this->preparer($inscription, $compte, $auteur));
+    }
+
+    /**
+     * Compte actif, ou fermé mais dont l'élève a déjà choisi son mot de passe : il est rouvert et
+     * rattaché tel quel, sans nouveau code. Faux : il faut un code (pas de compte, ou code jamais servi).
+     */
+    private function garderMotDePasse(?User $compte, int $entiteId): bool
+    {
+        if ($compte === null || (! $compte->actif && $compte->doit_changer_mdp)) {
+            return false;
+        }
+        if (! $compte->actif) {
+            $compte->forceFill(['actif' => true])->save();
+            $this->journal->noter($compte, 'ouverture_portail');
+        }
+        $this->rattacher($compte, $entiteId);
+
+        return true;
+    }
+
+    /**
+     * Fiche d'inscription réimprimée avec le coupon de l'élève (25/12/2026) : seulement tant qu'il
+     * ne s'est jamais connecté (pas de compte, ou code jamais servi). Un nouveau code remplace l'ancien.
+     */
+    public function codePourFiche(Inscription $inscription, User $auteur): string
+    {
+        $this->exigerDroit($auteur);
+        $inscription->loadMissing('eleve');
+        $compte = $this->compte($inscription->eleve);
+        if (! $this->nouveauCodePossible($compte)) {
+            throw new RegleMetierException($inscription->eleve->prenoms.' a déjà choisi son mot de passe et se connecte avec. En cas d’oubli : « Nouveau code », dans l’onglet Responsables de sa fiche.');
+        }
+
+        return DB::transaction(fn () => $this->preparer($inscription, $compte, $auteur));
+    }
+
+    /** Pas encore de compte, ou code provisoire jamais servi : un code peut s'imprimer sur la fiche. */
+    public function nouveauCodePossible(?User $compte): bool
+    {
+        return $compte === null || (bool) $compte->doit_changer_mdp;
+    }
+
+    /**
+     * Depuis la fiche de l'élève : ouvre son portail (code provisoire) ou le rouvre tel quel s'il a
+     * déjà choisi son mot de passe (null).
+     */
+    public function ouvrir(Eleve $eleve, User $auteur): ?string
+    {
+        $inscription = $this->inscriptionActive($eleve)
+            ?? throw new RegleMetierException('L’élève n’a pas d’inscription en cours : le portail ne montre que les élèves inscrits.');
+
+        return $this->ouvrirALInscription($inscription, $auteur);
     }
 
     /** Code perdu : un nouveau code provisoire remplace l'ancien. */

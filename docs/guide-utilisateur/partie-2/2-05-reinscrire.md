@@ -35,13 +35,17 @@ roles: secretaire
 
 Le message « 1 élève réinscrit. » s'affiche. L'élève garde son matricule, son statut et son régime. Les pièces déjà fournies restent acquises.
 
+Le portail s'ouvre en même temps. Un élève qui a déjà son compte garde son mot de passe. Un élève qui n'en avait pas reçoit un code : une feuille de coupons à découper se télécharge tout de suite, imprimez-la et remettez à chaque élève son coupon. Les parents qui ont une adresse e-mail reçoivent leur lien d'activation par e-mail. Pour un parent sans adresse e-mail, le message le signale : ouvrez son accès depuis la fiche de l'élève quand il passe (code remis en main propre).
+
 ![Message de confirmation](../images/partie-2/2-05-resultat.png)
 
 ## ⚠️ Attention
 
 - Pour chaque numéro de téléphone, choisissez « Confirmé », « Modifié » ou « À vérifier plus tard ». Un numéro « à vérifier » ne reçoit plus de SMS automatique et s'affiche sur l'accueil jusqu'à sa confirmation.
 - Sur un collège, un élève de 3e admis en 2nde affiche « Aucune classe de 2nde en 2026-2027. » : sa réinscription se fait au lycée.
-- L'écran rappelle que la décision du conseil de classe n'est pas encore proposée automatiquement : indiquez vous-même les redoublants.
+- Un élève qui doit encore de l'argent des années passées affiche « Doit encore … » sous son nom. Vous pouvez quand même le réinscrire : au guichet, ce reste est encaissé juste après le frais d'inscription de la nouvelle année.
+- Comme toute inscription, la réinscription n'est confirmée qu'une fois le frais d'inscription de la nouvelle année payé (fiche 2-04).
+- La décision du conseil de fin d'année est proposée quand elle existe (« Conseil : … » sous le bouton). Sinon, indiquez vous-même les redoublants.
 
 ## 💡 Astuce
 

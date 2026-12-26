@@ -90,7 +90,9 @@
                                 </td>
                                 <td class="whitespace-nowrap text-right">
                                     @if ($modifiable && ! $annulee)
-                                        @can('remises.demander')<x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="ouvrirRemise({{ $obligation->id }})">Remise</x-ui.bouton>@endcan
+                                        @if ($obligation->typeFrais->nature->value === 'scolarite' && auth()->user()->can('bourses.gerer') && auth()->user()->can('remises.demander'))
+                                            <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="ouvrirBourse">Bourse</x-ui.bouton>
+                                        @endif
                                         @can('obligations.modifier')
                                             @if ($echeanciersEnAttente->contains($obligation->id))
                                                 <span class="text-sm text-attention">Échéancier en attente</span>
@@ -121,7 +123,7 @@
                             @endif
                             @foreach ($obligation->remises->where('statut', '!=', \App\Domaine\Finances\Enums\StatutRemise::Validee) as $remise)
                                 <tr wire:key="remise-{{ $remise->id }}">
-                                    <td colspan="7" class="ps-8 text-sm {{ $remise->statut->value === 'refusee' ? 'text-texte-3' : 'text-attention' }}">
+                                    <td colspan="7" class="ps-8 text-sm {{ in_array($remise->statut->value, ['refusee', 'annulee'], true) ? 'text-texte-3' : 'text-attention' }}">
                                         {{ $remise->type->libelle() }} de {{ Montant::formater($remise->montant) }} : {{ mb_strtolower($remise->statut->libelle()) }}{{ $remise->demande?->commentaire ? ' — '.$remise->demande->commentaire : '' }}
                                     </td>
                                 </tr>
@@ -227,26 +229,26 @@
                 <x-ui.bouton type="submit" form="form-annulation-paiement" variante="danger" chargement="annulerPaiement">Annuler le reçu</x-ui.bouton>
             </x-slot:pied>
         </x-ui.panneau-lateral>
-    @elseif ($panneau === 'remise' && $obligationEditee)
-        <x-ui.panneau-lateral titre="Remise sur {{ $obligationEditee->libelle }}">
-            <form id="form-remise" wire:submit="demanderRemise" class="flex flex-col gap-5">
+    @elseif ($panneau === 'bourse')
+        <x-ui.panneau-lateral titre="Attribuer une bourse">
+            <form id="form-bourse" wire:submit="attribuerBourse" class="flex flex-col gap-5">
                 @error('finances')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
-                <p class="text-sm text-texte-2">Montant du frais : {{ Montant::formater($obligationEditee->montant_brut) }}. La remise se répartit sur les échéances non réglées ; au-delà des seuils fixés par l'établissement, la direction la valide d'abord.</p>
-                <x-ui.selecteur libelle="Type de remise" nom="remise.type" wire:model="remise.type">
-                    @foreach ($typesRemise as $typeRemise)
-                        <option value="{{ $typeRemise->value }}">{{ $typeRemise->libelle() }}</option>
-                    @endforeach
-                </x-ui.selecteur>
-                <div role="radiogroup" aria-label="Remise exprimée en" class="flex gap-4 text-courant">
-                    <label class="flex items-center gap-2"><input type="radio" wire:model.live="remise.mode" value="pourcentage" class="accent-encre-600"> En pourcentage</label>
-                    <label class="flex items-center gap-2"><input type="radio" wire:model.live="remise.mode" value="montant" class="accent-encre-600"> En montant</label>
-                </div>
-                <x-ui.champ :libelle="($remise['mode'] ?? '') === 'montant' ? 'Montant de la remise' : 'Pourcentage de remise'" nom="remise.valeur" inputmode="decimal" wire:model="remise.valeur" />
-                <x-ui.champ libelle="Motif" nom="remise.motif" wire:model="remise.motif" aide="Par exemple : troisième enfant inscrit, bourse de l'association des parents." />
+                @if ($boursesActives->isEmpty())
+                    <p class="text-courant text-texte-2">Aucune bourse de l'établissement pour l'instant. La direction les crée dans Élèves › Bourses, onglet « Bourses de l'établissement » : par exemple « Bourse sociale » à 25 000 F.</p>
+                @else
+                    <p class="text-sm text-texte-2">La bourse retire son montant de la scolarité de {{ $inscription->eleve->prenoms }}, tout de suite, sur les échéances qui restent à payer. Elle s'inscrit aussi dans le registre des bourses.</p>
+                    <x-ui.selecteur libelle="Bourse de l'établissement" nom="bourseChoisie" wire:model="bourseChoisie">
+                        @foreach ($boursesActives as $bourseActive)
+                            <option value="{{ $bourseActive->id }}">{{ $bourseActive->libelle }} — {{ $bourseActive->reduction() }}</option>
+                        @endforeach
+                    </x-ui.selecteur>
+                @endif
             </form>
             <x-slot:pied>
                 <x-ui.bouton variante="secondaire" wire:click="fermerPanneau">Annuler</x-ui.bouton>
-                <x-ui.bouton type="submit" form="form-remise" chargement="demanderRemise">Enregistrer la remise</x-ui.bouton>
+                @if ($boursesActives->isNotEmpty())
+                    <x-ui.bouton type="submit" form="form-bourse" chargement="attribuerBourse">Attribuer la bourse</x-ui.bouton>
+                @endif
             </x-slot:pied>
         </x-ui.panneau-lateral>
     @elseif ($panneau === 'ajout')

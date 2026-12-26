@@ -21,8 +21,8 @@ use App\Domaine\Socle\Services\Parametres;
 use App\Domaine\VieScolaire\Services\Appels;
 use App\Domaine\VieScolaire\Services\NotificationsAbsences;
 use App\Livewire\Accueil;
-use App\Livewire\Communication\ComptesPortail;
 use App\Livewire\Eleves\FicheEleve;
+use App\Livewire\Inscriptions\FermeturePortail;
 use App\Livewire\Inscriptions\NouvelleInscription;
 use App\Livewire\Inscriptions\Reinscriptions as EcranReinscriptions;
 use Carbon\CarbonImmutable;
@@ -383,7 +383,7 @@ class NumeroPartageTest extends ElevesTestCase
             ->assertDontSee('perdra l’accès')
             ->assertSee('Accès au portail fermé le 01/11/2027 pour 1 famille non réinscrite (date limite de réinscription)')
             ->assertSee('Koffi YAO — YAO Paul');
-        Livewire::test(ComptesPortail::class)->assertSee('Accès fermés le 01/11/2027');
+        Livewire::test(FermeturePortail::class)->assertSee('Accès fermés le 01/11/2027');
         $this->travelTo(CarbonImmutable::parse('2027-11-09 09:00'));
         $this->assertNull($acces->resumeFermeture($this->entite->id));
         Livewire::test(Accueil::class)->assertDontSee('Accès au portail fermé');
@@ -418,13 +418,15 @@ class NumeroPartageTest extends ElevesTestCase
         $cinquieme->anneeScolaire->forceFill(['active_unique' => 1])->save();
         $this->connecter($this->secretaire, $this->entite);
 
-        Livewire::test(ComptesPortail::class)
+        // Depuis le 25/12/2026 : en bas de l'écran Réinscriptions.
+        $this->get(route('inscriptions.reinscriptions'))->assertOk()->assertSee('Portail des familles non réinscrites');
+        Livewire::test(FermeturePortail::class)
             ->assertSet('dateLimite', '31/10')
-            ->assertSee('Fermer les accès des familles non réinscrites (1)')->assertSee('Koffi YAO')
+            ->assertSee('Fermer leurs accès dès maintenant (1)')->assertSee('Koffi YAO')
             ->set('dateLimite', '31/02')->call('reglerDateLimite')
             ->set('dateLimite', '15/11')->call('reglerDateLimite')
             ->call('fermerNonReinscrits')
-            ->assertSee('Aucun compte concerné pour l’instant.');
+            ->assertSee('Aucune famille concernée pour l’instant.');
 
         $this->assertSame('15/11', app(Parametres::class)->valeur('portail.date_fermeture_non_reinscrits', $this->entite->id));
         $this->assertFalse(Responsabilite::query()->where('eleve_id', $paul->eleve_id)->sole()->acces_portail);

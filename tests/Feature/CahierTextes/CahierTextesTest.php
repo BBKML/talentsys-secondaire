@@ -224,8 +224,10 @@ class CahierTextesTest extends EvaluationsTestCase
             // D-24 : la clé existe dès l'ouverture, sinon le navigateur renverrait tout le tableau.
             ->call('ouvrirPage')->assertSet('page.affectation', '')->set('page.affectation', $this->sixieme1->id.'-'.$this->espagnol->id)
             ->assertSet('page.classe_id', $this->sixieme1->id)
-            ->set('page.heure_debut', '07:30')->set('page.titre', 'Hola')
+            ->set('page.heure_debut', '07:30')->set('page.titre', 'Hola')->set('page.travail', 'Apprendre le dialogue')->set('page.travail_pour', '')
             ->call('enregistrerPage')->assertHasNoErrors()
+            // Travail sans date de remise : « travail à faire », pas « travail pour le — » (D-27).
+            ->assertSee('travail pour le 08/09')->assertSee('Hola · travail à faire')->assertDontSee('travail pour le —')
             ->set('onglet', 'progression')
             ->call('editerChapitre')->set('chapitre.titre', 'Les nombres entiers')->call('enregistrerChapitre')->assertHasNoErrors()
             ->assertSet('panneau', 'chapitre')->assertSee('Les nombres entiers');

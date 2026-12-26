@@ -193,4 +193,20 @@ return [
         // Écrans du personnel et pages du portail : chacun vérifie ensuite que le compte voit le groupe.
         'routes' => ['forum', 'portail.forum'],
     ],
+    'jeux' => [
+        'libelle' => 'Jeux éducatifs',
+        'description' => 'Calcul mental, jeux de paires et jeux de réflexion (awalé…), fournis avec le logiciel, auxquels les élèves jouent depuis leur portail.',
+        // Imposée : les élèves jouent depuis leur compte du portail.
+        'dependances' => ['portail'],
+        // Demande du 25/12/2026 : l'établissement choisit d'ouvrir les jeux ou non. Désactivés tant que le
+        // super administrateur ne les a pas activés dans Paramètres › Jeux éducatifs ; lui seul les bascule.
+        // Aucun contenu à créer : tous les jeux et leurs questions sont livrés avec le logiciel.
+        'sur_demande' => true,
+        'droit' => 'jeux.activer',
+        'onglet' => 'parametres.jeux',
+        // Liste fermée : « jeux.activer » reste hors du module, sinon on ne pourrait plus l'activer ;
+        // « jeux.suivre » aussi : l'onglet reste visible, et l'historique consultable, jeux désactivés.
+        'permissions' => [],
+        'routes' => ['portail.jeux'],
+    ],
 ];

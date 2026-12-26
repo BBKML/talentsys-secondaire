@@ -14,11 +14,13 @@ roles: enseignant, administrateur, censeur, directeur
 
 ## Étapes
 
-1. Dans **Cours en ligne**, ouvrez la matière, puis l'onglet **Exercices**. Cliquez sur **Nouvelle interrogation** ou **Nouveau devoir**.
+1. Dans **Cours en ligne**, ouvrez la matière.
+   - **Interrogation** : entrez dans la leçon, puis cliquez sur **Interrogation** sous le cours qu'elle vérifie, ou dans **Pour toute la leçon** pour l'interrogation de fin de leçon.
+   - **Devoir** : ouvrez l'onglet **Devoirs**, à côté de **Cours**, puis cliquez sur **Nouveau devoir**. Dans **Porte sur les cours**, cochez les cours qu'il couvre, même de plusieurs leçons : depuis le devoir, les élèves les retrouvent pour réviser.
 
-   ![Nouvelle interrogation, dans l'onglet Exercices](../images/partie-8/8-12-1.png)
+   ![Nouvelle interrogation, depuis la leçon](../images/partie-8/8-12-1.png)
 
-2. Sous **C'est**, la nature est déjà cochée :
+2. Le titre de la page dit ce que vous préparez, d'après le bouton cliqué (**Nouvelle interrogation** ou **Nouveau devoir**) : rien à choisir. Dans **Réglages** :
    - **Interrogation en temps limité** : donnez le **Jour et heure du début** et la **Durée, en minutes** (5 à 240). Les questions ne s'affichent qu'à l'heure du début. À la fin du temps, la copie part d'elle-même ;
    - **Devoir à rendre** : donnez la date et l'heure de **À rendre avant le**.
 3. Écrivez les questions, avec leur barème. Pour un travail sur papier, choisissez le type **Copie à rendre** : l'élève envoie la photo ou le PDF de son travail. Le sujet peut être une image ou un PDF, dans **Image ou sujet en PDF**.

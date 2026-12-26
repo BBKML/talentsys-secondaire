@@ -162,7 +162,7 @@ class InvitationsTest extends EvaluationsTestCase
         // Un parent ne s'invite pas d'ici ; un compte sans e-mail non plus.
         $parent = $this->creerUtilisateur($this->entite, 'parent', ['email' => 'p@exemple.ci']);
         $parent->forceFill(['tuteur_id' => Tuteur::query()->value('id')])->save();
-        $this->refuse(fn () => $invitations->inviter($parent->fresh(), $this->admin), 'Comptes du portail');
+        $this->refuse(fn () => $invitations->inviter($parent->fresh(), $this->admin), 'depuis la fiche de l’élève');
         $this->refuse(fn () => $invitations->inviter($this->professeur, $this->admin), 'pas d’adresse e-mail');
 
         // L'administrateur du lycée n'invite pas un compte du collège.

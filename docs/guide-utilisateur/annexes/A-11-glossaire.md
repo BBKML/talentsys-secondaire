@@ -8,6 +8,7 @@ roles: tous
 - **Affecté (élève)** : élève placé dans l'établissement par l'État après un examen. Ses frais sont en partie pris en charge.
 - **Année scolaire** : de la rentrée aux vacances. Elle est découpée en **périodes** (trimestres ou semestres).
 - **Appel** : la liste des présents, absents et retardataires d'un cours.
+- **Bourse de l'établissement** : bourse que l'école accorde elle-même (Bourse sociale, Réduction fratrie…). La direction fixe son montant ; attribuée à un élève, elle réduit tout de suite sa scolarité.
 - **Boursier** : élève qui reçoit une bourse. Elle est inscrite dans le registre des bourses.
 - **Bulletin** : le relevé des moyennes d'un élève à la fin d'une période, avec les appréciations et la décision du conseil.
 - **Cahier de textes** : ce qui a été fait à chaque séance et le travail à faire.

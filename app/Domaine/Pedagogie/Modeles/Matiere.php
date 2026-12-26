@@ -37,6 +37,15 @@ class Matiere extends Model
         ];
     }
 
+    /**
+     * L'EPS (code « EPS ») : en Côte d'Ivoire, elle se fait sur un terrain de sport, jamais dans
+     * une salle de classe (décision du 22/12/2026).
+     */
+    public function estEps(): bool
+    {
+        return mb_strtoupper(trim((string) $this->code)) === 'EPS';
+    }
+
     /** @param  Builder<Matiere>  $requete */
     public function scopeActives(Builder $requete): void
     {

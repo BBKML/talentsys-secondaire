@@ -11,6 +11,7 @@
 | D3 | La publication arrête d'elle-même la version en vigueur la veille de la nouvelle (§ 5.1 étape 5). | Auparavant, le censeur devait d'abord fixer la date de fin de l'ancienne version à la main. |
 | D4 | Le contrôle P1 (heures manquantes) porte sur les classes qui ont au moins un cours dans la version publiée. | Une classe écartée du calcul n'a aucun cours : elle est signalée par le rapport de génération. |
 | D5 | Jeu d'essai de performance : deux terrains (pour 3 et pour 2 classes) au lieu d'un seul. | Avec un seul terrain, les blocs d'EPS de 2 h de 48 classes ne tiennent pas dans la semaine (voir [performances-edt.md](performances-edt.md)). |
+| D6 | **EPS (22/12/2026, demande du responsable)** : une seule séance par semaine, de tout le volume (2 h ou plus), d'office ; jamais dans une salle de classe (terrain d'EPS, salle polyvalente ou sans salle), au calcul comme à la main ; sans terrain déclaré, sans salle au lieu de bloquer. Moment « Aux heures fraîches » et règle C9, très importante par défaut : fin d'après-midi, puis tôt le matin, puis le reste de la matinée, le début d'après-midi en dernier. | En Côte d'Ivoire, l'EPS se fait sur les terrains de sport, hors des heures chaudes ; une préférence et non une obligation, car le temps disponible aux bons moments ne suffit pas toujours (terrains, professeurs d'EPS, double vacation). |
 
 | Version | Date | Contenu |
 |---|---|---|
@@ -328,9 +329,10 @@ Ces garanties sont testées par CA-EDT-12, CA-EDT-14 et CA-EDT-24.
 | C3 | Les séances d'une matière sont réparties sur la semaine | importante |
 | C4 | Peu de trous pour les enseignants ; les indisponibilités « à éviter » sont respectées | importante |
 | C5 | Journée préférée de 6 h au plus, pour une classe et pour un enseignant (valeurs réglables) | importante |
-| C6 | EPS tôt le matin ou en fin d'après-midi | importante |
+| C6 | Moment préféré des matières (le matin, l'après-midi, en bords de demi-journée) | importante |
 | C7 | Matières à fort coefficient plutôt le matin | peu importante |
 | C8 | Modification exceptionnelle : garder les places actuelles des classes recalculées | très importante |
+| C9 | EPS aux heures fraîches : fin d'après-midi, puis tôt le matin, puis le reste de la matinée (D6) | très importante |
 
 ### 5.4 Règles des matières (D-EDT-11)
 
@@ -341,10 +343,10 @@ Les règles sont rangées sur les lignes du programme (M4). Le censeur peut les 
 | Découpage | séances d'1 h ; 2 h possibles ; 2 h obligatoires ; découpage précis (2 + 2 + 1…) | séances d'1 h |
 | Heures au plus par jour | 1 à 4 | 2 |
 | Type de salle exigé | aucun ou un type | aucun |
-| Moment préféré | indifférent, matin, après-midi, bords de journée | indifférent |
+| Moment préféré | indifférent, matin, après-midi, bords de journée, heures fraîches (D6) | indifférent |
 
 **Propositions affichées, à appliquer ou non par le censeur** :
-- EPS : 2 h obligatoires, sur le terrain, en bords de journée ;
+- EPS : plus de proposition, ses règles sont fixes (D6) : une seule séance par semaine, de tout le volume, sur un terrain ou en plein air, aux heures fraîches sauf autre moment choisi ;
 - SVT et physique-chimie : 2 h possibles, en laboratoire.
 
 Ce sont des **règles d'organisation, pas des volumes** : rien n'est présenté comme officiel. L'obligation des 2 h ne s'applique pas si le volume est impair ou si aucune salle du type exigé n'existe. Le diagnostic le dit.

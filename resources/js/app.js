@@ -409,6 +409,59 @@ window.Alpine = Alpine
     }))
 }
 
+// Tout cocher / tout décocher (demande du 23/12/2026, composant x-ui.tout-cocher) : les cases actives de la zone
+// [data-cases] la plus proche (ou celles du sélecteur donné), cliquées une à une comme par la personne : wire:model,
+// wire:click et x-model suivent, et Livewire envoie le tout en une requête.
+// La case d'en-tête d'un tableau dit l'état des lignes : toutes cochées, une partie (à moitié), aucune.
+window.Alpine.data('toutCocher', (selecteur = 'input[type="checkbox"]') => ({
+    tout: false,
+    partiel: false,
+    init() {
+        this.zone = this.$el.closest('[data-cases]')
+        this.zone?.addEventListener('change', () => this.recalculer())
+        this.recalculer()
+    },
+    cases() {
+        return this.zone ? [...this.zone.querySelectorAll(selecteur)].filter((c) => c.type === 'checkbox' && !c.disabled && !c.hasAttribute('data-tout-cocher')) : []
+    },
+    recalculer() {
+        this.$nextTick(() => {
+            const cases = this.cases()
+            const cochees = cases.filter((c) => c.checked).length
+            this.tout = cases.length > 0 && cochees === cases.length
+            this.partiel = cochees > 0 && cochees < cases.length
+        })
+    },
+    cocher(etat) {
+        this.cases().forEach((c) => {
+            if (c.checked !== etat) c.click()
+        })
+        this.recalculer()
+    },
+}))
+// Après chaque mise à jour d'un écran Livewire, les cases d'en-tête relisent l'état des lignes.
+Livewire.hook('morphed', () => setTimeout(() => window.dispatchEvent(new CustomEvent('cases-recalculer')), 0))
+
+// Grille de correction d'une rédaction (lot 3 du 23/12/2026) : cocher un critère met dans « Points » la
+// somme des critères cochés (en centièmes, sans erreur d'arrondi), que l'enseignant peut ensuite changer.
+window.Alpine.data('grilleDeCorrection', (question) => ({
+    additionner() {
+        let centiemes = 0
+        this.$el.querySelectorAll('input[data-points]:checked').forEach((c) => {
+            centiemes += Math.round(parseFloat(c.dataset.points) * 100)
+        })
+        this.$wire.set('pointsDonnes.' + question, String(centiemes / 100).replace('.', ','), false)
+    },
+}))
+
+// Commentaires en un clic : le commentaire choisi s'ajoute à la suite de ce qui est déjà écrit.
+window.Alpine.data('commentairesProposes', (question) => ({
+    ajouter(texte) {
+        const actuel = String(this.$wire.get('commentaires.' + question) ?? '').trim()
+        this.$wire.set('commentaires.' + question, actuel === '' ? texte : actuel + ' ' + texte, false)
+    },
+}))
+
 // Lecteur PDF de la bibliothèque : PDF.js n'est téléchargé qu'à l'ouverture d'un PDF.
 window.Alpine.data('lecteurPdf', () => ({
     arreter: null,

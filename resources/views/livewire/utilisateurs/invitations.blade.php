@@ -51,8 +51,8 @@
             <form wire:submit="creerComptes" class="flex flex-col gap-4 px-5 pt-1 pb-5">
                 <p class="text-courant text-texte-2">{{ $sansCompte->count() }} membre(s) du personnel en poste n'ont pas encore de compte. Le rôle est proposé selon la fonction : vérifiez-le avant de créer. Ceux qui ont une adresse e-mail reçoivent une invitation.</p>
                 <div class="overflow-x-auto">
-                    <table class="tableau">
-                        <thead><tr><th class="w-10"><span class="sr-only">Créer</span></th><th>Nom</th><th>Fonction</th><th>Contact</th><th>Rôle du compte</th></tr></thead>
+                    <table class="tableau" data-cases>
+                        <thead><tr><th class="w-10"><x-ui.tout-cocher variante="case" :nombre="$sansCompte->count()" /></th><th>Nom</th><th>Fonction</th><th>Contact</th><th>Rôle du compte</th></tr></thead>
                         <tbody>
                             @foreach ($sansCompte as $ligne)
                                 <tr wire:key="sans-compte-{{ $ligne['personnel']->id }}">

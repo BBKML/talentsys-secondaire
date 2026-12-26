@@ -226,8 +226,9 @@ final class ModerationForum
 
     /**
      * Qui prévenir d'un signalement : pour une classe ou ses parents, son professeur principal, son
-     * éducateur et la vie scolaire ; pour un club, son encadreur et la vie scolaire ; pour un groupe libre,
-     * ses modérateurs ; à défaut (et pour les autres groupes), l'administration du forum.
+     * éducateur et la vie scolaire ; pour un niveau ou ses parents (lot 5), les professeurs principaux et
+     * éducateurs de ses classes et la vie scolaire ; pour un club, son encadreur et la vie scolaire ; pour
+     * un groupe libre, ses modérateurs ; à défaut (et pour les autres groupes), l'administration du forum.
      *
      * @return Collection<int, User>
      */
@@ -236,6 +237,11 @@ final class ModerationForum
         $comptes = new Collection;
         if (in_array($groupe->type, [GroupeForum::CLASSE, GroupeForum::PARENTS], true) && $groupe->classe !== null) {
             $personnels = array_filter([$groupe->classe->professeur_principal_id, $groupe->classe->educateur_id]);
+            $comptes = User::query()->whereIn('personnel_id', $personnels)->where('actif', true)->get()
+                ->merge($this->groupes->titulairesDuDroit('forum.moderer', $groupe->entite_id));
+        } elseif (in_array($groupe->type, [GroupeForum::NIVEAU, GroupeForum::PARENTS_NIVEAU], true)) {
+            $classes = $this->groupes->classesDuNiveau($groupe);
+            $personnels = array_filter([...$classes->pluck('professeur_principal_id')->all(), ...$classes->pluck('educateur_id')->all()]);
             $comptes = User::query()->whereIn('personnel_id', $personnels)->where('actif', true)->get()
                 ->merge($this->groupes->titulairesDuDroit('forum.moderer', $groupe->entite_id));
         } elseif ($groupe->type === GroupeForum::CLUB && $groupe->club !== null) {

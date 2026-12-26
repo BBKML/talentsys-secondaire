@@ -5,6 +5,10 @@ namespace Tests;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Comptes\Services\CodeTemporel;
 use App\Domaine\Comptes\Services\DoubleAuthentification;
+use App\Domaine\Eleves\Modeles\Inscription;
+use App\Domaine\Finances\Enums\EtatEcheance;
+use App\Domaine\Finances\Enums\NatureFrais;
+use App\Domaine\Finances\Modeles\Echeance;
 use App\Domaine\Finances\Modeles\TypeFrais;
 use App\Domaine\Finances\Services\Tarifs;
 use App\Domaine\Pedagogie\Services\ChargeurReferentiels;
@@ -151,6 +155,19 @@ abstract class FeatureTestCase extends TestCase
             $tarifs->enregistrer($annee, TypeFrais::query()->where('code', 'INS')->firstOrFail(), [['montant' => $inscription]]);
             $tarifs->enregistrer($annee, TypeFrais::query()->where('code', 'SCO')->firstOrFail(), [['montant' => $scolarite]]);
         });
+    }
+
+    /**
+     * Frais d'inscription marqué payé, sans passer par la caisse : l'inscription est confirmée
+     * (décision du 25/12/2026). Pour les tests qui ne portent pas sur l'encaissement.
+     */
+    protected function payerFraisInscription(Inscription $inscription): void
+    {
+        app(EntiteCourante::class)->pour($inscription->entite_id, fn () => Echeance::query()
+            ->whereHas('obligation', fn ($obligation) => $obligation->where('inscription_id', $inscription->id)
+                ->whereHas('typeFrais', fn ($type) => $type->where('nature', NatureFrais::Inscription)))
+            ->get()
+            ->each(fn (Echeance $echeance) => $echeance->update(['montant_regle' => $echeance->montant - $echeance->montant_annule, 'etat' => EtatEcheance::Soldee])));
     }
 
     /** Année scolaire créée, et activée si demandé, par le service (périodes comprises). */

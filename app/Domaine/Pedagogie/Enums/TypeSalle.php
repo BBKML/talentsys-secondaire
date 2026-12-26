@@ -33,6 +33,12 @@ enum TypeSalle: string
         return $this !== self::Classe;
     }
 
+    /** Une salle où l'EPS peut avoir lieu : un terrain ou une salle polyvalente, jamais une salle de cours. */
+    public function accueilleEps(): bool
+    {
+        return $this === self::TerrainEps || $this === self::Polyvalente;
+    }
+
     /** @return array<string, string> */
     public static function choix(): array
     {

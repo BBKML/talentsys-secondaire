@@ -8,6 +8,7 @@ enum MomentPrefere: string
     case Matin = 'matin';
     case ApresMidi = 'apres_midi';
     case Bords = 'bords';
+    case Frais = 'frais';
 
     public function libelle(): string
     {
@@ -15,6 +16,7 @@ enum MomentPrefere: string
             self::Matin => 'Le matin',
             self::ApresMidi => 'L’après-midi',
             self::Bords => 'En début ou en fin de demi-journée',
+            self::Frais => 'Aux heures fraîches (fin d’après-midi, puis tôt le matin)',
         };
     }
 }

@@ -50,6 +50,8 @@ class AideIntegreeTest extends FeatureTestCase
         $this->assertStringContainsString('Tenir la caisse', $html);
         $this->assertStringContainsString('Ouvrez la session de caisse avec le fonds de caisse.', $html);
         $this->assertStringContainsString('aria-label="Fermer"', $html);
+        // Les guillemets gardent leur mot : jamais seuls en début de ligne (D-09).
+        $this->assertStringContainsString("cliquez sur «\u{00A0}Inscrire\u{00A0}».", Blade::render('<x-ui.en-tete titre="Inscription" aide="inscription" />'));
         $this->assertStringContainsString('x-on:keydown.escape.window="aideOuverte = false"', $html);
         $this->assertStringNotContainsString('Comment faire ?', Blade::render('<x-ui.en-tete titre="Caisse" />'));
     }
@@ -62,7 +64,7 @@ class AideIntegreeTest extends FeatureTestCase
 
         $this->connecterAvec($entite, 'secretaire');
         $this->get(route('inscriptions.nouvelle'))->assertOk()->assertSee('Comment faire ?')
-            ->assertSee('Recherchez d’abord l’élève : il était peut-être déjà inscrit l’an passé.');
+            ->assertSee("Recherchez d’abord l’élève\u{00A0}: il était peut-être déjà inscrit l’an passé.");
 
         $this->connecterAvec($entite, 'caissier');
         $this->get(route('caisse'))->assertOk()->assertSee('Comment faire ?')->assertSee('Tenir la caisse');

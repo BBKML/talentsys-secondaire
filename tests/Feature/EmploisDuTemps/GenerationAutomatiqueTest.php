@@ -25,13 +25,16 @@ use App\Domaine\Portail\Services\Portail;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Services\EntiteCourante;
 use App\Domaine\Socle\Services\Parametres;
+use App\Domaine\Socle\Services\SurveillanceTaches;
 use App\Domaine\VieScolaire\Services\Appels;
 use App\Livewire\EmploisDuTemps\Calcul;
+use App\Livewire\EmploisDuTemps\Calculateur;
 use App\Livewire\EmploisDuTemps\Grille;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
+use Livewire\Mechanisms\HandleRequests\HandleRequests;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\Feature\Evaluations\EvaluationsTestCase;
 
@@ -575,6 +578,82 @@ class GenerationAutomatiqueTest extends EvaluationsTestCase
         $this->assertTrue(DB::table('journal_audit')->where('action', 'edt_gen_abandon')->exists());
         $this->refus(fn () => $this->generations->abandonner($generation->fresh(), $this->censeur), 'déjà close');
         $this->refus(fn () => $this->generations->lancer([], $this->entite->id, $this->professeur), 'Votre rôle');
+    }
+
+    // ── 22/12/2026 : le calcul avance avec l'écran ouvert, sans tâche planifiée ──
+
+    public function test_l_ecran_ouvert_fait_avancer_le_calcul_sans_tache_planifiee(): void
+    {
+        config(['talensys.edt.tranche_ecran_secondes' => 0]);
+        Queue::fake();
+        $generation = $this->lancer();
+        $this->connecter($this->censeur, $this->entite);
+        // Aucun ouvrier de file : l'écran porte le calcul, à toutes les étapes, et dit de rester ouvert.
+        // (Le nom d'un composant inclus n'est écrit qu'au premier affichage, ici à l'étape Préparation.)
+        Livewire::test(Calcul::class)->assertSet('etape', 'preparation')->assertSeeLivewire(Calculateur::class)
+            ->set('etape', 'generation')->assertSee('Démarrage du calcul')->assertSee('Le calcul avance tant que cet écran est ouvert')
+            ->assertDontSee('Vous pouvez quitter cet écran')->assertDontSee('tâche planifiée');
+
+        $ecran = Livewire::test(Calculateur::class, ['generationId' => $generation->id]);
+        $ecran->call('avancer')->assertReturned(true);
+        $this->assertSame(1, $generation->fresh()->tranche);
+        for ($n = 0; $n < 500 && $generation->fresh()->estEnCours(); $n++) {
+            $ecran->call('avancer');
+        }
+        $ecran->assertReturned(false);
+        $generation->refresh();
+        $this->assertSame(Generation::TERMINEE, $generation->statut);
+        $this->assertSame(10, $generation->emploiProduit->cours()->count());
+        // Les tranches de l'écran ne remplissent pas la file : seule celle du lancement y est.
+        Queue::assertPushed(TrancheGeneration::class, 1);
+        Livewire::test(Calcul::class)->assertDontSeeLivewire(Calculateur::class);
+    }
+
+    public function test_calculateur_arret_droits_et_ecran_quittable_avec_un_ouvrier(): void
+    {
+        config(['talensys.edt.tranche_ecran_secondes' => 0]);
+        Queue::fake();
+        $generation = $this->lancer();
+        $this->connecter($this->censeur, $this->entite);
+        // Un ouvrier traite la file (tâche planifiée en place) : l'écran peut être quitté.
+        config(['queue.default' => 'database']);
+        app(SurveillanceTaches::class)->battementFile();
+        Livewire::test(Calcul::class)->set('etape', 'generation')->assertSee('Vous pouvez quitter cet écran')
+            ->assertDontSee('Le calcul avance tant que cet écran est ouvert');
+
+        // « Arrêter » : la tranche suivante demandée par l'écran termine avec le meilleur résultat.
+        $this->generations->arreter($generation, $this->censeur);
+        Livewire::test(Calculateur::class, ['generationId' => $generation->id])->call('avancer')->assertReturned(false);
+        $generation->refresh();
+        $this->assertSame(Generation::TERMINEE, $generation->statut);
+        $this->assertTrue($generation->rapport['arretee']);
+
+        $this->connecter($this->professeur, $this->entite);
+        Livewire::test(Calculateur::class, ['generationId' => $generation->id])->assertForbidden();
+    }
+
+    public function test_le_calculateur_par_la_vraie_requete(): void
+    {
+        config(['talensys.edt.tranche_ecran_secondes' => 0]);
+        Queue::fake();
+        $generation = $this->lancer();
+        $this->actingAs($this->censeur)->withSession(['entite_id' => $this->entite->id]);
+        $page = $this->get(route('emplois-du-temps', ['vue' => 'generation']))->assertOk()->getContent();
+        $snapshot = collect(preg_match_all('/wire:snapshot="([^"]+)"/', (string) $page, $trouves) ? $trouves[1] : [])
+            ->map(fn (string $brut) => html_entity_decode($brut, ENT_QUOTES))
+            ->first(fn (string $json) => (json_decode($json, true)['memo']['name'] ?? null) === 'emplois-du-temps.calculateur');
+        $this->assertNotNull($snapshot, 'Le calculateur n’est pas dans la page.');
+
+        // Nouvelle requête, comme sur un vrai serveur : Livewire rejoue les middlewares de la page.
+        Livewire::flushState();
+        $this->app->forgetScopedInstances();
+        app(PermissionRegistrar::class)->setPermissionsTeamId(null);
+        $this->actingAs($this->censeur->fresh())->withSession(['entite_id' => $this->entite->id]);
+        $reponse = $this->withHeader('X-Livewire', 'true')->postJson(app(HandleRequests::class)->getUpdateUri(), ['components' => [
+            ['snapshot' => $snapshot, 'updates' => [], 'calls' => [['path' => '', 'method' => 'avancer', 'params' => []]]],
+        ]])->assertOk();
+        $this->assertSame([true], $reponse->json('components.0.effects.returns'));
+        $this->assertSame(1, $generation->fresh()->tranche);
     }
 
     // ── CA-EDT-21 : écran et droits ────────────────────────────

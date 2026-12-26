@@ -347,10 +347,10 @@ async function boursiers(navigateur, mdp) {
     ] });
     // Bourses (comptable ou secrétaire)
     await ouvrir(page, '/bourses');
-    const enregistrer = bouton(main, 'Enregistrer une bourse');
+    const enregistrer = bouton(main, 'Attribuer une bourse');
     await capturer(page, `${P}/2-07-4.png`, { zone: ENTETE, defiler: false, marques: [
-        { cible: page.locator('aside nav').getByRole('link', { name: 'Bourses' }), n: 6 },
-        { cible: enregistrer, n: 7, pastille: 'haut' },
+        { cible: page.locator('aside nav').getByRole('link', { name: 'Bourses' }), n: null },
+        { cible: enregistrer, n: 10, pastille: 'haut' },
     ] });
     await enregistrer.click();
     await attendre(page, 600);
@@ -358,18 +358,19 @@ async function boursiers(navigateur, mdp) {
     await id(b, 'saisie.classe').selectOption({ label: '6e 1' });
     await attendre(page, 1000);
     await id(b, 'saisie.inscription').selectOption({ index: 1 });
-    await id(b, 'saisie.type').selectOption({ index: 0 });
+    // Le secrétaire ne voit que les bourses versées aux familles : la première est « Bourse entière de l'État ».
+    await id(b, 'saisie.choix').selectOption({ index: 0 });
     await attendre(page, 600);
     await id(b, 'saisie.montant').fill('36000');
     await id(b, 'saisie.versement_attendu_le').fill('2027-01-15');
     await attendre(page, 400);
     await capturer(page, `${P}/2-07-5.png`, { zone: b, marge: 0, defiler: false, marques: [
-        { cible: id(b, 'saisie.classe'), n: 8, pastille: 'haut' },
-        { cible: id(b, 'saisie.type'), n: 9, pastille: 'haut' },
-        { cible: id(b, 'saisie.montant'), n: 10, pastille: 'haut' },
-        { cible: bouton(b, 'Enregistrer'), n: 11, pastille: 'haut' },
+        { cible: id(b, 'saisie.classe'), n: 11, pastille: 'haut' },
+        { cible: id(b, 'saisie.choix'), n: 12, pastille: 'haut' },
+        { cible: id(b, 'saisie.montant'), n: null, pastille: 'haut' },
+        { cible: bouton(b, 'Attribuer la bourse'), n: 13, pastille: 'haut' },
     ] });
-    await bouton(b, 'Enregistrer').click();
+    await bouton(b, 'Attribuer la bourse').click();
     await attendre(page, 1200);
     await sansMessages(page);
     await capturer(page, `${P}/2-07-resultat.png`, { zone: { x: 280, y: 64, width: 1086, height: 460 }, defiler: false });
@@ -518,57 +519,58 @@ async function caisse(navigateur, mdp) {
 /** Fenêtre de confirmation (x-ui.confirmation) actuellement ouverte. */
 const confirmation = (page) => page.getByRole('alertdialog').or(page.getByRole('dialog')).last();
 
-// 2-11 Ouvrir les comptes du portail des familles ---------------------------------------------------------
+// 2-11 Ouvrir le portail des familles (25/12/2026 : plus de page « Comptes du portail ») ---------------------
 async function portail(navigateur, mdp) {
-    const page = await session(navigateur, 'secretaire', mdp, '/comptes-portail');
+    // Après un import : classe par classe, sur l'écran d'import (coupons des élèves, liens des parents).
+    const page = await session(navigateur, 'secretaire', mdp, '/inscriptions/import');
     const main = page.locator('main');
-    const ongletEleves = bouton(main, 'Élèves');
-    await capturer(page, `${P}/2-11-1.png`, { zone: ENTETE, defiler: false, marques: [
-        { cible: bouton(main, 'Parents'), n: 1, pastille: 'haut' },
-        { cible: main.getByText(/n’ont pas d’adresse e-mail/).first(), n: 2, pastille: 'gauche' },
+    const cadre = section(page, 'Portail à ouvrir');
+    const ligne = cadre.locator('tr', { hasText: '6e 1' }).first();
+    const ouvrirClasse = bouton(ligne, 'Ouvrir le portail');
+    await capturer(page, `${P}/2-11-1.png`, { zone: cadre, marques: [
+        { cible: ligne.locator('td').first(), n: 1, pastille: 'gauche' },
+        { cible: ouvrirClasse, n: 2, pastille: 'haut' },
     ] });
-    // Élèves : codes imprimés par classe
-    await ongletEleves.click();
-    await attendre(page, 800);
-    await id(main, 'classe').last().selectOption({ label: '6e 1' });
-    await attendre(page, 1200);
-    const ouvrirCodes = bouton(main, 'Ouvrir et imprimer les codes');
-    await capturer(page, `${P}/2-11-2.png`, { zone: { x: 280, y: 64, width: 1086, height: 560 }, defiler: false, marques: [
-        { cible: ongletEleves, n: 3, pastille: 'haut' },
-        { cible: id(main, 'classe').last(), n: 4, pastille: 'haut' },
-        { cible: ouvrirCodes, n: 5, pastille: 'haut' },
-    ] });
-    await ouvrirCodes.click();
+    await ouvrirClasse.click();
     await attendre(page, 600);
     const c = confirmation(page);
-    await capturer(page, `${P}/2-11-3.png`, { zone: c, marge: 16, defiler: false, marques: [
-        { cible: bouton(c, 'Ouvrir et imprimer les codes'), n: 6, pastille: 'haut' },
+    await capturer(page, `${P}/2-11-2.png`, { zone: c, marge: 16, defiler: false, marques: [
+        { cible: bouton(c, 'Ouvrir et télécharger les coupons'), n: 3, pastille: 'haut' },
     ] });
     const [telechargement] = await Promise.all([
         page.waitForEvent('download', { timeout: 90000 }).catch(() => null),
-        bouton(c, 'Ouvrir et imprimer les codes').click(),
+        bouton(c, 'Ouvrir et télécharger les coupons').click(),
     ]);
     if (telechargement) await telechargement.cancel().catch(() => {});
-    await main.getByText('Code remis').first().waitFor({ timeout: 60000 });
-    await attendre(page, 1200);
+    await attendre(page, 1500);
     await sansMessages(page);
-    await capturer(page, `${P}/2-11-4.png`, { zone: { x: 280, y: 64, width: 1086, height: 560 }, defiler: false });
-    // Parents sans e-mail : depuis la fiche de l'élève, onglet Responsables
+    // Fiche de l'élève, onglet Responsables : son propre accès, puis le parent sans e-mail
     await ficheDuPremierEleve(page, '6e 1');
     await bouton(main, 'Responsables').click();
     await attendre(page, 800);
-    const ouvrirAcces = bouton(main, 'Ouvrir le portail');
-    await capturer(page, `${P}/2-11-5.png`, { zone: section(page, 'Responsables'), marques: [
-        { cible: bouton(main, 'Responsables'), n: 7, pastille: 'haut' },
-        { cible: ouvrirAcces, n: 8, pastille: 'haut' },
+    const portailEleve = section(page, 'Portail de l’élève');
+    await capturer(page, `${P}/2-11-3.png`, { zone: portailEleve, marques: [
+        { cible: bouton(portailEleve, 'Nouveau code'), n: 4, pastille: 'haut' },
+    ] });
+    const responsables = section(page, 'Responsables');
+    const ouvrirAcces = bouton(responsables, 'Ouvrir le portail');
+    await capturer(page, `${P}/2-11-5.png`, { zone: responsables, marques: [
+        { cible: ouvrirAcces, n: 6, pastille: 'haut' },
     ] });
     await ouvrirAcces.click();
     await attendre(page, 600);
     await bouton(confirmation(page), 'Ouvrir l’accès').click();
     await attendre(page, 1500);
     await sansMessages(page);
-    await capturer(page, `${P}/2-11-resultat.png`, { zone: section(page, 'Responsables'), masques: ['main strong.font-mono'], marques: [
+    await capturer(page, `${P}/2-11-resultat.png`, { zone: responsables, masques: ['main strong.font-mono'], marques: [
         { cible: main.getByText('Remettez à').first().locator('xpath=ancestor::div[1]'), n: null, pastille: 'gauche' },
+    ] });
+    // Familles non réinscrites : en bas de l'écran Réinscriptions
+    await ouvrir(page, '/inscriptions/reinscriptions');
+    const fermeture = section(page, 'Portail des familles non réinscrites');
+    await fermeture.scrollIntoViewIfNeeded();
+    await capturer(page, `${P}/2-11-4.png`, { zone: fermeture, marques: [
+        { cible: id(fermeture, 'dateLimite'), n: 7, pastille: 'haut' },
     ] });
     await page.context().close();
 }

@@ -3,6 +3,7 @@
 namespace App\Domaine\Elearning\Services;
 
 use App\Domaine\CahierTextes\Modeles\Chapitre;
+use App\Domaine\CahierTextes\Services\CahierTextes;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Elearning\Modeles\Cours;
 use App\Domaine\Elearning\Modeles\Exercice;
@@ -13,6 +14,7 @@ use App\Domaine\Evaluations\Services\Evaluations;
 use App\Domaine\Pedagogie\Modeles\Affectation;
 use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Pedagogie\Modeles\Matiere;
+use App\Domaine\Pedagogie\Modeles\Niveau;
 use App\Domaine\Pedagogie\Modeles\Programme;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
@@ -23,8 +25,10 @@ use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection as Liste;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -34,6 +38,9 @@ use Throwable;
  * (FichierLisible). Le censeur et le directeur suivent tout (elearning.suivre), sans modifier.
  * Demande du 18/12/2026 : l'administration (ou tout rôle qui reçoit « elearning.gerer ») publie et
  * gère les contenus de toutes les classes et de toutes les matières, sans fiche du personnel.
+ * Présentation du 23/12/2026 (d'après les modules de TalentSys Supérieur) : la leçon de la progression
+ * est la porte d'entrée. Elle réunit ses cours (« Cours 1 », « Cours 2 »… au fil des séances), ses
+ * exercices et son interrogation ; un nouveau cours s'ajoute à une leçon depuis la leçon même.
  */
 final class CoursEnLigne
 {
@@ -42,6 +49,7 @@ final class CoursEnLigne
     public function __construct(
         private readonly EntiteCourante $entiteCourante,
         private readonly Evaluations $evaluations,
+        private readonly CahierTextes $cahierTextes,
     ) {}
 
     /**
@@ -90,8 +98,151 @@ final class CoursEnLigne
     }
 
     /**
+     * La leçon choisie, vérifiée dans la progression du niveau et de la matière ; null si aucune.
+     *
+     * @param  array{matiere_id: int, niveau_id: int}  $choix
+     */
+    public function leconVerifiee(AnneeScolaire $annee, array $choix, mixed $id): ?Chapitre
+    {
+        $id = is_numeric($id) ? (int) $id : 0;
+
+        return $id > 0
+            ? Chapitre::query()->where('annee_scolaire_id', $annee->id)->where('niveau_id', $choix['niveau_id'])->where('matiere_id', $choix['matiere_id'])->find($id)
+                ?? throw new RegleMetierException('Cette leçon n’est pas dans la progression de ce niveau et de cette matière.')
+            : null;
+    }
+
+    /**
+     * « Nouvelle leçon » (politique du 24/12/2026) : on crée d'abord la leçon, à la fin de la progression du niveau
+     * et de la matière (le cahier de textes la retrouve) ; on y entre ensuite pour lui ajouter ses cours avec
+     * « Ajouter un cours ». Une leçon qui porte déjà ce titre dans la progression ne se crée pas deux fois.
+     */
+    public function creerLecon(User $auteur, mixed $groupe, mixed $titre, mixed $theme = null): Chapitre
+    {
+        $this->exigerPublication($auteur);
+        if (! $this->peutCreerLecon($auteur)) {
+            throw new RegleMetierException('Votre rôle ne permet pas d’ajouter une leçon à la progression.');
+        }
+        $annee = AnneeScolaire::active() ?? throw new RegleMetierException('Aucune année scolaire n’est ouverte.');
+        $trouve = collect($this->groupesDe($auteur))->firstWhere('cle', (string) $groupe)
+            ?? throw new RegleMetierException('Choisissez une de vos matières et son niveau.');
+        $titre = trim((string) preg_replace('/\s+/u', ' ', is_string($titre) ? $titre : ''));
+        $deja = $titre === '' ? null : $this->cahierTextes->progression($annee->id, $trouve['niveau_id'], $trouve['matiere_id'])
+            ->first(fn (Chapitre $c) => self::comparable($c->titre) === self::comparable($titre));
+        if ($deja !== null) {
+            throw new RegleMetierException('La leçon '.$deja->ordre.' porte déjà ce titre : ouvrez-la dans la liste pour lui ajouter ses cours.');
+        }
+
+        return $this->cahierTextes->ajouterChapitre(['niveau_id' => $trouve['niveau_id'], 'matiere_id' => $trouve['matiere_id'],
+            'titre' => $titre, 'theme' => is_string($theme) ? $theme : ''], $this->entiteCourante->pourSaisie(), $auteur, $this->gereTout($auteur));
+    }
+
+    /**
+     * Ajouter une leçon à la progression depuis les cours en ligne : qui tient la progression (enseignant, super
+     * administrateur), ou qui gère l'e-learning de tout l'établissement (il y met des cours pour toutes les classes).
+     */
+    public function peutCreerLecon(User $utilisateur): bool
+    {
+        return $this->peutPublier($utilisateur) && ($utilisateur->can('progressions.modifier') || $this->gereTout($utilisateur));
+    }
+
+    /**
+     * La liste « Cours » d'une matière, rangée par leçon (demande du 23/12/2026) : chaque leçon de la progression
+     * avec ses cours, dans l'ordre où ils ont été créés, chacun suivi de ses exercices et interrogations ; puis
+     * ceux qui valent pour toute la leçon. Les cours sans leçon d'un niveau, et les exercices qui ne sont ni
+     * d'une leçon ni d'un cours, forment le bloc « Autres cours ». Les devoirs ont leur onglet : ils n'y sont pas.
+     * Les leçons de $chapitres y sont aussi sans cours (24/12/2026) : on crée la leçon, puis ses cours dedans.
+     *
+     * @param  Collection<int, Cours>  $cours  avec leur leçon et leur niveau
+     * @param  iterable<Exercice>  $exercices  ceux de la même matière, visibles dans l'écran
+     * @param  iterable<Chapitre>  $chapitres  les leçons de la progression à montrer même vides, avec leur niveau
+     * @return list<array{cle: string, chapitre: ?Chapitre, niveau: string, cours: list<array{cours: Cours, exercices: Liste<int, Exercice>}>, exercices: Liste<int, Exercice>}>
+     */
+    public function parLecon(Collection $cours, iterable $exercices, iterable $chapitres = []): array
+    {
+        $lecons = [];
+        $placeDuCours = [];
+        $ouvrir = function (string $cle, ?Chapitre $chapitre, Niveau $niveau) use (&$lecons): void {
+            $lecons[$cle] ??= ['cle' => $cle, 'chapitre' => $chapitre, 'niveau' => $niveau->libelle,
+                'rang' => [$niveau->ordre, $chapitre !== null ? 0 : 1, $chapitre->ordre ?? 0],
+                'cours' => [], 'exercices' => collect()];
+        };
+        foreach ($cours->sortBy('id') as $ligne) {
+            $cle = $ligne->chapitre_id !== null ? 'lecon-'.$ligne->chapitre_id : 'hors-'.$ligne->niveau_id;
+            $ouvrir($cle, $ligne->chapitre, $ligne->niveau);
+            $placeDuCours[$ligne->id] = [$cle, count($lecons[$cle]['cours'])];
+            $lecons[$cle]['cours'][] = ['cours' => $ligne, 'exercices' => collect()];
+        }
+        foreach ($exercices as $exercice) {
+            if ($exercice->nature === Exercice::DEVOIR) {
+                continue;
+            }
+            if (isset($placeDuCours[$exercice->cours_id ?? 0])) {
+                [$cle, $rang] = $placeDuCours[$exercice->cours_id];
+                $lecons[$cle]['cours'][$rang]['exercices']->push($exercice);
+
+                continue;
+            }
+            $cle = $exercice->chapitre_id !== null ? 'lecon-'.$exercice->chapitre_id : 'hors-'.$exercice->niveau_id;
+            $ouvrir($cle, $exercice->chapitre, $exercice->niveau);
+            $lecons[$cle]['exercices']->push($exercice);
+        }
+        foreach ($chapitres as $chapitre) {
+            $ouvrir('lecon-'.$chapitre->id, $chapitre, $chapitre->niveau);
+        }
+        // Par niveau : les leçons dans l'ordre du programme, puis les autres cours.
+        uasort($lecons, fn (array $a, array $b) => $a['rang'] <=> $b['rang']);
+
+        return array_values(array_map(fn (array $lecon) => array_diff_key($lecon, ['rang' => 0]), $lecons));
+    }
+
+    /**
+     * Les cours de la même leçon, dans l'ordre (le cours seul s'il n'a pas de leçon) : « Cours 2 sur 3 »,
+     * précédent et suivant. $visibles : les cours que la personne peut ouvrir (écran ou portail).
+     *
+     * @param  Builder<Cours>  $visibles
+     * @return Liste<int, Cours>
+     */
+    public function coursDeLaLecon(Cours $cours, Builder $visibles): Liste
+    {
+        return $cours->chapitre_id === null ? collect([$cours])
+            // Seuls le titre et le rang servent : sans les relations que chargent l'écran et le portail.
+            : $visibles->setEagerLoads([])->where('chapitre_id', $cours->chapitre_id)->orderBy('id')->get()->toBase();
+    }
+
+    /**
+     * Les cours en ligne de la même leçon, pour la classe de l'élève.
+     *
+     * @return Liste<int, Cours>
+     */
+    public function coursDeLaLeconPourEleve(Cours $cours, Inscription $inscription): Liste
+    {
+        return $this->coursDeLaLecon($cours, $this->deLaClasse($inscription));
+    }
+
+    /**
+     * Le rang du cours dans sa leçon, pour ces classes : son titre par défaut (« Cours 2 »).
+     *
+     * @param  list<int>  $classes
+     */
+    private function rangDansLaLecon(?Chapitre $chapitre, array $classes, ?Cours $cours): int
+    {
+        if ($chapitre === null) {
+            return 1;
+        }
+
+        return Cours::query()->where('chapitre_id', $chapitre->id)
+            ->whereHas('classes', fn (Builder $c) => $c->whereIn('classes.id', $classes))
+            ->when($cours, fn (Builder $q) => $q->where('id', '<', $cours->id))
+            ->count() + 1;
+    }
+
+    /**
      * Crée ou modifie un cours : un texte et des supports (demande du 18/12/2026 : PDF, vidéo, son,
      * image, texte et liens pour une même leçon, dix au plus), l'un au moins.
+     *
+     * Avec une leçon, le titre est facultatif : « Cours 2 » pour le deuxième cours de la leçon dans ces classes.
+     * La leçon se crée d'abord (creerLecon, 24/12/2026) : un cours entre dans une leçon qui existe.
      *
      * @param  array<string, mixed>  $donnees  groupe (« matière-niveau »), classes, chapitre_id, titre, contenu,
      *                                         liens (liste de {lien, titre}), titres_fichiers (rang du fichier => titre),
@@ -107,18 +258,15 @@ final class CoursEnLigne
         }
         $annee = AnneeScolaire::active() ?? throw new RegleMetierException('Aucune année scolaire n’est ouverte.');
         $choix = $this->choixVerifie($auteur, $donnees['groupe'] ?? '', (array) ($donnees['classes'] ?? []));
+        $chapitre = $this->leconVerifiee($annee, $choix, $donnees['chapitre_id'] ?? null);
         $titre = trim((string) ($donnees['titre'] ?? ''));
-        if (mb_strlen($titre) < 2 || mb_strlen($titre) > 150) {
+        if (mb_strlen($titre) > 150 || ($titre !== '' && mb_strlen($titre) < 2) || ($titre === '' && $chapitre === null)) {
             throw new RegleMetierException('Donnez le titre du cours (150 caractères au plus).');
         }
         $contenu = trim((string) ($donnees['contenu'] ?? '')) ?: null;
         if ($contenu !== null && mb_strlen($contenu) > self::CONTENU_MAXIMUM) {
             throw new RegleMetierException('Le texte du cours est trop long (20 000 caractères au plus) : mettez le reste dans un fichier PDF.');
         }
-        $chapitre = ($id = (int) ($donnees['chapitre_id'] ?? 0)) > 0
-            ? Chapitre::query()->where('annee_scolaire_id', $annee->id)->where('niveau_id', $choix['niveau_id'])->where('matiere_id', $choix['matiere_id'])->find($id)
-                ?? throw new RegleMetierException('Cette leçon n’est pas dans la progression de ce niveau et de cette matière.')
-            : null;
 
         // Supports : ceux qu'on garde, les fichiers envoyés, les liens ajoutés.
         $retires = array_values(array_unique(array_map('intval', $aRetirer)));
@@ -150,6 +298,7 @@ final class CoursEnLigne
                 $stockes[] = FichierLisible::stocker($envoye['fichier'], 'elearning/'.$entiteId) + ['titre' => $envoye['titre']];
             }
             [$cours, $anciens] = DB::transaction(function () use ($cours, $annee, $choix, $chapitre, $titre, $contenu, $entiteId, $auteur, $gardes, $titresGardes, $stockes, $liens) {
+                $titre = $titre !== '' ? $titre : 'Cours '.$this->rangDansLaLecon($chapitre, $choix['classes'], $cours);
                 $valeurs = ['matiere_id' => $choix['matiere_id'], 'niveau_id' => $choix['niveau_id'], 'chapitre_id' => $chapitre?->id, 'titre' => $titre, 'contenu' => $contenu];
                 if ($cours === null) {
                     $cours = Cours::query()->create($valeurs + [
@@ -158,6 +307,8 @@ final class CoursEnLigne
                     ]);
                 } else {
                     $cours->update($valeurs + ['modifie_par' => $auteur->id]);
+                    // Ses exercices le suivent dans sa leçon (un devoir, lui, n'a pas de leçon).
+                    Exercice::query()->where('cours_id', $cours->id)->where('nature', '!=', Exercice::DEVOIR)->update(['chapitre_id' => $chapitre?->id]);
                 }
                 $cours->classes()->sync($choix['classes']);
 
@@ -188,6 +339,50 @@ final class CoursEnLigne
         }
 
         return $cours;
+    }
+
+    /**
+     * « En faire une leçon » (23/12/2026) : un cours hors progression, souvent écrit avant les leçons
+     * (« Lesson 1:Temps verbaux »), entre dans la leçon que nomme son titre sans « Leçon 1 : » : celle de la
+     * progression qui porte déjà ce nom, ou une nouvelle, à la fin. Seul dans sa leçon, il devient « Cours 1 » ;
+     * ses exercices le suivent.
+     */
+    public function rangerEnLecon(Cours $cours, User $auteur): Chapitre
+    {
+        $this->exigerModification($auteur, $cours);
+        if ($cours->chapitre_id !== null) {
+            throw new RegleMetierException('Ce cours est déjà dans une leçon.');
+        }
+        if ($cours->annee_scolaire_id !== AnneeScolaire::active()?->id) {
+            throw new RegleMetierException('Ce cours est d’une autre année scolaire : il reste tel quel.');
+        }
+        $titre = self::titreDeLecon($cours->titre);
+
+        return DB::transaction(function () use ($cours, $titre, $auteur) {
+            $chapitre = Chapitre::query()->where('annee_scolaire_id', $cours->annee_scolaire_id)->where('niveau_id', $cours->niveau_id)
+                ->where('matiere_id', $cours->matiere_id)->orderBy('ordre')->get()
+                ->first(fn (Chapitre $c) => self::comparable($c->titre) === self::comparable($titre))
+                ?? $this->cahierTextes->ajouterChapitre(['niveau_id' => $cours->niveau_id, 'matiere_id' => $cours->matiere_id, 'titre' => $titre], $cours->entite_id, $auteur, $this->gereTout($auteur));
+            $seul = ! Cours::query()->where('chapitre_id', $chapitre->id)->exists();
+            $cours->update(['chapitre_id' => $chapitre->id, 'titre' => $seul ? 'Cours 1' : $titre, 'modifie_par' => $auteur->id]);
+            Exercice::query()->where('cours_id', $cours->id)->where('nature', '!=', Exercice::DEVOIR)->update(['chapitre_id' => $chapitre->id]);
+
+            return $chapitre;
+        });
+    }
+
+    /** Le titre d'une leçon tiré de celui d'un cours : « Lesson 1:Temps verbaux » donne « Temps verbaux ». */
+    public static function titreDeLecon(string $titre): string
+    {
+        $sans = trim((string) preg_replace('/^\s*(?:le[çc]on|lesson|chapitre|unit[ée]?|s[ée]quence)\s*(?:n\s*[°o]\s*)?\d*\s*[:.\-–—]\s*/iu', '', $titre));
+
+        return mb_strlen($sans) >= 2 ? $sans : trim($titre);
+    }
+
+    /** Pour reconnaître une leçon à son titre, sans majuscules, accents ni espaces en trop. */
+    private static function comparable(string $titre): string
+    {
+        return Str::lower(Str::ascii((string) preg_replace('/\s+/u', ' ', trim($titre))));
     }
 
     /** Met le cours sur le portail des classes choisies (ou l'y remet après un retrait). */
@@ -285,7 +480,8 @@ final class CoursEnLigne
 
     /**
      * Cours en ligne d'une matière pour la classe de l'élève, dans l'ordre du programme : d'abord ceux que
-     * l'enseignant a rattachés à une leçon de la progression, puis les autres, du plus récent au plus ancien.
+     * l'enseignant a rattachés à une leçon de la progression, leçon par leçon et dans l'ordre où ils ont été
+     * créés (« Cours 1 », « Cours 2 »…), puis les autres, du plus récent au plus ancien.
      *
      * @return Collection<int, Cours>
      */
@@ -295,13 +491,32 @@ final class CoursEnLigne
             ->with(['supports', 'chapitre', 'personnel', 'createur'])->orderByDesc('publie_le')->orderByDesc('id')->get()
             ->partition(fn (Cours $c) => $c->chapitre !== null);
 
-        return $rattaches->sortBy(fn (Cours $c) => [$c->chapitre->ordre ?? 0, $c->publie_le?->getTimestamp(), $c->id])->concat($autres)->values();
+        return $rattaches->sortBy(fn (Cours $c) => [$c->chapitre->ordre ?? 0, $c->chapitre_id, $c->id])->concat($autres)->values();
     }
 
     /** Un cours en ligne de la classe de l'élève, ou null (l'adresse est alors introuvable). */
     public function visiblePourEleve(int $id, Inscription $inscription): ?Cours
     {
         return $this->deLaClasse($inscription)->find($id);
+    }
+
+    /**
+     * « Revoir » depuis un exercice : le cours qu'il accompagne, sinon le premier cours de sa leçon ; pour un
+     * devoir, les cours sur lesquels il porte. Seulement ceux en ligne pour la classe de l'élève.
+     *
+     * @return Liste<int, Cours>
+     */
+    public function aRevoirPourEleve(Exercice $exercice, Inscription $inscription): Liste
+    {
+        if ($exercice->nature === Exercice::DEVOIR) {
+            return $this->deLaClasse($inscription)->with('chapitre')->whereIn('id', $exercice->coursCouverts()->pluck('elearning_cours.id'))
+                ->get()->sortBy(fn (Cours $c) => [$c->chapitre->ordre ?? PHP_INT_MAX, $c->id])->values()->toBase();
+        }
+        $cours = $exercice->cours_id !== null ? $this->deLaClasse($inscription)->with('chapitre')->find($exercice->cours_id) : null;
+        $cours ??= $exercice->chapitre_id === null ? null
+            : $this->deLaClasse($inscription)->with('chapitre')->where('chapitre_id', $exercice->chapitre_id)->orderBy('id')->first();
+
+        return collect($cours !== null ? [$cours] : []);
     }
 
     /** La classe a-t-elle au moins un cours ou un exercice en ligne ? (rubrique du portail) */

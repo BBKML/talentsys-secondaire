@@ -67,8 +67,8 @@
         @else
             <form wire:submit="enregistrerPresences">
                 <div class="overflow-x-auto">
-                    <table class="tableau">
-                        <thead><tr><th>Participant</th><th>Convocation</th><th>Présent</th></tr></thead>
+                    <table class="tableau" data-cases>
+                        <thead><tr><th>Participant</th><th>Convocation</th><th><span class="flex items-center gap-2">@if ($gerer && $passee && ! $figee)<x-ui.tout-cocher variante="case" :nombre="count($participants)" />@endif Présent</span></th></tr></thead>
                         <tbody>
                             @foreach ($participants as $participant)
                                 <tr wire:key="participant-{{ $participant->id }}">

@@ -22,7 +22,6 @@ roles: tous
 ## Saisies
 
 - **Une note ne se modifie plus** : la période est verrouillée. Adressez-vous au censeur (fiche 4-04).
-- **Bibliothèque : « Choisissez la catégorie. » alors qu'une catégorie est affichée** : choisissez-la dans la liste (défaut D-36, fiche 8-08).
 - **Réunion de parents refusée** : cochez au moins une classe dont les parents sont convoqués (fiche 8-02).
 - **Un reçu est faux** : on ne le modifie pas. Annulez-le avec un motif, puis encaissez de nouveau (fiche 2-09).
 

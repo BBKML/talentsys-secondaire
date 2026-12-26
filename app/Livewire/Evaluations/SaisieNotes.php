@@ -14,6 +14,7 @@ use App\Domaine\Evaluations\Services\Evaluations;
 use App\Domaine\Evaluations\Services\HistoriqueNotes;
 use App\Domaine\Evaluations\Services\ImportNotes;
 use App\Domaine\Evaluations\Services\Notes;
+use App\Domaine\Evaluations\Services\RelevesNotes;
 use App\Domaine\Evaluations\Services\Verrouillages;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Livewire\Concerns\ProposeAnnulation;
@@ -279,7 +280,8 @@ class SaisieNotes extends Component
                 'phrases' => $historique->phrases($evaluation, $this->historiqueDe, $auteur),
             ],
             'stats' => [
-                'moyenne' => $notees->isEmpty() ? null : bcdiv($notees->reduce(fn ($t, $v) => bcadd($t, $v, 2), '0'), (string) $notees->count(), 2),
+                'moyenne' => $notees->isEmpty() ? null : app(RelevesNotes::class)->moteur($evaluation->classe->entite_id)
+                    ->arrondir(bcdiv($notees->reduce(fn ($t, $v) => bcadd($t, $v, 2), '0'), (string) $notees->count(), 24)),
                 'min' => $notees->isEmpty() ? null : $notees->reduce(fn ($m, $v) => $m === null || bccomp($v, $m, 2) < 0 ? $v : $m),
                 'max' => $notees->isEmpty() ? null : $notees->reduce(fn ($m, $v) => $m === null || bccomp($v, $m, 2) > 0 ? $v : $m),
                 'manquantes' => $eleves->reject(fn (Inscription $i) => $notes->has($i->id) || in_array($i->id, $dispenses, true))->count(),

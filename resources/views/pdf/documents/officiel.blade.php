@@ -21,10 +21,14 @@
         .nom { text-align: center; font-size: 14pt; font-weight: 700; margin: 14pt 0; }
         .signature { margin-top: 26pt; width: 100%; }
         .signature td { vertical-align: top; }
+        /* Fiche d'inscription : une page malgré les frais et le portail (25/12/2026). */
+        .fiche h1 { margin-top: 14pt; }
+        .fiche .numero { margin-bottom: 10pt; }
+        .compact, .compact td { line-height: 1.15; }
         .verification { position: fixed; bottom: 0; left: 0; right: 0; border-top: 0.75pt solid #cdd2da; padding-top: 6pt; font-size: 8.5pt; color: #4d5868; }
     </style>
 </head>
-<body>
+<body @if ($type->value === 'fiche_inscription') class="fiche" @endif>
     <table class="verification" style="width: 100%;"><tr>
         <td style="width: 62pt;"><img src="{{ $qr }}" alt="" style="width: 56pt; height: 56pt;"></td>
         <td style="vertical-align: middle;">

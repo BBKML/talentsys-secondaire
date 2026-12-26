@@ -14,7 +14,7 @@ roles: élève, parent
 
 ## Étapes
 
-1. Cliquez sur **Forum**. Le groupe de votre classe s'affiche, avec ceux de vos clubs (« Club · Théâtre ») et les groupes dont vous êtes membre.
+1. Cliquez sur **Forum**. Le groupe de votre classe s'affiche, avec ceux de vos clubs (« Club · Théâtre »), celui de votre niveau si l'établissement l'a ouvert (« Élèves de 3e », « Élèves de Tle D ») et les groupes dont vous êtes membre.
 2. La première fois, lisez la **charte du forum**, puis cliquez sur **J'ai lu la charte et je l'accepte**.
 
    ![La charte du forum, à accepter une fois](../images/partie-7/7-09-1.png)
@@ -51,6 +51,7 @@ Votre message s'affiche dans la conversation. Vos enseignants et la vie scolaire
 
 - Vous écrivez aux heures fixées par l'établissement (de 6 h à 21 h au départ). En dehors, vous lisez seulement. C'est la même règle dans le groupe d'un club, que son encadreur modère.
 - Pendant une interrogation en ligne de votre classe, le groupe de la classe passe en lecture seule.
+- Le groupe de votre niveau sert aux informations de vos professeurs principaux, de vos éducateurs et de la vie scolaire : vous le lisez, sans y écrire, sauf si l'établissement l'ouvre à tous. Vous y lisez alors « Seuls les modérateurs écrivent dans ce groupe : il sert aux informations. ».
 - Celui qui a écrit un message que vous signalez ne sait pas que c'est vous.
 - Le bouton **Poser une question à la classe** n'existe pas pour une interrogation ni pour un devoir noté : on ne demande pas la réponse à ses camarades.
 

@@ -7,19 +7,24 @@ use App\Domaine\Finances\Enums\ModeRemise;
 use App\Domaine\Finances\Enums\StatutRemise;
 use App\Domaine\Finances\Enums\TypeRemise;
 use App\Domaine\Finances\Modeles\Obligation;
+use App\Domaine\Finances\Modeles\Remise;
 use App\Domaine\Finances\Modeles\TypeFrais;
 use App\Domaine\Finances\Services\PlansPaiement;
 use App\Domaine\Finances\Services\Remises;
 use App\Domaine\Pedagogie\Modeles\Niveau;
 use App\Domaine\Socle\Enums\StatutDemande;
+use App\Domaine\Socle\Enums\TypeDemande;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\DemandeValidation;
 use App\Domaine\Socle\Services\DemandesValidation;
-use App\Domaine\Socle\Services\Parametres;
 use Carbon\CarbonImmutable;
 use Tests\Feature\Eleves\ElevesTestCase;
 
-/** FIN-05, RG-FIN-04, RG-ROL-05, CA-ROL-02 : remises et validation par un autre compte. */
+/**
+ * FIN-05 : remises. Depuis le 25/12/2026, une remise naît d'une bourse de l'établissement et
+ * s'applique tout de suite (les seuils de RG-FIN-04 ont disparu, décision du client) ; une remise
+ * d'avant encore en attente se décide toujours par un autre compte (RG-ROL-05, CA-ROL-02).
+ */
 class RemisesTest extends ElevesTestCase
 {
     private User $comptable;
@@ -62,63 +67,69 @@ class RemisesTest extends ElevesTestCase
         return $this->scolarite->echeances()->pluck('montant')->all();
     }
 
-    public function test_sous_les_seuils_la_remise_s_applique_au_prorata(): void
+    /** Remise d'avant le 25/12/2026, encore en attente de la direction (elles ne naissent plus ainsi). */
+    private function remiseEnAttente(TypeRemise $type, int $montant, string $motif): Remise
     {
-        $parametres = app(Parametres::class);
-        $parametres->definir('finances.seuil_remise_pourcentage', 10);
-        $parametres->definir('finances.seuil_remise_montant', 20000);
+        $remise = Remise::query()->create([
+            'obligation_id' => $this->scolarite->id, 'type' => $type, 'mode' => ModeRemise::Montant, 'valeur' => (string) $montant,
+            'montant' => $montant, 'motif' => $motif, 'statut' => StatutRemise::Demandee, 'creee_par' => $this->comptable->id,
+        ]);
+        $demande = app(DemandesValidation::class)->creer(TypeDemande::Remise, $remise, "{$type->libelle()} de {$montant}", $this->comptable, $this->entite->id);
+        $remise->update(['demande_validation_id' => $demande->id]);
 
-        $remise = app(Remises::class)->demander($this->scolarite, TypeRemise::Fratrie, ModeRemise::Pourcentage, '10', 'Troisième enfant inscrit', $this->comptable);
+        return $remise;
+    }
+
+    public function test_la_remise_s_applique_tout_de_suite_au_prorata(): void
+    {
+        // Plus de seuils de validation (décision du client du 25/12/2026) : la direction fixe d'avance
+        // le montant des bourses de l'établissement, d'où naissent les remises.
+        $remise = app(Remises::class)->demander($this->scolarite, TypeRemise::Bourse, ModeRemise::Pourcentage, '10', 'Bourse sociale', $this->comptable);
 
         $this->assertSame([StatutRemise::Validee, 15000, null], [$remise->statut, $remise->montant, $remise->demande_validation_id]);
         $this->assertSame([54000, 40500, 40500], $this->tranches());
         $this->assertSame(15000, $this->scolarite->refresh()->montant_remise);
         $this->assertSame(135000, $this->scolarite->montantNet());
+        $this->assertSame(0, DemandeValidation::query()->count());
+        $this->assertSame(0, $this->directeur->notifications()->count());
     }
 
-    public function test_au_dela_du_seuil_un_autre_compte_valide(): void
+    public function test_une_remise_annulee_rend_la_scolarite(): void
     {
-        // Seuils par défaut à 0 : toute remise passe par la direction.
-        $remise = app(Remises::class)->demander($this->scolarite, TypeRemise::Bourse, ModeRemise::Montant, '30 000', "Bourse de l'association des parents", $this->comptable);
+        $remises = app(Remises::class);
+        $remise = $remises->demander($this->scolarite, TypeRemise::Bourse, ModeRemise::Montant, '30 000', 'Bourse sociale', $this->comptable);
+        $this->assertSame([48000, 36000, 36000], $this->tranches());
 
-        $this->assertSame(StatutRemise::Demandee, $remise->statut);
+        $remises->annuler($remise, 'Bourse annulée', $this->comptable);
+        $this->assertSame(StatutRemise::Annulee, $remise->refresh()->statut);
+        $this->assertSame([60000, 45000, 45000], $this->tranches(), 'Le montant revient au prorata des échéances restantes.');
+        $this->assertSame(0, $this->scolarite->refresh()->montant_remise);
+        $remises->annuler($remise, 'Deux fois', $this->comptable);
+        $this->assertSame(0, $this->scolarite->refresh()->montant_remise, 'Annulée une seule fois.');
+    }
+
+    public function test_une_remise_d_avant_en_attente_se_decide_ou_s_annule(): void
+    {
+        $remise = $this->remiseEnAttente(TypeRemise::Exceptionnelle, 30000, 'Geste commercial');
+        $demande = $remise->demande;
         $this->assertSame([60000, 45000, 45000], $this->tranches(), 'Rien ne change avant la validation.');
-        $demande = DemandeValidation::query()->sole();
-        $this->assertSame(StatutDemande::EnAttente, $demande->statut);
-        $this->assertStringContainsString('Bourse de 30', $demande->resume);
-        $this->assertSame(1, $this->directeur->notifications()->count(), 'La direction est prévenue dans la cloche.');
 
-        // CA-ROL-02 : le comptable ne valide pas sa propre demande ; un super administrateur non plus.
+        // CA-ROL-02 : le comptable ne décide pas ; le directeur valide et la remise s'applique au prorata.
         $this->connecter($this->comptable, $this->entite);
         $this->refus(fn () => app(DemandesValidation::class)->decider($demande, $this->comptable, true), 'Votre rôle ne permet pas');
-        $super = $this->creerUtilisateur($this->entite, 'super_administrateur');
-        $remiseDuSuper = app(Remises::class)->demander($this->scolarite, TypeRemise::Exceptionnelle, ModeRemise::Montant, '1000', 'Geste commercial', $super);
-        $this->connecter($super, $this->entite);
-        $this->refus(fn () => app(DemandesValidation::class)->decider($remiseDuSuper->demande, $super, true), 'votre propre demande');
-
-        // Le directeur valide : la remise s'applique au prorata et le comptable est prévenu.
         $this->connecter($this->directeur, $this->entite);
+        $this->refus(fn () => app(DemandesValidation::class)->decider($demande, $this->directeur, false), 'motif du refus');
         app(DemandesValidation::class)->decider($demande, $this->directeur, true);
         $this->assertSame(StatutRemise::Validee, $remise->refresh()->statut);
         $this->assertSame([48000, 36000, 36000], $this->tranches());
-        $this->assertSame([StatutDemande::Validee, $this->directeur->id], [$demande->refresh()->statut, $demande->decidee_par]);
-        $this->assertSame(1, $this->comptable->notifications()->count());
-
-        // Une demande ne se décide qu'une fois.
         $this->refus(fn () => app(DemandesValidation::class)->decider($demande, $this->directeur, false, 'Erreur'), 'déjà été traitée');
-    }
 
-    public function test_un_refus_exige_un_motif_et_ne_change_rien(): void
-    {
-        $remise = app(Remises::class)->demander($this->scolarite, TypeRemise::Personnel, ModeRemise::Pourcentage, '50', 'Enfant du personnel', $this->comptable);
-        $this->connecter($this->directeur, $this->entite);
-
-        $this->refus(fn () => app(DemandesValidation::class)->decider($remise->demande, $this->directeur, false), 'motif du refus');
-        app(DemandesValidation::class)->decider($remise->demande, $this->directeur, false, 'Contrat de travail non fourni');
-
-        $this->assertSame(StatutRemise::Refusee, $remise->refresh()->statut);
-        $this->assertSame(0, $this->scolarite->refresh()->montant_remise);
-        $this->assertSame([60000, 45000, 45000], $this->tranches());
+        // Une autre, retirée avant la décision : sa demande est annulée, rien ne bouge.
+        $autre = $this->remiseEnAttente(TypeRemise::Personnel, 5000, 'Enfant du personnel');
+        app(Remises::class)->annuler($autre, 'Bourse annulée : erreur', $this->comptable);
+        $this->assertSame([StatutRemise::Annulee, StatutDemande::Annulee], [$autre->refresh()->statut, $autre->demande->refresh()->statut]);
+        $this->assertSame([48000, 36000, 36000], $this->tranches());
+        $this->refus(fn () => app(DemandesValidation::class)->decider($autre->demande, $this->directeur, true), 'déjà été traitée');
     }
 
     public function test_une_remise_ne_depasse_pas_ce_qui_reste_a_payer(): void

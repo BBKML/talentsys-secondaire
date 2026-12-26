@@ -2,6 +2,7 @@
 
 namespace App\Domaine\Eleves\Modeles;
 
+use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Eleves\Enums\TypeBourse;
 use App\Domaine\Finances\Modeles\Remise;
 use App\Domaine\Socle\Concerns\AppartientAUneEntite;
@@ -26,6 +27,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $montant_recu
  * @property CarbonImmutable|null $recu_le
  * @property int|null $remise_id
+ * @property int|null $bourse_etablissement_id
  * @property int $saisie_par
  * @property CarbonImmutable|null $annulee_le
  * @property int|null $annulee_par
@@ -38,7 +40,7 @@ class Bourse extends Model
 
     protected $fillable = [
         'entite_id', 'annee_scolaire_id', 'inscription_id', 'type', 'organisme', 'montant', 'dossier_complet',
-        'versement_attendu_le', 'montant_recu', 'recu_le', 'remise_id', 'saisie_par', 'annulee_le', 'annulee_par', 'motif_annulation',
+        'versement_attendu_le', 'montant_recu', 'recu_le', 'remise_id', 'bourse_etablissement_id', 'saisie_par', 'annulee_le', 'annulee_par', 'motif_annulation',
     ];
 
     protected function casts(): array
@@ -65,5 +67,26 @@ class Bourse extends Model
     public function remise(): BelongsTo
     {
         return $this->belongsTo(Remise::class);
+    }
+
+    /** @return BelongsTo<BourseEtablissement, $this> */
+    public function bourseEtablissement(): BelongsTo
+    {
+        return $this->belongsTo(BourseEtablissement::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function auteur(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'saisie_par');
+    }
+
+    /**
+     * Nom affiché : la bourse de l'établissement attribuée (« Bourse sociale »), sinon le type
+     * (« Bourse entière de l'État »…).
+     */
+    public function libelle(): string
+    {
+        return $this->bourseEtablissement->libelle ?? $this->type->libelle();
     }
 }

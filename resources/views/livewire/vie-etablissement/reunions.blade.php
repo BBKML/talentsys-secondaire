@@ -92,8 +92,9 @@
                     <textarea id="ordre-du-jour" wire:model="saisie.ordre_du_jour" rows="4" class="rounded-champ border border-trait-fort px-3 py-2 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
                 </div>
                 @if ($typeSaisi?->convoqueParents())
-                    <fieldset>
-                        <legend class="mb-2 text-sm font-semibold">Classes dont les parents sont convoqués{{ $typeSaisi->value === 'autre' ? ' (facultatif)' : '' }}</legend>
+                    <fieldset data-cases>
+                        <legend class="mb-1 text-sm font-semibold">Classes dont les parents sont convoqués{{ $typeSaisi->value === 'autre' ? ' (facultatif)' : '' }}</legend>
+                        <x-ui.tout-cocher :nombre="count($classes)" class="mb-1 -ml-1.5" />
                         <div class="grid grid-cols-3 gap-2 max-sm:grid-cols-2">
                             @foreach ($classes as $classe)
                                 <label class="flex items-center gap-2 text-courant"><input type="checkbox" value="{{ $classe->id }}" wire:model="saisie.classes" class="size-[18px] accent-encre-600"> {{ $classe->nom }}</label>
@@ -102,8 +103,9 @@
                     </fieldset>
                 @endif
                 @if ($typeSaisi?->convoquePersonnel())
-                    <fieldset>
+                    <fieldset data-cases>
                         <legend class="mb-2 text-sm font-semibold">Personnel convoqué (facultatif)</legend>
+                        <x-ui.tout-cocher :nombre="count($personnels)" class="mb-1 -ml-1.5" />
                         <p class="mb-2 text-sm text-texte-2">{{ $typeSaisi->value === 'autre' ? 'Cochez les personnes à convoquer.' : 'Sans choix, tout le personnel actif est convoqué.' }}</p>
                         <div class="flex max-h-60 flex-col gap-2 overflow-y-auto">
                             @foreach ($personnels as $personnel)

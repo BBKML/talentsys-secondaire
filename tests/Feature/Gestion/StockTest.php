@@ -220,7 +220,7 @@ class StockTest extends ElevesTestCase
         $this->acheter($ballon, 4);
 
         $this->connecter($this->magasinier, $this->entite);
-        $this->get(route('stock'))->assertOk()->assertSee('Ballon');
+        $this->get(route('stock'))->assertOk()->assertSee('Ballon')->assertSee('4 pièces');
         Livewire::test(EcranStock::class)
             ->call('ouvrirMouvement', 'sortie')
             ->set('mouvement.article_id', (string) $ballon->id)

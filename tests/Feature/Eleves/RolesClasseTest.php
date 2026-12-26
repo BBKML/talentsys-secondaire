@@ -114,6 +114,7 @@ class RolesClasseTest extends EvaluationsTestCase
             ->call('ouvrirDesignation', $this->chef->id)
             ->set('designation.inscription', $this->eleves[0]->id)->set('designation.date', '2026-09-15')
             ->call('designer')->assertHasNoErrors()
+            ->assertDispatched('notifier', message: $this->eleves[0]->eleve->nomComplet().' est désormais chef de classe.')
             ->assertSee($this->eleves[0]->eleve->nomComplet())
             ->call('demanderFin', RoleClasse::query()->sole()->id)->set('dateFin', '2026-10-19')->call('terminer')->assertHasNoErrors()
             ->assertSee('19/10/2026');

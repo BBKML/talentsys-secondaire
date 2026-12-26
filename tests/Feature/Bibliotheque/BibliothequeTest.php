@@ -133,6 +133,21 @@ class BibliothequeTest extends EvaluationsTestCase
         $this->get(route('accueil'))->assertOk()->assertSee('Livres prêtés');
     }
 
+    /** Défaut D-36 : la liste affichait une catégorie, mais rien n'était choisi. */
+    public function test_ajouter_un_livre_garde_la_categorie_affichee(): void
+    {
+        $this->connecter($this->bibliothecaire, $this->entite);
+
+        Livewire::test(Bibliotheque::class)->call('ouvrirOuvrage')
+            ->assertSet('fiche.categorie', 'lecture')
+            ->set('fiche.titre', 'Les soleils des indépendances')->set('nombre', '2')
+            ->call('enregistrerOuvrage')->assertHasNoErrors()->assertSet('panneau', null);
+
+        $livre = Ressource::query()->where('titre', 'Les soleils des indépendances')->sole();
+        $this->assertSame('lecture', $livre->categorie->value);
+        $this->assertSame(2, $livre->exemplaires()->count());
+    }
+
     public function test_un_enseignant_publie_pour_ses_classes_et_ses_matieres(): void
     {
         $this->stockageIsole();

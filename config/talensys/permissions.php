@@ -82,21 +82,25 @@ return [
     'bourses.voir' => ['module' => 'eleves', 'libelle' => 'Consulter le registre des bourses'],
     'bourses.gerer' => ['module' => 'eleves', 'libelle' => 'Tenir le registre des bourses (saisie, dossier, versements)'],
     'bourses.exporter' => ['module' => 'eleves', 'libelle' => 'Exporter la liste des boursiers (Excel)'],
+    // Demande du 25/12/2026 : la direction crée les bourses de l'établissement et fixe leur montant.
+    'bourses.parametrer' => ['module' => 'eleves', 'libelle' => 'Créer et modifier les bourses de l’établissement (nom et montant)'],
     'roles-classe.gerer' => ['module' => 'eleves', 'libelle' => 'Désigner le chef de classe, le sous-chef et les autres responsables (ses classes)'],
     'inscriptions.valider_serie' => ['module' => 'accueil', 'libelle' => 'Valider ou refuser un changement de série'],
 
     'documents.delivrer' => ['module' => 'documents', 'libelle' => 'Délivrer un document (certificat, attestation, carte, carnet) et consulter le registre'],
     'documents.annuler' => ['module' => 'documents', 'libelle' => 'Annuler un document délivré'],
+    // « Demander un document » au portail (lot 4 du 24/12/2026) : traiter une demande relève de documents.delivrer.
+    'documents.regler' => ['module' => 'documents', 'libelle' => 'Choisir les documents que les familles demandent en ligne, leur délai, leurs frais et leur remise'],
 
     // L3 — Finances (matrice des droits §3 : comptable É, direction L + V, secrétariat solde seul).
     'tarifs.modifier' => ['module' => 'frais', 'libelle' => 'Paramétrer les frais : grilles tarifaires, plans de paiement, types de frais et modes de paiement'],
     'finances.voir' => ['module' => 'eleves', 'libelle' => "Voir les frais, échéances et remises d'un élève"],
     'finances.voir_solde' => ['module' => 'eleves', 'libelle' => "Voir le solde d'un élève (sans le détail)"],
     'obligations.modifier' => ['module' => 'eleves', 'libelle' => "Ajouter ou annuler un frais d'un élève, réappliquer la grille"],
-    'remises.demander' => ['module' => 'eleves', 'libelle' => 'Accorder ou demander une remise'],
-    'remises.valider' => ['module' => 'accueil', 'libelle' => 'Valider ou refuser une remise demandée par un autre compte'],
+    'remises.demander' => ['module' => 'eleves', 'libelle' => 'Attribuer ou retirer une bourse de l’établissement (remise sur la scolarité)'],
+    'remises.valider' => ['module' => 'accueil', 'libelle' => 'Valider ou refuser une remise demandée avant les bourses de l’établissement'],
     'validations.voir' => ['module' => 'accueil', 'libelle' => 'Voir les demandes à valider'],
-    'finances.parametrer' => ['module' => 'parametres', 'libelle' => 'Régler les seuils de validation et les mensualités'],
+    'finances.parametrer' => ['module' => 'parametres', 'libelle' => 'Régler les seuils des dépenses et de la caisse, et les mensualités'],
     'securite.parametrer' => ['module' => 'parametres', 'libelle' => 'Régler les rôles soumis à la double authentification'],
     'encaissements.creer' => ['module' => 'caisse', 'libelle' => 'Enregistrer un encaissement'],
     'encaissements.annuler' => ['module' => 'caisse', 'libelle' => 'Demander ou effectuer une annulation d’encaissement'],
@@ -212,6 +216,10 @@ return [
     // administrateur (clé réservée, hors du module, comme l'E-learning). Les enseignants d'une classe
     // modèrent son groupe sans droit particulier (affectation, professeur principal, éducateur).
     'forum.activer' => ['module' => 'parametres', 'libelle' => 'Activer ou désactiver le forum de l’établissement (super administrateur, Paramètres › Forum)'],
+    // Jeux éducatifs (demande du 25/12/2026) : clé réservée au super administrateur, comme l'E-learning et le forum.
+    'jeux.activer' => ['module' => 'parametres', 'libelle' => 'Activer ou désactiver les jeux éducatifs de l’établissement (super administrateur, Paramètres › Jeux éducatifs)'],
+    // Demande du 25/12/2026 : la direction et l'administrateur voient l'onglet, le classement et l'historique.
+    'jeux.suivre' => ['module' => 'parametres', 'libelle' => 'Voir les jeux éducatifs : réglages, classement des élèves et historique des parties (Paramètres › Jeux éducatifs)'],
     'forum.gerer' => ['module' => 'forum', 'libelle' => 'Créer et fermer les groupes du forum, choisir leurs membres, modérer tous les groupes'],
     'forum.moderer' => ['module' => 'forum', 'libelle' => 'Surveiller et modérer les groupes de classe du forum (vie scolaire)'],
     'audit.voir' => ['module' => 'audit', 'libelle' => "Consulter le journal d'audit"],

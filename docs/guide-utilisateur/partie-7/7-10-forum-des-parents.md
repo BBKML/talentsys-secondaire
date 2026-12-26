@@ -17,7 +17,7 @@ Chaque classe a un groupe pour ses parents, comme un groupe WhatsApp : une réun
 
 ## Étapes
 
-1. Cliquez sur **Forum**. Le groupe des parents de la classe de chacun de vos enfants s'affiche (« Parents · 6e 1 »).
+1. Cliquez sur **Forum**. Le groupe des parents de la classe de chacun de vos enfants s'affiche (« Parents · 6e 1 »), et celui des parents de son niveau si l'établissement l'a ouvert (« Parents de 6e »).
 2. La première fois, lisez la **charte des parents**, puis cliquez sur **J'ai lu la charte et je l'accepte**.
 
    ![La charte des parents, à accepter une fois](../images/partie-7/7-10-1.png)
@@ -40,6 +40,7 @@ Votre message s'affiche dans la conversation, avec à côté de votre nom votre 
 
 - Ne parlez pas ici d'un enfant en particulier : ses notes, son comportement ou sa santé se règlent avec le professeur principal ou la vie scolaire.
 - Vous ne voyez jamais les groupes des élèves.
+- Le groupe des parents d'un niveau sert aux informations des professeurs principaux, des éducateurs et de la vie scolaire : vous le lisez, sans y écrire, sauf si l'établissement l'ouvre à tous.
 - Un message déplacé peut être masqué par la modération ; celui qui a écrit un message que vous signalez ne sait pas que c'est vous.
 
 ## 💡 Astuce

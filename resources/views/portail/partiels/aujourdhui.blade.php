@@ -1,5 +1,6 @@
 {{-- « Aujourd'hui » d'un enfant : présence à l'appel, devoirs du prochain jour de classe, prochaine échéance.
-     Variables : $aujourdhui (SuiviFamille::aujourdhui), $avecFinances (bool). --}}
+     Variables : $aujourdhui (SuiviFamille::aujourdhui), $avecFinances (bool).
+     Pastilles : la présence garde ses couleurs d'état ; devoirs en vert et paiements en corail (code couleur du 26/12/2026). --}}
 @php
     $presence = $aujourdhui['presence'];
     $tons = [
@@ -31,7 +32,7 @@
     @endif
     @if ($avecDevoirs)
     <div class="flex items-start gap-3 bg-white px-4 py-3">
-        <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-encre-50 text-encre-700" aria-hidden="true"><x-ui.icone nom="cahier" taille="size-5" /></span>
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-matiere-vert text-matiere-vert-fonce" aria-hidden="true"><x-ui.icone nom="cahier" taille="size-5" /></span>
         <span class="flex min-w-0 flex-col">
             <span class="text-sm text-texte-2">Devoirs pour {{ $aujourdhui['prochainJour'] ? ($aujourdhui['prochainJour']->isTomorrow() ? 'demain' : $aujourdhui['prochainJour']->translatedFormat('l j') ) : 'le prochain cours' }}</span>
             @forelse ($aujourdhui['devoirs'] as $devoir)
@@ -44,7 +45,7 @@
     @endif
     @if ($avecFinances)
         <div class="flex items-start gap-3 bg-white px-4 py-3">
-            <span class="flex size-9 shrink-0 items-center justify-center rounded-full {{ $aujourdhui['echu'] > 0 ? 'bg-erreur-fond text-erreur' : 'bg-ocre-50 text-ocre-700' }}" aria-hidden="true"><x-ui.icone nom="caisse" taille="size-5" /></span>
+            <span class="flex size-9 shrink-0 items-center justify-center rounded-full {{ $aujourdhui['echu'] > 0 ? 'bg-erreur-fond text-erreur' : 'bg-matiere-corail text-matiere-corail-fonce' }}" aria-hidden="true"><x-ui.icone nom="caisse" taille="size-5" /></span>
             <span class="flex min-w-0 flex-col">
                 @if ($aujourdhui['echu'] > 0)
                     <span class="text-sm text-texte-2">Montant échu</span>

@@ -43,7 +43,7 @@ class ParentsEtClubsForumTest extends ForumTestCase
 
     private function ouvrir(bool $parents = true, bool $clubs = true): void
     {
-        app(CharteForum::class)->modifierGroupes($this->entite->id, $parents, $clubs);
+        app(CharteForum::class)->modifierGroupes($this->entite->id, ['parents' => $parents, 'clubs' => $clubs]);
     }
 
     private function parentsDeLa61(): GroupeForum
@@ -209,14 +209,16 @@ class ParentsEtClubsForumTest extends ForumTestCase
     {
         $this->connecter($this->creerUtilisateur($this->entite, 'directeur', ['doit_changer_mdp' => false]), $this->entite);
         Livewire::test(ParametresForum::class)
-            ->assertSet('groupesParents', false)->assertSet('groupesClubs', true)
+            ->assertSet('groupes.parents', false)->assertSet('groupes.clubs', true)
             ->assertSee('Un groupe pour les parents de chaque classe')
-            ->set('groupesParents', true)->call('enregistrerGroupes')->assertDispatched('notifier')
+            ->set('groupes.parents', true)->call('enregistrerGroupes')
+            ->assertDispatched('notifier', message: 'Groupes enregistrés. Ont aussi leur groupe : les parents de chaque classe et chaque club.')
             ->set('charteParents', 'Trop court')->call('enregistrerCharteParents')->assertHasErrors('charteParents')
             ->set('charteParents', 'Pas de message sur un enfant en particulier : voyez le professeur principal.')->call('enregistrerCharteParents')->assertHasNoErrors();
 
         $charte = app(CharteForum::class);
-        $this->assertSame(['parents' => true, 'clubs' => true], $charte->groupes($this->entite->id));
+        $this->assertSame(['parents' => true, 'clubs' => true, 'niveaux' => false, 'parents_niveaux' => false, 'disciplines' => false, 'disciplines_niveaux' => false],
+            $charte->groupes($this->entite->id));
         $this->assertStringStartsWith('Pas de message', $charte->texte($this->entite->id, true));
         $this->assertStringStartsWith('Le forum sert', $charte->texte($this->entite->id), 'La charte des élèves ne change pas.');
     }

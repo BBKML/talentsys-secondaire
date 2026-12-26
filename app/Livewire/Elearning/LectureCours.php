@@ -5,6 +5,7 @@ namespace App\Livewire\Elearning;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Elearning\Modeles\Cours;
 use App\Domaine\Elearning\Services\CoursEnLigne;
+use App\Domaine\Elearning\Services\ExercicesEnLigne;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -36,8 +37,16 @@ class LectureCours extends Component
             'suivi' => $service->voitTout($this->utilisateur()),
             'modifiable' => $service->peutModifier($this->utilisateur(), $cours),
             'supports' => $service->supportsALire($cours, fn ($support) => route('elearning.cours.fichier', ['cours' => $cours->id, 'support' => $support->id])),
-            'exercices' => $cours->exercices()->orderBy('titre')->get(['id', 'titre', 'cours_id']),
-        ])->title($cours->titre);
+            // La leçon (présentation du 23/12/2026) : ses autres cours, et ses exercices à la fin.
+            'parties' => $service->coursDeLaLecon($cours, $service->pourEcran($this->utilisateur())),
+            // Sous le cours, ce qui l'accompagne (devoirs qui portent sur lui compris) ; puis ce qui vaut pour toute la leçon.
+            'sectionsExercices' => array_filter([
+                'Exercices de ce cours' => app(ExercicesEnLigne::class)->pourEcran($this->utilisateur())
+                    ->where(fn ($q) => $q->where('cours_id', $cours->id)->orWhereHas('coursCouverts', fn ($c) => $c->whereKey($cours->id)))->orderBy('id')->get(),
+                'Pour toute la leçon' => $cours->chapitre_id === null ? collect() : app(ExercicesEnLigne::class)->pourEcran($this->utilisateur())
+                    ->where('chapitre_id', $cours->chapitre_id)->whereNull('cours_id')->orderBy('id')->get(),
+            ], fn ($liste) => $liste->isNotEmpty()),
+        ])->title($cours->intitule());
     }
 
     private function cours(int $id): Cours

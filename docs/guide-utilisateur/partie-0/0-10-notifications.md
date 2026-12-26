@@ -33,7 +33,7 @@ L'écran concerné s'ouvre (ici, **Notes**, pour compléter la saisie demandée)
 
 - **« Aucune notification. »** : vous n'avez rien reçu. C'est normal.
 - Une notification ne fait rien à votre place : elle vous montre seulement où aller. Par exemple, après une relance du censeur, il faut toujours saisir les notes.
-- L'écran **Notes** s'ouvre sur la période en cours de l'écran, pas forcément sur celle de la relance. Lisez la période dans la notification (« … du 2e trimestre ») et choisissez-la dans **Période**.
+- Une relance du censeur ouvre l'écran **Notes** sur la classe, la matière et la période demandées. Les relances reçues avant la mise à jour du 21/12/2026 ouvrent la période en cours : vérifiez **Période**.
 - Pour vider le chiffre rouge sans tout ouvrir, cliquez sur **Tout marquer comme lu**.
 
 ## 💡 Astuce

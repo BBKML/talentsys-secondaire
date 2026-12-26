@@ -75,7 +75,7 @@
                     <x-ui.champ libelle="Date" nom="jour.date_debut" type="date" wire:model="jour.date_debut" />
                     <label class="flex items-center gap-2 text-courant"><input type="checkbox" wire:model="jour.mobile" class="size-[18px] accent-encre-600"> Fête religieuse dont la date change chaque année</label>
                 @endif
-                <x-ui.alerte ton="info">Ce jour-là, les séances sortent des « appels non faits » et des heures à confirmer. Un appel déjà validé est conservé.</x-ui.alerte>
+                <x-ui.alerte ton="info">{{ $jour['type'] === 'conge' ? 'Pendant le congé' : 'Ce jour-là' }}, les séances sortent des « appels non faits » et des heures à confirmer. Un appel déjà validé est conservé.</x-ui.alerte>
             </form>
             <x-slot:pied>
                 <x-ui.bouton variante="secondaire" wire:click="fermerPanneau">Revenir</x-ui.bouton>

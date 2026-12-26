@@ -9,7 +9,7 @@ roles: censeur, secretaire
 
 ## Avant de commencer
 
-- La séance du conseil est close (fiche 5-05). Les bulletins se fabriquent tout seuls à la clôture.
+- La séance du conseil est close (fiche 5-05). Les bulletins se fabriquent tout seuls à la clôture : l'écran de la séance affiche « Génération des bulletins : 23 sur 64 ». Une fois la génération commencée, vous pouvez quitter l'écran, elle se termine seule.
 
 ## Étapes
 
@@ -35,7 +35,7 @@ Le bulletin s'ouvre en PDF, prêt à imprimer : notes, moyennes, rangs, appréci
 ## ⚠️ Attention
 
 - Un bulletin marqué **Retenu (impayé)** ne s'imprime ni ne se publie tant que le solde échu n'est pas réglé. Les notes restent consultables.
-- Si le message « La génération n'avance pas » s'affiche, prévenez votre technicien, puis cliquez sur **Relancer la génération**.
+- Si le message « La génération n'avance plus depuis 10 minutes » s'affiche, cliquez sur **Relancer la génération**. Si elle s'arrête encore, prévenez votre technicien.
 
 ## 💡 Astuce
 

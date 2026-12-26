@@ -24,7 +24,9 @@
         $assiduite && $assiduite['en_ligne'] > 0 ? ['texte' => $assiduite['en_ligne'].' justification'.($assiduite['en_ligne'] > 1 ? 's' : '').' envoyée'.($assiduite['en_ligne'] > 1 ? 's' : '').' en ligne par les familles', 'lien' => route('vie-scolaire'), 'action' => 'Vérifier'] : null,
         $assiduite && $assiduite['en_attente'] > 0 ? ['texte' => $assiduite['en_attente'].' absence'.($assiduite['en_attente'] > 1 ? 's' : '').' à justifier (30 derniers jours)', 'lien' => route('vie-scolaire'), 'action' => 'Voir les absences'] : null,
         $bibliotheque && $bibliotheque['enRetard'] > 0 ? ['texte' => $bibliotheque['enRetard'].' livre'.($bibliotheque['enRetard'] > 1 ? 's' : '').' en retard à la bibliothèque', 'lien' => route('bibliotheque', ['onglet' => 'prets']), 'action' => 'Voir les prêts'] : null,
+        $demandesDocuments && $demandesDocuments['a_traiter'] > 0 ? ['texte' => $demandesDocuments['a_traiter'].' document'.($demandesDocuments['a_traiter'] > 1 ? 's' : '').' demandé'.($demandesDocuments['a_traiter'] > 1 ? 's' : '').' par les familles', 'detail' => $demandesDocuments['en_retard'] > 0 ? 'dont '.$demandesDocuments['en_retard'].' en retard sur le délai annoncé' : null, 'lien' => route('documents', ['onglet' => 'demandes']), 'action' => 'Ouvrir les demandes'] : null,
         $inscriptions && $inscriptions['incomplets'] > 0 ? ['texte' => $inscriptions['incomplets'].' dossier'.($inscriptions['incomplets'] > 1 ? 's' : '').' d’inscription incomplet'.($inscriptions['incomplets'] > 1 ? 's' : ''), 'lien' => route('eleves'), 'action' => 'Voir les élèves'] : null,
+        $inscriptions && $inscriptions['nonConfirmees'] > 0 ? ['texte' => $inscriptions['nonConfirmees'].' inscription'.($inscriptions['nonConfirmees'] > 1 ? 's' : '').' non confirmée'.($inscriptions['nonConfirmees'] > 1 ? 's' : '').' : frais d’inscription à payer', 'lien' => route('inscriptions', ['nonConfirmees' => 1]), 'action' => 'Voir les inscriptions'] : null,
     ])->filter()
         // Pièces envoyées en ligne : une ligne par élève (5 au plus), qui ouvre sa fiche.
         ->merge(collect($piecesEnLigne)->take(5)->map(fn (array $p, int $i) => [
@@ -36,12 +38,12 @@
             $alerteFermeture ? [
                 'texte' => count($alerteFermeture['familles']).' famille'.(count($alerteFermeture['familles']) > 1 ? 's non réinscrites perdront' : ' non réinscrite perdra').' l’accès au portail le '.$alerteFermeture['date']->addDay()->format('d/m/Y'),
                 'detail' => 'Pour garder l’accès, réinscrivez l’élève avant le '.$alerteFermeture['date']->format('d/m/Y').'. '.implode(' · ', array_slice($alerteFermeture['familles'], 0, 5)).(count($alerteFermeture['familles']) > 5 ? ' — et '.(count($alerteFermeture['familles']) - 5).' autre(s)' : ''),
-                'lien' => route('comptes-portail'), 'action' => 'Voir la liste',
+                'lien' => route('inscriptions.reinscriptions'), 'action' => 'Voir la liste',
             ] : null,
             $resumeFermeture ? [
                 'texte' => 'Accès au portail fermé le '.$resumeFermeture['date']->format('d/m/Y').' pour '.count($resumeFermeture['familles']).' famille'.(count($resumeFermeture['familles']) > 1 ? 's non réinscrites' : ' non réinscrite').' ('.$resumeFermeture['origine'].')',
                 'detail' => implode(' · ', array_slice($resumeFermeture['familles'], 0, 5)).(count($resumeFermeture['familles']) > 5 ? ' — et '.(count($resumeFermeture['familles']) - 5).' autre(s)' : '').'. Un accès se rouvre depuis la fiche de l’élève.',
-                'lien' => route('comptes-portail'), 'action' => 'Voir',
+                'lien' => route('inscriptions.reinscriptions'), 'action' => 'Voir',
             ] : null,
         ])->filter())
         ->merge(collect($numerosAVerifier)->take(5)->map(fn (array $n, int $i) => [
@@ -72,19 +74,19 @@
         ];
     }
     $indicateurs = collect([
-        $effectif !== null ? ['libelle' => 'Élèves inscrits', 'valeur' => number_format($effectif, 0, ',', ' '), 'detail' => $inscriptions ? $inscriptions['semaine'].' cette semaine' : null, 'lien' => route('eleves')] : null,
-        $absentsJour ? ['libelle' => 'Élèves absents aujourd’hui', 'lien' => route('vie-scolaire')] + $absentsJour : null,
-        $saisie && $saisie['taux'] !== null ? ['libelle' => 'Notes saisies · '.$saisie['periode']->libelle, 'valeur' => \App\Domaine\Socle\Support\Nombre::pourcentage($saisie['taux']), 'barre' => $saisie['taux'], 'lien' => route('suivi-notes')] : null,
-        $numerosAVerifier !== [] ? ['libelle' => 'Numéros à vérifier', 'valeur' => count($numerosAVerifier), 'detail' => 'pas de SMS automatique avant confirmation', 'lien' => null, 'ton' => 'attention'] : null,
-        $bibliotheque ? ['libelle' => 'Livres prêtés', 'valeur' => $bibliotheque['enCours'], 'detail' => $bibliotheque['enRetard'] ? $bibliotheque['enRetard'].' en retard' : 'aucun retard', 'lien' => route('bibliotheque', ['onglet' => 'prets']), 'ton' => $bibliotheque['enRetard'] > 0 ? 'attention' : null] : null,
+        $effectif !== null ? ['libelle' => 'Élèves inscrits', 'valeur' => number_format($effectif, 0, ',', ' '), 'detail' => $inscriptions ? $inscriptions['semaine'].' cette semaine' : null, 'lien' => route('eleves'), 'teinte' => 'bleu', 'icone' => 'eleves'] : null,
+        $absentsJour ? ['libelle' => 'Élèves absents aujourd’hui', 'lien' => route('vie-scolaire'), 'teinte' => 'rose', 'icone' => 'appel'] + $absentsJour : null,
+        $saisie && $saisie['taux'] !== null ? ['libelle' => 'Notes saisies · '.$saisie['periode']->libelle, 'valeur' => \App\Domaine\Socle\Support\Nombre::pourcentage($saisie['taux']), 'barre' => $saisie['taux'], 'lien' => route('suivi-notes'), 'teinte' => 'violet', 'icone' => 'crayon'] : null,
+        $numerosAVerifier !== [] ? ['libelle' => 'Numéros à vérifier', 'valeur' => count($numerosAVerifier), 'detail' => 'pas de SMS automatique avant confirmation', 'lien' => null, 'ton' => 'attention', 'teinte' => 'turquoise', 'icone' => 'telephone'] : null,
+        $bibliotheque ? ['libelle' => 'Livres prêtés', 'valeur' => $bibliotheque['enCours'], 'detail' => $bibliotheque['enRetard'] ? $bibliotheque['enRetard'].' en retard' : 'aucun retard', 'lien' => route('bibliotheque', ['onglet' => 'prets']), 'ton' => $bibliotheque['enRetard'] > 0 ? 'attention' : null, 'teinte' => 'vert', 'icone' => 'bibliotheque'] : null,
         // « Recouvrement de l’année » : dans le bloc Finances seulement (il était répété ici, critique du 19/12).
     ])->filter()->values();
     $lienRapports = auth()->user()->can('rapports.finances') ? route('rapports') : null;
     $chiffresFinances = $finances ? [
-        ['libelle' => 'Encaissé aujourd’hui', 'valeur' => \App\Domaine\Socle\Support\Montant::formater($finances['jour']), 'lien' => null],
-        ['libelle' => 'Encaissé ce mois', 'valeur' => \App\Domaine\Socle\Support\Montant::formater($finances['mois']), 'lien' => null],
-        ['libelle' => 'Recouvrement de l’année', 'valeur' => \App\Domaine\Socle\Support\Nombre::pourcentage($finances['taux']), 'barre' => $finances['taux'] !== null ? (float) $finances['taux'] : null, 'lien' => $lienRapports],
-        ['libelle' => 'Dépenses payées ce mois', 'valeur' => \App\Domaine\Socle\Support\Montant::formater($finances['depenses']), 'lien' => null],
+        ['libelle' => 'Encaissé aujourd’hui', 'valeur' => \App\Domaine\Socle\Support\Montant::formater($finances['jour']), 'lien' => null, 'teinte' => 'corail', 'icone' => 'caisse'],
+        ['libelle' => 'Encaissé ce mois', 'valeur' => \App\Domaine\Socle\Support\Montant::formater($finances['mois']), 'lien' => null, 'teinte' => 'corail', 'icone' => 'calendrier'],
+        ['libelle' => 'Recouvrement de l’année', 'valeur' => \App\Domaine\Socle\Support\Nombre::pourcentage($finances['taux']), 'barre' => $finances['taux'] !== null ? (float) $finances['taux'] : null, 'lien' => $lienRapports, 'teinte' => 'corail', 'icone' => 'progression'],
+        ['libelle' => 'Dépenses payées ce mois', 'valeur' => \App\Domaine\Socle\Support\Montant::formater($finances['depenses']), 'lien' => null, 'teinte' => 'corail', 'icone' => 'depenses'],
     ] : [];
     $nombreATraiter = $aTraiter->count();
     $sousTitre = match (true) {
@@ -94,15 +96,17 @@
     };
 @endphp
 <div class="flex flex-col gap-8">
-    <x-ui.en-tete :surtitre="ucfirst(now()->translatedFormat('l j F Y'))" :titre="'Bonjour, '.$utilisateur->prenoms"
-        :sous-titre="$sousTitre">
+    {{-- Bandeau illustré de l'espace (25/12/2026) : tableau noir de la classe pour l'enseignant, bureau de
+         l'établissement pour l'administration. Compact : « À traiter » reste en vue. --}}
+    <x-decor.bandeau :espace="$espace" compact :surtitre="ucfirst(now()->translatedFormat('l j F Y'))" :titre="'Bonjour, '.$utilisateur->prenoms"
+        :texte="$sousTitre">
         {{-- Déjà en tuile pour le secrétariat : le bouton ne s'ajoute que pour les autres comptes qui inscrivent. --}}
         @if ($utilisateur->can('inscriptions.creer') && ! in_array('inscriptions.nouvelle', $routesTaches, true))
             <x-slot:actions>
                 <x-ui.bouton icone="plus" :href="route('inscriptions.nouvelle')" wire:navigate>Inscrire un élève</x-ui.bouton>
             </x-slot:actions>
         @endif
-    </x-ui.en-tete>
+    </x-decor.bandeau>
 
     @if ($bandeaux !== [])
         <div class="flex flex-col gap-3">
@@ -155,7 +159,8 @@
                     <li>
                         <a href="{{ $tache['lien'] }}" wire:navigate
                             class="flex min-h-28 flex-col items-center justify-center gap-2.5 rounded-panneau border border-trait bg-white px-4 py-5 text-center text-courant font-semibold text-texte shadow-pose transition-[border-color,box-shadow] duration-150 hover:border-encre-200 hover:shadow-[0_4px_14px_rgb(23_28_38/0.07)] focus-visible:ring-3 focus-visible:ring-encre-100 focus-visible:outline-none">
-                            <span class="flex size-11 items-center justify-center rounded-full bg-encre-50 text-encre-700"><x-ui.icone :nom="$tache['icone']" taille="size-6" /></span>
+                            {{-- Pastille à la couleur du sujet de l'écran (code couleur des tableaux de bord, 26/12/2026). --}}
+                            <span class="flex size-12 items-center justify-center rounded-full {{ \App\View\CodeCouleur::pastille(\App\View\CodeCouleur::pourRoute($tache['route'])) }}"><x-ui.icone :nom="$tache['icone']" taille="size-6" /></span>
                             {{ $tache['libelle'] }}
                         </a>
                     </li>
@@ -173,7 +178,7 @@
                     <li>
                         <a href="{{ route($entree['route']) }}" wire:navigate
                             class="group flex h-full items-center gap-3 rounded-panneau border border-trait bg-white px-4 py-3.5 shadow-pose transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-px hover:border-encre-200 hover:shadow-[0_4px_14px_rgb(23_28_38/0.07)]">
-                            <span class="flex size-10 shrink-0 items-center justify-center rounded-champ bg-encre-50 text-encre-700 transition-colors group-hover:bg-encre-600 group-hover:text-white">
+                            <span class="flex size-10 shrink-0 items-center justify-center rounded-champ transition-colors group-hover:bg-encre-600 group-hover:text-white {{ \App\View\CodeCouleur::pastille(\App\View\CodeCouleur::pourRoute($entree['route'])) }}">
                                 <x-ui.icone :nom="$entree['icone']" />
                             </span>
                             <span class="min-w-0 text-courant leading-5 font-semibold text-texte">{{ $entree['libelle'] }}</span>
@@ -213,6 +218,7 @@
                                         <span class="text-sm text-texte-3">{{ $seance['cours']->creneau->fin() }}</span>
                                     </div>
                                     <span class="w-1 self-stretch rounded-full {{ $seance['enCours'] ? 'bg-encre-600' : 'bg-trait' }}" aria-hidden="true"></span>
+                                    <x-ui.illustration-matiere :matiere="$seance['cours']->matiere->libelle" taille="size-10" texte="text-sm" class="max-sm:hidden" />
                                     <div class="flex min-w-0 flex-1 flex-col">
                                         <span class="truncate text-courant font-semibold">{{ $seance['cours']->classe->nom }} · {{ $seance['cours']->matiere->libelle }}</span>
                                         <span class="text-sm text-texte-2">
@@ -248,6 +254,7 @@
                             @foreach ($journee['evaluations'] as $evaluation)
                                 <li class="border-b border-trait-doux last:border-b-0">
                                     <a href="{{ route('notes.saisie', $evaluation) }}" wire:navigate class="flex items-center gap-3 px-5 py-3.5 hover:bg-survol">
+                                        <x-ui.illustration-matiere :matiere="$evaluation->matiere->libelle" taille="size-10" texte="text-sm" />
                                         <span class="flex min-w-0 flex-1 flex-col">
                                             <span class="truncate text-courant font-semibold">{{ $evaluation->classe->nom }} · {{ $evaluation->matiere->libelle }}</span>
                                             <span class="truncate text-sm text-texte-2 tabular-nums">{{ $evaluation->type?->libelle }}{{ $evaluation->titre ? ' « '.$evaluation->titre.' »' : '' }} · {{ $evaluation->date_evaluation->translatedFormat('j M') }} · {{ $evaluation->notes_count }} note{{ $evaluation->notes_count > 1 ? 's' : '' }}</span>
@@ -302,7 +309,7 @@
                         @foreach ($saisie['classes'] as $ligne)
                             <li class="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)_3.5rem] items-center gap-4 border-b border-trait-doux py-3 last:border-b-0">
                                 <span class="truncate text-courant font-medium">{{ $ligne['classe']->nom }}</span>
-                                <x-ui.jauge :valeur="$ligne['taux']" :ton="$ligne['taux'] < 70 ? 'ocre' : 'encre'" hauteur="h-2" />
+                                <x-ui.jauge :valeur="$ligne['taux']" :ton="$ligne['taux'] < 70 ? 'ocre' : 'violet'" hauteur="h-2" />
                                 <span class="text-right text-courant tabular-nums {{ $ligne['taux'] < 70 ? 'font-semibold text-ocre-700' : '' }}">{{ \App\Domaine\Socle\Support\Nombre::pourcentage($ligne['taux']) }}</span>
                             </li>
                         @endforeach

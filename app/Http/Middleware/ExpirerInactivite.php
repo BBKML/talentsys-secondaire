@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Domaine\Socle\Services\Parametres;
+use App\Domaine\Socle\Support\Redaction;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -33,7 +34,7 @@ class ExpirerInactivite
                 $session->regenerateToken();
 
                 return redirect()->route('connexion')->with('message_connexion',
-                    "Par sécurité, votre session s'est fermée après $minutes minutes sans activité. Reconnectez-vous ; votre caisse reste ouverte.");
+                    "Par sécurité, votre session s'est fermée après ".Redaction::nombre($minutes, 'minute').' sans activité. Reconnectez-vous ; votre caisse reste ouverte.');
             }
         }
 

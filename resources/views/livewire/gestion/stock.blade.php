@@ -60,7 +60,7 @@
                                 <tr wire:key="etat-{{ $ligne['article']->id }}">
                                     <td class="font-semibold">{{ $ligne['article']->designation() }}</td>
                                     <td class="text-sm">{{ $ligne['article']->categorie->libelle() }}</td>
-                                    <td class="text-right tabular-nums">{{ $ligne['quantite'] }} {{ $ligne['article']->unite }}</td>
+                                    <td class="text-right tabular-nums">{{ \App\Domaine\Socle\Support\Redaction::quantite($ligne['quantite'], $ligne['article']->unite) }}</td>
                                     <td>
                                         @if ($ligne['alerte'])
                                             <x-ui.etiquette ton="attention">À réapprovisionner (seuil {{ $ligne['article']->seuil_alerte }})</x-ui.etiquette>

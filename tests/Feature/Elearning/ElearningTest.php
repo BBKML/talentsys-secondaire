@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Elearning;
 
+use App\Domaine\CahierTextes\Modeles\Chapitre;
+use App\Domaine\CahierTextes\Services\CahierTextes;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Comptes\Services\RolesEtPermissions;
 use App\Domaine\Comptes\Services\RolesLivres;
@@ -281,20 +283,26 @@ class ElearningTest extends EvaluationsTestCase
         $this->stockageIsole();
         $this->connecter($this->professeur, $this->entite);
         $this->assertContains('elearning', array_column(array_merge(Menu::pour($this->professeur), Menu::secondaires($this->professeur)), 'cle'));
-        $this->get(route('elearning'))->assertOk()->assertSee('Cours en ligne')->assertSee('Nouveau cours');
+        $this->get(route('elearning'))->assertOk()->assertSee('Cours en ligne')->assertSee('Nouvelle leçon');
 
-        Livewire::test(CoursEtExercices::class)->call('nouveauCours')
-            ->assertSet('fiche.groupe', collect($this->cours->groupesDe($this->professeur))->first()['cle'])
-            ->set('fiche.groupe', $this->groupe())->assertSet('classesChoisies', [(string) $this->sixieme1->id])
-            ->set('fiche.titre', 'Leçon 1 : les nombres décimaux')->call('enregistrerCours')->assertHasErrors('panneau')
+        // D'abord la leçon (24/12/2026), puis son cours dedans : un texte, un PDF et une vidéo.
+        $ecran = Livewire::test(CoursEtExercices::class)->call('nouvelleLecon')
+            ->assertSet('leconACreer.groupe', collect($this->cours->groupesDe($this->professeur))->first()['cle'])
+            ->set('leconACreer.groupe', $this->groupe())->set('leconACreer.titre', 'Les nombres décimaux')->call('creerLecon')->assertHasNoErrors();
+        $lecon = Chapitre::query()->where('titre', 'Les nombres décimaux')->sole();
+        $ecran->assertSet('matiere', $this->maths->id)->assertSet('lecon', $lecon->id)
+            ->call('ajouterCours', $lecon->id)->assertSet('classesChoisies', [(string) $this->sixieme1->id])
+            ->set('fiche.titre', 'Écrire un nombre décimal')->call('enregistrerCours')->assertHasErrors('panneau')
             ->set('fiche.contenu', 'Un nombre décimal s’écrit avec une virgule.')->set('ajoutFichiers', [$this->pdf()])->assertCount('fichiers', 1)
             ->set('liens.0.lien', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ')->set('liens.0.titre', 'La vidéo de la leçon')
             ->call('enregistrerCours')->assertHasNoErrors()->assertSet('panneau', false);
-        $cours = Cours::query()->where('titre', 'Leçon 1 : les nombres décimaux')->firstOrFail();
+        $cours = Cours::query()->where('titre', 'Écrire un nombre décimal')->firstOrFail();
+        $this->assertSame($lecon->id, $cours->chapitre_id);
         $supports = $cours->supports()->get();
         $this->assertSame(['PDF', 'Vidéo'], $supports->map(fn ($s) => $s->nature())->all(), 'Un fichier et un lien pour la même leçon.');
         $this->get(route('elearning'))->assertOk()->assertSee($this->maths->libelle)->assertSee(route('elearning', ['matiere' => $this->maths->id]), false);
-        Livewire::withQueryParams(['matiere' => $this->maths->id])->test(CoursEtExercices::class)->assertSee('Brouillon')->assertSee('Toutes les matières')
+        Livewire::withQueryParams(['matiere' => $this->maths->id])->test(CoursEtExercices::class)->assertSee('1 pas en ligne')->assertSee('Toutes les matières');
+        Livewire::withQueryParams(['matiere' => $this->maths->id, 'lecon' => $lecon->id])->test(CoursEtExercices::class)->assertSee('Brouillon')
             ->call('publierCours', $cours->id)->assertDispatched('notifier');
         $this->assertSame(Cours::EN_LIGNE, $cours->fresh()->etat());
         $fichier = route('elearning.cours.fichier', ['cours' => $cours->id, 'support' => $supports[0]->id]);
@@ -323,10 +331,14 @@ class ElearningTest extends EvaluationsTestCase
         // Le censeur suit tout, sans modifier ; il filtre par classe.
         $this->connecter($this->censeur, $this->entite);
         $sixieme = $this->sixieme1->niveau_id;
-        $this->get(route('elearning'))->assertOk()->assertSee(route('elearning', ['niveau' => $sixieme]), false)->assertDontSee('Nouveau cours')->assertDontSee('Leçon 1 : les nombres décimaux');
-        $this->get(route('elearning', ['niveau' => $sixieme]))->assertOk()->assertSee($this->maths->libelle)->assertDontSee('Leçon 1 : les nombres décimaux')->assertDontSee('Nouveau cours');
-        $this->get(route('elearning', ['niveau' => $sixieme, 'matiere' => $this->maths->id]))->assertOk()->assertSee('Leçon 1 : les nombres décimaux')->assertDontSee('Nouveau cours');
-        $this->get(route('elearning', ['niveau' => $sixieme, 'matiere' => $this->maths->id, 'onglet' => 'exercices', 'classe' => $this->sixieme2->id]))->assertOk()->assertDontSee('Décimaux : vérifiez vos acquis');
+        $this->get(route('elearning'))->assertOk()->assertSee(route('elearning', ['niveau' => $sixieme]), false)->assertDontSee('Nouvelle leçon')->assertDontSee('Les nombres décimaux');
+        $this->get(route('elearning', ['niveau' => $sixieme]))->assertOk()->assertSee($this->maths->libelle)->assertDontSee('Les nombres décimaux')->assertDontSee('Nouvelle leçon');
+        $this->get(route('elearning', ['niveau' => $sixieme, 'matiere' => $this->maths->id]))->assertOk()->assertDontSee('Nouvelle leçon')
+            ->assertSeeInOrder(['Leçon 1', 'Les nombres décimaux', '1 cours · 1 exercice']);
+        $this->get(route('elearning', ['niveau' => $sixieme, 'matiere' => $this->maths->id, 'lecon' => $lecon->id]))->assertOk()->assertDontSee('Ajouter un cours')
+            ->assertSeeInOrder(['Les nombres décimaux', 'Écrire un nombre décimal', 'Décimaux : vérifiez vos acquis']);
+        $this->get(route('elearning', ['niveau' => $sixieme, 'matiere' => $this->maths->id, 'lecon' => $lecon->id, 'classe' => $this->sixieme2->id]))->assertOk()
+            ->assertSee('Les nombres décimaux')->assertDontSee('Écrire un nombre décimal')->assertDontSee('Décimaux : vérifiez vos acquis');
         $this->get(route('elearning.exercice', $exercice->id))->assertOk()->assertSee('bonne réponse')->assertDontSee('Ajouter une question');
         Livewire::test(EditeurExercice::class, ['exercice' => $exercice->id])->call('retirer')->assertHasErrors('exercice');
         $this->get(route('elearning.exercice.nouveau'))->assertForbidden();
@@ -336,7 +348,8 @@ class ElearningTest extends EvaluationsTestCase
         $this->connecter($this->secretaire, $this->entite);
         $this->get(route('elearning'))->assertForbidden();
         $this->connecter($this->professeur2, $this->entite);
-        $this->get(route('elearning', ['matiere' => $this->maths->id]))->assertOk()->assertDontSee('Leçon 1 : les nombres décimaux');
+        // M. Bamba voit la leçon de la progression commune, sans le cours de Mme Kouassi : il y ajoutera les siens.
+        $this->get(route('elearning', ['matiere' => $this->maths->id]))->assertOk()->assertSeeInOrder(['Les nombres décimaux', '0 cours · 0 exercice'])->assertDontSee('Écrire un nombre décimal');
         $this->get(route('elearning.exercice', $exercice->id))->assertNotFound();
         $this->get($fichier)->assertNotFound();
     }
@@ -379,11 +392,22 @@ class ElearningTest extends EvaluationsTestCase
         // Son écran : tout voir, filtrer, créer.
         $this->connecter($admin, $this->entite);
         $this->assertContains('elearning-gestion', array_column(Menu::secondaires($admin), 'cle'));
-        $this->get(route('elearning'))->assertOk()->assertSee('Nouveau cours')->assertSee($this->sixieme1->niveau->libelle);
+        $this->get(route('elearning'))->assertOk()->assertSee('Nouvelle leçon')->assertSee($this->sixieme1->niveau->libelle);
         $this->get(route('elearning', ['niveau' => $this->sixieme1->niveau_id, 'matiere' => $this->maths->id]))->assertOk()->assertSee('Leçon de Mme Kouassi')->assertSee('Fanta Diallo')->assertSee('wire:model.live="classe"', false);
         $this->get(route('elearning.exercice.nouveau'))->assertOk();
         $this->get(route('elearning.exercice', $exercice->id))->assertOk()->assertSee('Ajouter une question');
-        Livewire::test(CoursEtExercices::class)->call('nouveauCours')->assertSet('panneau', true)->call('publierCours', $duProfesseur->id)->assertDispatched('notifier');
+        Livewire::test(CoursEtExercices::class)->call('nouvelleLecon')->assertSet('panneauLecon', true)->call('publierCours', $duProfesseur->id)->assertDispatched('notifier');
+        // D'abord la leçon (24/12/2026) : l'administration l'ajoute à la progression, sans tenir la progression elle-même.
+        $this->assertFalse($admin->can('progressions.modifier'));
+        $angles = $this->cours->creerLecon($admin, $this->groupe(), 'Les angles', 'Géométrie');
+        $this->assertSame(['Les angles', 'Géométrie', $this->maths->id], [$angles->titre, $angles->theme, $angles->matiere_id]);
+        try {
+            app(CahierTextes::class)->ajouterChapitre(['niveau_id' => $this->sixieme1->niveau_id, 'matiere_id' => $this->maths->id, 'titre' => 'Les droites'],
+                $this->entite->id, $this->secretaire, true);
+            $this->fail('Sans « elearning.gerer », la progression reste fermée.');
+        } catch (RegleMetierException $erreur) {
+            $this->assertSame('Votre rôle ne permet pas de modifier la progression.', $erreur->getMessage());
+        }
         $this->assertSame(Cours::EN_LIGNE, $duProfesseur->fresh()->etat(), 'Il met en ligne le cours d’un enseignant.');
 
         // Sur le portail : le nom de l'auteur.
@@ -402,6 +426,6 @@ class ElearningTest extends EvaluationsTestCase
         $livres->ajuster('secretaire', [...$livres->reglables('secretaire'), 'elearning.gerer'], $super);
         Auth::logout();
         $this->connecter($this->secretaire->fresh(), $this->entite);
-        $this->get(route('elearning'))->assertOk()->assertSee('Nouveau cours');
+        $this->get(route('elearning'))->assertOk()->assertSee('Nouvelle leçon');
     }
 }

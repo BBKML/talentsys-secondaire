@@ -39,7 +39,8 @@ final class QuestionsForum
 
     /**
      * Matières qu'on choisit pour une question : celles qu'on enseigne dans la classe du groupe (ou de
-     * ses parents) ; dans un autre groupe, toutes les matières actives.
+     * ses parents) ; lot 5, dans les classes du niveau (ou de ses parents), la matière du groupe d'une
+     * discipline ; dans un autre groupe, toutes les matières actives.
      *
      * @return Collection<int, Matiere>
      */
@@ -49,6 +50,11 @@ final class QuestionsForum
         if (in_array($groupe->type, [GroupeForum::CLASSE, GroupeForum::PARENTS], true)) {
             $requete->whereIn('id', Affectation::query()->select('matiere_id')->where('classe_id', (int) $groupe->classe_id)
                 ->enCoursOuAVenir(CarbonImmutable::today()));
+        } elseif (in_array($groupe->type, [GroupeForum::NIVEAU, GroupeForum::PARENTS_NIVEAU], true)) {
+            $requete->whereIn('id', Affectation::query()->select('matiere_id')->whereIn('classe_id', $this->groupes->classesDuNiveau($groupe)->pluck('id'))
+                ->enCoursOuAVenir(CarbonImmutable::today()));
+        } elseif ($groupe->type === GroupeForum::DISCIPLINE) {
+            $requete->whereKey((int) $groupe->matiere_id);
         }
 
         return $requete->get(['id', 'libelle', 'libelle_court']);
@@ -92,7 +98,7 @@ final class QuestionsForum
         $deLaClasse = fn (Builder $c) => $c->where('classes.id', $groupe->classe_id);
         if ($cours !== null) {
             return Cours::query()->enLigne()->where('entite_id', $groupe->entite_id)->where('annee_scolaire_id', $groupe->annee_scolaire_id)
-                ->whereHas('classes', $deLaClasse)->with('matiere')->find($cours);
+                ->whereHas('classes', $deLaClasse)->with(['matiere', 'chapitre'])->find($cours);
         }
 
         return $exercice === null ? null : Exercice::query()->enLigne()->where('entite_id', $groupe->entite_id)->where('annee_scolaire_id', $groupe->annee_scolaire_id)
@@ -134,7 +140,7 @@ final class QuestionsForum
         $matiere = $filtres['matiere'] ?? null;
         $recherche = trim((string) ($filtres['recherche'] ?? ''));
         $questions = QuestionForum::query()->where('groupe_id', $groupe->id)
-            ->with(['message.auteur', 'message.pieces', 'matiere', 'cours', 'exercice'])
+            ->with(['message.auteur', 'message.pieces', 'matiere', 'cours.chapitre', 'exercice'])
             ->withCount(['reponses' => fn (Builder $q) => $q->whereNull('masque_le')])
             ->when(! $moderateur, fn (Builder $q) => $q->whereHas('message', fn (Builder $m) => $m->whereNull('masque_le')))
             ->when($etat === 'ouvertes', fn (Builder $q) => $q->whereNull('resolue_le'))
@@ -162,7 +168,7 @@ final class QuestionsForum
     public function fil(GroupeForum $groupe, int $questionId, bool $moderateur): ?array
     {
         $fiche = QuestionForum::query()->where('groupe_id', $groupe->id)->where('message_id', $questionId)
-            ->with(['message' => fn ($q) => $q->with(MessagesForum::avec()), 'matiere', 'cours', 'exercice', 'resolueParCompte', 'bonneReponseParCompte'])
+            ->with(['message' => fn ($q) => $q->with(MessagesForum::avec()), 'matiere', 'cours.chapitre', 'exercice', 'resolueParCompte', 'bonneReponseParCompte'])
             ->withCount(['reponses' => fn (Builder $q) => $q->whereNull('masque_le')])
             ->first();
         if ($fiche === null || ($fiche->message->estMasque() && ! $moderateur)) {

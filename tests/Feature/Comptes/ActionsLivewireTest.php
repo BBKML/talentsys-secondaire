@@ -4,8 +4,11 @@ namespace Tests\Feature\Comptes;
 
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Comptes\Services\DoubleAuthentification;
+use App\Domaine\Eleves\Modeles\Bourse;
+use App\Domaine\Eleves\Modeles\BourseEtablissement;
 use App\Domaine\Eleves\Modeles\PieceFournie;
 use App\Domaine\Eleves\Modeles\PieceRequise;
+use App\Domaine\Eleves\Services\Bourses;
 use App\Domaine\Eleves\Services\Inscriptions;
 use App\Domaine\EmploisDuTemps\Modeles\Creneau;
 use App\Domaine\Evaluations\Services\ConseilsClasse;
@@ -14,6 +17,7 @@ use App\Domaine\Forum\Modeles\GroupeForum;
 use App\Domaine\Forum\Modeles\MessageForum;
 use App\Domaine\Forum\Services\CharteForum;
 use App\Domaine\Forum\Services\GroupesForum;
+use App\Domaine\Jeux\Services\JeuxEducatifs;
 use App\Domaine\Pedagogie\Modeles\Matiere;
 use App\Domaine\Pedagogie\Modeles\Niveau;
 use App\Domaine\Pedagogie\Modeles\Programme;
@@ -275,7 +279,7 @@ class ActionsLivewireTest extends FeatureTestCase
         // Le suivi (droit « elearning.suivre », rétabli à chaque requête) voit les cartes des niveaux, sans rien créer.
         $html = (string) $this->action($censeur, $entite, route('elearning'), 'elearning.cours-et-exercices', 'toutesLesMatieres')->assertOk()->json('components.0.effects.html');
         $this->assertStringContainsString('Les niveaux apparaîtront ici dès que les classes', $html);
-        $this->assertStringNotContainsString('Nouveau cours', $html);
+        $this->assertStringNotContainsString('Nouvelle leçon', $html);
     }
 
     /**
@@ -320,14 +324,16 @@ class ActionsLivewireTest extends FeatureTestCase
         $this->assertTrue(app(Modules::class)->actif('forum', $entite->id));
     }
 
-    /** Paramètres › Forum, lot 3 : le directeur (modules.gerer) ouvre les groupes des parents. */
+    /** Paramètres › Forum, lots 3 et 5 : le directeur (modules.gerer) ouvre les groupes des parents et des niveaux. */
     public function test_les_groupes_de_parents_par_la_vraie_requete(): void
     {
         $entite = $this->creerEntite();
         $this->creerAnnee();
 
-        $this->action($this->creerUtilisateur($entite, 'directeur'), $entite, route('parametres.forum'), 'parametres.forum', 'enregistrerGroupes', [], ['groupesParents' => true])->assertOk();
-        $this->assertSame(['parents' => true, 'clubs' => true], app(CharteForum::class)->groupes($entite->id));
+        $this->action($this->creerUtilisateur($entite, 'directeur'), $entite, route('parametres.forum'), 'parametres.forum', 'enregistrerGroupes', [],
+            ['groupes.parents' => true, 'groupes.niveaux' => true])->assertOk();
+        $this->assertSame(['parents' => true, 'clubs' => true, 'niveaux' => true, 'parents_niveaux' => false, 'disciplines' => false, 'disciplines_niveaux' => false],
+            app(CharteForum::class)->groupes($entite->id));
     }
 
     public function test_le_directeur_n_ouvre_pas_le_forum_par_la_vraie_requete(): void
@@ -350,11 +356,131 @@ class ActionsLivewireTest extends FeatureTestCase
         $this->assertFalse(app(Modules::class)->actif('elearning', $entite->id));
     }
 
+    /** Paramètres › Jeux éducatifs (25/12/2026) : seul le super administrateur les active (jeux.activer, clé réservée). */
+    public function test_l_onglet_des_jeux_par_la_vraie_requete(): void
+    {
+        $entite = $this->creerEntite();
+        $this->creerAnnee();
+
+        $this->action($this->creerUtilisateur($entite, 'super_administrateur'), $entite, route('parametres.jeux'), 'parametres.jeux', 'basculer', [true])->assertOk();
+        $this->app->forgetScopedInstances();
+        $this->assertTrue(app(Modules::class)->actif('jeux', $entite->id));
+    }
+
+    public function test_le_directeur_n_active_pas_les_jeux_par_la_vraie_requete(): void
+    {
+        $entite = $this->creerEntite();
+        $this->creerAnnee();
+
+        $this->action($this->creerUtilisateur($entite, 'directeur'), $entite, route('parametres.jeux'), 'parametres.jeux', 'basculer', [true])->assertForbidden();
+        $this->app->forgetScopedInstances();
+        $this->assertFalse(app(Modules::class)->actif('jeux', $entite->id));
+    }
+
+    public function test_le_directeur_choisit_les_jeux_par_la_vraie_requete(): void
+    {
+        $entite = $this->creerEntite();
+        $this->creerAnnee();
+
+        $this->action($this->creerUtilisateur($entite, 'directeur'), $entite, route('parametres.jeux'), 'parametres.jeux', 'enregistrer', [], ['proposes.awale' => false])->assertOk();
+        $this->app->forgetScopedInstances();
+        $this->assertSame(['awale'], app(JeuxEducatifs::class)->fermes($entite->id));
+    }
+
+    /** Jeux éducatifs (demande du 25/12/2026) : l'administrateur ouvre le classement, sans changer les réglages. */
+    public function test_l_administrateur_voit_le_classement_des_jeux_par_la_vraie_requete(): void
+    {
+        $entite = $this->creerEntite();
+        $this->creerAnnee();
+        $administrateur = $this->creerUtilisateur($entite, 'administrateur');
+
+        $reponse = $this->action($administrateur, $entite, route('parametres.jeux'), 'parametres.jeux', '$refresh', [], ['onglet' => 'classement', 'periode' => 'semaine'])->assertOk();
+        $this->assertStringContainsString('Aucun élève classé', (string) $reponse->json('components.0.effects.html'));
+        $this->app->forgetScopedInstances();
+        $this->action($administrateur, $entite, route('parametres.jeux'), 'parametres.jeux', 'enregistrer', [], ['proposes.awale' => false])->assertForbidden();
+    }
+
+    /** Lot 2 des jeux : les heures de jeu, choisies par la direction. */
+    public function test_le_directeur_choisit_les_heures_de_jeu_par_la_vraie_requete(): void
+    {
+        $entite = $this->creerEntite();
+        $this->creerAnnee();
+
+        $this->action($this->creerUtilisateur($entite, 'directeur'), $entite, route('parametres.jeux'), 'parametres.jeux', 'enregistrerHeures', [],
+            ['limiterHeures' => true, 'debut' => '16:30', 'fin' => '20:00', 'weekEnd' => false])->assertOk();
+        $this->app->forgetScopedInstances();
+        $this->assertSame(['debut' => '16:30', 'fin' => '20:00', 'week_end' => false], app(JeuxEducatifs::class)->horaires($entite->id));
+    }
+
     public function test_la_cloche_fonctionne_sur_toutes_les_pages(): void
     {
         $entite = $this->creerEntite();
         $admin = $this->creerUtilisateur($entite, 'administrateur');
 
         $this->action($admin, $entite, route('accueil'), 'notifications.cloche', 'basculer')->assertOk();
+    }
+
+    /** Bourses de l'établissement (25/12/2026) : la direction en crée une, dans l'établissement actif. */
+    public function test_les_bourses_de_l_etablissement_par_la_vraie_requete(): void
+    {
+        $entite = $this->creerEntite();
+        $this->creerAnnee();
+        $updates = ['champs.libelle' => 'Bourse sociale', 'champs.mode' => 'montant', 'champs.montant' => '25 000'];
+
+        $this->action($this->creerUtilisateur($entite, 'directeur'), $entite, route('bourses.etablissement'), 'eleves.bourses-etablissement', 'enregistrer', [], $updates)->assertOk();
+        $bourse = app(EntiteCourante::class)->sansCloisonnement(fn () => BourseEtablissement::query()->sole());
+        $this->assertSame(['Bourse sociale', 25000, $entite->id], [$bourse->libelle, $bourse->montant, $bourse->entite_id]);
+    }
+
+    /** Le comptable attribue les bourses de l'établissement, il ne fixe pas leur montant. */
+    public function test_le_comptable_ne_cree_pas_de_bourse_par_la_vraie_requete(): void
+    {
+        $entite = $this->creerEntite();
+        $this->creerAnnee();
+        $updates = ['champs.libelle' => 'Bourse du comptable', 'champs.mode' => 'montant', 'champs.montant' => '150 000'];
+
+        $this->action($this->creerUtilisateur($entite, 'comptable'), $entite, route('bourses.etablissement'), 'eleves.bourses-etablissement', 'enregistrer', [], $updates)->assertForbidden();
+        $this->assertSame(0, app(EntiteCourante::class)->sansCloisonnement(fn () => BourseEtablissement::query()->count()));
+    }
+
+    /** « Retirer » sur la ligne du boursier : l'identifiant passé à l'action est lu dans l'entité ouverte. */
+    public function test_retirer_une_bourse_par_la_vraie_requete(): void
+    {
+        [$entite, $secretaire, $bourse] = $this->boursierDeLEtat();
+
+        $this->action($secretaire, $entite, route('bourses'), 'eleves.bourses', 'retirer', [$bourse->id])->assertOk();
+        $this->assertNotNull(app(EntiteCourante::class)->sansCloisonnement(fn () => Bourse::query()->findOrFail($bourse->id)->annulee_le));
+    }
+
+    public function test_retirer_la_bourse_d_un_autre_campus_est_refuse(): void
+    {
+        [, , $bourse] = $this->boursierDeLEtat();
+        $autre = $this->creerEntite();
+
+        $this->action($this->creerUtilisateur($autre, 'secretaire'), $autre, route('bourses'), 'eleves.bourses', 'retirer', [$bourse->id])->assertNotFound();
+        $this->assertNull(app(EntiteCourante::class)->sansCloisonnement(fn () => Bourse::query()->findOrFail($bourse->id)->annulee_le));
+    }
+
+    /** @return array{0: Entite, 1: User, 2: Bourse} */
+    private function boursierDeLEtat(): array
+    {
+        $this->chargerReferentiels();
+        $entite = $this->creerEntite();
+        $annee = $this->creerAnnee();
+        $secretaire = $this->creerUtilisateur($entite, 'secretaire');
+        $this->tarifsDeBase($annee, $entite);
+        app(PermissionRegistrar::class)->setPermissionsTeamId($entite->id);
+        $bourse = app(EntiteCourante::class)->pour($entite->id, function () use ($annee, $secretaire) {
+            $classe = app(Classes::class)->creerGroupe($annee, Niveau::query()->where('code', '6e')->firstOrFail(), null, 1, 60)->first();
+            $inscription = app(Inscriptions::class)->inscrire([
+                'classe_id' => $classe->id, 'type' => 'nouvelle', 'statut_affectation' => 'non_affecte', 'regime' => 'externe',
+                'identite' => ['nom' => 'Kouassi', 'prenoms' => 'Aya', 'sexe' => 'F', 'date_naissance' => '2014-05-12'],
+                'responsables' => [['telephone' => '0707123456', 'nom' => 'Kouassi', 'prenoms' => 'Jean', 'lien' => 'pere']],
+            ], $secretaire)['inscription'];
+
+            return app(Bourses::class)->enregistrer($inscription, ['type' => 'etat_entiere', 'montant' => '120000'], $secretaire);
+        });
+
+        return [$entite, $secretaire, $bourse];
     }
 }

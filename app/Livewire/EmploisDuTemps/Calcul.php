@@ -12,11 +12,13 @@ use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Services\EntiteCourante;
+use App\Domaine\Socle\Services\SurveillanceTaches;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
@@ -41,9 +43,10 @@ class Calcul extends Component
         'C3' => 'Les séances d’une matière sont réparties sur la semaine',
         'C4' => 'Peu de trous pour les enseignants ; « à éviter » respecté',
         'C5' => 'Journée de 6 h au plus, classe et enseignant',
-        'C6' => 'Moment préféré des matières (EPS en bords de journée…)',
+        'C6' => 'Moment préféré des matières (le matin, l’après-midi…)',
         'C7' => 'Matières à fort coefficient plutôt le matin',
         'C8' => 'Modification exceptionnelle : garder les places actuelles',
+        'C9' => 'EPS aux heures fraîches : fin d’après-midi, puis tôt le matin',
     ];
 
     public const IMPORTANCES = [9 => 'Très importante', 3 => 'Importante', 1 => 'Peu importante'];
@@ -88,7 +91,7 @@ class Calcul extends Component
             $generation = $service->lancer($donnees, app(EntiteCourante::class)->pourSaisie(), $this->auteur());
             $this->generationId = $generation->id;
             $this->etape = 'generation';
-        }, 'Calcul lancé : il avance par tranches dans la file d’attente.');
+        }, 'Calcul lancé.');
     }
 
     /** « Autre proposition » : mêmes réglages, autre graine. */
@@ -158,10 +161,9 @@ class Calcul extends Component
         $this->etape = 'verification';
     }
 
-    public function verifierAvancement(): void
-    {
-        // Rafraîchissement par wire:poll pendant le calcul.
-    }
+    /** Rafraîchissement par wire:poll pendant le calcul, et après chaque tranche demandée par l'écran (Calculateur). */
+    #[On('edt-calcul-avance')]
+    public function verifierAvancement(): void {}
 
     public function render(Generations $generations, Publication $publication)
     {
@@ -180,6 +182,8 @@ class Calcul extends Component
             'annee' => $annee,
             'generation' => $generation,
             'estimation' => $generation?->estEnCours() ? $this->estimation($generation) : null,
+            // Un ouvrier de file d'attente tourne (tâche planifiée) : le calcul continue écran fermé.
+            'serveurCalcule' => $generation?->estEnCours() && $this->ouvrierActif(),
             'classes' => $classes,
             'nomsClasses' => $classes->pluck('nom', 'id')->all(),
             'suggestions' => $this->etape === 'generation' && ($this->reglages['type'] ?? '') === Generation::EXCEPTIONNELLE
@@ -207,6 +211,14 @@ class Calcul extends Component
         $reste = (int) ($ecoule * (100 - $generation->progression) / $generation->progression);
 
         return now()->addSeconds($reste)->format('H \h i');
+    }
+
+    /** Un ouvrier traite la file (battement récent) ; en mode « sync », aucun : rien ne tourne hors de l'écran. */
+    private function ouvrierActif(): bool
+    {
+        $releve = app(SurveillanceTaches::class)->releve();
+
+        return ! $releve['synchrone'] && ! $releve['file_arretee'];
     }
 
     /** @return array<string, mixed> */

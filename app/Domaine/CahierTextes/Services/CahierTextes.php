@@ -5,6 +5,9 @@ namespace App\Domaine\CahierTextes\Services;
 use App\Domaine\CahierTextes\Modeles\Chapitre;
 use App\Domaine\CahierTextes\Modeles\PageCahier;
 use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Comptes\Services\Comptes;
+use App\Domaine\Elearning\Modeles\Cours;
+use App\Domaine\Elearning\Modeles\Exercice;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\EmploisDuTemps\Modeles\CoursPlanifie;
 use App\Domaine\EmploisDuTemps\Modeles\EmploiDuTemps;
@@ -37,6 +40,7 @@ final class CahierTextes
         private readonly Evaluations $evaluations,
         private readonly Parametres $parametres,
         private readonly Calendrier $calendrier,
+        private readonly Comptes $comptes,
     ) {}
 
     /**
@@ -328,13 +332,19 @@ final class CahierTextes
         return Chapitre::query()->where('annee_scolaire_id', $anneeId)->where('niveau_id', $niveauId)->where('matiere_id', $matiereId)->orderBy('ordre')->get();
     }
 
-    /** @param  array<string, mixed>  $donnees  niveau_id, matiere_id, competence, theme, titre, seances_prevues */
-    public function ajouterChapitre(array $donnees, int $entiteId, User $auteur): Chapitre
+    /**
+     * @param  array<string, mixed>  $donnees  niveau_id, matiere_id, competence, theme, titre, seances_prevues
+     * @param  bool  $gereLElearning  appel de CoursEnLigne pour qui gère l'e-learning de tout l'établissement
+     *                                (elearning.gerer, revérifié ici) : il ajoute une leçon à toute progression (24/12/2026)
+     */
+    public function ajouterChapitre(array $donnees, int $entiteId, User $auteur, bool $gereLElearning = false): Chapitre
     {
         $annee = AnneeScolaire::active() ?? throw new RegleMetierException('Aucune année active.');
         $niveauId = (int) ($donnees['niveau_id'] ?? 0);
         $matiereId = (int) ($donnees['matiere_id'] ?? 0);
-        $this->exigerProgression($auteur, $annee, $niveauId, $matiereId);
+        if (! ($gereLElearning && $auteur->can('elearning.gerer'))) {
+            $this->exigerProgression($auteur, $annee, $niveauId, $matiereId);
+        }
         $dernier = (int) Chapitre::query()->where('annee_scolaire_id', $annee->id)->where('niveau_id', $niveauId)->where('matiere_id', $matiereId)->max('ordre');
 
         return Chapitre::query()->create($this->valeursChapitre($donnees) + [
@@ -372,6 +382,10 @@ final class CahierTextes
         if (PageCahier::query()->where('chapitre_id', $chapitre->id)->exists()) {
             throw new RegleMetierException('Des séances du cahier de textes portent sur cette leçon : elle reste dans la progression.');
         }
+        // Cours en ligne (présentation du 23/12/2026) : la leçon réunit des cours et des exercices.
+        if (Cours::query()->where('chapitre_id', $chapitre->id)->exists() || Exercice::query()->where('chapitre_id', $chapitre->id)->exists()) {
+            throw new RegleMetierException('Des cours ou des exercices en ligne portent sur cette leçon : elle reste dans la progression.');
+        }
         $chapitre->delete();
     }
 
@@ -398,7 +412,9 @@ final class CahierTextes
         if (! $auteur->can('progressions.modifier')) {
             throw new RegleMetierException('Votre rôle ne permet pas de modifier la progression.');
         }
-        $permis = collect($this->progressionsDe($auteur, $annee))->contains(fn (array $p) => $p['niveau_id'] === $niveauId && $p['matiere_id'] === $matiereId);
+        // Le super administrateur tient toute progression, même d'une matière sans enseignant affecté (23/12/2026).
+        $permis = $this->comptes->estSuperAdministrateur($auteur)
+            || collect($this->progressionsDe($auteur, $annee))->contains(fn (array $p) => $p['niveau_id'] === $niveauId && $p['matiere_id'] === $matiereId);
         if (! $permis) {
             throw new RegleMetierException('Vous tenez la progression des niveaux et des matières que vous enseignez.');
         }

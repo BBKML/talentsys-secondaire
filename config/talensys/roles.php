@@ -21,6 +21,8 @@ return [
             'eleves.voir', 'eleves.corriger_matricule', 'parents.voir',
             // Finances : lecture, et réglage des seuils (matrice §3 : administrateur L).
             'finances.voir', 'finances.parametrer', 'evaluations.parametrer', 'vie-scolaire.parametrer',
+            // Bourses de l'établissement (demande du 25/12/2026) : la direction les crée ; la comptabilité les attribue.
+            'bourses.voir', 'bourses.parametrer',
             // Appel papier recopié après le délai de l'enseignant (décision du 08/12/2026 ; rôles proposés, à valider).
             'appels.rattraper',
             'securite.parametrer',
@@ -29,6 +31,8 @@ return [
             'elearning.gerer',
             // Forum (demande du 18/12/2026) : crée les groupes, choisit les membres, modère tout.
             'forum.gerer',
+            // Jeux éducatifs (demande du 25/12/2026) : voit l'onglet, le classement des élèves et l'historique.
+            'jeux.suivre',
         ],
         // Menu fixé à ses écrans d'administration ; la bibliothèque et ses autres écrans sont dans « Aussi ».
         'menu' => ['accueil', 'parametres', 'eleves', 'classes', 'utilisateurs', 'audit'],
@@ -36,7 +40,7 @@ return [
     'directeur' => [
         'libelle' => 'Directeur',
         'permissions' => [
-            'parametres.voir', 'etablissement.entete', 'signatures.voir', 'signatures.gerer', 'modules.gerer', 'eleves.dispenser', 'rapports.ministere', 'utilisateurs.voir', 'communication.voir', 'classes.voir', 'personnel.voir', 'personnel.exporter',
+            'parametres.voir', 'etablissement.entete', 'signatures.voir', 'signatures.gerer', 'modules.gerer', 'jeux.suivre', 'eleves.dispenser', 'rapports.ministere', 'utilisateurs.voir', 'communication.voir', 'classes.voir', 'personnel.voir', 'personnel.exporter',
             'eleves.voir', 'eleves.voir_sante', 'eleves.exporter', 'eleves.donnees_personnelles', 'parents.voir', 'parents.exporter', 'documents.annuler', 'audit.voir',
             // Finances : lecture et validation (remises, plus tard annulations et dépenses).
             'finances.voir', 'remises.valider', 'validations.voir',
@@ -45,7 +49,7 @@ return [
             'infirmerie.voir',
             'sanctions.voir', 'sanctions.valider', 'annonces.publier', 'emplois-du-temps.voir', 'cahier-textes.voir', 'cahier-textes.observer', 'heures.voir', 'heures.exporter',
             'conseils.voir', 'conseils.tenir', 'conseils.programmer', 'conseils.valider', 'conseils.exporter',
-            'calendrier.voir', 'calendrier.gerer', 'inscriptions.valider_serie', 'bourses.voir', 'bourses.exporter',
+            'calendrier.voir', 'calendrier.gerer', 'inscriptions.valider_serie', 'bourses.voir', 'bourses.exporter', 'bourses.parametrer',
             'coges.voir', 'coges.valider', 'coges.parametrer', 'reunions.voir', 'reunions.valider',
             'clubs.voir', 'activites.valider', 'stock.voir', 'stock.exporter', 'inventaires.valider', 'prets.voir',
             'contrats.voir', 'contrats.exporter', 'paie.voir', 'paie.valider', 'paie.exporter',
@@ -76,7 +80,7 @@ return [
     ],
     'secretaire' => ['libelle' => 'Secrétaire', 'permissions' => [
         'classes.voir', 'eleves.voir', 'eleves.modifier', 'eleves.exporter', 'parents.voir', 'parents.exporter', 'inscriptions.creer', 'inscriptions.modifier', 'inscriptions.changer_serie',
-        'documents.delivrer', 'documents.annuler', 'eleves.donnees_personnelles', 'finances.voir_solde', 'bulletins.imprimer', 'absences.voir',
+        'documents.delivrer', 'documents.annuler', 'documents.regler', 'eleves.donnees_personnelles', 'finances.voir_solde', 'bulletins.imprimer', 'absences.voir',
         'portail.ouvrir', 'annonces.publier', 'courriers.imprimer', 'mots-parents.creer',
         // Secrétariat des conseils de classe : programmation, convocations.
         'conseils.voir', 'conseils.rediger', 'conseils.programmer', 'conseils.exporter', 'calendrier.voir',

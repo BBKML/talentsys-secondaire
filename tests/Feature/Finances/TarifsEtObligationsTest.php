@@ -322,50 +322,85 @@ class TarifsEtObligationsTest extends ElevesTestCase
     }
 
     /**
-     * Demande du client du 17/12/2026 : un montant « pour tous » remplit toute la grille, en grisé ; seules
-     * les exceptions se saisissent. Une case grisée montre ce que paient les élèves qu'elle concerne
-     * (classes de l'année : 6e 1, 6e 2, Terminale D) ; un montant que personne ne paie est « sans effet ».
+     * Saisie « sous forme de formulaire » (demande du responsable, 26/12/2026), comme TalentSys Supérieur :
+     * la liste des tarifs de chaque frais ; « Ajouter un tarif » et « Modifier » ouvrent un formulaire
+     * (frais, niveaux, série, statut, régime, montant). Classes : 6e 1, 6e 2, Tle D.
      */
-    public function test_les_cases_vides_montrent_ce_que_paient_les_eleves(): void
+    public function test_les_tarifs_se_saisissent_dans_un_formulaire(): void
     {
         $this->connecter($this->creerUtilisateur($this->entite, 'comptable'), $this->entite);
         $transport = $this->type('TRA');
-        $sixieme = 'n'.$this->niveau('6e')->id;
-        $ecran = Livewire::test(GrillesTarifaires::class)->set('typeId', $transport->id)
-            ->assertSee('les cases grisées montrent ce que paient les élèves concernés')->assertDontSeeHtml('placeholder="20 000"');
-        $voir = fn (string $texte) => $this->assertStringContainsString($texte, $ecran->html());
+        $sixieme = $this->niveau('6e');
+        $terminale = $this->niveau('Tle');
+        $lignes = fn (TypeFrais $type) => GrilleTarifaire::query()->where('annee_scolaire_id', $this->annee->id)->where('type_frais_id', $type->id)->get();
+        $resume = fn (TypeFrais $type) => $lignes($type)->map(fn (GrilleTarifaire $l) => [$l->niveau_id, $l->statut_affectation?->value, $l->montant])->sortBy(fn ($l) => $l[0] ?? 0)->values()->all();
 
-        $ecran->call('enregistrerCellule', 'tous', '', '20000')
-            ->assertSeeHtml('value="20 000"')->assertSeeHtml('placeholder="20 000"')
-            ->assertSeeHtml('title="Repris de « Tous niveaux · Tous statuts ». Tapez un montant pour faire une exception."');
+        // La liste : les tarifs de base pour tous les élèves ; un frais sans tarif le dit.
+        $ecran = Livewire::test(GrillesTarifaires::class)
+            ->assertSeeInOrder(['Inscription', 'Tous les élèves', Montant::formater(25000), 'Scolarité', 'Tous les élèves', Montant::formater(150000),
+                'Transport', 'Aucun tarif : personne ne paie ce frais.'])
+            ->assertDontSee('Variable')->assertDontSee('Change selon');
 
-        // Une exception (6e, affecté) : saisie ; la 6e non affectée paie toujours le montant pour tous ;
-        // « Tous statuts » de la 6e et « Affecté » de tous les niveaux deviennent variables.
-        $ecran->call('enregistrerCellule', $sixieme, 'affecte', '15000');
-        $this->assertSame(1, substr_count($ecran->html(), 'value="15 000"'));
-        $voir('Sixième, Non affecté, Tous régimes, montant repris : 20 000 (Tous niveaux · Tous statuts)');
-        $voir('Sixième, Tous statuts, Tous régimes, montant selon les élèves : 15 000 ou 20 000');
-        $voir('Tous niveaux, Affecté, Tous régimes, montant selon les élèves : 15 000 ou 20 000');
-        $ecran->assertSeeHtml('placeholder="Variable"');
+        // Nouveau tarif : tous les niveaux cochés d'avance ; tout coché, un seul tarif « tous les niveaux ».
+        $ecran->call('ajouter', $transport->id)->assertSee('Nouveau tarif')->assertSee('Affectés et non affectés')
+            ->assertSet('frais', (string) $transport->id)->assertSet('niveaux', [(string) $sixieme->id, (string) $terminale->id])
+            ->set('montant', '20 000')->call('enregistrer')->assertHasNoErrors()->assertSet('panneau', false);
+        $this->assertSame([[null, null, 20000]], $resume($transport));
 
-        // Le niveau entier passe avant le statut, comme pour un élève (Tarifs::ligneApplicable).
-        $ecran->call('enregistrerCellule', $sixieme, '', '18000');
-        $voir('Sixième, Non affecté, Tous régimes, montant repris : 18 000 (Sixième · Tous statuts)');
+        // Un tarif pour les 6e affectés : il passe avant « Tous les niveaux » pour ces élèves.
+        $ecran->call('ajouter', $transport->id)->set('niveaux', [(string) $sixieme->id])->set('statut', 'affecte')->set('montant', '15000')
+            ->call('enregistrer')->assertHasNoErrors();
+        // (assertSeeInOrder lit la réponse JSON après une action : vérifié sur l'écran rechargé.)
+        Livewire::test(GrillesTarifaires::class)->assertSeeInOrder(['Transport', 'Tous les élèves', Montant::formater(20000), '6e · affectés', Montant::formater(15000)]);
+        $applicable = fn (StatutAffectation $statut) => app(Tarifs::class)->ligneApplicable($lignes($transport), $sixieme->id, null, $statut, Regime::Externe)?->montant;
+        $this->assertSame(15000, $applicable(StatutAffectation::Affecte));
+        $this->assertSame(20000, $applicable(StatutAffectation::NonAffecte));
 
-        // Autre régime : la grille « tous régimes » est reprise, provenance dite.
-        $ecran->set('regime', Regime::Interne->value);
-        $voir('Terminale, Tous statuts, Interne, montant repris : 20 000 (Tous niveaux · Tous statuts · tous régimes)');
+        // Modifier : le formulaire reprend le tarif, le nouveau montant remplace l'ancien.
+        $ligne6e = $lignes($transport)->firstWhere('niveau_id', $sixieme->id);
+        $ecran->call('modifier', $transport->id, [$ligne6e->id])->assertSee('Modifier le tarif')
+            ->assertSet('niveaux', [(string) $sixieme->id])->assertSet('statut', 'affecte')->assertSet('montant', '15 000')
+            ->set('montant', '17000')->call('enregistrer')->assertHasNoErrors();
+        $this->assertSame([[null, null, 20000], [$sixieme->id, 'affecte', 17000]], $resume($transport));
 
-        // Vider l'exception : la case revient au montant repris.
-        $ecran->set('regime', '')->call('enregistrerCellule', $sixieme, 'affecte', '');
-        $voir('Sixième, Affecté, Tous régimes, montant repris : 18 000 (Sixième · Tous statuts)');
-        $ecran->assertDontSee('aucun élève ne paie ce montant');
+        // Mêmes montant, statut et régime pour la 6e et la Tle : une seule ligne de la liste.
+        app(Tarifs::class)->definir($this->annee, $transport, $terminale->id, null, StatutAffectation::Affecte, null, '17000');
+        $ecran = Livewire::test(GrillesTarifaires::class)->assertSee('6e, Tle · affectés');
+        $groupe = $lignes($transport)->whereNotNull('niveau_id')->pluck('id')->sort()->values()->all();
 
-        // Affectés et non affectés ont chacun leur montant : celui de « Tous statuts » ne sert plus à personne.
-        $ecran->call('enregistrerCellule', 'tous', 'affecte', '21000')->call('enregistrerCellule', 'tous', 'non_affecte', '22000');
-        $voir('Tous niveaux, Tous statuts, Tous régimes, sans effet, aucun élève ne paie ce montant');
-        $ecran->assertSee('Sans effet : aucun élève ne paie ce montant');
-        $voir('Terminale, Affecté, Tous régimes, montant repris : 21 000 (Tous niveaux · Affecté)');
+        // Retirer ce tarif : ses deux lignes partent, « Tous les élèves » reste.
+        $ecran->call('retirer', $transport->id, $groupe)->assertHasNoErrors()->assertDontSee('6e, Tle');
+        $this->assertSame([[null, null, 20000]], $resume($transport));
+
+        // La série, pour un seul niveau ; le régime ; un frais mensuel se lit « par mois ».
+        $cantine = $this->type('CAN');
+        $tleD = Serie::query()->where('code', 'D')->firstOrFail();
+        $ecran->call('ajouter', $cantine->id)->set('niveaux', [(string) $terminale->id])->assertSee('Toutes les séries de Tle')
+            ->set('serie', (string) $tleD->id)->set('regime', 'demi_pensionnaire')->set('montant', '15000')->call('enregistrer')->assertHasNoErrors()
+            ->assertSee('Tle D · demi-pensionnaires')->assertSee('par mois');
+        $this->assertSame([[$terminale->id, $tleD->id, 'demi_pensionnaire', 15000]],
+            $lignes($cantine)->map(fn (GrilleTarifaire $l) => [$l->niveau_id, $l->serie_id, $l->regime?->value, $l->montant])->all());
+        $ecran->call('ajouter', $cantine->id)->set('niveaux', [(string) $terminale->id])->set('serie', (string) $tleD->id)
+            ->set('niveaux', [(string) $terminale->id, (string) $sixieme->id])->assertSet('serie', '')->call('fermerPanneau');
+
+        // Refus : frais non choisi, montant vide, aucun niveau ; lignes d'un autre frais (requête forgée).
+        $ecran->call('ajouter')->set('montant', '1000')->call('enregistrer')->assertHasErrors('frais')->assertSee('Choisissez le frais.');
+        $ecran->set('frais', (string) $cantine->id)->set('montant', '')->call('enregistrer')->assertSee('Saisissez le montant du tarif.');
+        $ecran->set('montant', '1000')->set('niveaux', [])->call('enregistrer')->assertSee('Cochez au moins un niveau.')->assertSet('panneau', true);
+        $ecran->call('fermerPanneau')->call('retirer', $cantine->id, [$lignes($transport)->first()->id])->assertSee('Ce tarif a changé entre-temps');
+        $this->assertCount(1, $lignes($transport));
+
+        // Une grille d'avant (« tous » et une exception de 6e) se lit telle quelle dans la liste.
+        $tenue = $this->type('TEN');
+        app(Tarifs::class)->definir($this->annee, $tenue, null, null, null, null, '12000');
+        app(Tarifs::class)->definir($this->annee, $tenue, $sixieme->id, null, null, null, '10000');
+        $ecran = Livewire::test(GrillesTarifaires::class)
+            ->assertSeeInOrder(['Tenue scolaire', 'Tous les élèves', Montant::formater(12000), '6e', Montant::formater(10000)]);
+
+        // Un frais obligatoire sans tarif : « à remplir », l'inscription y serait bloquée.
+        $scolarite = $this->type('SCO');
+        $ecran->call('retirer', $scolarite->id, $lignes($scolarite)->pluck('id')->all())
+            ->assertSee('Aucun tarif : à remplir, sinon les inscriptions sont bloquées.')->assertSee('Inscriptions bloquées faute de tarif obligatoire');
     }
 
     public function test_un_frais_ajoute_en_cours_d_annee_puis_annule(): void

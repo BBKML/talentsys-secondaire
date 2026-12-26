@@ -37,6 +37,16 @@
         .format-ticket dl { grid-template-columns: 1fr auto; gap: 4px 8px; }
         .format-ticket .footer { flex-direction: column; align-items: center; text-align: center; }
         .format-ticket .qr { width: 96px; height: 96px; }
+        /* Sur téléphone, le reçu prend la largeur de l'écran ; l'impression garde son format (D-34). */
+        @media screen and (max-width: 600px) {
+            .format-a5 .receipt { width: auto; min-height: 0; margin: 12px; padding: 20px 16px; }
+            .format-a5 .toolbar { width: auto; margin: 12px 12px 0; }
+            .format-a5 header { flex-direction: column; gap: 10px; }
+            .format-a5 .number { text-align: left; }
+            .format-a5 dl { grid-template-columns: auto 1fr; }
+            .format-a5 td:first-child { padding-right: 12px; }
+            .format-a5 td:last-child { white-space: nowrap; }
+        }
         @media print {
             @if ($format === 'ticket')
                 @page { size: 80mm auto; margin: 2mm; }

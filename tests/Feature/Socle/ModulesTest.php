@@ -47,11 +47,11 @@ class ModulesTest extends ElevesTestCase
 
     /**
      * Demandes du 18/12/2026 : l'E-learning et le forum sont « sur demande », désactivés tant qu'on ne les
-     * a pas activés.
+     * a pas activés ; de même les jeux éducatifs (demande du 25/12/2026).
      */
     public function test_tout_est_actif_par_defaut_sauf_l_elearning_et_le_forum(): void
     {
-        $this->assertSame(['elearning', 'forum'], $this->modules->desactives($this->entite->id), 'Établissements existants : rien ne change, l’E-learning et le forum attendent le choix du super administrateur.');
+        $this->assertSame(['elearning', 'forum', 'jeux'], $this->modules->desactives($this->entite->id), 'Établissements existants : rien ne change, l’E-learning, le forum et les jeux attendent le choix du super administrateur.');
         $this->assertTrue($this->super->can('infirmerie.voir'));
         $this->assertFalse($this->super->can('elearning.suivre'));
         $this->assertFalse($this->super->can('forum.moderer'));
@@ -105,12 +105,12 @@ class ModulesTest extends ElevesTestCase
      * Sprint 2.1 : dépendances retirées faute de code qui les impose (clubs et stock → frais,
      * cahier de textes → emplois du temps, paie → heures des enseignants). Restent : caisse → frais,
      * paie → caisse, heures des enseignants → emplois du temps. Depuis le 17/12/2026 : e-learning → portail
-     * (les élèves suivent les cours et font les exercices sur le portail).
+     * (les élèves suivent les cours et font les exercices sur le portail) ; depuis le 25/12/2026 : jeux → portail.
      */
     public function test_seules_restent_les_dependances_imposees_par_le_code(): void
     {
         $this->assertSame(
-            ['caisse' => ['frais'], 'enseignants' => ['emplois-du-temps'], 'paie' => ['caisse'], 'elearning' => ['portail']],
+            ['caisse' => ['frais'], 'enseignants' => ['emplois-du-temps'], 'paie' => ['caisse'], 'elearning' => ['portail'], 'jeux' => ['portail']],
             array_filter(array_map(fn (array $d) => $d['dependances'], $this->modules->definitions())),
         );
 
@@ -224,7 +224,7 @@ class ModulesTest extends ElevesTestCase
         // Préréglage à la création seulement.
         $pilote = app(Entites::class)->creer(['code' => 'PIL', 'nom' => 'Collège pilote', 'type' => 'college'], demarragePilote: true);
         $this->assertEqualsCanonicalizing(
-            ['discipline', 'infirmerie', 'emplois-du-temps', 'cahier-textes', 'enseignants', 'portail', 'coges', 'reunions', 'clubs', 'stock', 'paie', 'bibliotheque', 'elearning', 'forum'],
+            ['discipline', 'infirmerie', 'emplois-du-temps', 'cahier-textes', 'enseignants', 'portail', 'coges', 'reunions', 'clubs', 'stock', 'paie', 'bibliotheque', 'elearning', 'forum', 'jeux'],
             $this->modules->desactives($pilote->id),
         );
         foreach (['eleves', 'frais', 'caisse', 'notes', 'absences'] as $module) {
@@ -232,6 +232,6 @@ class ModulesTest extends ElevesTestCase
         }
         // Sprint 2.1 : sans emploi du temps, l'appel se fait par demi-journée.
         $this->assertSame('demi_journee', app(Parametres::class)->valeur('vie_scolaire.mode_appel', $pilote->id));
-        $this->assertEqualsCanonicalizing(['coges', 'elearning', 'forum'], $this->modules->desactives($this->entite->id), 'L’établissement existant ne change pas.');
+        $this->assertEqualsCanonicalizing(['coges', 'elearning', 'forum', 'jeux'], $this->modules->desactives($this->entite->id), 'L’établissement existant ne change pas.');
     }
 }

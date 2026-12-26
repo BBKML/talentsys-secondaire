@@ -19,7 +19,7 @@
 
     @if ($annee)
         <div class="flex flex-wrap gap-4">
-            @foreach ([['Élèves inscrits', $compteurs['inscrits'], null], ['Nouveaux élèves', $compteurs['nouveaux'], null], ['Dossiers incomplets', $compteurs['incomplets'], $compteurs['incomplets'] > 0 ? 'attention' : null]] as [$libelle, $valeur, $ton])
+            @foreach ([['Élèves inscrits', $compteurs['inscrits'], null], ['Nouveaux élèves', $compteurs['nouveaux'], null], ['Dossiers incomplets', $compteurs['incomplets'], $compteurs['incomplets'] > 0 ? 'attention' : null], ['Inscriptions non confirmées', $compteurs['nonConfirmees'], $compteurs['nonConfirmees'] > 0 ? 'attention' : null]] as [$libelle, $valeur, $ton])
                 <div class="flex min-w-[180px] flex-1 flex-col gap-1 rounded-panneau border border-trait bg-white px-5 py-4">
                     <span class="text-sm text-texte-2">{{ $libelle }}</span>
                     <span class="text-chiffre leading-8 font-semibold tabular-nums {{ $ton === 'attention' ? 'text-attention' : '' }}">{{ number_format($valeur, 0, ',', ' ') }}</span>
@@ -44,6 +44,10 @@
                 <input type="checkbox" wire:model.live="incomplets" class="size-4 accent-encre-600">
                 Dossiers incomplets seulement
             </label>
+            <label class="flex items-center gap-2.5 text-sm">
+                <input type="checkbox" wire:model.live="nonConfirmees" class="size-4 accent-encre-600">
+                Non confirmées seulement
+            </label>
         </div>
     @endif
 
@@ -51,7 +55,7 @@
         @if (! $annee)
             <x-ui.etat-vide titre="Aucune année scolaire" texte="L'administrateur doit d'abord créer l'année et ses classes." />
         @elseif ($inscriptions->isEmpty())
-            @if ($recherche !== '' || $classe || $incomplets)
+            @if ($recherche !== '' || $classe || $incomplets || $nonConfirmees)
                 <x-ui.etat-vide titre="Aucune inscription ne correspond" texte="Modifiez la recherche ou les filtres." />
             @else
                 <x-ui.etat-vide titre="Aucune inscription en {{ $annee->libelle }}" texte="Une inscription prend moins de deux minutes : l'élève, son responsable, sa classe.">
@@ -63,7 +67,7 @@
         @else
             <div class="overflow-x-auto">
                 <table class="tableau">
-                    <thead><tr><th>N°</th><th>Élève</th><th>Classe</th><th>Type</th><th>Statut</th><th>Le</th><th>Dossier</th></tr></thead>
+                    <thead><tr><th>N°</th><th>Élève</th><th>Classe</th><th>Type</th><th>Statut</th><th>Le</th><th>Dossier</th><th>Frais d’inscription</th></tr></thead>
                     <tbody>
                         @foreach ($inscriptions as $inscription)
                             <tr wire:key="inscription-{{ $inscription->id }}" @class(['text-texte-2' => $inscription->etat->value === 'partie'])>
@@ -78,6 +82,16 @@
                                 <td class="text-sm tabular-nums">{{ $inscription->date_inscription->format('d/m/Y') }}</td>
                                 {{-- Critique du 19/12 : le manque précis plutôt que « Incomplet » sur chaque ligne. --}}
                                 <td>@if ($inscription->dossier_complet)<x-ui.etiquette ton="succes">Complet</x-ui.etiquette>@else<x-ui.etiquette ton="attention">{{ ($n = $manquantes[$inscription->id] ?? 0) > 0 ? $n.' pièce'.($n > 1 ? 's' : '').' manquante'.($n > 1 ? 's' : '') : 'Incomplet' }}</x-ui.etiquette>@endif</td>
+                                {{-- 25/12/2026 : confirmée quand le frais d'inscription est payé ; sans frais (tarif à 0), rien à payer. --}}
+                                <td class="text-sm">
+                                    @if (! array_key_exists($inscription->id, $fraisInscription))
+                                        <span class="text-texte-2">Aucun</span>
+                                    @elseif ($fraisInscription[$inscription->id] === 0)
+                                        <x-ui.etiquette ton="succes">Payé</x-ui.etiquette>
+                                    @else
+                                        <x-ui.etiquette ton="attention">Reste {{ \App\Domaine\Socle\Support\Montant::formater($fraisInscription[$inscription->id]) }}</x-ui.etiquette>
+                                    @endif
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>

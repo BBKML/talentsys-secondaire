@@ -6,9 +6,11 @@
     $retour = $retour ?? null;
     $ressource = $ressource ?? null;
     $questionPossible = $retour === null && $reponse === null;
-    // Qui répond à une question, selon le groupe : la classe, ses parents ou un club.
+    // Qui répond à une question, selon le groupe : la classe, ses parents, un club ; lot 5, un niveau ou ses parents.
     $quiRepond = match ($groupe->type) {
         \App\Domaine\Forum\Modeles\GroupeForum::PARENTS => 'Les autres parents y répondent dans son fil, le professeur principal met en avant la bonne réponse.',
+        \App\Domaine\Forum\Modeles\GroupeForum::PARENTS_NIVEAU => 'Les autres parents y répondent dans son fil, un professeur principal ou un éducateur met en avant la bonne réponse.',
+        \App\Domaine\Forum\Modeles\GroupeForum::NIVEAU => 'Les élèves du niveau y répondent dans son fil, un professeur principal ou un éducateur met en avant la bonne réponse.',
         \App\Domaine\Forum\Modeles\GroupeForum::CLUB => 'Les membres du club y répondent dans son fil, votre encadreur met en avant la bonne réponse.',
         default => 'Vos camarades y répondent dans son fil, vos enseignants valident la bonne réponse.',
     };
@@ -39,7 +41,7 @@
                 <input type="hidden" name="{{ $ressource instanceof \App\Domaine\Elearning\Modeles\Cours ? 'cours_id' : 'exercice_id' }}" value="{{ $ressource->id }}">
                 <p class="flex items-start gap-2 rounded-champ border border-encre-600/30 bg-encre-50 px-3 py-2 text-sm text-encre-700">
                     <x-ui.icone nom="aide" taille="size-4" class="mt-0.5" />
-                    <span><span class="font-semibold">Question à la classe</span> sur {{ $ressource instanceof \App\Domaine\Elearning\Modeles\Cours ? 'le cours' : 'l’exercice' }} « {{ $ressource->titre }} » ({{ $ressource->matiere?->libelle }}).
+                    <span><span class="font-semibold">Question à la classe</span> sur {{ $ressource instanceof \App\Domaine\Elearning\Modeles\Cours ? 'le cours' : 'l’exercice' }} « {{ $ressource instanceof \App\Domaine\Elearning\Modeles\Cours ? $ressource->intitule() : $ressource->titre }} » ({{ $ressource->matiere?->libelle }}).
                         <a href="{{ route('portail.forum.groupe', ['groupe' => $groupe->id]) }}#ecrire" class="font-medium text-encre-700">Écrire un message ordinaire</a></span>
                 </p>
             @else

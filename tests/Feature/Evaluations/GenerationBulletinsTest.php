@@ -13,15 +13,19 @@ use App\Domaine\Evaluations\Services\Notes;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\Periode;
 use App\Livewire\Evaluations\ConseilDeClasse;
+use App\Livewire\Evaluations\GenerateurBulletins;
+use App\Livewire\Evaluations\SeanceConseil;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
+use Livewire\Mechanisms\HandleRequests\HandleRequests;
 use RuntimeException;
+use Spatie\Permission\PermissionRegistrar;
 
 /**
- * S2-09 (PERF-05) : à la validation du conseil, les bulletins se génèrent dans la file d'attente.
+ * S2-09 (PERF-05) : à la validation du conseil, les bulletins se génèrent hors de la requête.
  * La validation rend la main sans générer ; la tâche fige tous les bulletins (empreinte, PDF de la
- * classe) en suivant la progression ; un échec se relance sans doublon ; l'écran dit si les tâches
- * de fond ne tournent pas.
+ * classe) en suivant la progression ; un échec se relance sans doublon. Depuis le 22/12/2026,
+ * l'écran ouvert (séance close, conseil) lance lui-même la génération, sans ouvrier de file.
  */
 class GenerationBulletinsTest extends EvaluationsTestCase
 {
@@ -156,7 +160,7 @@ class GenerationBulletinsTest extends EvaluationsTestCase
         $this->assertSame('ouvrier-1', ConseilClasse::query()->whereKey($conseil->id)->value('generation_jeton'));
     }
 
-    public function test_ecran_progression_et_taches_de_fond_arretees(): void
+    public function test_ecran_progression_et_generation_bloquee(): void
     {
         Queue::fake();
         $conseil = $this->conseilPret();
@@ -165,16 +169,83 @@ class GenerationBulletinsTest extends EvaluationsTestCase
 
         $this->connecter($this->censeur, $this->entite);
         $ecran = fn () => Livewire::test(ConseilDeClasse::class, ['periode' => $this->trimestre->id, 'classe' => $this->sixieme1->id]);
-        $ecran()->assertSee('Génération en cours : 2 bulletin(s) sur 3')
-            ->assertDontSee('les tâches de fond du serveur ne tournent pas')
-            ->assertDontSee('Bulletins de la classe');
+        $ecran()->assertSee('Génération en cours : 2 bulletin(s) sur 3')->assertSee('Vous pouvez quitter cet écran')
+            ->assertSeeLivewire(GenerateurBulletins::class)
+            ->assertDontSee('Relancer la génération')->assertDontSee('Bulletins de la classe');
 
-        // File d'attente réelle sans battement : l'écran le dit au lieu de rester « en cours ».
+        // File d'attente sans ouvrier (22/12/2026) : rien à signaler, l'écran génère lui-même.
         config(['queue.default' => 'database']);
-        $ecran()->assertSee('les tâches de fond du serveur ne tournent pas');
+        $ecran()->assertDontSee('tâches de fond')->assertDontSee('tâche planifiée');
 
         // Rien ne bouge depuis plus de 10 minutes : la relance est proposée.
         $conseil->update(['generation_maj_le' => now()->subMinutes(11)]);
-        $ecran()->assertSee('Relancer la génération');
+        $ecran()->assertSee('n’avance plus depuis 10 minutes')->assertSee('Relancer la génération');
+    }
+
+    // ── 22/12/2026 : l'écran ouvert génère les bulletins, sans ouvrier de file ──
+
+    public function test_la_seance_close_genere_les_bulletins_sans_ouvrier_de_file(): void
+    {
+        Queue::fake();
+        $conseil = $this->conseilPret();
+        app(ConseilsClasse::class)->valider($conseil, $this->censeur);
+        $this->connecter($this->censeur, $this->entite);
+        Livewire::test(SeanceConseil::class, ['conseil' => $conseil->id])
+            ->assertSee('Démarrage de la génération de 3 bulletin(s)')->assertSeeLivewire(GenerateurBulletins::class)
+            ->assertDontSee('bulletins figés');
+
+        Livewire::test(GenerateurBulletins::class, ['conseilId' => $conseil->id])->call('generer')->assertReturned(false);
+
+        $conseil->refresh();
+        $this->assertSame([EtatGenerationBulletins::Terminee, 3], [$conseil->generation_etat, $conseil->generation_faits]);
+        $this->assertSame(3, Bulletin::query()->count());
+        $this->assertStringStartsWith('%PDF', app(Bulletins::class)->pdfClasse($conseil));
+        // La tâche mise en file à la validation, prise plus tard par un ouvrier, ne refait rien.
+        app()->call([new GenererBulletins($conseil->id), 'handle']);
+        $this->assertSame(3, Bulletin::query()->count());
+        Livewire::test(SeanceConseil::class, ['conseil' => $conseil->id])->assertSee('bulletins figés')
+            ->assertDontSeeLivewire(GenerateurBulletins::class);
+    }
+
+    public function test_generateur_deja_pris_ailleurs_et_droits(): void
+    {
+        Queue::fake();
+        $conseil = $this->conseilPret();
+        app(ConseilsClasse::class)->valider($conseil, $this->censeur);
+        // Un autre écran (ou un ouvrier) a pris la génération il y a une minute : rien n'est refait,
+        // et le navigateur revérifiera.
+        $conseil->refresh()->update(['generation_etat' => EtatGenerationBulletins::EnCours, 'generation_jeton' => 'autre-ecran', 'generation_maj_le' => now()->subMinute()]);
+        $this->connecter($this->censeur, $this->entite);
+        Livewire::test(GenerateurBulletins::class, ['conseilId' => $conseil->id])->call('generer')->assertReturned(true);
+        $this->assertSame(0, Bulletin::query()->count());
+        $this->assertSame('autre-ecran', ConseilClasse::query()->whereKey($conseil->id)->value('generation_jeton'));
+
+        $this->connecter($this->professeur, $this->entite);
+        Livewire::test(GenerateurBulletins::class, ['conseilId' => $conseil->id])->assertForbidden();
+    }
+
+    public function test_le_generateur_par_la_vraie_requete(): void
+    {
+        Queue::fake();
+        $conseil = $this->conseilPret();
+        app(ConseilsClasse::class)->valider($conseil, $this->censeur);
+        $this->actingAs($this->censeur)->withSession(['entite_id' => $this->entite->id]);
+        $page = $this->get(route('conseils.seance', $conseil->id))->assertOk()->getContent();
+        $snapshot = collect(preg_match_all('/wire:snapshot="([^"]+)"/', (string) $page, $trouves) ? $trouves[1] : [])
+            ->map(fn (string $brut) => html_entity_decode($brut, ENT_QUOTES))
+            ->first(fn (string $json) => (json_decode($json, true)['memo']['name'] ?? null) === 'evaluations.generateur-bulletins');
+        $this->assertNotNull($snapshot, 'Le générateur n’est pas dans la page de la séance.');
+
+        // Nouvelle requête, comme sur un vrai serveur : Livewire rejoue les middlewares de la page.
+        Livewire::flushState();
+        $this->app->forgetScopedInstances();
+        app(PermissionRegistrar::class)->setPermissionsTeamId(null);
+        $this->actingAs($this->censeur->fresh())->withSession(['entite_id' => $this->entite->id]);
+        $reponse = $this->withHeader('X-Livewire', 'true')->postJson(app(HandleRequests::class)->getUpdateUri(), ['components' => [
+            ['snapshot' => $snapshot, 'updates' => [], 'calls' => [['path' => '', 'method' => 'generer', 'params' => []]]],
+        ]])->assertOk();
+        $this->assertSame([false], $reponse->json('components.0.effects.returns'));
+        $this->assertSame(EtatGenerationBulletins::Terminee, $conseil->fresh()->generation_etat);
+        $this->assertSame(3, Bulletin::query()->count());
     }
 }

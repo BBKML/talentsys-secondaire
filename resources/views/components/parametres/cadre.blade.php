@@ -27,6 +27,7 @@
             ['route' => 'parametres.modules', 'libelle' => 'Modules', 'permission' => 'modules.gerer'],
             ['route' => 'parametres.elearning', 'libelle' => 'E-learning', 'permission' => 'modules.gerer'],
             ['route' => 'parametres.forum', 'libelle' => 'Forum', 'permission' => 'modules.gerer'],
+            ['route' => 'parametres.jeux', 'libelle' => 'Jeux éducatifs', 'permission' => 'jeux.suivre'],
         ],
     ])->map(fn (array $onglets) => array_values(array_filter($onglets, fn (array $onglet) => auth()->user()->can($onglet['permission']))))
         ->filter();

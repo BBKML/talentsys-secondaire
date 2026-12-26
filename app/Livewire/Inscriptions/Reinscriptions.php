@@ -7,10 +7,16 @@ use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Eleves\Services\Inscriptions;
 use App\Domaine\Eleves\Services\Reinscriptions as ServiceReinscriptions;
 use App\Domaine\Evaluations\Enums\DecisionAnnuelle;
+use App\Domaine\Finances\Services\ComptesEleves;
 use App\Domaine\Pedagogie\Modeles\Classe;
+use App\Domaine\Portail\Services\AccesEleves;
+use App\Domaine\Portail\Services\AccesInscription;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
+use App\Domaine\Socle\Modeles\Entite;
 use App\Livewire\Concerns\ChoisitUneAnnee;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -40,6 +46,10 @@ class Reinscriptions extends Component
 
     /** @var list<string> */
     public array $erreurs = [];
+
+    /** @var list<string> accès au portail qui n'ont pas pu s'ouvrir à la réinscription, et pourquoi */
+    #[Locked]
+    public array $notesPortail = [];
 
     public function mount(): void
     {
@@ -87,7 +97,12 @@ class Reinscriptions extends Component
         }
     }
 
-    public function reinscrire(ServiceReinscriptions $reinscriptions): void
+    /**
+     * Réinscrit les élèves cochés, puis ouvre leur portail (25/12/2026) : un élève sans compte reçoit
+     * un code, sur une feuille de coupons téléchargée tout de suite ; ses parents avec une adresse
+     * e-mail reçoivent leur lien. Un compte déjà utilisé garde son mot de passe.
+     */
+    public function reinscrire(ServiceReinscriptions $reinscriptions, ComptesEleves $comptes, AccesInscription $acces, AccesEleves $eleves)
     {
         $this->authorize('inscriptions.creer');
         $auteur = Auth::user();
@@ -95,7 +110,10 @@ class Reinscriptions extends Component
             abort(403);
         }
         $this->erreurs = [];
+        $this->notesPortail = [];
         $reussies = 0;
+        $reinscrits = [];
+        $nouvelles = [];
 
         foreach ($this->choix as $inscriptionId => $choix) {
             if (! ($choix['coche'] ?? false)) {
@@ -114,8 +132,9 @@ class Reinscriptions extends Component
                 }
                 $classe = Classe::query()->find($choix['classe'] ?? 0)
                     ?? throw new RegleMetierException('choisissez sa classe.');
-                $reinscriptions->reinscrire($source, $classe, (bool) ($choix['redouble'] ?? false), $auteur, $this->numeros[$inscriptionId] ?? []);
+                $nouvelles[] = $reinscriptions->reinscrire($source, $classe, (bool) ($choix['redouble'] ?? false), $auteur, $this->numeros[$inscriptionId] ?? []);
                 $reussies++;
+                $reinscrits[] = $source->eleve_id;
                 unset($this->choix[$inscriptionId], $this->numeros[$inscriptionId]);
             } catch (RegleMetierException $erreur) {
                 $this->erreurs[] = $source->eleve->nom.' '.$source->eleve->prenoms.' : '.$erreur->getMessage();
@@ -123,11 +142,37 @@ class Reinscriptions extends Component
         }
 
         if ($reussies > 0) {
-            $this->dispatch('notifier', message: $reussies === 1 ? '1 élève réinscrit.' : "$reussies élèves réinscrits.");
+            // Dette des années passées : on avertit, on ne bloque pas (décision du 25/12/2026).
+            $cible = $this->annee();
+            $avecDette = $cible ? count($comptes->dettesAnterieures($reinscrits, $cible)) : 0;
+            $message = $reussies === 1 ? '1 élève réinscrit.' : "$reussies élèves réinscrits.";
+            if ($avecDette > 0) {
+                $message .= $avecDette === 1
+                    ? ' 1 doit encore de l’argent des années passées : le guichet l’encaisse juste après le frais d’inscription.'
+                    : " $avecDette doivent encore de l’argent des années passées : le guichet l’encaisse juste après le frais d’inscription.";
+            }
+            $portail = $acces->ouvrirPlusieurs($nouvelles, $auteur);
+            $this->notesPortail = $portail['notes'];
+            $this->dispatch('notifier', message: $message.AccesInscription::resume($portail));
+
+            if ($portail['coupons'] !== []) {
+                $classe = Classe::query()->findOrFail($this->classeSource);
+                $pdf = $eleves->couponsPdf(
+                    'Accès au portail · réinscrits de '.$classe->nom,
+                    'Élèves réinscrits depuis la classe de '.$classe->nom.' qui n’avaient pas encore de compte. Découpez et remettez à chaque élève son coupon.',
+                    $portail['coupons'],
+                    Entite::query()->findOrFail($nouvelles[0]->entite_id),
+                    $nouvelles[0]->anneeScolaire,
+                );
+
+                return response()->streamDownload(fn () => print ($pdf), 'codes-portail-'.Str::slug($classe->nom).'.pdf', ['Content-Type' => 'application/pdf']);
+            }
         }
+
+        return null;
     }
 
-    public function render(ServiceReinscriptions $reinscriptions, Inscriptions $inscriptions)
+    public function render(ServiceReinscriptions $reinscriptions, Inscriptions $inscriptions, ComptesEleves $comptes)
     {
         $cible = $this->annee();
         $source = $cible ? $reinscriptions->anneeSource($cible) : null;
@@ -161,6 +206,8 @@ class Reinscriptions extends Component
             'annees' => $this->anneesProposees()->reject->estCloturee(),
             'classesSource' => $classesSource,
             'lignes' => $lignes,
+            // Ce que chaque élève doit encore des années passées : affiché, pas bloquant (25/12/2026).
+            'dettes' => $cible ? $comptes->dettesAnterieures($lignes->map(fn (array $l) => $l['source']->eleve_id)->values()->all(), $cible) : [],
             'classesCible' => $classesCible,
             'effectifs' => $cible ? $inscriptions->effectifs($cible) : collect(),
             'aReinscrire' => collect($this->choix)->filter(fn ($c) => $c['coche'] ?? false)->count(),

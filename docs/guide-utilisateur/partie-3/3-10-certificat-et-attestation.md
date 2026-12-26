@@ -26,12 +26,13 @@ roles: secretaire
 
 ## Résultat
 
-Le document est numéroté (par exemple « CS-2026-00001 ») et inscrit au registre. Pour retrouver tous les documents délivrés, cliquez sur **Documents** dans le menu : le registre donne le numéro, le document, l'élève et la date.
+Le document est numéroté (par exemple « CS-2026-00001 ») et inscrit au registre. Pour retrouver tous les documents délivrés, cliquez sur **Documents** dans le menu, onglet **Registre** : il donne le numéro, le document, l'élève et la date. Les documents demandés par les familles depuis le portail sont dans l'onglet **Demandes des familles** (fiche [3-18](3-18-documents-demandes-en-ligne.md)).
 
 ![Registre des documents](../images/partie-3/3-10-resultat.png)
 
 ## ⚠️ Attention
 
+- Le certificat de scolarité et la carte scolaire ne se délivrent qu'à une inscription **confirmée**, c'est-à-dire quand le frais d'inscription est payé. Sinon, un message indique le reste à payer à la caisse. L'attestation de fréquentation reste possible.
 - Chaque clic sur un document en délivre un nouveau, avec un nouveau numéro. Ne cliquez qu'une fois.
 - Un document délivré par erreur ne s'efface pas : annulez-le depuis le registre, avec un motif. Son code QR indiquera alors qu'il n'est plus valable.
 

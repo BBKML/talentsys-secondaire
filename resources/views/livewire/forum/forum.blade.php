@@ -338,7 +338,7 @@
             <dl class="flex flex-col gap-2 text-courant">
                 <div class="flex justify-between gap-4"><dt class="text-texte-2">Type</dt><dd class="font-semibold">{{ $groupe->libelleType() }}</dd></div>
                 <div class="flex justify-between gap-4"><dt class="text-texte-2">Qui écrit</dt><dd class="text-right font-semibold">{{ $groupe->ecriture_moderateurs ? 'Les modérateurs seulement' : 'Tous les membres' }}</dd></div>
-                @if (in_array($groupe->type, ['classe', 'parents', 'club'], true))
+                @if (in_array($groupe->type, ['classe', 'parents', 'club', 'niveau', 'parents_niveau'], true))
                     <div class="flex justify-between gap-4"><dt class="text-texte-2">Surveillé aussi par</dt><dd class="text-right font-semibold">La vie scolaire et l’administration</dd></div>
                 @endif
             </dl>
@@ -352,6 +352,12 @@
                     @if ($gere && $groupe->type === 'libre')
                         <x-ui.bouton variante="secondaire" wire:click="modifierGroupe">Modifier le groupe</x-ui.bouton>
                         <x-ui.bouton variante="secondaire" wire:click="ouvrirMembres">Ajouter des membres</x-ui.bouton>
+                    @elseif ($gere && ! $groupe->estArchive($anneeActive))
+                        @if ($groupe->ecriture_moderateurs)
+                            <x-ui.bouton variante="secondaire" wire:click="changerEcriture(false)">Laisser écrire tous les membres</x-ui.bouton>
+                        @else
+                            <x-ui.bouton variante="secondaire" wire:click="changerEcriture(true)">Réserver l’écriture aux modérateurs</x-ui.bouton>
+                        @endif
                     @endif
                 </div>
             @endif
@@ -364,6 +370,12 @@
                     <p class="text-sm text-texte-2">Les parents des élèves de la classe qui ont l’accès au portail, son professeur principal et son éducateur. Le groupe suit les inscriptions et les fiches des responsables.</p>
                 @elseif ($groupe->type === 'club')
                     <p class="text-sm text-texte-2">Les élèves membres du club cette année (avec un compte) et son encadreur. Le groupe suit les membres du club.</p>
+                @elseif ($groupe->type === 'niveau')
+                    <p class="text-sm text-texte-2">Les élèves des classes du niveau qui ont un compte, leurs professeurs principaux et leurs éducateurs. Le groupe suit les inscriptions.</p>
+                @elseif ($groupe->type === 'parents_niveau')
+                    <p class="text-sm text-texte-2">Les parents des élèves du niveau qui ont l’accès au portail, les professeurs principaux et les éducateurs de ses classes. Le groupe suit les inscriptions et les fiches des responsables.</p>
+                @elseif ($groupe->type === 'discipline')
+                    <p class="text-sm text-texte-2">Les enseignants qui ont la matière cette année{{ $groupe->niveau_id ? ' dans le niveau' : '' }}, avec leurs classes. Le groupe suit les affectations.</p>
                 @endif
                 <ul class="flex flex-col">
                     @foreach ($membres as $membre)

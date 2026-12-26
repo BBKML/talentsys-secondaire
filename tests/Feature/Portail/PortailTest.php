@@ -94,11 +94,14 @@ class PortailTest extends EvaluationsTestCase
         $this->assertSame($this->responsabilite($this->eleves[0])->tuteur_id, $this->responsabilite($frere)->tuteur_id);
 
         $parent = $this->ouvrir($this->responsabilite($this->eleves[0]));
-        // Second enfant : le compte existe, aucun nouveau code.
+        // Second enfant : le compte existe, aucun nouveau code ; le parent est prévenu par e-mail (25/12/2026).
         $second = app(AccesPortail::class)->ouvrir($this->responsabilite($frere), $this->secretaire);
         $this->assertNull($second['code']);
+        $this->assertFalse($second['lien']);
+        $this->assertTrue($second['prevenu']);
         $this->assertSame($parent->id, $second['compte']->id);
-        $this->assertCount(1, $this->messages());
+        $this->assertCount(2, $this->messages());
+        $this->assertSame('Paul ADOU apparaît dans votre espace parent', $this->messages()->last()->sujet);
 
         $this->connecter($parent, $this->entite);
         $this->get(route('accueil'))->assertRedirect(route('portail'));
@@ -200,10 +203,12 @@ class PortailTest extends EvaluationsTestCase
         $this->assertFalse($responsabilite->fresh()->acces_portail);
         $this->assertFalse($parent->fresh()->actif);
 
-        // Rouvert : le compte revit et un nouveau lien d'activation part.
+        // Rouvert : le compte revit. Le parent avait choisi son mot de passe : il le garde, aucun
+        // nouveau lien ne part (décision du 25/12/2026 : le code se donne une fois ; un oubli se
+        // règle par « Renvoyer le lien » ou « Nouveau code » sur la fiche de l’élève).
         $resultat = app(AccesPortail::class)->ouvrir($responsabilite->fresh(), $this->secretaire);
         $this->assertTrue($resultat['compte']->fresh()->actif);
-        $this->assertTrue($resultat['lien']);
+        $this->assertSame([false, false, null], [$resultat['nouveau'], $resultat['lien'], $resultat['code']]);
     }
 
     public function test_un_compte_du_personnel_n_entre_pas_au_portail(): void
@@ -298,6 +303,17 @@ class PortailTest extends EvaluationsTestCase
             ->assertSee('Fermer le portail')
             ->assertSet('codePortail', null);
         $this->assertTrue($responsabilite->fresh()->acces_portail);
+
+        // Parent sans adresse e-mail : remettre le code en main propre est normal, l'écran ne parle pas de panne (D-19).
+        $sansAdresse = $this->responsabilite($this->eleves[2]);
+        $sansAdresse->tuteur->update(['email' => null]);
+        Livewire::test(FicheEleve::class, ['eleve' => $this->eleves[2]->eleve_id])
+            ->set('section', 'responsables')
+            ->call('ouvrirPortail', $sansAdresse->id)
+            ->assertDispatched('notifier', message: 'Accès ouvert : remettez au parent le code affiché.')
+            ->assertSee('Remettez à '.$sansAdresse->tuteur->nomComplet())->assertDontSee('Aucun message n’a pu partir')
+            ->call('renvoyerCodePortail', $sansAdresse->id)
+            ->assertDispatched('notifier', message: 'Nouveau code : remettez-le au parent. L’ancien ne fonctionne plus.');
 
         // Sans la permission : refusé.
         $this->connecter($this->professeur, $this->entite);

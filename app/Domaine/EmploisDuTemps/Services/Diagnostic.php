@@ -8,6 +8,7 @@ use App\Domaine\EmploisDuTemps\Modeles\CoursPlanifie;
 use App\Domaine\EmploisDuTemps\Modeles\Creneau;
 use App\Domaine\EmploisDuTemps\Modeles\EmploiDuTemps;
 use App\Domaine\EmploisDuTemps\Modeles\IndisponibilitePersonnel;
+use App\Domaine\EmploisDuTemps\Moteur\HeuresFraiches;
 use App\Domaine\Pedagogie\Enums\NatureMatiere;
 use App\Domaine\Pedagogie\Enums\RythmeClasse;
 use App\Domaine\Pedagogie\Enums\StatutContrat;
@@ -74,6 +75,7 @@ final class Diagnostic
         $this->controlerVolumes($donnees);
         $this->controlerAffectations($donnees);
         $this->controlerSalles($donnees);
+        $this->controlerEps($donnees);
         $this->controlerRythmes($donnees);
         $this->controlerOptions($donnees);
         $this->controlerAutresCampus($donnees, $entiteId);
@@ -302,9 +304,16 @@ final class Diagnostic
         $types = $d['salles']->map(fn (Salle $s) => $s->typeSalle()->value)->unique()->all();
         $manquants = [];
         $petites = [];
+        $epsSansTerrain = false;
         foreach ($d['seances'] as $s) {
-            $type = TypeSalle::tryFrom((string) $s['programme']->type_salle);
+            $type = TypeSalle::tryFrom((string) $s['programme']->typeSalleExige());
             if ($type === null || $s['eleves_option'] === 0) {
+                continue;
+            }
+            if (! in_array($type->value, $types, true) && $s['programme']->matiere->estEps()) {
+                // Sans terrain, l'EPS se place sans salle (en plein air) : rien n'est bloqué.
+                $epsSansTerrain = true;
+
                 continue;
             }
             if (! in_array($type->value, $types, true)) {
@@ -335,9 +344,107 @@ final class Diagnostic
         if ($petites !== []) {
             $this->ajouter('Salles', self::AVERTISSEMENT, 'Salle spécialisée plus petite que la classe : '.$this->liste(array_values($petites)).'.', 'salles');
         }
-        if ($manquants === [] && $sansSalle->isEmpty() && $petites === []) {
+        // Des terrains saisis avec un type libre (« sport ») comptent comme des salles de classe.
+        $terrains = $d['salles']->filter(fn (Salle $salle) => $salle->typeSalle() === TypeSalle::Classe
+            && preg_match('/sport|terrain|stade|gymnase|\beps\b/iu', $salle->nom.' '.$salle->type) === 1);
+        $aRetyper = $terrains->isNotEmpty()
+            ? ' Les salles '.$this->liste($terrains->map(fn (Salle $salle) => '« '.$salle->nom.' »')->values()->all()).' comptent comme des salles de classe : si ce sont des terrains, donnez-leur le type « Terrain d’EPS ».'
+            : '';
+        if ($epsSansTerrain) {
+            $this->ajouter('Salles', self::AVERTISSEMENT, 'Aucun terrain d’EPS sur le campus : l’EPS sera placée sans salle (en plein air), jamais dans une salle de classe.'
+                .($aRetyper !== '' ? $aRetyper : ' Si vous avez des terrains, ajoutez-les dans Salles avec le type « Terrain d’EPS ».'), 'salles');
+        } elseif ($aRetyper !== '' && collect($d['seances'])->contains(fn (array $s) => $s['programme']->matiere->estEps())) {
+            $this->ajouter('Salles', self::AVERTISSEMENT, trim($aRetyper), 'salles');
+        } else {
+            $terrains = collect();
+        }
+        if ($manquants === [] && $sansSalle->isEmpty() && $petites === [] && ! $epsSansTerrain && $terrains->isEmpty()) {
             $this->ajouter('Salles', self::PRET, 'Salles prêtes.', 'salles');
         }
+    }
+
+    /**
+     * L'EPS (décision du 22/12/2026) : une seule séance par semaine, de 2 h ou plus, et le temps
+     * disponible aux heures fraîches, pour les terrains et pour chaque professeur d'EPS.
+     *
+     * @param  array<string, mixed>  $d
+     */
+    private function controlerEps(array $d): void
+    {
+        $eps = collect($d['seances'])->filter(fn (array $s) => $s['programme']->matiere->estEps() && $s['volume'] !== null && $s['eleves_option'] !== 0);
+        if ($eps->isEmpty() || $d['creneaux']->isEmpty()) {
+            return;
+        }
+        $courtes = $eps->filter(fn (array $s) => (float) $s['volume'] > 0 && (float) $s['volume'] < 2);
+        if ($courtes->isNotEmpty()) {
+            $this->ajouter('EPS', self::AVERTISSEMENT, 'L’EPS a moins de 2 h par semaine en '.$this->noms($courtes->pluck('classe')).' : sa séance unique sera plus courte que 2 h. Vérifiez le volume de l’EPS.', 'volumes');
+        }
+
+        $fraiches = $eps->filter(fn (array $s) => $s['programme']->momentExige() === 'frais');
+        if ($fraiches->isEmpty()) {
+            return;
+        }
+        // Une seule séance par semaine, de tout le volume (ConstructeurProbleme::blocsEps).
+        $blocs = fn (array $s) => ConstructeurProbleme::blocsEps((int) floor((float) $s['volume'] + 1e-9));
+        $nombre = fn (array $s) => count($blocs($s));
+        $dureeType = max(1, (int) $fraiches->max(fn (array $s) => max([0, ...$blocs($s)])));
+        $seances = (int) $fraiches->sum($nombre);
+        $campus = [];
+        foreach (array_keys(CoursPlanifie::JOURS) as $jour) {
+            foreach ($d['creneaux'] as $creneau) {
+                if ($this->ouvertures->raisonFermeture($jour, $creneau, new Classe(['nom' => '']), $d['creneaux']) === null) {
+                    $campus[$jour][] = $creneau->id;
+                }
+            }
+        }
+        $bons = $this->bonsMoments($campus, $dureeType, $d['creneaux']);
+        $terrains = (int) $d['salles']->filter(fn (Salle $salle) => $salle->typeSalle() === TypeSalle::TerrainEps)->sum('classes_simultanees');
+        if ($terrains > 0 && $seances > $bons * $terrains) {
+            $this->ajouter('EPS', self::AVERTISSEMENT, 'Bons moments pour l’EPS (fin d’après-midi, tôt le matin) : '.($bons * $terrains).' places de terrain pour '.$seances.' séances : au moins '.($seances - $bons * $terrains).' séance(s) d’EPS seront à une autre heure (en cours de matinée d’abord). Pour en gagner : un terrain qui accueille plus de classes à la fois, ou un autre terrain.', 'salles');
+        } elseif ($terrains > 0) {
+            $this->ajouter('EPS', self::PRET, 'Bons moments pour l’EPS (fin d’après-midi, tôt le matin) : '.($bons * $terrains).' places de terrain pour '.$seances.' séance(s).', 'salles');
+        }
+
+        // Chaque professeur d'EPS : ses séances, et ses bons moments libres.
+        $charges = [];
+        foreach ($fraiches->filter(fn (array $s) => $s['affectation'] !== null)->groupBy(fn (array $s) => $s['affectation']->personnel_id) as $personnelId => $siennes) {
+            $possibles = $this->bonsMoments($this->creneauxLibres((int) $personnelId, $d), $dureeType, $d['creneaux']);
+            $n = (int) $siennes->sum($nombre);
+            if ($n > $possibles) {
+                $charges[] = $siennes->first()['affectation']->personnel->nomComplet().' ('.$n.' séances pour '.$possibles.($possibles > 1 ? ' bons moments' : ' bon moment').')';
+            }
+        }
+        if ($charges !== []) {
+            $this->ajouter('EPS', self::AVERTISSEMENT, 'Professeur(s) d’EPS avec plus de séances que de bons moments : '.$this->liste($charges).'. Certaines de leurs classes auront l’EPS à une autre heure.');
+        }
+    }
+
+    /**
+     * Les bons moments (fin d'après-midi, tôt le matin) d'une durée donnée parmi des créneaux ouverts.
+     *
+     * @param  array<int, list<int>>  $ouverts  [jour => [créneau_id, …]]
+     * @param  Collection<int, Creneau>  $creneaux
+     */
+    private function bonsMoments(array $ouverts, int $duree, Collection $creneaux): int
+    {
+        $creneaux = $creneaux->values();
+        $finMatin = $this->ouvertures->debutApresMidi($creneaux);
+        $apresMidi = $creneaux->map(fn (Creneau $c) => $c->heure_debut >= $finMatin)->all();
+        $bons = 0;
+        foreach ($ouverts as $ids) {
+            for ($i = 0; $i + $duree <= $creneaux->count(); $i++) {
+                if (HeuresFraiches::rang($i, $i + $duree - 1, $apresMidi) > 1) {
+                    continue;
+                }
+                $libre = true;
+                for ($k = 0; $libre && $k < $duree; $k++) {
+                    $libre = in_array($creneaux[$i + $k]->id, $ids, true) && ($k === 0 || EmploisDuTemps::enchaines($creneaux[$i + $k - 1], $creneaux[$i + $k]));
+                }
+                $bons += $libre ? 1 : 0;
+            }
+        }
+
+        return $bons;
     }
 
     /** @param  array<string, mixed>  $d */
@@ -491,7 +598,7 @@ final class Diagnostic
 
         // Une salle spécialisée saturée.
         $ouvertsCampus = collect(array_keys(CoursPlanifie::JOURS))->sum(fn (int $jour) => $d['creneaux']->filter(fn (Creneau $c) => $this->ouvertures->raisonFermeture($jour, $c, new Classe(['nom' => '']), $d['creneaux']) === null)->count());
-        foreach ($aPlacer->filter(fn (array $s) => TypeSalle::tryFrom((string) $s['programme']->type_salle)?->estSpecialisee() === true)->groupBy(fn (array $s) => $s['programme']->type_salle) as $type => $seances) {
+        foreach ($aPlacer->filter(fn (array $s) => TypeSalle::tryFrom((string) $s['programme']->typeSalleExige())?->estSpecialisee() === true)->groupBy(fn (array $s) => $s['programme']->typeSalleExige()) as $type => $seances) {
             $capacite = $d['salles']->filter(fn (Salle $salle) => $salle->typeSalle()->value === $type)->sum('classes_simultanees') * $ouvertsCampus;
             $heures = $seances->sum(fn (array $s) => (float) $s['volume']);
             if ($capacite > 0 && $heures > $capacite) {
@@ -504,24 +611,28 @@ final class Diagnostic
         $types = $d['salles']->map(fn (Salle $s) => $s->typeSalle()->value)->unique()->all();
         foreach ($aPlacer as $s) {
             $decoupage = $s['programme']->decoupage;
-            $blocs = $decoupage === 'deux_obligatoires' || ($decoupage !== null && preg_match('/[2-4]/', $decoupage) === 1 && ! isset(Preparation::DECOUPAGES[$decoupage]));
+            $eps = $s['programme']->matiere->estEps();
+            // L'EPS : une seule séance de tout le volume (2 h ou plus) ; sinon, la règle de la matière.
+            $duree = $eps ? max([0, ...ConstructeurProbleme::blocsEps((int) floor((float) $s['volume'] + 1e-9))]) : 2;
+            $blocs = $eps ? $duree >= 2 : ($decoupage === 'deux_obligatoires' || ($decoupage !== null && preg_match('/[2-4]/', $decoupage) === 1 && ! isset(Preparation::DECOUPAGES[$decoupage])));
             if (! $blocs) {
                 continue;
             }
             $libelle = $s['programme']->matiere->libelle.' en '.$s['classe']->nom;
-            if ($decoupage === 'deux_obligatoires' && ((int) round((float) $s['volume'] * 2)) % 4 !== 0) {
+            if (! $eps && $decoupage === 'deux_obligatoires' && ((int) round((float) $s['volume'] * 2)) % 4 !== 0) {
                 $this->ajouter('Diagnostic', self::AVERTISSEMENT, $libelle.' : volume impair, l’obligation des séances de 2 h ne s’applique pas.', 'matieres');
 
                 continue;
             }
-            if ($s['programme']->type_salle !== null && ! in_array($s['programme']->type_salle, $types, true)) {
+            $type = $s['programme']->typeSalleExige();
+            if ($type !== null && ! $s['programme']->matiere->estEps() && ! in_array($type, $types, true)) {
                 continue;
             }
             $ouverts = $this->ouvertures->ouverts($s['classe'], $d['creneaux']);
             $libresEnseignant = $s['affectation'] !== null ? ($libres[$s['affectation']->personnel_id] ?? $this->creneauxLibres($s['affectation']->personnel_id, $d)) : $ouverts;
-            if (! $this->blocPossible($ouverts, $libresEnseignant, $d['creneaux'])) {
-                $this->ajouter('Diagnostic', self::BLOQUANT, $libelle.' : aucune plage de 2 h consécutives commune à la classe et à son enseignant.', 'matieres');
-                $this->bloquerClasse($s['classe'], 'bloc de 2 h impossible ('.$s['programme']->matiere->libelle_court.')');
+            if (! $this->blocPossible($ouverts, $libresEnseignant, $d['creneaux'], $duree)) {
+                $this->ajouter('Diagnostic', self::BLOQUANT, $libelle.' : aucune plage de '.$duree.' h consécutives commune à la classe et à son enseignant.', 'matieres');
+                $this->bloquerClasse($s['classe'], 'bloc de '.$duree.' h impossible ('.$s['programme']->matiere->libelle_court.')');
                 $trouvees++;
             }
         }
@@ -567,12 +678,16 @@ final class Diagnostic
      * @param  array<int, list<int>>  $enseignant
      * @param  Collection<int, Creneau>  $creneaux
      */
-    private function blocPossible(array $classe, array $enseignant, Collection $creneaux): bool
+    private function blocPossible(array $classe, array $enseignant, Collection $creneaux, int $duree = 2): bool
     {
         foreach ($classe as $jour => $ids) {
             $communs = array_intersect($ids, $enseignant[$jour] ?? []);
-            for ($i = 1; $i < $creneaux->count(); $i++) {
-                if (in_array($creneaux[$i - 1]->id, $communs, true) && in_array($creneaux[$i]->id, $communs, true) && EmploisDuTemps::enchaines($creneaux[$i - 1], $creneaux[$i])) {
+            for ($i = 0; $i + $duree <= $creneaux->count(); $i++) {
+                $libre = true;
+                for ($k = 0; $libre && $k < $duree; $k++) {
+                    $libre = in_array($creneaux[$i + $k]->id, $communs, true) && ($k === 0 || EmploisDuTemps::enchaines($creneaux[$i + $k - 1], $creneaux[$i + $k]));
+                }
+                if ($libre) {
                     return true;
                 }
             }

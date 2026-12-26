@@ -4,6 +4,9 @@ namespace App\Domaine\Forum\Modeles;
 
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Pedagogie\Modeles\Classe;
+use App\Domaine\Pedagogie\Modeles\Matiere;
+use App\Domaine\Pedagogie\Modeles\Niveau;
+use App\Domaine\Pedagogie\Modeles\Serie;
 use App\Domaine\Socle\Concerns\AppartientAUneEntite;
 use App\Domaine\Socle\Concerns\Journalise;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
@@ -23,12 +26,19 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * et son éducateur) et groupe d'un club pour l'année (ses élèves membres et son encadreur), créés
  * d'eux-mêmes quand Paramètres › Forum les ouvre.
  *
+ * Lot 5 (24/12/2026), ouverts eux aussi dans Paramètres › Forum : les élèves d'un niveau (par série au
+ * second cycle) et les parents d'un niveau, pour l'année, où le personnel publie d'abord ; les
+ * enseignants d'une discipline, et d'une discipline dans un niveau.
+ *
  * @property int $id
  * @property int $entite_id
  * @property string $type
  * @property string|null $cle
  * @property int|null $classe_id
  * @property int|null $club_id
+ * @property int|null $niveau_id
+ * @property int|null $serie_id
+ * @property int|null $matiere_id
  * @property int|null $annee_scolaire_id
  * @property string $nom
  * @property string|null $description
@@ -44,6 +54,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonImmutable|null $updated_at
  * @property-read Classe|null $classe
  * @property-read Club|null $club
+ * @property-read Niveau|null $niveau
+ * @property-read Serie|null $serie
+ * @property-read Matiere|null $matiere
  * @property-read AnneeScolaire|null $anneeScolaire
  */
 class GroupeForum extends Model
@@ -66,14 +79,26 @@ class GroupeForum extends Model
     /** Lot 3 : les élèves membres d'un club pour l'année, et son encadreur. */
     public const CLUB = 'club';
 
+    /** Lot 5 : les élèves d'un niveau (et d'une série au second cycle) pour l'année. */
+    public const NIVEAU = 'niveau';
+
+    /** Lot 5 : les parents des élèves d'un niveau pour l'année. */
+    public const PARENTS_NIVEAU = 'parents_niveau';
+
+    /** Lot 5 : les enseignants d'une matière, ou d'une matière dans un niveau. */
+    public const DISCIPLINE = 'discipline';
+
     /** Groupes d'une année scolaire : celui d'une année passée se relit, plus personne n'y écrit. */
-    public const DE_L_ANNEE = [self::CLASSE, self::PARENTS, self::CLUB];
+    public const DE_L_ANNEE = [self::CLASSE, self::PARENTS, self::CLUB, self::NIVEAU, self::PARENTS_NIVEAU];
 
     /** Libellé de chaque type de groupe. */
     public const TYPES = [
         self::CLASSE => 'Classe',
         self::PARENTS => 'Parents',
         self::CLUB => 'Club',
+        self::NIVEAU => 'Niveau',
+        self::PARENTS_NIVEAU => 'Parents du niveau',
+        self::DISCIPLINE => 'Discipline',
         self::ENSEIGNANTS => 'Enseignants',
         self::PERSONNEL => 'Personnel',
         self::LIBRE => 'Groupe',
@@ -84,12 +109,15 @@ class GroupeForum extends Model
         self::CLASSE => 'ma-classe',
         self::PARENTS => 'groupe',
         self::CLUB => 'etoile',
+        self::NIVEAU => 'eleves',
+        self::PARENTS_NIVEAU => 'groupe',
+        self::DISCIPLINE => 'livre',
         self::ENSEIGNANTS => 'classes',
         self::PERSONNEL => 'utilisateurs',
         self::LIBRE => 'discussion',
     ];
 
-    protected $fillable = ['entite_id', 'type', 'cle', 'classe_id', 'club_id', 'annee_scolaire_id', 'nom', 'description', 'ecriture_moderateurs',
+    protected $fillable = ['entite_id', 'type', 'cle', 'classe_id', 'club_id', 'niveau_id', 'serie_id', 'matiere_id', 'annee_scolaire_id', 'nom', 'description', 'ecriture_moderateurs',
         'lecture_seule_jusqu_au', 'lecture_seule_motif', 'dernier_message_id', 'dernier_message_le', 'cree_par', 'archive_le', 'archive_par'];
 
     /** @var list<string> chaque message les change : le journal n'en garde pas trace */
@@ -145,9 +173,40 @@ class GroupeForum extends Model
         static::query()->whereKey($id)->increment('revision', 1, $valeurs);
     }
 
+    /** Lot 5 : clé du groupe des élèves d'un niveau (et d'une série) pour l'année. */
+    public static function cleDuNiveau(int $niveauId, ?int $serieId, int $anneeId): string
+    {
+        return 'niveau-'.$niveauId.'-'.($serieId ?? 0).'-'.$anneeId;
+    }
+
+    /** Lot 5 : clé du groupe des parents d'un niveau pour l'année. */
+    public static function cleDesParentsDuNiveau(int $niveauId, int $anneeId): string
+    {
+        return 'parents-niveau-'.$niveauId.'-'.$anneeId;
+    }
+
+    /** Lot 5 : clé du groupe des enseignants d'une matière, ou d'une matière dans un niveau. */
+    public static function cleDeLaDiscipline(int $matiereId, ?int $niveauId = null): string
+    {
+        return 'discipline-'.$matiereId.($niveauId === null ? '' : '-niveau-'.$niveauId);
+    }
+
+    /** Lot 5 : nom d'un groupe de niveau, « Élèves de 3e », « Élèves de Tle D ». */
+    public static function nomDuNiveau(Niveau $niveau, ?Serie $serie): string
+    {
+        return 'Élèves de '.$niveau->code.($serie === null ? '' : ' '.$serie->code);
+    }
+
+    /** Lot 5 : nom d'un groupe de discipline, « Enseignants · Mathématiques », « Enseignants · Mathématiques · 3e ». */
+    public static function nomDeLaDiscipline(Matiere $matiere, ?Niveau $niveau): string
+    {
+        return 'Enseignants · '.$matiere->libelle.($niveau === null ? '' : ' · '.$niveau->code);
+    }
+
     /**
      * Nom affiché : celui de la classe pour un groupe de classe, « Parents · 6e A » pour ses parents, celui
-     * du club pour un club (il suit leur changement de nom).
+     * du club pour un club (il suit leur changement de nom) ; lot 5, « Élèves de 3e », « Parents de 3e »,
+     * « Enseignants · Mathématiques ».
      */
     public function titre(): string
     {
@@ -155,6 +214,9 @@ class GroupeForum extends Model
             $this->type === self::CLASSE && $this->classe !== null => $this->classe->nom,
             $this->type === self::PARENTS && $this->classe !== null => 'Parents · '.$this->classe->nom,
             $this->type === self::CLUB && $this->club !== null => $this->club->nom,
+            $this->type === self::NIVEAU && $this->niveau !== null => self::nomDuNiveau($this->niveau, $this->serie),
+            $this->type === self::PARENTS_NIVEAU && $this->niveau !== null => 'Parents de '.$this->niveau->code,
+            $this->type === self::DISCIPLINE && $this->matiere !== null => self::nomDeLaDiscipline($this->matiere, $this->niveau),
             default => $this->nom,
         };
     }
@@ -179,6 +241,24 @@ class GroupeForum extends Model
     public function club(): BelongsTo
     {
         return $this->belongsTo(Club::class);
+    }
+
+    /** @return BelongsTo<Niveau, $this> */
+    public function niveau(): BelongsTo
+    {
+        return $this->belongsTo(Niveau::class);
+    }
+
+    /** @return BelongsTo<Serie, $this> */
+    public function serie(): BelongsTo
+    {
+        return $this->belongsTo(Serie::class);
+    }
+
+    /** @return BelongsTo<Matiere, $this> */
+    public function matiere(): BelongsTo
+    {
+        return $this->belongsTo(Matiere::class);
     }
 
     /** @return BelongsTo<AnneeScolaire, $this> */

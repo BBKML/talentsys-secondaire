@@ -138,22 +138,26 @@
                                                     @php($texte = $vue === 'classe' ? $c->personnel->nomComplet() : $c->classe->nom)
                                                     @if ($modifiable)
                                                         <button type="button" wire:click="case({{ $numero }}, {{ $ligne->id }}, {{ $c->id }})" wire:key="cours-{{ $c->id }}"
-                                                            class="rounded-champ bg-encre-50 px-2 py-1 text-left hover:bg-encre-100 {{ $finBloc ? 'grow' : '' }}">
+                                                            class="grow rounded-champ bg-encre-50 px-2 py-1 text-left hover:bg-encre-100">
                                                             <span class="block font-semibold text-encre-700">{{ $c->matiere->libelle_court }}@if ($c->semaine) <span class="font-normal">· sem. {{ $c->semaine }}</span>@endif @if ($c->epingle)<span class="font-normal text-texte-2">· épinglé</span>@endif</span>
                                                             <span class="block truncate text-texte-2">{{ $texte }}@if ($c->salle && $vue !== 'salle') · {{ $c->salle->nom }}@endif</span>
                                                             @if ($finBloc)<span class="block tabular-nums text-texte-2">{{ $ligne->debut() }} – {{ $finBloc }}</span>@endif
                                                         </button>
                                                     @else
-                                                        <div wire:key="cours-{{ $c->id }}" class="rounded-champ bg-encre-50 px-2 py-1 {{ $finBloc ? 'grow' : '' }}">
+                                                        <div wire:key="cours-{{ $c->id }}" class="grow rounded-champ bg-encre-50 px-2 py-1">
                                                             <span class="block font-semibold text-encre-700">{{ $c->matiere->libelle_court }}@if ($c->semaine) <span class="font-normal">· sem. {{ $c->semaine }}</span>@endif</span>
                                                             <span class="block truncate text-texte-2">{{ $texte }}@if ($c->salle && $vue !== 'salle') · {{ $c->salle->nom }}@endif</span>
                                                             @if ($finBloc)<span class="block tabular-nums text-texte-2">{{ $ligne->debut() }} – {{ $finBloc }}</span>@endif
                                                         </div>
                                                     @endif
                                                 @endforeach
-                                                @if ($modifiable && $vue === 'classe')
+                                                {{-- Le cours occupe toute sa case ; « + » seulement sur une case libre, ou pour une autre option ou l'autre semaine. --}}
+                                                @if ($modifiable && $vue === 'classe' && empty($cases[$numero][$ligne->id]))
                                                     <button type="button" wire:click="case({{ $numero }}, {{ $ligne->id }})" aria-label="Placer un cours le {{ mb_strtolower($libelleJour) }} à {{ $ligne->debut() }}"
-                                                        class="rounded-champ border border-dashed border-trait-fort px-2 py-1 text-texte-3 hover:border-encre-600 hover:text-encre-700 {{ empty($cases[$numero][$ligne->id]) ? 'min-h-12' : '' }}">+</button>
+                                                        class="min-h-12 grow rounded-champ border border-dashed border-trait-fort px-2 py-1 text-texte-3 hover:border-encre-600 hover:text-encre-700">+</button>
+                                                @elseif ($modifiable && $vue === 'classe' && isset($secondCours[$numero][$ligne->id]))
+                                                    <button type="button" wire:click="case({{ $numero }}, {{ $ligne->id }})"
+                                                        class="rounded-champ px-2 py-0.5 text-left text-sm text-encre-700 hover:bg-encre-50 hover:underline">{{ $secondCours[$numero][$ligne->id] }}</button>
                                                 @endif
                                             </div>
                                         </td>
@@ -256,11 +260,12 @@
                     @if ($duree)<p class="text-sm text-texte-2">Durée : {{ $duree }}.</p>@endif
                 </fieldset>
                 <div class="flex flex-col gap-1.5">
-                    <label for="champ-cours-salle" class="text-sm font-semibold">Salle <span class="font-normal text-texte-2">(facultatif)</span></label>
+                    <label for="champ-cours-salle" class="text-sm font-semibold">{{ $coursEps ? 'Terrain' : 'Salle' }} <span class="font-normal text-texte-2">(facultatif)</span></label>
                     <select id="champ-cours-salle" wire:model.live="cours.salle_id" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
-                        <option value="">Sans salle</option>
+                        <option value="">{{ $coursEps ? 'Sans salle (en plein air)' : 'Sans salle' }}</option>
                         @foreach ($salles as $salle)<option value="{{ $salle->id }}">{{ $salle->nom }}</option>@endforeach
                     </select>
+                    @if ($coursEps)<p class="text-sm text-texte-2">L’EPS se fait sur un terrain, jamais dans une salle de classe.@if ($salles->isEmpty()) Aucun terrain n’est déclaré : donnez le type « Terrain d’EPS » à vos terrains dans Génération automatique › Préparation › Salles.@endif</p>@endif
                 </div>
                 @if ($emploiCourant?->alternance)
                     <fieldset class="flex flex-col gap-2">

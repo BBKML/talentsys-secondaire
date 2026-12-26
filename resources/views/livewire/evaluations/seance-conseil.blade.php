@@ -29,7 +29,24 @@
 
     @error('seance')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
 
-    @if ($close)
+    @if ($close && $generation['etat']?->enCours())
+        {{-- 22/12/2026 : l'écran ouvert lance la génération des bulletins (sans ouvrier de file) et la suit. --}}
+        <div wire:poll.3s>
+            @if ($peutGenerer)
+                <livewire:evaluations.generateur-bulletins :conseil-id="$conseil->id" :key="'generateur-'.$conseil->id" />
+            @endif
+            <x-ui.alerte ton="info">
+                Séance close le {{ $conseil->seance_close_le?->translatedFormat('j F Y à H\hi') ?? $conseil->valide_le?->translatedFormat('j F Y') }} : décisions arrêtées.
+                @if ($generation['etat']->value === 'en_attente')
+                    Démarrage de la génération de {{ $generation['total'] }} bulletin(s)…
+                @else
+                    Génération des bulletins : {{ $generation['faits'] }} sur {{ $generation['total'] }}. Vous pouvez quitter cet écran : elle se termine seule.
+                @endif
+            </x-ui.alerte>
+        </div>
+    @elseif ($close && $generation['etat']?->value === 'echec')
+        <x-ui.alerte ton="erreur">Séance close : décisions arrêtées, mais la génération des bulletins a échoué ({{ $generation['erreur'] }}). Relancez-la depuis l’écran du conseil de classe (menu Conseils).</x-ui.alerte>
+    @elseif ($close)
         <x-ui.alerte ton="succes">Séance close le {{ $conseil->seance_close_le?->translatedFormat('j F Y à H\hi') ?? $conseil->valide_le?->translatedFormat('j F Y') }} : décisions arrêtées, bulletins figés.</x-ui.alerte>
     @elseif (! $enCours && $etape !== 1)
         <x-ui.alerte ton="info">La séance n’est pas encore ouverte : ces informations se consultent, les décisions se prennent après l’ouverture (étape 1).</x-ui.alerte>

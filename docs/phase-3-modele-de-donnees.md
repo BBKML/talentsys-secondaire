@@ -505,7 +505,34 @@ Table documents_delivres {
   annule_le datetime
   indexes { (entite_id, type, numero) [unique] }
 }
+
+Table demandes_documents {
+  id bigint [pk, increment]
+  entite_id bigint [not null, ref: > entites.id]
+  inscription_id bigint [not null, ref: > inscriptions.id]
+  type varchar(40) [not null, note: 'type de documents_delivres, ou autre (lot 4, 000087)']
+  precision varchar(160) [note: 'le document voulu, pour autre']
+  usage varchar(160) [note: 'à quoi il servira : allocations familiales, bourse, concours…']
+  statut varchar(20) [not null, note: 'recue | en_preparation | prete | remise | refusee | retiree']
+  en_cours_unique tinyint [note: 'générée : 1 si en cours et type <> autre, sinon NULL']
+  mode varchar(20) [not null, note: 'telechargement | retrait, fixé à la demande']
+  montant bigint [not null, note: 'frais annoncés, à régler à la caisse ; 0 = gratuit']
+  prevue_le datetime [not null, note: 'demande + délai de l’établissement']
+  demandee_par bigint [not null, ref: > users.id, note: 'parent ou élève']
+  demandee_le datetime [not null]
+  traitee_par bigint [ref: > users.id]
+  preparee_le datetime
+  prete_le datetime
+  remise_le datetime
+  refusee_le datetime
+  retiree_le datetime
+  motif_refus varchar(255)
+  document_delivre_id bigint [ref: > documents_delivres.id]
+  indexes { (inscription_id, type, en_cours_unique) [unique] }
+}
 ```
+
+« Demander un document » (lot 4 du 24/12/2026) : les réglages de l'établissement (document proposé, remise, délai, frais) sont un paramètre, `documents.demandes_en_ligne` dans `parametres`.
 
 Parcours, rôles de classe et bourses (L2, v1.1). Les années passées dans l'établissement ne sont pas stockées à part : le parcours les lit sur les bulletins annuels validés (§11).
 
@@ -1560,7 +1587,8 @@ Table elearning_exercices {
   annee_scolaire_id bigint [ref: > annees_scolaires.id]
   matiere_id bigint [ref: > matieres.id]
   niveau_id bigint [ref: > niveaux.id]
-  cours_id bigint [ref: > elearning_cours.id, note: 'facultatif']
+  chapitre_id bigint [ref: > chapitres.id, note: 'leçon de la progression, facultatif (000082) ; vide pour un devoir']
+  cours_id bigint [ref: > elearning_cours.id, note: 'cours qu il accompagne, dans sa leçon, facultatif ; vide pour un devoir']
   nature varchar(20) [note: 'exercice, interrogation ou devoir']
   titre varchar(150)
   consigne text
@@ -1584,6 +1612,14 @@ Table elearning_exercice_classe {
   indexes { (exercice_id, classe_id) [pk] }
 }
 
+// Migration 000083 (23/12/2026) : un devoir porte sur un ou plusieurs cours (30 au plus) de sa matière
+// et de son niveau, d'une ou de plusieurs leçons.
+Table elearning_exercice_cours {
+  exercice_id bigint [ref: > elearning_exercices.id, note: 'CASCADE']
+  cours_id bigint [ref: > elearning_cours.id, note: 'CASCADE']
+  indexes { (exercice_id, cours_id) [pk] }
+}
+
 Table elearning_questions {
   id bigint [pk]
   exercice_id bigint [ref: > elearning_exercices.id]
@@ -1591,12 +1627,30 @@ Table elearning_questions {
   type varchar(20) [note: 'choix, courte, nombre ou redaction']
   points decimal(5,2) [note: 'barème, 1 par défaut, 100 au plus']
   tolerance decimal(12,4) [note: 'écart accepté pour un nombre']
+  petits_mots_ignores boolean [note: 'réponse courte : le, la, un, de… et traits d’union ignorés (000085)']
+  faute_acceptee boolean [note: 'réponse courte : une faute de frappe par mot de 7 lettres ou plus (000085)']
+  mots_cles boolean [note: 'réponse courte : juste si elle contient tous les choix justes, des mots-clés (000085)']
   enonce text
   explication text [note: 'corrigé ou éléments attendus pour une rédaction']
   image_chemin varchar(255) [note: 'JPG ou PNG, 2 Mo au plus']
   image_nom varchar(160)
   image_taille int
   image_type varchar(60)
+}
+
+Table elearning_criteres {
+  id bigint [pk]
+  question_id bigint [ref: > elearning_questions.id, note: 'rédaction ou copie à rendre (000086)']
+  ordre tinyint
+  libelle varchar(160) [note: 'Idée principale, Exemple, Expression…']
+  points decimal(5,2) [note: 'la somme des critères fait le barème de la question']
+  mots varchar(300) [note: 'mots ou débuts de mots à repérer, séparés par des virgules ; facultatif']
+}
+
+Table elearning_correction_critere {
+  correction_id bigint [ref: > elearning_corrections.id, note: 'pivot, cascade (000086)']
+  critere_id bigint [ref: > elearning_criteres.id]
+  indexes { (correction_id, critere_id) [pk] }
 }
 
 Table elearning_choix {
@@ -1672,10 +1726,13 @@ messages, pièces et signalements n'ont pas d'`entite_id` : ils se lisent par le
 Table forum_groupes {
   id bigint [pk]
   entite_id bigint [ref: > entites.id]
-  type varchar(20) [note: 'classe | parents | club | enseignants | personnel | libre']
+  type varchar(20) [note: 'classe | parents | club | niveau | parents_niveau | discipline | enseignants | personnel | libre']
   cle varchar(40) [note: 'groupe automatique ; vide pour un groupe libre']
   classe_id bigint [ref: > classes.id]
   club_id bigint [ref: > clubs.id, note: 'v. 000080 : groupe d un club pour l année']
+  niveau_id bigint [ref: > niveaux.id, note: 'v. 000088 : groupe d un niveau (élèves, parents) ou d une discipline dans un niveau']
+  serie_id bigint [ref: > series.id, note: 'v. 000088 : série du groupe des élèves d un niveau, au second cycle']
+  matiere_id bigint [ref: > matieres.id, note: 'v. 000088 : groupe des enseignants d une discipline']
   annee_scolaire_id bigint [ref: > annees_scolaires.id]
   nom varchar(120)
   description varchar(500)
@@ -1888,7 +1945,7 @@ erDiagram
 | SOC-15, SOC-16 (v1.1) | calendrier_jours, rapports_cloture, annees_scolaires |
 | SOC-01 à SOC-14 | entites, sites, parametres, annees_scolaires, periodes, users, entite_user, codes_activation, journal_audit, evenements_securite, sauvegardes, sequences, messages_sortants, modeles_message ; licence dans un fichier signé |
 | STR-01 à STR-08 | cycles, niveaux, series, niveau_serie, options, matieres, programmes, classes, personnels, entite_personnel, matiere_personnel, affectations_enseignement, salles |
-| ELV-01 à ELV-12 | eleves, tuteurs, eleve_tuteur, inscriptions, inscription_option, mouvements_classe, pieces_requises, pieces_fournies, documents_delivres |
+| ELV-01 à ELV-12 | eleves, tuteurs, eleve_tuteur, inscriptions, inscription_option, mouvements_classe, pieces_requises, pieces_fournies, documents_delivres, demandes_documents |
 | ELV-13 à ELV-16 (v1.1) | mouvements_classe (`type = serie`), parcours_anterieurs, roles_eleve, roles_classe, bourses, remises |
 | FIN-01 à FIN-14 | types_frais, grilles_tarifaires, plans_paiement, tranches_plan, obligations, echeances, remises, modes_paiement, sessions_caisse, encaissements, allocations, mouvements_caisse, categories_depense, depenses, relances, demandes_validation |
 | EVA-01 à EVA-14 | types_evaluation, regles_calcul, evaluations, notes, resultats, appreciations, banque_appreciations, conseils_classe, decisions_conseil, bulletins, resultats_examen |

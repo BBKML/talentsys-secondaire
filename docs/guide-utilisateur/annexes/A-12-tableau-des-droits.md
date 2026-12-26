@@ -15,7 +15,10 @@ Ce tableau résume les droits livrés avec la version 1.3. L'administrateur peut
 | Encaisser, ouvrir et fermer la caisse | Caissier, comptable |
 | Fixer les frais scolaires | Comptable |
 | Saisir une dépense | Caissier, comptable |
-| Valider les dépenses et les remises | Directeur |
+| Valider les dépenses et les demandes | Directeur |
+| Créer les bourses de l'établissement (nom et montant) | Directeur, administrateur |
+| Attribuer une bourse de l'établissement (remise sur la scolarité) | Comptable |
+| Enregistrer une bourse de l'État | Secrétaire, comptable |
 | Rapports financiers | Caissier, comptable, directeur |
 | Contrats et préparation de la paie | Comptable |
 | Valider la paie | Directeur |
@@ -39,6 +42,7 @@ Ce tableau résume les droits livrés avec la version 1.3. L'administrateur peut
 | Activer ou désactiver l'E-learning | Super administrateur seul (le directeur voit l'onglet) |
 | Ouvrir ou fermer le forum | Super administrateur seul (l'administrateur et le directeur règlent les heures et la charte) |
 | Créer les groupes libres du forum et modérer tous les groupes | Administrateur, directeur |
+| Choisir qui écrit dans un groupe automatique du forum (niveau, classe…) | Administrateur, directeur |
 | Modérer les groupes des classes | Censeur, surveillant général ; dans sa classe : ses enseignants, son professeur principal, son éducateur |
 | Paramètres | Administrateur, directeur |
 | Créer et modifier les comptes | Administrateur |

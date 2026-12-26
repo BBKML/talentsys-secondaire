@@ -15,9 +15,9 @@
     $titresNouveaux = ['exercice' => 'Nouvel exercice', 'interrogation' => 'Nouvelle interrogation', 'devoir' => 'Nouveau devoir'];
     $aidesTypes = [
         'choix' => 'Cochez la ou les bonnes réponses.',
-        'courte' => 'Un mot, une définition, une date : l’élève l’écrit, la plateforme compare sans tenir compte des majuscules, des accents ni des espaces.',
+        'courte' => 'Un mot, une définition, une date : l’élève l’écrit, la plateforme compare sans tenir compte des majuscules, des accents ni des espaces. Ci-dessous, plus de souplesse au choix ; après coup, vous validez les autres réponses dans « Résultats et copies ».',
         'nombre' => 'Le résultat d’un calcul : l’élève écrit un nombre (12,5 ou 3/4), juste à l’écart accepté près.',
-        'redaction' => 'L’élève rédige ; vous donnez les points dans l’onglet « Résultats et copies ». La note s’affiche après votre correction.',
+        'redaction' => 'L’élève rédige ; vous donnez les points dans l’onglet « Résultats et copies ». La note s’affiche après votre correction. Une grille de correction, plus bas, vous fait gagner du temps.',
         'copie' => 'L’élève fait le travail sur papier et en rend la photo ou le PDF (5 fichiers au plus) ; vous le notez dans « Résultats et copies ».',
     ];
     $matiereRetour = $exercice?->matiere ?? ($groupe !== null ? \App\Domaine\Pedagogie\Modeles\Matiere::query()->find($groupe['matiere_id']) : null);
@@ -27,11 +27,13 @@
 @endphp
 <div class="flex flex-col gap-6">
     <div class="flex flex-col gap-3">
-        <a href="{{ route('elearning', array_filter(['niveau' => $niveauRetour?->id, 'matiere' => $matiereRetour?->id, 'onglet' => 'exercices'])) }}" wire:navigate class="inline-flex min-h-11 items-center gap-1.5 self-start text-courant font-medium text-texte-2 no-underline hover:text-encre-700">
+        {{-- Retour là où vit l'épreuve : sa leçon, ou l'onglet « Devoirs » (23/12/2026). --}}
+        <a href="{{ route('elearning', array_filter(['niveau' => $niveauRetour?->id, 'matiere' => $matiereRetour?->id,
+            'lecon' => $nature !== 'devoir' ? (int) ($exercice?->chapitre_id ?? $fiche['chapitre_id'] ?? 0) : null, 'onglet' => $nature === 'devoir' ? 'devoirs' : null])) }}" wire:navigate class="inline-flex min-h-11 items-center gap-1.5 self-start text-courant font-medium text-texte-2 no-underline hover:text-encre-700">
             <x-ui.icone nom="chevron-gauche" taille="size-4" />{{ $matiereRetour?->libelle ?? 'Cours en ligne' }}{{ $niveauRetour !== null ? ' · '.$niveauRetour->libelle : '' }}
         </a>
         <x-ui.en-tete :titre="$exercice?->titre ?? $titresNouveaux[$nature]"
-            :sous-titre="$exercice ? $exercice->niveau->libelle.' · '.$exercice->classes->sortBy('nom')->pluck('nom')->implode(', ').' · '.$exercice->auteur() : 'Choix multiple, réponse courte, calcul, rédaction ou copie à rendre, avec un barème par question : les élèves le font sur leur portail.'">
+            :sous-titre="$exercice ? $exercice->niveau->libelle.' · '.$exercice->classes->sortBy('nom')->pluck('nom')->implode(', ').' · '.$exercice->auteur() : $aidesNatures[$nature]">
             @if ($exercice && $modifiable)
                 <x-slot:actions>
                     @if ($exercice->etat() === 'en_ligne')
@@ -74,6 +76,7 @@
                     class="-mb-px inline-flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-courant {{ $onglet === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">
                     {{ $libelle }}
                     @if ($cle === 'resultats' && $aCorriger > 0)<span class="rounded-full bg-ocre-50 px-2 text-sm font-semibold text-ocre-700 tabular-nums">{{ $aCorriger }} à corriger</span>@endif
+                    @if ($cle === 'resultats' && $nombreAValider > 0)<span class="rounded-full bg-encre-50 px-2 text-sm font-semibold text-encre-700 tabular-nums">{{ $nombreAValider }} à valider</span>@endif
                 </button>
             @endforeach
         </nav>
@@ -86,21 +89,8 @@
             <form wire:submit="enregistrer" class="flex flex-col gap-6">
                 <x-ui.panneau titre="Réglages">
                     <div class="grid gap-5 px-5 pb-5 md:grid-cols-2">
-                        {{-- Nature de l'épreuve (demande du 18/12/2026) : entraînement, interrogation en temps limité, devoir à rendre. --}}
-                        <fieldset class="flex flex-col gap-2 md:col-span-2">
-                            <legend class="mb-1 text-sm font-semibold">C’est</legend>
-                            <div class="grid gap-2 sm:grid-cols-3">
-                                @foreach ($natures as $cle => $libelleNature)
-                                    <label wire:key="nature-{{ $cle }}" class="flex cursor-pointer flex-col gap-1 rounded-champ border border-trait-fort bg-white px-3.5 py-3 hover:bg-survol has-[:checked]:border-encre-600 has-[:checked]:bg-encre-50 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-70 has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-encre-100">
-                                        <span class="flex items-center gap-2 text-courant font-semibold">
-                                            <input type="radio" wire:model.live="fiche.nature" value="{{ $cle }}" @disabled($verrouille) class="sr-only">
-                                            <x-ui.icone :nom="$iconesNatures[$cle]" taille="size-4" class="text-encre-700" />{{ $libelleNature }}
-                                        </span>
-                                        <span class="text-sm text-texte-2">{{ $aidesNatures[$cle] }}</span>
-                                    </label>
-                                @endforeach
-                            </div>
-                        </fieldset>
+                        {{-- Plus de choix « C’est » (23/12/2026) : le bouton qui ouvre l'éditeur donne la nature (« Exercice » ou
+                             « Interrogation » sous un cours ou une leçon, « Nouveau devoir » dans l'onglet Devoirs), gardée ensuite. --}}
                         <x-ui.selecteur libelle="Matière et niveau" nom="fiche.groupe" wire:model.live="fiche.groupe">
                             <option value="">Choisissez…</option>
                             @foreach ($groupes as $g)
@@ -109,20 +99,54 @@
                         </x-ui.selecteur>
                         <x-ui.champ libelle="Titre" nom="fiche.titre" wire:model="fiche.titre" placeholder="Ex. : Les fractions : vérifiez vos acquis" />
                         @if ($groupe)
-                            <fieldset class="flex flex-col gap-2">
+                            <fieldset class="flex flex-col gap-2" data-cases>
                                 <legend class="mb-1 text-sm font-semibold">Pour les classes</legend>
+                                <x-ui.tout-cocher :nombre="count($groupe['classes'])" class="-ml-1.5 self-start" />
                                 <div class="flex flex-wrap gap-x-5 gap-y-2">
                                     @foreach ($groupe['classes'] as $id => $nom)
                                         <label wire:key="classe-{{ $id }}" class="flex items-center gap-2 text-courant"><input type="checkbox" wire:model="classesChoisies" value="{{ $id }}" class="size-[18px] accent-encre-600"> {{ $nom }}</label>
                                     @endforeach
                                 </div>
                             </fieldset>
-                            <x-ui.selecteur libelle="Cours qu’il accompagne" nom="fiche.cours_id" wire:model="fiche.cours_id" facultatif>
-                                <option value="">Aucun</option>
-                                @foreach ($coursDuGroupe as $id => $titre)
-                                    <option value="{{ $id }}">{{ $titre }}</option>
-                                @endforeach
-                            </x-ui.selecteur>
+                            @if (($fiche['nature'] ?? 'exercice') === 'devoir')
+                                {{-- Un devoir porte sur un ou plusieurs cours, d'une ou de plusieurs leçons (23/12/2026). --}}
+                                <fieldset class="flex flex-col gap-2" data-cases>
+                                    <legend class="mb-1 text-sm font-semibold">Porte sur les cours <span class="font-normal text-texte-2">(facultatif)</span></legend>
+                                    @if ($coursDuGroupe->isEmpty())
+                                        <p class="text-sm text-texte-2">Pas encore de cours dans cette matière et ce niveau.</p>
+                                    @else
+                                        <x-ui.tout-cocher :nombre="$coursDuGroupe->count()" class="-ml-1.5 self-start" />
+                                        <div class="flex max-h-72 flex-col gap-3 overflow-y-auto rounded-champ border border-trait p-3">
+                                            @foreach ($coursDuGroupe->groupBy(fn ($c) => $c->chapitre_id ?? 0) as $coursDeLecon)
+                                                <div wire:key="couverts-{{ $coursDeLecon->first()->chapitre_id ?? 0 }}" class="flex flex-col gap-1.5">
+                                                    <p class="text-sm font-semibold text-texte-2">{{ $coursDeLecon->first()->chapitre ? 'Leçon '.$coursDeLecon->first()->chapitre->ordre.' : '.$coursDeLecon->first()->chapitre->titre : 'Autres cours' }}</p>
+                                                    @foreach ($coursDeLecon as $coursCoche)
+                                                        <label wire:key="couvert-{{ $coursCoche->id }}" class="flex items-center gap-2 text-courant"><input type="checkbox" wire:model="coursCouverts" value="{{ $coursCoche->id }}" class="size-[18px] accent-encre-600"> {{ $coursCoche->titre }}</label>
+                                                    @endforeach
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                        <p class="text-sm text-texte-2">Depuis le devoir, les élèves retrouvent ces cours pour réviser.</p>
+                                    @endif
+                                </fieldset>
+                            @else
+                                {{-- La leçon et le cours (23/12/2026) : l'exercice s'affiche sous son cours, ou pour toute la leçon. --}}
+                                <x-ui.selecteur libelle="Leçon" nom="fiche.chapitre_id" wire:model.live="fiche.chapitre_id" facultatif>
+                                    <option value="">Aucune</option>
+                                    @foreach ($leconsDuGroupe as $lecon)
+                                        <option value="{{ $lecon->id }}">Leçon {{ $lecon->ordre }} : {{ $lecon->titre }}</option>
+                                    @endforeach
+                                </x-ui.selecteur>
+                                @if ($coursAuChoix->isNotEmpty())
+                                    <x-ui.selecteur libelle="Cours" nom="fiche.cours_id" wire:model="fiche.cours_id" facultatif
+                                        :aide="($fiche['chapitre_id'] ?? '') !== '' ? 'Sous ce cours, ou pour toute la leçon (une interrogation de fin de leçon, par exemple).' : 'L’exercice s’affiche sous ce cours.'">
+                                        <option value="">{{ ($fiche['chapitre_id'] ?? '') !== '' ? 'Toute la leçon' : 'Aucun' }}</option>
+                                        @foreach ($coursAuChoix as $coursChoisi)
+                                            <option value="{{ $coursChoisi->id }}">{{ $coursChoisi->titre }}</option>
+                                        @endforeach
+                                    </x-ui.selecteur>
+                                @endif
+                            @endif
                         @endif
                         @if (($fiche['nature'] ?? 'exercice') === 'interrogation')
                             <x-ui.champ libelle="Jour et heure du début" nom="fiche.ouvre_le" type="datetime-local" wire:model="fiche.ouvre_le" aide="Les questions s’affichent à cette heure-là, pour tous les élèves en même temps." />
@@ -145,7 +169,7 @@
                 </x-ui.panneau>
 
                 @if ($verrouille)
-                    <x-ui.alerte ton="info">Des élèves ont déjà rendu leur copie : les questions, les réponses, le barème, les images et la nature de l’épreuve ne changent plus (leurs notes resteraient fausses). Le titre, les classes, les dates et les explications restent modifiables. Pour d’autres questions, retirez l’épreuve et créez-en une nouvelle.</x-ui.alerte>
+                    <x-ui.alerte ton="info">Des élèves ont déjà rendu leur copie : les questions, les réponses, le barème et les images ne changent plus (leurs notes resteraient fausses). Le titre, les classes, les dates et les explications restent modifiables. Pour d’autres questions, retirez l’épreuve et créez-en une nouvelle.</x-ui.alerte>
                 @endif
 
                 <ol class="flex flex-col gap-4">
@@ -203,9 +227,15 @@
                                 <div class="flex w-32 flex-col gap-1.5">
                                     <label for="points-{{ $i }}" class="text-sm font-semibold">Barème</label>
                                     <div class="flex items-center gap-2">
-                                        <input id="points-{{ $i }}" type="text" inputmode="decimal" wire:model.live.blur="questions.{{ $i }}.points" maxlength="6" @disabled(! $editionQuestions) class="h-10 w-20 text-right tabular-nums {{ $zone }}">
+                                        @if ($editionQuestions && ($sommesGrilles[$i] ?? null) !== null)
+                                            {{-- Avec une grille de correction, le barème est la somme de ses critères. --}}
+                                            <input id="points-{{ $i }}" type="text" value="{{ $sommesGrilles[$i] }}" disabled aria-describedby="points-grille-{{ $i }}" class="h-10 w-20 text-right tabular-nums {{ $zone }}">
+                                        @else
+                                            <input id="points-{{ $i }}" type="text" inputmode="decimal" wire:model.live.blur="questions.{{ $i }}.points" maxlength="6" @disabled(! $editionQuestions) class="h-10 w-20 text-right tabular-nums {{ $zone }}">
+                                        @endif
                                         <span class="text-courant text-texte-2">pts</span>
                                     </div>
+                                    @if ($editionQuestions && ($sommesGrilles[$i] ?? null) !== null)<span id="points-grille-{{ $i }}" class="text-sm text-texte-2">somme de la grille</span>@endif
                                 </div>
                             </div>
                             <p class="-mt-2 text-sm text-texte-2">{{ $aidesTypes[$type] ?? '' }}</p>
@@ -266,21 +296,55 @@
                                     @endif
                                 </fieldset>
                             @elseif ($type === 'courte')
+                                {{-- Lot 2 du 23/12/2026 : réponses prévues ou mots-clés, petits mots, faute de frappe. --}}
+                                @php
+                                    $parMotsCles = (string) ($question['mots_cles'] ?? '0') === '1';
+                                    $motsAttendus = str_word_count(\Illuminate\Support\Str::ascii((string) ($question['acceptees'][0] ?? '')));
+                                @endphp
                                 <fieldset class="flex flex-col gap-2">
-                                    <legend class="mb-1 text-sm font-semibold">Réponse attendue <span class="font-normal text-texte-2">— et, si vous voulez, d’autres façons justes de l’écrire</span></legend>
+                                    <legend class="mb-1 text-sm font-semibold">La réponse de l’élève est juste si</legend>
+                                    <div class="flex flex-wrap gap-x-5 gap-y-2">
+                                        <label class="flex items-center gap-2 text-courant"><input type="radio" name="mots-cles-{{ $i }}" value="0" wire:model.live="questions.{{ $i }}.mots_cles" @disabled(! $editionQuestions) class="size-[18px] accent-encre-600"> elle est l’une des réponses prévues</label>
+                                        <label class="flex items-center gap-2 text-courant"><input type="radio" name="mots-cles-{{ $i }}" value="1" wire:model.live="questions.{{ $i }}.mots_cles" @disabled(! $editionQuestions) class="size-[18px] accent-encre-600"> elle contient tous les mots-clés</label>
+                                    </div>
+                                </fieldset>
+                                <fieldset class="flex flex-col gap-2">
+                                    <legend class="mb-1 text-sm font-semibold">
+                                        @if ($parMotsCles)
+                                            Mots-clés <span class="font-normal text-texte-2">— la réponse doit tous les contenir, dans n’importe quel ordre</span>
+                                        @else
+                                            Réponse attendue <span class="font-normal text-texte-2">— et, si vous voulez, d’autres façons justes de l’écrire</span>
+                                        @endif
+                                    </legend>
                                     @foreach ($question['acceptees'] as $j => $acceptee)
                                         <div wire:key="acceptee-{{ $i }}-{{ $j }}-{{ count($question['acceptees']) }}" class="flex items-center gap-3">
-                                            <input type="text" wire:model="questions.{{ $i }}.acceptees.{{ $j }}" maxlength="255" @disabled(! $editionQuestions) aria-label="{{ $j === 0 ? 'Réponse attendue' : 'Autre façon juste '.$j }} de la question {{ $i + 1 }}"
-                                                class="h-10 min-w-0 flex-1 {{ $zone }}" placeholder="{{ $j === 0 ? 'Ex. : nombre premier' : 'Autre façon de l’écrire (facultatif)' }}">
+                                            <input type="text" wire:model.blur="questions.{{ $i }}.acceptees.{{ $j }}" maxlength="255" @disabled(! $editionQuestions)
+                                                aria-label="{{ $parMotsCles ? 'Mot-clé '.($j + 1) : ($j === 0 ? 'Réponse attendue' : 'Autre façon juste '.$j) }} de la question {{ $i + 1 }}"
+                                                class="h-10 min-w-0 flex-1 {{ $zone }}" placeholder="{{ $parMotsCles ? (['Ex. : indépendance', 'Ex. : 1960'][$j] ?? 'Autre mot-clé (facultatif)') : ($j === 0 ? 'Ex. : nombre premier' : 'Autre façon de l’écrire (facultatif)') }}">
                                             @if ($editionQuestions && count($question['acceptees']) > 1)
                                                 <x-ui.bouton variante="discret" class="h-8 shrink-0 px-2.5" wire:click="retirerAcceptee({{ $i }}, {{ $j }})">Retirer</x-ui.bouton>
                                             @endif
                                         </div>
                                     @endforeach
                                     @if ($editionQuestions && count($question['acceptees']) < 6)
-                                        <x-ui.bouton variante="discret" icone="plus" class="h-8 self-start px-2.5" wire:click="ajouterAcceptee({{ $i }})">Ajouter une autre façon de l’écrire</x-ui.bouton>
+                                        <x-ui.bouton variante="discret" icone="plus" class="h-8 self-start px-2.5" wire:click="ajouterAcceptee({{ $i }})">{{ $parMotsCles ? 'Ajouter un mot-clé' : 'Ajouter une autre façon de l’écrire' }}</x-ui.bouton>
+                                    @endif
+                                    @if (! $parMotsCles && $motsAttendus > 5)
+                                        <x-ui.alerte ton="info">Une réponse de plus de 5 mots est rarement écrite à l’identique. Choisissez plutôt « elle contient tous les mots-clés », ou une question « Rédaction » que vous corrigez.</x-ui.alerte>
                                     @endif
                                 </fieldset>
+                                <div class="flex flex-col gap-2">
+                                    <label class="flex items-start gap-2.5 text-courant">
+                                        <input type="checkbox" wire:model="questions.{{ $i }}.petits_mots" @disabled(! $editionQuestions) class="mt-1 size-[18px] shrink-0 accent-encre-600">
+                                        <span>Ignorer les petits mots (le, la, les, un, de, du…) et les traits d’union
+                                            <span class="block text-sm text-texte-2">« la photosynthèse » vaut alors « photosynthèse ». Décochez pour une question sur les articles.</span></span>
+                                    </label>
+                                    <label class="flex items-start gap-2.5 text-courant">
+                                        <input type="checkbox" wire:model="questions.{{ $i }}.faute" @disabled(! $editionQuestions) class="mt-1 size-[18px] shrink-0 accent-encre-600">
+                                        <span>Accepter une faute de frappe dans les mots de 7 lettres ou plus
+                                            <span class="block text-sm text-texte-2">« Yamousoukro » vaut alors « Yamoussoukro ». Laissez décoché si l’orthographe est notée ; les nombres restent exacts.</span></span>
+                                    </label>
+                                </div>
                             @elseif ($type === 'nombre')
                                 <div class="grid gap-4 sm:grid-cols-2">
                                     <div class="flex flex-col gap-1.5">
@@ -293,6 +357,43 @@
                                     </div>
                                     <p class="text-sm text-texte-2 sm:col-span-2">Vide : il faut la valeur exacte (5/4 et 1,25 sont alors la même réponse). 0,01 accepte un arrondi au centième.</p>
                                 </div>
+                            @endif
+
+                            @if (in_array($type, ['redaction', 'copie'], true))
+                                {{-- Grille de correction (lot 3 du 23/12/2026) : modifiable même quand des élèves ont répondu. --}}
+                                @php
+                                    $criteres = $question['criteres'] ?? [];
+                                    $ecartGrille = $verrouille && ($sommesGrilles[$i] ?? null) !== null && $sommesGrilles[$i] !== (string) ($question['points'] ?? '');
+                                @endphp
+                                <fieldset class="flex flex-col gap-2">
+                                    <legend class="mb-1 text-sm font-semibold">Grille de correction <span class="font-normal text-texte-2">(facultatif)</span></legend>
+                                    @if ($criteres === [])
+                                        <p class="text-sm text-texte-2">Découpez le barème en critères : idée principale, exemple, expression… En corrigeant, vous cochez ceux qui sont atteints et TalentSys additionne.</p>
+                                    @else
+                                        <div class="hidden gap-3 text-sm font-semibold sm:grid sm:grid-cols-[minmax(0,2fr)_5rem_minmax(0,2fr)_4.5rem]" aria-hidden="true">
+                                            <span>Critère</span><span>Points</span><span>Mots à repérer <span class="font-normal text-texte-2">(facultatif)</span></span><span></span>
+                                        </div>
+                                        @foreach ($criteres as $k => $critere)
+                                            <div wire:key="critere-{{ $i }}-{{ $k }}-{{ count($criteres) }}" class="grid grid-cols-[minmax(0,1fr)_5rem] gap-2 rounded-champ border border-trait-doux p-3 sm:grid-cols-[minmax(0,2fr)_5rem_minmax(0,2fr)_4.5rem] sm:items-center sm:gap-3 sm:border-0 sm:p-0">
+                                                <input type="text" wire:model="questions.{{ $i }}.criteres.{{ $k }}.libelle" maxlength="160" @disabled(! $modifiable) aria-label="Critère {{ $k + 1 }} de la question {{ $i + 1 }}" class="h-10 min-w-0 {{ $zone }}" placeholder="Ex. : Idée principale">
+                                                <input type="text" inputmode="decimal" wire:model.live.blur="questions.{{ $i }}.criteres.{{ $k }}.points" maxlength="6" @disabled(! $modifiable) aria-label="Points du critère {{ $k + 1 }} de la question {{ $i + 1 }}" class="h-10 w-20 text-right tabular-nums {{ $zone }}" placeholder="pts">
+                                                <input type="text" wire:model="questions.{{ $i }}.criteres.{{ $k }}.mots" maxlength="300" @disabled(! $modifiable) aria-label="Mots à repérer pour le critère {{ $k + 1 }} de la question {{ $i + 1 }}" class="col-span-2 h-10 min-w-0 sm:col-span-1 {{ $zone }}" placeholder="Ex. : coton, café, cacao">
+                                                @if ($modifiable)
+                                                    <x-ui.bouton variante="discret" class="col-span-2 h-9 justify-self-start px-2.5 sm:col-span-1" wire:click="retirerCritere({{ $i }}, {{ $k }})">Retirer</x-ui.bouton>
+                                                @endif
+                                            </div>
+                                        @endforeach
+                                        <p class="text-sm text-texte-2">Les mots à repérer, séparés par des virgules, sont surlignés dans la copie : une aide pour lire, vous décidez. Un début de mot trouve toute sa famille : « colonis » trouve colonisation et colonisateur.</p>
+                                        @if ($ecartGrille)
+                                            <p class="text-sm font-medium text-erreur">La grille fait {{ $sommesGrilles[$i] }} points, la question {{ $question['points'] }} : le barème ne change plus, ajustez les points des critères.</p>
+                                        @elseif ($verrouille)
+                                            <p class="text-sm text-texte-2">Changer la grille ne change pas les points déjà donnés.</p>
+                                        @endif
+                                    @endif
+                                    @if ($modifiable && count($criteres) < 10)
+                                        <x-ui.bouton variante="discret" icone="plus" class="h-8 self-start px-2.5" wire:click="ajouterCritere({{ $i }})">{{ $criteres === [] ? 'Ajouter une grille de correction' : 'Ajouter un critère' }}</x-ui.bouton>
+                                    @endif
+                                </fieldset>
                             @endif
 
                             <div class="flex flex-col gap-1.5">
@@ -348,7 +449,15 @@
                         @elseif ($question->type === 'copie')
                             <p class="text-texte-2">Copie à rendre (photo ou PDF), corrigée par l’enseignant.</p>
                         @else
-                            <p class="font-semibold text-succes">Attendu : {{ implode(' ou ', $question->reponsesAttendues()) }}@if ($question->tolerance !== null) <span class="font-normal text-texte-2">(à {{ $pts($question->tolerance) }} près)</span>@endif</p>
+                            <p class="font-semibold text-succes">Attendu : {{ $question->attenduLisible() }}@if ($question->tolerance !== null) <span class="font-normal text-texte-2">(à {{ $pts($question->tolerance) }} près)</span>@endif</p>
+                        @endif
+                        @if ($question->criteres->isNotEmpty())
+                            <ul class="flex flex-col gap-1 text-texte-2">
+                                <li class="text-sm font-semibold text-texte">Grille de correction</li>
+                                @foreach ($question->criteres as $critere)
+                                    <li>{{ $critere->libelle }} · {{ $pts($critere->points) }} pt{{ bccomp($critere->points, '1', 2) > 0 ? 's' : '' }}@if ($critere->mots)<span class="text-sm"> — mots à repérer : {{ $critere->mots }}</span>@endif</li>
+                                @endforeach
+                            </ul>
                         @endif
                         @if ($question->explication)<p class="text-texte-2 whitespace-pre-line">{{ $question->automatique() ? 'Explication' : 'Corrigé' }} : {{ $question->explication }}</p>@endif
                     </li>
@@ -412,6 +521,93 @@
                 <x-ui.etat-vide titre="Aucun élève ne l’a encore fait" :texte="$exercice->etat() === 'en_ligne' ? 'Les copies et les notes s’afficheront ici dès les premières réponses.' : 'Mettez-le en ligne pour que les élèves puissent le faire.'" />
             </x-ui.panneau>
         @else
+            @if ($aValider !== [])
+                {{-- Réponses à valider (lot 2 du 23/12/2026) : les réponses courtes comptées fausses, regroupées. --}}
+                <x-ui.panneau :titre="'Réponses à valider'.($nombreAValider > 0 ? ' · '.$nombreAValider : '')">
+                    <p class="max-w-[75ch] px-5 pb-3 text-courant text-texte-2">La plateforme a compté fausses ces réponses courtes, regroupées quand elles sont écrites de la même façon. Acceptez celles qui sont justes : toutes les copies qui les ont sont recorrigées d’un coup, et la même réponse sera juste chez les élèves suivants.</p>
+                    @error('validation')<div class="px-5 pb-3"><x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte></div>@enderror
+                    <div class="flex flex-col divide-y divide-trait-doux border-t border-trait-doux">
+                        @foreach ($aValider as $ligneQuestion)
+                            @php
+                                $questionAValider = $ligneQuestion['question'];
+                                $enAttente = collect($ligneQuestion['groupes'])->where('etat', 'a_valider');
+                                $tranchees = collect($ligneQuestion['groupes'])->where('etat', '!=', 'a_valider');
+                            @endphp
+                            <section wire:key="a-valider-{{ $questionAValider->id }}" class="flex flex-col gap-3 px-5 py-4">
+                                <div class="flex flex-col gap-0.5">
+                                    <h3 class="text-courant font-semibold">Question {{ $ligneQuestion['numero'] }} · {{ \Illuminate\Support\Str::limit($questionAValider->enonce, 120) }}</h3>
+                                    <p class="text-sm text-texte-2">Attendu : {{ $questionAValider->attenduLisible() }}</p>
+                                </div>
+                                @if ($enAttente->isEmpty())
+                                    <p class="text-sm text-texte-2">Plus rien à valider pour cette question.</p>
+                                @else
+                                    <ul class="flex flex-col gap-2">
+                                        @foreach ($enAttente as $groupeReponse)
+                                            @php
+                                                $nombreEleves = count($groupeReponse['eleves']);
+                                            @endphp
+                                            <li wire:key="reponse-{{ $questionAValider->id }}-{{ md5($groupeReponse['cle']) }}" class="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-champ border border-trait p-3">
+                                                <div class="flex min-w-0 flex-1 basis-64 flex-col gap-0.5">
+                                                    <span class="text-courant font-semibold break-words">« {{ $groupeReponse['texte'] }} »</span>
+                                                    <span class="text-sm text-texte-2">{{ $nombreEleves }} élève{{ $nombreEleves > 1 ? 's' : '' }} : {{ implode(', ', array_slice($groupeReponse['eleves'], 0, 6)) }}{{ $nombreEleves > 6 ? ' et '.($nombreEleves - 6).' autre'.($nombreEleves > 7 ? 's' : '') : '' }}</span>
+                                                </div>
+                                                @if ($modifiable)
+                                                    <span class="flex flex-wrap gap-2">
+                                                        <x-ui.bouton variante="secondaire" icone="valider" class="h-9 px-3" wire:click="validerReponse({{ $questionAValider->id }}, @js($groupeReponse['cle']), true)" aria-label="Accepter « {{ $groupeReponse['texte'] }} »">Accepter</x-ui.bouton>
+                                                        <x-ui.bouton variante="discret" class="h-9 px-3" wire:click="validerReponse({{ $questionAValider->id }}, @js($groupeReponse['cle']), false)" aria-label="Laisser fausse « {{ $groupeReponse['texte'] }} »">Laisser fausse</x-ui.bouton>
+                                                    </span>
+                                                @endif
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                @endif
+                                @if ($tranchees->isNotEmpty())
+                                    <div x-data="{ ouvert: false }" class="flex flex-col gap-2">
+                                        <button type="button" x-on:click="ouvert = ! ouvert" x-bind:aria-expanded="ouvert" class="inline-flex min-h-9 items-center gap-1.5 self-start text-sm font-medium text-encre-700">
+                                            <x-ui.icone nom="chevron-bas" taille="size-4" x-bind:class="ouvert && 'rotate-180'" />Déjà validées ({{ $tranchees->count() }})
+                                        </button>
+                                        <ul x-show="ouvert" x-cloak class="flex flex-col gap-1.5">
+                                            @foreach ($tranchees as $groupeReponse)
+                                                <li wire:key="validee-{{ $questionAValider->id }}-{{ md5($groupeReponse['cle']) }}" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-courant">
+                                                    <x-ui.etiquette :ton="$groupeReponse['etat'] === 'acceptee' ? 'succes' : 'neutre'">{{ $groupeReponse['etat'] === 'acceptee' ? 'Acceptée' : 'Laissée fausse' }}</x-ui.etiquette>
+                                                    <span class="break-words">« {{ $groupeReponse['texte'] }} »</span>
+                                                    <span class="text-sm text-texte-2">· {{ count($groupeReponse['eleves']) }} élève{{ count($groupeReponse['eleves']) > 1 ? 's' : '' }}</span>
+                                                    @if ($modifiable)
+                                                        <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="revenirSurReponse({{ $questionAValider->id }}, @js($groupeReponse['cle']))" aria-label="Revenir sur « {{ $groupeReponse['texte'] }} »">Revenir sur ce choix</x-ui.bouton>
+                                                    @endif
+                                                </li>
+                                            @endforeach
+                                        </ul>
+                                    </div>
+                                @endif
+                            </section>
+                        @endforeach
+                    </div>
+                </x-ui.panneau>
+            @endif
+            @if ($aidesParQuestion !== [])
+                {{-- Lot 3 du 23/12/2026 : la même question sur toutes les copies, à la suite. --}}
+                <x-ui.panneau titre="Corriger question par question">
+                    <p class="px-5 pb-3 text-courant text-texte-2">La même question sur toutes les copies, à la suite : plus rapide, et les points sont plus justes d’un élève à l’autre.</p>
+                    <ul class="flex flex-col divide-y divide-trait-doux border-t border-trait-doux">
+                        @foreach ($aidesParQuestion as $parQuestion)
+                            @php $resteQuestion = $parQuestion['a_corriger'] > 0 && $modifiable; @endphp
+                            <li wire:key="par-question-{{ $parQuestion['question']->id }}" class="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
+                                <div class="flex min-w-0 flex-1 flex-col">
+                                    <span class="text-courant font-semibold">Question {{ $parQuestion['numero'] }} · {{ \Illuminate\Support\Str::limit($parQuestion['question']->enonce, 90) }}</span>
+                                    <span class="text-sm text-texte-2">{{ $types[$parQuestion['question']->type] ?? '' }} · {{ $parQuestion['copies'] }} copie{{ $parQuestion['copies'] > 1 ? 's' : '' }}@if ($parQuestion['question']->criteres->isNotEmpty()) · grille de {{ $parQuestion['question']->criteres->count() }} critère{{ $parQuestion['question']->criteres->count() > 1 ? 's' : '' }}@endif</span>
+                                </div>
+                                @if ($parQuestion['a_corriger'] > 0)
+                                    <span class="inline-flex h-6 items-center rounded-full bg-ocre-50 px-2.5 text-sm font-semibold text-ocre-700 tabular-nums">{{ $parQuestion['a_corriger'] }} à corriger</span>
+                                @endif
+                                @if ($parQuestion['copies'] > 0)
+                                    <x-ui.bouton :variante="$resteQuestion ? 'secondaire' : 'discret'" class="h-9 px-3" wire:click="corrigerQuestion({{ $parQuestion['question']->id }})">{{ $resteQuestion ? 'Corriger' : 'Revoir' }}</x-ui.bouton>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ul>
+                </x-ui.panneau>
+            @endif
             <x-ui.panneau :titre="'Copies · '.$copies->count()">
                 @if ($resultats['a_corriger'] > 0)
                     <p class="px-5 pb-3 text-courant text-texte-2">{{ $resultats['a_corriger'] }} copie{{ $resultats['a_corriger'] > 1 ? 's attendent' : ' attend' }} votre correction : leur note s’affiche après.</p>
@@ -423,6 +619,9 @@
                                 <span class="text-courant font-semibold">{{ $ligneCopie->eleve->nom }} {{ $ligneCopie->eleve->prenoms }}</span>
                                 <span class="text-sm text-texte-2">{{ $ligneCopie->inscription->classe->nom }} · essai {{ $ligneCopie->numero }} · le {{ $ligneCopie->created_at->format('d/m à H\hi') }}</span>
                             </div>
+                            @if (isset($ressemblances[$ligneCopie->id]))
+                                <x-ui.etiquette ton="attention">À vérifier : presque identique</x-ui.etiquette>
+                            @endif
                             @if ($ligneCopie->aCorriger())
                                 <span class="inline-flex h-6 items-center rounded-full bg-ocre-50 px-2.5 text-sm font-semibold text-ocre-700">À corriger</span>
                             @else
@@ -487,9 +686,23 @@
     @endif
 
     @if ($copie)
-        <x-ui.panneau-lateral :titre="'Copie de '.$copie->eleve->prenoms.' '.$copie->eleve->nom">
+        @php
+            // Question par question (lot 3 du 23/12/2026) : « Question 3 · copie 4 sur 12 ».
+            $numeroSuivie = $questionEnCours !== null ? collect($correctionCopie)->search(fn ($ligne) => $ligne['question']->id === $questionEnCours->id) + 1 : null;
+            $resteSuivie = collect($ordreQuestion)->where('a_corriger', true)->count();
+            $titreCopie = $questionEnCours !== null ? 'Question '.$numeroSuivie.' · copie '.($rangCopie + 1).' sur '.count($ordreQuestion) : 'Copie de '.$copie->eleve->prenoms.' '.$copie->eleve->nom;
+        @endphp
+        <x-ui.panneau-lateral :titre="$titreCopie">
             <form id="form-correction" wire:submit="enregistrerCorrection" class="flex flex-col gap-5">
-                <p class="text-courant text-texte-2">{{ $copie->inscription->classe->nom }} · essai {{ $copie->numero }} · envoyé le {{ $copie->created_at->translatedFormat('j F à H\hi') }}</p>
+                @if ($questionEnCours !== null)
+                    <div class="flex flex-col gap-1">
+                        <p class="text-courant"><span class="font-semibold">{{ $copie->eleve->nom }} {{ $copie->eleve->prenoms }}</span> <span class="text-texte-2">· {{ $copie->inscription->classe->nom }} · essai {{ $copie->numero }}</span></p>
+                        <p class="text-sm text-texte-2">{{ $resteSuivie > 0 ? $resteSuivie.' copie'.($resteSuivie > 1 ? 's attendent' : ' attend').' encore vos points pour cette question.' : 'Toutes les copies ont leurs points pour cette question.' }}</p>
+                        <x-ui.jauge :valeur="count($ordreQuestion) - $resteSuivie" :max="max(1, count($ordreQuestion))" />
+                    </div>
+                @else
+                    <p class="text-courant text-texte-2">{{ $copie->inscription->classe->nom }} · essai {{ $copie->numero }} · envoyé le {{ $copie->created_at->translatedFormat('j F à H\hi') }}</p>
+                @endif
                 <div class="flex items-center justify-between rounded-champ bg-survol px-4 py-3">
                     <span class="text-courant font-semibold">{{ $copie->note !== null ? 'Note' : 'Note après correction' }}</span>
                     <span class="tabular-nums"><strong class="text-valeur">{{ $copie->note !== null ? $note($copie->note) : '…' }}</strong> <span class="text-texte-2">/ 20</span>@if ($copie->points !== null)<span class="block text-right text-sm text-texte-2">{{ $pts($copie->points) }} sur {{ $pts($copie->points_total) }} points</span>@endif</span>
@@ -497,9 +710,12 @@
                 @error('correction')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
                 <ol class="flex flex-col gap-5">
                     @foreach ($correctionCopie as $rang => $ligne)
+                        @continue($questionEnCours !== null && $ligne['question']->id !== $questionEnCours->id)
                         @php
                             $question = $ligne['question'];
                             [$libelleEtat, $ton] = $etatsCopie[$ligne['etat']];
+                            $reperage = $reperages[$question->id] ?? null;
+                            $semblable = $ressemblances[$copie->id][$question->id] ?? null;
                         @endphp
                         <li wire:key="correction-{{ $question->id }}" class="flex flex-col gap-2 border-t border-trait-doux pt-4 text-courant first:border-t-0 first:pt-0">
                             <div class="flex items-start justify-between gap-2">
@@ -543,16 +759,58 @@
                                     <p class="text-sm text-texte-2 whitespace-pre-line">Corrigé : {{ $question->explication }}</p>
                                 @endif
                             @else
+                                @if ($semblable !== null)
+                                    <x-ui.alerte ton="attention">
+                                        À vérifier : réponse presque identique à celle de {{ $semblable['nom'] }} ({{ $semblable['classe'] }}{{ $semblable['essai'] > 1 ? ', essai '.$semblable['essai'] : '' }}), {{ $semblable['pourcentage'] }} % de passages communs. Recopiée de l’une à l’autre, ou d’un même texte ?
+                                        @if ($questionEnCours === null)
+                                            <button type="button" wire:click="ouvrirCopie({{ $semblable['tentative'] }})" class="mt-1 block font-semibold text-encre-700 underline-offset-2 hover:underline">Voir sa copie</button>
+                                        @endif
+                                    </x-ui.alerte>
+                                @endif
                                 @if ($ligne['texte'] === null || $ligne['texte'] === '')
                                     <p class="text-texte-2">Sans réponse.</p>
+                                @elseif ($reperage !== null && $reperage['reperes'] !== [])
+                                    {{-- Mots de la grille repérés dans la copie, surlignés (texte de l'élève échappé). --}}
+                                    <div class="rounded-champ border border-trait bg-survol px-3 py-2 break-words whitespace-pre-line">{{ \App\Domaine\Elearning\Support\AideCorrection::enHtml($reperage['segments']) }}</div>
                                 @else
                                     <div class="rounded-champ border border-trait bg-survol px-3 py-2 break-words whitespace-pre-line">{{ $ligne['texte'] }}</div>
                                 @endif
                                 @if ($question->type !== 'redaction')
-                                    <p class="text-sm text-texte-2">Attendu : {{ implode(' ou ', $question->reponsesAttendues()) }}@if ($question->tolerance !== null) (à {{ $pts($question->tolerance) }} près)@endif</p>
+                                    <p class="text-sm text-texte-2">Attendu : {{ $question->attenduLisible() }}@if ($question->tolerance !== null) (à {{ $pts($question->tolerance) }} près)@endif</p>
                                 @elseif ($question->explication)
                                     <p class="text-sm text-texte-2 whitespace-pre-line">Corrigé : {{ $question->explication }}</p>
                                 @endif
+                            @endif
+                            @if ($ligne['criteres'] !== [])
+                                {{-- Grille de correction : cocher additionne les points (Alpine), que l'enseignant peut changer. --}}
+                                @php
+                                    $avecMots = collect($ligne['criteres'])->filter(fn ($element) => $element['critere']->mots)->count();
+                                    $reperes = $reperage['reperes'] ?? [];
+                                @endphp
+                                <fieldset data-cases x-data="grilleDeCorrection({{ $question->id }})" x-on:change="additionner()" class="flex flex-col gap-2 rounded-champ border border-trait p-3">
+                                    <legend class="flex w-full flex-wrap items-center justify-between gap-2 px-1 text-sm font-semibold">
+                                        <span>Grille de correction @if ($question->type === 'redaction' && $avecMots > 0)<span class="font-normal text-texte-2">· mots repérés pour {{ count($reperes) }} critère{{ count($reperes) > 1 ? 's' : '' }} sur {{ $avecMots }}</span>@endif</span>
+                                        @if ($modifiable)<x-ui.tout-cocher :nombre="count($ligne['criteres'])" />@endif
+                                    </legend>
+                                    @foreach ($ligne['criteres'] as $element)
+                                        @php
+                                            $critere = $element['critere'];
+                                            $trouves = $reperes[$critere->id] ?? [];
+                                        @endphp
+                                        <label wire:key="critere-copie-{{ $critere->id }}" class="flex items-start gap-2.5 text-courant">
+                                            <input type="checkbox" wire:model="atteints.{{ $question->id }}" value="{{ $critere->id }}" data-points="{{ $critere->points }}" @disabled(! $modifiable) class="mt-0.5 size-[18px] shrink-0 accent-encre-600">
+                                            <span class="min-w-0 flex-1">
+                                                {{ $critere->libelle }} <span class="text-texte-2 tabular-nums">· {{ $pts($critere->points) }} pt{{ bccomp($critere->points, '1', 2) > 0 ? 's' : '' }}</span>
+                                                @if ($trouves !== [])
+                                                    <span class="block text-sm text-succes">Repéré : {{ implode(', ', $trouves) }}</span>
+                                                @elseif ($critere->mots && $question->type === 'redaction')
+                                                    <span class="block text-sm text-texte-2">Aucun mot repéré ({{ $critere->mots }})</span>
+                                                @endif
+                                            </span>
+                                        </label>
+                                    @endforeach
+                                    @if ($modifiable)<p class="text-sm text-texte-2">Cochez les critères atteints : les points s’additionnent, vous pouvez ensuite les changer.</p>@endif
+                                </fieldset>
                             @endif
                             @if ($question->ecrite())
                                 <div class="flex items-center gap-2">
@@ -566,12 +824,31 @@
                             @endif
                             <label for="commentaire-{{ $question->id }}" class="sr-only">Commentaire sur la question {{ $rang + 1 }}</label>
                             <textarea id="commentaire-{{ $question->id }}" wire:model="commentaires.{{ $question->id }}" rows="2" maxlength="2000" @disabled(! $modifiable) class="{{ $zone }}" placeholder="Commentaire pour l’élève (facultatif)"></textarea>
+                            @if ($modifiable && ! $question->automatique() && $commentairesProposes !== [])
+                                {{-- Commentaires en un clic : ajoutés à la suite de ce qui est écrit. --}}
+                                <div x-data="commentairesProposes({{ $question->id }})" class="flex flex-wrap gap-1.5" role="group" aria-label="Commentaires en un clic, question {{ $rang + 1 }}">
+                                    @foreach ($commentairesProposes as $propose)
+                                        <button type="button" x-on:click="ajouter(@js($propose))" class="min-h-8 rounded-full border border-trait-fort bg-white px-3 text-sm text-texte-2 hover:border-encre-300 hover:bg-encre-50 hover:text-encre-700">{{ $propose }}</button>
+                                    @endforeach
+                                </div>
+                            @endif
                         </li>
                     @endforeach
                 </ol>
             </form>
             <x-slot:pied>
-                @if ($modifiable)
+                @if ($questionEnCours !== null)
+                    @php $derniere = $rangCopie + 1 >= count($ordreQuestion); @endphp
+                    <x-ui.bouton variante="discret" wire:click="fermerPanneau">Fermer</x-ui.bouton>
+                    @if ($rangCopie > 0)
+                        <x-ui.bouton variante="secondaire" icone="chevron-gauche" wire:click="copieVoisine(-1)" chargement="copieVoisine">Précédente</x-ui.bouton>
+                    @endif
+                    @if ($modifiable)
+                        <x-ui.bouton type="submit" form="form-correction" chargement="enregistrerCorrection">{{ $derniere ? 'Enregistrer' : 'Enregistrer et suivante' }}</x-ui.bouton>
+                    @elseif (! $derniere)
+                        <x-ui.bouton wire:click="copieVoisine(1)" chargement="copieVoisine">Suivante</x-ui.bouton>
+                    @endif
+                @elseif ($modifiable)
                     <x-ui.bouton variante="secondaire" wire:click="fermerPanneau">Annuler</x-ui.bouton>
                     <x-ui.bouton type="submit" form="form-correction" chargement="enregistrerCorrection">Enregistrer la correction</x-ui.bouton>
                 @else
@@ -604,8 +881,9 @@
                         @endforeach
                     </div>
                 </fieldset>
-                <fieldset class="flex flex-col gap-2">
+                <fieldset class="flex flex-col gap-2" data-cases>
                     <legend class="mb-1 text-sm font-semibold">Classes</legend>
+                    <x-ui.tout-cocher :nombre="collect($reports)->where('possible', true)->count()" class="-ml-1.5 self-start" />
                     @foreach ($reports as $etatReport)
                         @if ($etatReport['possible'])
                             <label wire:key="report-{{ $etatReport['classe']->id }}" class="flex items-center gap-2 text-courant"><input type="checkbox" wire:model="report.classes" value="{{ $etatReport['classe']->id }}" class="size-[18px] accent-encre-600"> {{ $etatReport['classe']->nom }} <span class="text-sm text-texte-2">· {{ $etatReport['copies'] }} copie{{ $etatReport['copies'] > 1 ? 's' : '' }}</span></label>

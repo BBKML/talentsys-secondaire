@@ -46,7 +46,7 @@ La salle ouvre 30 minutes avant la réunion et ferme 30 minutes après la fin pr
 
 Une réunion de parents sans classe cochée est refusée. Le procès-verbal ne devient officiel qu'après la validation du directeur.
 
-Un parent sans compte du portail ne peut pas rejoindre une réunion en ligne : le secrétariat lui ouvre un compte dans **Comptes du portail**. Une réunion annulée, ou dont le procès-verbal est validé, n'a plus de salle.
+Un parent sans compte du portail ne peut pas rejoindre une réunion en ligne : le secrétariat lui ouvre son accès depuis la fiche de l'élève (onglet **Responsables**, fiche 2-11). Une réunion annulée, ou dont le procès-verbal est validé, n'a plus de salle.
 
 ## 💡 Astuce
 

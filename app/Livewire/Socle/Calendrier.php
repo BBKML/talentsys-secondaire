@@ -72,7 +72,8 @@ class Calendrier extends Component
             return;
         }
         $this->panneau = null;
-        $this->dispatch('notifier', message: "« {$ligne->libelle} » est déclaré : aucun appel ni cours n’est attendu ce jour-là.");
+        $quand = $ligne->date_fin->gt($ligne->date_debut) ? 'ces jours-là' : 'ce jour-là';
+        $this->dispatch('notifier', message: "« {$ligne->libelle} » est déclaré : aucun appel ni cours n’est attendu $quand.");
     }
 
     public function demanderRetrait(int $id): void

@@ -15,6 +15,7 @@ use App\Domaine\Socle\Modeles\Periode;
 use App\Livewire\Evaluations\MesNotes;
 use App\Livewire\Evaluations\SaisieNotes;
 use App\Livewire\Evaluations\SuiviNotes;
+use App\Livewire\Notifications\Cloche;
 use App\Livewire\Parametres\Evaluations as ParametresEvaluations;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -90,6 +91,15 @@ class SuiviEtVerrouillageTest extends EvaluationsTestCase
 
         $this->assertSame('KOUASSI Awa', app(SuiviSaisie::class)->relancer($this->sixieme1, $this->maths, $this->trimestre(), $this->censeur));
         $this->assertSame(1, $this->professeur->notifications()->count());
+
+        // La relance ouvre Notes sur la classe, la matière et la période demandées (D-08).
+        $this->travelTo(CarbonImmutable::parse('2027-02-10 10:00'));
+        $this->connecter($this->professeur, $this->entite);
+        $lien = route('notes', ['cours' => $this->sixieme1->id.'-'.$this->maths->id, 'periode' => $this->trimestre()->id]);
+        Livewire::test(Cloche::class)->call('ouvrir', $this->professeur->notifications()->sole()->id)->assertRedirect($lien);
+        $this->get($lien)->assertOk()->assertSee($evaluation->type->libelle);
+        Livewire::withQueryParams(['cours' => $this->sixieme1->id.'-'.$this->maths->id, 'periode' => $this->trimestre()->id])
+            ->test(MesNotes::class)->assertSet('periode', $this->trimestre()->id);
     }
 
     public function test_les_ecrans_de_l_enseignant(): void

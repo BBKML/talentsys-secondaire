@@ -11,30 +11,25 @@ use App\Domaine\Finances\Modeles\Echeance;
 use App\Domaine\Finances\Modeles\Obligation;
 use App\Domaine\Finances\Modeles\Remise;
 use App\Domaine\Socle\Contrats\TraitementDemande;
-use App\Domaine\Socle\Enums\TypeDemande;
+use App\Domaine\Socle\Enums\StatutDemande;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\DemandeValidation;
-use App\Domaine\Socle\Services\DemandesValidation;
-use App\Domaine\Socle\Services\Parametres;
 use App\Domaine\Socle\Support\Montant;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Remises (FIN-05, RG-FIN-04) : bourse, fratrie, enfant du personnel,
- * exceptionnelle. Au-delà des seuils paramétrés, la remise attend la
- * validation d'un autre compte ; appliquée, elle se répartit au prorata.
+ * Remises (FIN-05) : depuis le 25/12/2026, une remise naît d'une bourse de l'établissement attribuée
+ * dans le registre des bourses. Son montant est fixé d'avance par la direction : elle s'applique tout
+ * de suite et se répartit au prorata des échéances restantes (les seuils de validation ont disparu,
+ * décision du client). Les remises demandées avant restent décidées dans les validations.
  */
 final class Remises implements TraitementDemande
 {
-    public function __construct(
-        private readonly Obligations $obligations,
-        private readonly Parametres $parametres,
-        private readonly DemandesValidation $demandes,
-    ) {}
+    public function __construct(private readonly Obligations $obligations) {}
 
     public function demander(Obligation $obligation, TypeRemise $type, ModeRemise $mode, string $valeur, string $motif, User $auteur): Remise
     {
-        $obligation->loadMissing(['echeances', 'inscription.anneeScolaire', 'inscription.eleve', 'inscription.classe']);
+        $obligation->loadMissing(['echeances', 'inscription.anneeScolaire']);
         $obligation->inscription->anneeScolaire->exigerModifiable();
         if ($obligation->etat !== EtatObligation::Active) {
             throw new RegleMetierException('Ce frais est annulé : aucune remise possible.');
@@ -62,29 +57,43 @@ final class Remises implements TraitementDemande
             throw new RegleMetierException('La remise dépasse ce qui reste à payer sur ce frais : '.Montant::formater($restant).' au plus.');
         }
 
-        // Validation sauf si la remise reste sous les deux seuils (0 = toujours validée).
-        $entiteId = $obligation->entite_id;
-        $pourcentage = bcdiv(bcmul((string) $montant, '100', 4), (string) max($obligation->montant_brut, 1), 2);
-        $directe = bccomp($pourcentage, (string) $this->parametres->valeur('finances.seuil_remise_pourcentage', $entiteId), 2) <= 0
-            && $montant <= $this->parametres->entier('finances.seuil_remise_montant', $entiteId);
-
-        return DB::transaction(function () use ($obligation, $type, $mode, $valeur, $montant, $motif, $auteur, $directe, $entiteId) {
+        return DB::transaction(function () use ($obligation, $type, $mode, $valeur, $montant, $motif, $auteur) {
             $remise = Remise::query()->create([
                 'obligation_id' => $obligation->id, 'type' => $type, 'mode' => $mode, 'valeur' => $valeur, 'montant' => $montant,
-                'motif' => trim($motif), 'statut' => $directe ? StatutRemise::Validee : StatutRemise::Demandee, 'creee_par' => $auteur->id,
+                'motif' => trim($motif), 'statut' => StatutRemise::Validee, 'creee_par' => $auteur->id,
             ]);
-
-            if ($directe) {
-                $this->appliquer($remise, $obligation);
-            } else {
-                $inscription = $obligation->inscription;
-                $resume = sprintf('%s de %s sur %s — %s %s (%s)', $type->libelle(), Montant::formater($montant), $obligation->libelle,
-                    $inscription->eleve->nom, $inscription->eleve->prenoms, $inscription->classe->nom);
-                $demande = $this->demandes->creer(TypeDemande::Remise, $remise, $resume, $auteur, $entiteId);
-                $remise->update(['demande_validation_id' => $demande->id]);
-            }
+            $this->appliquer($remise, $obligation);
 
             return $remise;
+        });
+    }
+
+    /**
+     * Retire une remise (bourse annulée dans le registre) : appliquée, son montant revient sur les
+     * échéances restantes ; encore en attente, sa demande de validation est annulée. Rien n'est effacé.
+     */
+    public function annuler(Remise $remise, string $motif, User $auteur): void
+    {
+        $remise->loadMissing(['obligation.echeances', 'obligation.inscription.anneeScolaire', 'demande']);
+        $remise->obligation->inscription->anneeScolaire->exigerModifiable();
+        if (in_array($remise->statut, [StatutRemise::Refusee, StatutRemise::Annulee], true)) {
+            return;
+        }
+
+        DB::transaction(function () use ($remise, $motif, $auteur) {
+            $obligation = $remise->obligation;
+            if ($remise->statut === StatutRemise::Validee && $obligation->etat === EtatObligation::Active) {
+                $this->obligations->repartir($obligation, $remise->montant);
+                $obligation->update(['montant_remise' => max(0, $obligation->montant_remise - $remise->montant)]);
+            }
+            $demande = $remise->demande;
+            if ($remise->statut === StatutRemise::Demandee && $demande !== null && $demande->statut === StatutDemande::EnAttente) {
+                $demande->update([
+                    'statut' => StatutDemande::Annulee, 'decidee_par' => $auteur->id, 'decidee_le' => now(),
+                    'commentaire' => mb_substr(trim($motif), 0, 255) ?: null,
+                ]);
+            }
+            $remise->update(['statut' => StatutRemise::Annulee]);
         });
     }
 

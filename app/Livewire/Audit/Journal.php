@@ -4,8 +4,10 @@ namespace App\Livewire\Audit;
 
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Socle\Services\EntiteCourante;
+use App\Domaine\Socle\Support\LibellesJournal;
 use App\Livewire\Concerns\Pagine;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -14,29 +16,6 @@ use Livewire\Component;
 class Journal extends Component
 {
     use Pagine;
-
-    public const ACTIONS = [
-        'creation' => 'Création',
-        'modification' => 'Modification',
-        'suppression' => 'Suppression',
-        'reouverture' => 'Réouverture',
-        'reinitialisation_mdp' => 'Mot de passe réinitialisé',
-        'changement_mdp' => 'Mot de passe changé',
-        'attribution_roles' => 'Rôles attribués',
-        'export' => 'Export',
-        'annulation_appel' => 'Appel annulé',
-        'annulation_justif' => 'Justification annulée',
-        'public_modifie' => 'Public modifié',
-    ];
-
-    public const OBJETS = [
-        'utilisateur' => 'Compte',
-        'entite' => 'Entité',
-        'annee_scolaire' => 'Année scolaire',
-        'periode' => 'Période',
-        'sauvegarde' => 'Sauvegarde',
-        'export' => 'Export de données',
-    ];
 
     #[Url(except: '')]
     public string $objet = '';
@@ -75,8 +54,22 @@ class Journal extends Component
         return view('livewire.audit.journal', [
             'entrees' => $entrees,
             'auteurs' => User::query()->whereIn('id', DB::table('journal_audit')->whereNotNull('user_id')->distinct()->pluck('user_id'))->orderBy('nom')->get(['id', 'nom', 'prenoms']),
-            'actions' => self::ACTIONS,
-            'objets' => self::OBJETS,
+            'objets' => $this->objets(),
         ]);
+    }
+
+    /**
+     * Objets du filtre : ceux que le journal contient, par ordre alphabétique (la liste entière en
+     * compterait plus de cent). Lu dans l'index (sujet_type, sujet_id).
+     *
+     * @return array<string, string>
+     */
+    private function objets(): array
+    {
+        $objets = DB::table('journal_audit')->distinct()->pluck('sujet_type')
+            ->mapWithKeys(fn (string $cle) => [$cle => LibellesJournal::objet($cle)])->all();
+        uasort($objets, fn (string $a, string $b) => Str::ascii($a) <=> Str::ascii($b));
+
+        return $objets;
     }
 }

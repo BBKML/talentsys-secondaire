@@ -49,5 +49,11 @@ class InactiviteTest extends FeatureTestCase
         $this->connecter($caissier, $entite)->get(route('accueil'))->assertOk();
         $this->travel(50)->minutes();
         $this->get(route('accueil'))->assertOk();
+
+        // Réglage d'une minute : « 1 minute », au singulier (D-10).
+        app(Parametres::class)->definir('securite.inactivite_caisse_minutes', 1);
+        $this->travel(5)->minutes();
+        $this->get(route('accueil'))->assertRedirect(route('connexion'))
+            ->assertSessionHas('message_connexion', fn (string $m) => str_contains($m, 'après 1 minute sans activité'));
     }
 }

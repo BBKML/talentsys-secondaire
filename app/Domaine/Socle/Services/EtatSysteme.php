@@ -93,7 +93,9 @@ final class EtatSysteme
         } elseif ($taches['file_arretee']) {
             $attente = DB::table('jobs')->count();
             $echec = DB::table('failed_jobs')->count();
-            $alertes[] = ['cle' => 'file_attente', 'niveau' => 'rouge', 'message' => "Les tâches de fond (génération des bulletins, calcul des emplois du temps) ne fonctionnent plus. Redémarrez le service TalentSys ou appelez votre technicien. ($attente tâche(s) en attente, $echec en échec.)"];
+            // 22/12/2026 : bulletins et emplois du temps se génèrent aussi depuis leur écran ouvert ; sans
+            // file, rien n'est bloqué (orange, plus rouge).
+            $alertes[] = ['cle' => 'file_attente', 'niveau' => 'orange', 'message' => "La file d’attente du serveur ne tourne plus. Rien n’est bloqué : les bulletins et l’emploi du temps se génèrent depuis leur écran ouvert (gardez celui de l’emploi du temps ouvert pendant le calcul). Redémarrez le service TalentSys ou appelez votre technicien. ($attente tâche(s) en attente, $echec en échec.)"];
         }
 
         return $alertes;

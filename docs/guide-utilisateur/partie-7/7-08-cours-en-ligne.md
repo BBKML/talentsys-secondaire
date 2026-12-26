@@ -18,11 +18,11 @@ roles: parent
 
    ![Cours en ligne : à faire et matières](../images/partie-7/7-08-1.png)
 
-2. Touchez une matière pour voir ses cours et ses exercices. Chaque cours a son dessin et annonce ce qu'il contient (leçon écrite, PDF, vidéo, son…) et la taille des fichiers. **Nouveau** signale un cours mis en ligne depuis moins de 7 jours.
+2. Touchez une matière pour voir ses cours et ses exercices, rangés par leçon (« Leçon 2 : … ») dans l'ordre du programme. Chaque cours a son dessin et annonce ce qu'il contient (leçon écrite, PDF, vidéo, son…) et la taille des fichiers. **Nouveau** signale un cours mis en ligne depuis moins de 7 jours.
 
    ![Une matière : ses exercices et ses leçons](../images/partie-7/7-08-2.png)
 
-3. Touchez un cours pour le lire. Le texte de la leçon, les documents, les photos, les vidéos, les sons et les liens s'affichent les uns sous les autres, dans la page.
+3. Touchez un cours pour le lire. Le texte de la leçon, les documents, les photos, les vidéos, les sons et les liens s'affichent les uns sous les autres, dans la page. Quand la leçon a plusieurs cours, **Cours 1 sur 3** mène au précédent et au suivant. En bas, **Exercices de ce cours** (avec les devoirs qui portent sur lui), puis **Pour toute la leçon**.
 4. Pour un exercice, touchez **Faire l'exercice** ; pour une interrogation, **Commencer l'interrogation** ; pour un devoir, **Rendre le devoir**.
 5. Répondez à toutes les questions. Selon la question :
    - cochez la ou les bonnes réponses (quand plusieurs sont justes, l'exercice le dit : cochez-les toutes) ;
@@ -53,5 +53,6 @@ La note s'affiche aussitôt, sur 20, avec pour chaque question **Juste** ou **Fa
 
 ## 💡 Astuce
 
-- Les exercices d'entraînement ne comptent pas dans le bulletin. Avec plusieurs essais, c'est la meilleure note qui reste. Avant de refaire l'exercice, relisez le cours (lien **Revoir le cours** en haut de l'exercice).
-- Dans une réponse courte, les majuscules et les accents ne comptent pas : « Abidjan » et « abidjan » sont justes tous les deux.
+- Les exercices d'entraînement ne comptent pas dans le bulletin. Avec plusieurs essais, c'est la meilleure note qui reste. Avant de refaire l'exercice, relisez le cours (lien **Revoir le cours** ou **Revoir la leçon** en haut de l'exercice ; pour un devoir, **Revoir les cours** donne chacun des cours qu'il couvre).
+- Dans une réponse courte, les majuscules et les accents ne comptent pas : « Abidjan » et « abidjan » sont justes tous les deux. Une réponse juste écrite autrement que prévu peut être acceptée ensuite par l'enseignant : la note change alors d'elle-même.
+- Pour une rédaction corrigée avec une grille, la correction montre les critères atteints (coche verte) et ceux qui manquent.

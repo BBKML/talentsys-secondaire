@@ -259,8 +259,9 @@
                 <x-ui.champ libelle="Matricule" nom="matricule" wire:model="matricule" facultatif aide="Laissé vide, il est attribué automatiquement." />
 
                 @if ($fonction === 'enseignant')
-                    <fieldset class="flex flex-col gap-2">
+                    <fieldset class="flex flex-col gap-2" data-cases>
                         <legend class="mb-1 text-sm font-semibold">Matières qu'il ou elle peut enseigner</legend>
+                        <x-ui.tout-cocher :nombre="count($toutesMatieres)" class="-ml-1.5 self-start" />
                         <div class="grid grid-cols-2 gap-x-4 gap-y-2">
                             @foreach ($toutesMatieres as $matiere)
                                 <label wire:key="matiere-{{ $matiere->id }}" class="flex items-center gap-2.5 text-courant">

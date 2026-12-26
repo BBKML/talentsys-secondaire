@@ -10,6 +10,7 @@ use App\Domaine\Comptes\Support\Telephone;
 use App\Domaine\Eleves\Modeles\DepotPiece;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Eleves\Modeles\Tuteur;
+use App\Domaine\Eleves\Services\DemandesDocuments;
 use App\Domaine\Eleves\Services\PiecesEnLigne;
 use App\Domaine\Eleves\Services\Responsables;
 use App\Domaine\EmploisDuTemps\Modeles\CoursPlanifie;
@@ -35,6 +36,7 @@ use App\Domaine\VieEtablissement\Services\ReunionsEnLigne;
 use App\Domaine\VieScolaire\Modeles\Appel;
 use App\Domaine\VieScolaire\Modeles\DemandeJustification;
 use App\Domaine\VieScolaire\Services\AssiduiteJour;
+use App\View\Composers\Coquille;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -67,6 +69,8 @@ class Accueil extends Component
 
         return view('livewire.accueil', [
             'utilisateur' => $utilisateur,
+            // Décor du bandeau (25/12/2026) : tableau noir pour l'enseignant, bureau pour l'administration.
+            'espace' => Coquille::espace($utilisateur->attributions()->get(app(EntiteCourante::class)->principale(), [])),
             // S3-05 : « Que voulez-vous faire ? », les tâches fréquentes du rôle.
             'taches' => Taches::pour($utilisateur),
             // S1-03 à S1-05 : alertes d'exploitation en bandeau, pour le super administrateur.
@@ -93,6 +97,8 @@ class Accueil extends Component
             ] : null,
             // Pièces du dossier envoyées depuis le portail, à vérifier (demande du client du 07/12/2026).
             'piecesEnLigne' => $utilisateur->can('inscriptions.modifier') && $utilisateur->can('eleves.voir') ? $this->piecesEnLigne() : [],
+            // Documents demandés depuis le portail (lot 4 du 24/12/2026), à préparer par le secrétariat.
+            'demandesDocuments' => $utilisateur->can('documents.delivrer') ? app(DemandesDocuments::class)->compteurs() : null,
             // S2-11 : numéros des responsables « à vérifier » (réinscription), pour le secrétariat.
             'numerosAVerifier' => $utilisateur->can('eleves.modifier') ? $this->numerosAVerifier() : [],
             // S2-11 : fermeture des accès des familles non réinscrites (7 jours avant, puis résumé).
@@ -231,7 +237,7 @@ class Accueil extends Component
     /**
      * Secrétariat : inscriptions de la semaine, dossiers incomplets, dernières inscriptions.
      *
-     * @return array{semaine: int, incomplets: int, recentes: Collection<int, Inscription>}|null
+     * @return array{semaine: int, incomplets: int, nonConfirmees: int, recentes: Collection<int, Inscription>}|null
      */
     private function inscriptions(): ?array
     {
@@ -244,6 +250,8 @@ class Accueil extends Component
         return [
             'semaine' => $requete()->where('date_inscription', '>=', CarbonImmutable::today()->startOfWeek()->toDateString())->count(),
             'incomplets' => $requete()->where('dossier_complet', false)->count(),
+            // Frais d'inscription à payer : inscription non confirmée (décision du 25/12/2026).
+            'nonConfirmees' => $requete()->nonConfirmees()->count(),
             'recentes' => $requete()->with(['eleve.compte', 'classe'])->orderByDesc('date_inscription')->orderByDesc('id')->limit(5)->get()->toBase(),
         ];
     }

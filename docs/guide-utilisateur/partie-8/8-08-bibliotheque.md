@@ -21,7 +21,7 @@ roles: bibliothecaire, enseignant
 
 4. Écrivez le **Titre**.
 5. Écrivez le ou les **Auteurs**, puis la **Cote** si vous en utilisez.
-6. Choisissez la **Catégorie** dans la liste, même si une catégorie est déjà affichée.
+6. Vérifiez la **Catégorie** : « Roman et lecture » est déjà choisie. Changez-la si besoin.
 7. Indiquez le **Nombre d'exemplaires** (plus bas dans le panneau).
 8. Cliquez sur **Ajouter au catalogue**.
 
@@ -35,7 +35,7 @@ Le livre est au catalogue, avec le nombre d'exemplaires disponibles. Chaque exem
 
 ## ⚠️ Attention
 
-Si la catégorie n'est pas choisie dans la liste, le message « Choisissez la catégorie. » apparaît, même si une catégorie est affichée : choisissez-la à nouveau. Un livre perdu se déclare dans l'onglet **Prêts en cours** : **Retour**, puis **Déclarer perdu**.
+Un livre perdu se déclare dans l'onglet **Prêts en cours** : **Retour**, puis **Déclarer perdu**.
 
 ## 💡 Astuce
 

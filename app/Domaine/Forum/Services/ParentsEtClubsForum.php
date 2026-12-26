@@ -26,6 +26,7 @@ use Illuminate\Support\Str;
  *   portent son numéro (S2-11). L'élève majeur responsable de lui-même n'y entre pas : il a le groupe
  *   de sa classe.
  * - Club : les élèves membres en cours, inscrits cette année, et l'encadreur du club.
+ * - Lot 5, parents d'un niveau : les mêmes parents, pour toutes les classes du niveau.
  */
 final class ParentsEtClubsForum
 {
@@ -36,21 +37,22 @@ final class ParentsEtClubsForum
     ) {}
 
     /**
-     * Groupes de parents et de clubs ouverts dans l'établissement (Paramètres › Forum) ; ceux des clubs
-     * demandent aussi le module Clubs.
+     * Sortes de groupes ouvertes dans l'établissement (Paramètres › Forum) ; ceux des clubs demandent
+     * aussi le module Clubs.
      *
-     * @return array{parents: bool, clubs: bool}
+     * @return array{parents: bool, clubs: bool, niveaux: bool, parents_niveaux: bool, disciplines: bool, disciplines_niveaux: bool}
      */
     public function ouverts(int $entiteId): array
     {
         $groupes = $this->reglages->groupes($entiteId);
+        $groupes['clubs'] = $groupes['clubs'] && $this->modules->actif('clubs', $entiteId);
 
-        return ['parents' => $groupes['parents'], 'clubs' => $groupes['clubs'] && $this->modules->actif('clubs', $entiteId)];
+        return $groupes;
     }
 
     /**
      * Établissements où un parent trouve le forum : un enfant y est inscrit cette année, le forum y est
-     * ouvert, et ses groupes de parents aussi.
+     * ouvert, et des groupes de parents aussi (de la classe ou, lot 5, du niveau).
      *
      * @param  list<array{eleve: Eleve, inscription: Inscription, financier: bool}>  $enfants  Portail::enfants
      * @return list<int>
@@ -65,7 +67,7 @@ final class ParentsEtClubsForum
         return collect($enfants)->map(fn (array $e) => $e['inscription'])
             ->filter(fn (Inscription $i) => $i->annee_scolaire_id === $annee->id && $i->etat === EtatInscription::Active)
             ->map(fn (Inscription $i) => (int) $i->entite_id)->unique()
-            ->filter(fn (int $id) => $this->modules->actif('forum', $id) && $this->ouverts($id)['parents'])
+            ->filter(fn (int $id) => $this->modules->actif('forum', $id) && ($this->ouverts($id)['parents'] || $this->ouverts($id)['parents_niveaux']))
             ->values()->all();
     }
 
@@ -125,7 +127,18 @@ final class ParentsEtClubsForum
      */
     public function parentsDeLaClasse(int $classeId): array
     {
-        $eleves = Inscription::query()->with('eleve:id,nom,prenoms')->where('classe_id', $classeId)->actives()->get()
+        return $this->parentsDesClasses([$classeId]);
+    }
+
+    /**
+     * Lot 5 : les comptes des parents de ces classes (un niveau), avec leur étiquette.
+     *
+     * @param  list<int>  $classeIds
+     * @return list<array{utilisateur: User, role: string}>
+     */
+    public function parentsDesClasses(array $classeIds): array
+    {
+        $eleves = $classeIds === [] ? collect() : Inscription::query()->with('eleve:id,nom,prenoms')->whereIn('classe_id', $classeIds)->actives()->get()
             ->pluck('eleve', 'eleve_id');
         if ($eleves->isEmpty()) {
             return [];

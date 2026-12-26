@@ -8,15 +8,16 @@ use App\Domaine\Evaluations\Jobs\GenererBulletins;
 use App\Domaine\Evaluations\Modeles\ConseilClasse;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Services\JournalAudit;
-use App\Domaine\Socle\Services\SurveillanceTaches;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
 
 /**
- * S2-09 (PERF-05) : à la validation du conseil, les bulletins se génèrent dans la file d'attente
- * (comme l'emploi du temps) ; l'écran suit la progression (« 23 bulletins sur 64 »).
+ * S2-09 (PERF-05) : à la validation du conseil, les bulletins se génèrent hors de la requête de
+ * validation ; l'écran suit la progression (« 23 bulletins sur 64 »). Depuis le 22/12/2026, c'est
+ * l'écran ouvert (séance close, conseil) qui la lance, sans tâche planifiée ni ouvrier de file,
+ * comme les e-mails depuis le 17/12/2026 ; un ouvrier de file, s'il tourne, peut aussi la prendre.
  *
  * - La tâche réclame la génération par un jeton : un second ouvrier qui la reprendrait (délai de
  *   reprise de la file dépassé) s'arrête aussitôt ; pas de génération en double.
@@ -34,7 +35,6 @@ final class GenerationBulletins
         private readonly ResultatsAnnuels $annuels,
         private readonly Bulletins $bulletins,
         private readonly JournalAudit $journal,
-        private readonly SurveillanceTaches $surveillance,
     ) {}
 
     /** Appelé dans la transaction de validation : la tâche part une fois la validation enregistrée. */
@@ -82,12 +82,11 @@ final class GenerationBulletins
     /**
      * État affiché à l'écran.
      *
-     * @return array{etat: ?EtatGenerationBulletins, faits: int, total: int, pourcentage: int, erreur: ?string, bloquee: bool, file_arretee: bool}
+     * @return array{etat: ?EtatGenerationBulletins, faits: int, total: int, pourcentage: int, erreur: ?string, bloquee: bool}
      */
     public function suivi(ConseilClasse $conseil): array
     {
         $total = max(0, $conseil->generation_total);
-        $enCours = (bool) $conseil->generation_etat?->enCours();
 
         return [
             'etat' => $conseil->generation_etat,
@@ -96,12 +95,43 @@ final class GenerationBulletins
             'pourcentage' => $total === 0 ? 0 : intdiv(100 * min($conseil->generation_faits, $total), $total),
             'erreur' => $conseil->generation_erreur,
             'bloquee' => $this->bloquee($conseil),
-            // Les tâches de fond ne tournent pas (contrôle du Sprint 1) : l'écran le dit.
-            'file_arretee' => $enCours && $this->surveillance->releve()['file_arretee'],
         ];
     }
 
-    /** Exécutée par la tâche {@see GenererBulletins}. */
+    /** Qui voit la séance close ou l'écran du conseil peut en faire avancer la génération (rien de plus). */
+    public function peutGenerer(User $utilisateur): bool
+    {
+        return $utilisateur->can('conseils.gerer') || $utilisateur->can('conseils.tenir')
+            || $utilisateur->can('conseils.valider') || $utilisateur->can('conseils.rediger');
+    }
+
+    /**
+     * Génération demandée par l'écran ouvert (22/12/2026) : sans ouvrier de file, les bulletins
+     * restaient « en attente ». Toute la génération se fait dans cette requête, que le navigateur
+     * envoie à part : l'écran reste utilisable. Commencée, elle va au bout même si l'écran est fermé.
+     * Une génération déjà prise ailleurs (autre écran, ouvrier) n'est pas refaite (jeton).
+     * Rend vrai tant qu'elle est en attente ou en cours.
+     */
+    public function genererDepuisEcran(ConseilClasse $conseil, User $auteur): bool
+    {
+        if (! $this->peutGenerer($auteur)) {
+            throw new RegleMetierException('Votre rôle ne permet pas de générer les bulletins.');
+        }
+        if (! $conseil->generation_etat?->enCours()) {
+            return false;
+        }
+        // La limite de PHP est seulement allongée, jamais posée (0 = sans limite) : celle de la tâche.
+        $limite = (int) ini_get('max_execution_time');
+        if ($limite > 0 && $limite < 900) {
+            set_time_limit(900);
+        }
+        ignore_user_abort(true);
+        $this->executer($conseil->id);
+
+        return (bool) $conseil->fresh()?->generation_etat?->enCours();
+    }
+
+    /** Exécutée par l'écran ouvert ({@see genererDepuisEcran}) ou par la tâche {@see GenererBulletins}. */
     public function executer(int $conseilId): void
     {
         $jeton = (string) Str::uuid();

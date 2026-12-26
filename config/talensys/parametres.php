@@ -10,10 +10,8 @@ return [
     // S2-11, numéros recyclés : date limite de réinscription (« jj/mm ») après laquelle l'accès au
     // portail se ferme pour les familles sans enfant inscrit dans l'année active. Proposée ⚠ à valider.
     'portail.date_fermeture_non_reinscrits' => '31/10',
-    // RG-FIN-04 : une remise au-delà de l'un de ces seuils attend la validation de la direction.
-    // 0 = toute remise est validée par un autre compte (réglage le plus prudent).
-    'finances.seuil_remise_pourcentage' => 0,
-    'finances.seuil_remise_montant' => 0,
+    // Les seuils de validation des remises (RG-FIN-04) ont disparu le 25/12/2026 (décision du client) :
+    // une remise naît d'une bourse de l'établissement, dont la direction fixe le montant d'avance.
     // Toute dépense positive attend une validation tant qu'aucun seuil n'est fixé.
     'finances.seuil_depense_directeur' => 0,
     // Tout écart non nul exige un commentaire tant qu'aucun seuil n'est fixé.
@@ -150,6 +148,17 @@ return [
     'bibliotheque.duree_pret_jours' => 14,
     'bibliotheque.emprunts_max_eleve' => 3,
     'bibliotheque.emprunts_max_personnel' => 5,
+    // « Demander un document » au portail (lot 4 du 24/12/2026), par document : proposé aux familles,
+    // remise (telechargement : PDF sur le portail ; retrait : au secrétariat), délai annoncé en heures
+    // (24, 48, 72 ou 168) et frais à régler à la caisse (0 : gratuit). Réglable dans Documents › Demandes.
+    'documents.demandes_en_ligne' => [
+        'certificat_scolarite' => ['propose' => true, 'mode' => 'telechargement', 'delai' => 48, 'montant' => 0],
+        'attestation_frequentation' => ['propose' => true, 'mode' => 'telechargement', 'delai' => 48, 'montant' => 0],
+        'parcours_scolaire' => ['propose' => false, 'mode' => 'telechargement', 'delai' => 72, 'montant' => 0],
+        'carte_scolaire' => ['propose' => false, 'mode' => 'retrait', 'delai' => 168, 'montant' => 0],
+        'certificat_sortie' => ['propose' => true, 'mode' => 'retrait', 'delai' => 72, 'montant' => 0],
+        'autre' => ['propose' => true, 'mode' => 'retrait', 'delai' => 72, 'montant' => 0],
+    ],
     // S2-06 : colonnes de l'export des candidats au BEPC et au BAC, dans l'ordre (vide = toutes,
     // dans l'ordre proposé). Aucun modèle officiel fourni : à régler selon le fichier demandé.
     'examens.candidats.colonnes' => [],
@@ -164,8 +173,22 @@ return [
     // encadreur, ouvert dès que le forum et les clubs le sont.
     'forum.groupes_parents' => false,
     'forum.groupes_clubs' => true,
+    // Forum, lot 5 (24/12/2026) : groupes automatiques par niveau, fermés tant que l'établissement ne
+    // les ouvre pas. Élèves d'un niveau (par série au second cycle) et parents d'un niveau : le
+    // personnel y publie d'abord (seuls les modérateurs écrivent) ; enseignants d'une discipline, et
+    // d'une discipline dans un niveau.
+    'forum.groupes_niveaux' => false,
+    'forum.groupes_parents_niveaux' => false,
+    'forum.groupes_disciplines' => false,
+    'forum.groupes_disciplines_niveaux' => false,
     // Charte que chaque parent accepte avant d'écrire dans le groupe de la classe.
     'forum.charte_parents' => "Le groupe des parents sert aux informations de la classe : une réunion, une sortie, une fourniture, une question pratique au professeur principal.\n\nJe reste courtois : pas d’insulte, pas d’attaque contre un enseignant, un élève ou une famille.\nJe ne parle pas ici d’un enfant en particulier : ses notes, son comportement ou sa santé se règlent avec le professeur principal ou la vie scolaire.\nJe ne publie ni photo d’un enfant, ni publicité, ni message politique ou religieux, ni chaîne à faire suivre.\nJe sais que le groupe est lu par le professeur principal, l’éducateur et la vie scolaire, et qu’un message déplacé peut être masqué.\nSi un message me gêne, je le signale.",
+    // Jeux éducatifs (demande du 25/12/2026) : jeux que l'établissement a retirés du portail (clés de
+    // CatalogueJeux) ; vide = tous les jeux livrés sont proposés dès que le module est activé.
+    'jeux.fermes' => [],
+    // Lot 2 : heures où les élèves jouent ({debut, fin, week_end} en « HH:MM », week_end vrai = samedi et
+    // dimanche toute la journée) ; null = à toute heure.
+    'jeux.horaires' => null,
     // S2-10 : modules désactivés de l'établissement (Paramètres › Modules) ; vide = tout est actif.
     'modules.desactives' => [],
     // Modules « sur demande » (config/talensys/modules.php) activés dans l'établissement ; vide =

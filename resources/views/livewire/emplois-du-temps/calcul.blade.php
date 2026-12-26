@@ -6,6 +6,11 @@
         @endforeach
     </nav>
 
+    {{-- 22/12/2026 : l'écran ouvert fait avancer le calcul lui-même, à toutes les étapes, sans attendre la tâche planifiée. --}}
+    @if ($generation?->estEnCours())
+        <livewire:emplois-du-temps.calculateur :generation-id="$generation->id" :key="'calculateur-'.$generation->id" />
+    @endif
+
     @if ($generation?->estEnCours() && $etape !== 'generation')
         <x-ui.alerte ton="info">Un calcul est en cours ({{ \App\Domaine\Socle\Support\Nombre::pourcentage($generation->progression) }}). Suivez-le à l’étape « Génération ».</x-ui.alerte>
     @endif
@@ -19,10 +24,10 @@
             <x-ui.panneau titre="Calcul en cours">
                 <div class="flex flex-col gap-3 px-5 pb-5">
                     @if ($generation->tranche === 0)
-                        <div class="h-3 w-full overflow-hidden rounded-full bg-encre-50" role="progressbar" aria-valuetext="En attente de démarrage">
+                        <div class="h-3 w-full overflow-hidden rounded-full bg-encre-50" role="progressbar" aria-valuetext="Démarrage du calcul">
                             <div class="h-full w-2/5 animate-defilement rounded-full bg-encre-600 motion-reduce:animate-none"></div>
                         </div>
-                        <p class="text-courant"><span class="font-semibold">En attente de démarrage</span> · demandé il y a {{ (int) $generation->created_at->diffInSeconds(now()) }} s. Le serveur reprend les calculs en attente chaque minute : le calcul commence dans moins d’une minute.</p>
+                        <p class="text-courant"><span class="font-semibold">Démarrage du calcul…</span> La première étape s’affiche dans une quinzaine de secondes.</p>
                     @else
                         <x-ui.jauge :valeur="$generation->progression" :minimum="4" fond="encre" hauteur="h-3" libelle="Avancement du calcul" />
                         <p class="text-courant">
@@ -30,13 +35,17 @@
                             @if ($estimation) · fin estimée vers {{ $estimation }} @endif
                         </p>
                     @endif
-                    <p class="text-sm text-texte-2">Le calcul avance dans la file d’attente, environ une tranche par minute : l’attente réelle est plus longue que le temps de calcul. Vous pouvez quitter cet écran.</p>
+                    @if ($serveurCalcule)
+                        <p class="text-sm text-texte-2">Vous pouvez quitter cet écran : le serveur continue le calcul.</p>
+                    @else
+                        <p class="text-sm text-texte-2">Le calcul avance tant que cet écran est ouvert, même dans un onglet que vous ne regardez pas. Si vous le fermez, il s’interrompt sans rien perdre et reprend à votre retour.</p>
+                    @endif
                     @if ($attente = $generation->minutesSansAvancee())
-                        <x-ui.alerte ton="attention">Le calcul n’avance pas depuis {{ $attente }} minutes : la tâche planifiée du serveur ne tourne sans doute pas. Prévenez le responsable technique (guide d’installation, « tâche planifiée » : <code>php artisan schedule:run</code> chaque minute). Le calcul reprendra seul dès qu’elle tournera.</x-ui.alerte>
+                        <x-ui.alerte ton="attention">Aucune avancée depuis {{ $attente }} minutes. Si vous venez de revenir sur cet écran, le calcul reprend dans quelques secondes ; sinon, rechargez la page, et si rien ne change, prévenez le responsable technique.</x-ui.alerte>
                     @endif
                     <div>
                         @if ($generation->arret_demande)
-                            <x-ui.etiquette ton="attention">Arrêt demandé : fin à la prochaine tranche</x-ui.etiquette>
+                            <x-ui.etiquette ton="attention">Arrêt demandé : le calcul s’arrête dans quelques secondes et garde le meilleur résultat</x-ui.etiquette>
                         @else
                             <x-ui.bouton wire:click="arreter">Arrêter et garder le meilleur résultat</x-ui.bouton>
                         @endif
@@ -60,7 +69,7 @@
                             @endforeach
                         </x-ui.selecteur>
                         <x-ui.champ libelle="Précision du motif" nom="reglages.motif_detail" wire:model="reglages.motif_detail" :facultatif="$reglages['motif'] !== 'autre'" />
-                        <fieldset class="flex flex-col gap-2 sm:col-span-2">
+                        <fieldset class="flex flex-col gap-2 sm:col-span-2" data-cases>
                             <legend class="text-sm font-semibold">Classes à recalculer (les autres sont protégées)</legend>
                             @if ($suggestions !== [])
                                 <p class="text-sm text-texte-2">Classes touchées depuis la version en vigueur, à cocher vous-même si besoin :
@@ -69,6 +78,7 @@
                                     @endforeach
                                 </p>
                             @endif
+                            <x-ui.tout-cocher :nombre="count($classes)" class="-ml-1.5 self-start" />
                             <div class="flex flex-wrap gap-x-5 gap-y-2">
                                 @foreach ($classes as $classe)
                                     <label class="flex items-center gap-2 text-courant"><input type="checkbox" value="{{ $classe->id }}" wire:model="classesCochees" class="size-[18px] accent-encre-600"> {{ $classe->nom }}</label>
@@ -133,12 +143,26 @@
                             <li>Heures au-delà de la journée préférée : {{ $rapport['indicateurs']['journees_longues'] }}</li>
                             <li>Créneaux « à éviter » utilisés : {{ $rapport['indicateurs']['a_eviter'] }}</li>
                             <li>Moments préférés non tenus : {{ $rapport['indicateurs']['preferences_non_tenues'] }}</li>
+                            @isset($rapport['indicateurs']['heures_fraiches_non_tenues'])<li>EPS hors des heures fraîches : {{ $rapport['indicateurs']['heures_fraiches_non_tenues'] }}</li>@endisset
                             @if ($generation->type === 'exceptionnelle')<li>Séances déplacées : {{ $rapport['indicateurs']['deplaces'] }}</li>@endif
                         </ul>
                     @endisset
                     <p class="text-sm text-texte-2">{{ $rapport['secondes'] ?? 0 }} s de calcul en {{ $rapport['tranches'] ?? 0 }} tranche(s)@if ($rapport['arretee'] ?? false), arrêté à la demande @endif.</p>
                 </div>
             </x-ui.panneau>
+            @if (($rapport['eps_hors_heures'] ?? []) !== [])
+                <x-ui.panneau titre="EPS hors des heures fraîches">
+                    <p class="px-5 pb-2 text-courant text-texte-2">Ces séances d’EPS ne sont ni en fin d’après-midi ni tôt le matin. Vous pouvez les déplacer dans la grille, si un bon moment se libère.</p>
+                    <ul class="flex flex-col px-5 pb-4">
+                        @foreach ($rapport['eps_hors_heures'] as $seance)
+                            <li class="flex flex-col gap-1 border-t border-trait-doux py-3 text-courant first:border-t-0">
+                                <span><span class="font-semibold">{{ $seance['seance'] }}</span> : {{ $seance['quand'] }}.</span>
+                                @if ($seance['raisons'] !== [])<span class="text-texte-2">Aux bons moments : {{ implode(' ; ', $seance['raisons']) }}.</span>@endif
+                            </li>
+                        @endforeach
+                    </ul>
+                </x-ui.panneau>
+            @endif
             @if (($rapport['non_placees'] ?? []) !== [])
                 <x-ui.panneau titre="Séances non placées">
                     <ul class="flex flex-col px-5 pb-4">

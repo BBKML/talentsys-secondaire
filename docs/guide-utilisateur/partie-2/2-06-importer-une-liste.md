@@ -36,6 +36,8 @@ roles: secretaire
 
 Le message « 2 élèves importés et inscrits en 2026-2027. Les fiches sont dans Élèves ; les pièces du dossier se cochent depuis chaque fiche. » s'affiche.
 
+Un second message renvoie au cadre **Portail à ouvrir**, plus bas sur le même écran : un import compte souvent des centaines d'élèves, et leurs accès s'ouvrent ensuite classe par classe. Pour chaque classe, un clic télécharge la feuille de coupons des élèves et envoie leur lien d'activation aux parents qui ont une adresse e-mail. Voir la fiche 2-11.
+
 ![Import réussi](../images/partie-2/2-06-resultat.png)
 
 ## ⚠️ Attention

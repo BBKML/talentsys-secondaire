@@ -137,6 +137,21 @@ class Cours extends Model
         return $this->personnel?->nomComplet() ?? $this->createur->nomComplet();
     }
 
+    /**
+     * « Leçon 3 : Les nombres décimaux · Cours 2 » : le nom du cours hors de la liste de sa leçon (onglet du
+     * navigateur, forum, exercice). « Cours 2 » seul ne dit rien (présentation du 23/12/2026).
+     */
+    public function intitule(): string
+    {
+        return $this->chapitre !== null ? 'Leçon '.$this->chapitre->ordre.' : '.$this->chapitre->titre.' · '.$this->titre : $this->titre;
+    }
+
+    /** @return BelongsToMany<Exercice, $this> devoirs qui portent sur ce cours (avec d'autres, 23/12/2026) */
+    public function devoirs(): BelongsToMany
+    {
+        return $this->belongsToMany(Exercice::class, 'elearning_exercice_cours', 'cours_id', 'exercice_id');
+    }
+
     /** @return HasMany<Exercice, $this> */
     public function exercices(): HasMany
     {

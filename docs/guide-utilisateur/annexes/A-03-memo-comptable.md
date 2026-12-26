@@ -11,7 +11,7 @@ roles: comptable
 
 - Réglages financiers (fiche 1-09).
 - Frais scolaires, types et modes de paiement (fiche 1-10). Plans de paiement (fiche 1-11).
-- Remises des élèves affectés et boursiers (fiche 2-07).
+- Attribuer aux élèves les bourses de l'établissement créées par la direction : la remise s'applique tout de suite sur la scolarité (fiche 2-07).
 
 ## Chaque jour
 

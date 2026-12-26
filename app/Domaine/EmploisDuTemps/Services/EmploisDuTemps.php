@@ -10,6 +10,7 @@ use App\Domaine\EmploisDuTemps\Modeles\Generation;
 use App\Domaine\EmploisDuTemps\Modeles\IndisponibilitePersonnel;
 use App\Domaine\Pedagogie\Modeles\Affectation;
 use App\Domaine\Pedagogie\Modeles\Classe;
+use App\Domaine\Pedagogie\Modeles\Matiere;
 use App\Domaine\Pedagogie\Modeles\Programme;
 use App\Domaine\Pedagogie\Modeles\Salle;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
@@ -551,10 +552,96 @@ final class EmploisDuTemps
     }
 
     /**
+     * La grille imprimée (ENS-01) : une ligne par créneau et par pause, et pour chaque jour sa
+     * case : cours, libre, sans cours (mercredi après-midi, rythme de la classe) ou pause. Un cours
+     * de plusieurs créneaux, récréation comprise, s'étend sur des cases qui se suivent (« debut »,
+     * « milieu », « fin ») au lieu d'une case fusionnée : le moteur des PDF perd les cases fusionnées
+     * coupées par un saut de page et décale alors toute la ligne. Une pause qu'aucun cours ne
+     * traverse s'imprime sur toute la largeur.
+     *
+     * @param  array<int, array<int, list<CoursPlanifie>>>  $cases
+     * @param  array<int, string>  $jours
+     * @return list<array<string, mixed>>
+     */
+    public function lignesImpression(array $cases, array $jours, ?Classe $classe, int $entiteId): array
+    {
+        $creneaux = $this->creneaux($entiteId)->values();
+        $fusions = $this->fusions($cases, $creneaux);
+        $pourFermeture = $classe ?? new Classe(['nom' => '']);
+        $minutes = fn (string $heure) => (int) substr($heure, 0, 2) * 60 + (int) substr($heure, 3, 2);
+        $lignes = [];
+        foreach ($creneaux as $i => $creneau) {
+            $lignes[] = ['type' => 'creneau', 'creneau' => $creneau, 'cellules' => []];
+            $suivant = $creneaux[$i + 1] ?? null;
+            if ($suivant !== null && $suivant->heure_debut > $creneau->heure_fin) {
+                $lignes[] = ['type' => 'pause', 'libelle' => $minutes($suivant->heure_debut) - $minutes($creneau->heure_fin) >= 60 ? 'Pause' : 'Récréation',
+                    'debut' => $creneau->fin(), 'fin' => $suivant->debut(), 'cellules' => []];
+            }
+        }
+        $ferme = fn (int $jour, Creneau $c) => ($cases[$jour][$c->id] ?? []) === [] && $this->ouvertures->raisonFermeture($jour, $c, $pourFermeture, $creneaux) !== null;
+        foreach (array_keys($jours) as $jour) {
+            for ($l = 0; $l < count($lignes); $l++) {
+                $ligne = $lignes[$l];
+                if ($ligne['type'] === 'pause') {
+                    $lignes[$l]['cellules'][$jour] = ['type' => 'pause', 'position' => 'seul'];
+
+                    continue;
+                }
+                $creneau = $ligne['creneau'];
+                $cours = $cases[$jour][$creneau->id] ?? [];
+                if ($cours !== []) {
+                    $hauteur = $this->etendue($lignes, $l, $fusions['hauteur'][$jour][$creneau->id] ?? 1);
+                    $plage = isset($fusions['fin'][$jour][$creneau->id]) ? $creneau->debut().' – '.$fusions['fin'][$jour][$creneau->id] : null;
+                    $cellule = ['type' => 'cours', 'cours' => $cours, 'plage' => $plage];
+                } elseif ($ferme($jour, $creneau)) {
+                    $hauteur = 1;
+                    while (($lignes[$l + $hauteur]['type'] ?? null) === 'creneau' && $ferme($jour, $lignes[$l + $hauteur]['creneau'])) {
+                        $hauteur++;
+                    }
+                    $cellule = ['type' => 'ferme'];
+                } else {
+                    $hauteur = 1;
+                    $cellule = ['type' => 'libre'];
+                }
+                for ($k = 0; $k < $hauteur; $k++) {
+                    $position = $hauteur === 1 ? 'seul' : ($k === 0 ? 'debut' : ($k === $hauteur - 1 ? 'fin' : 'milieu'));
+                    $lignes[$l + $k]['cellules'][$jour] = $k === 0 ? $cellule + ['position' => $position]
+                        : ['type' => $cellule['type'], 'position' => $position, 'cours' => [], 'plage' => $k === $hauteur - 1 ? ($cellule['plage'] ?? null) : null];
+                }
+                $l += $hauteur - 1;
+            }
+        }
+        foreach ($lignes as $l => $ligne) {
+            if ($ligne['type'] === 'pause') {
+                $lignes[$l]['pleine'] = collect($ligne['cellules'])->every(fn (array $c) => $c['type'] === 'pause');
+            }
+        }
+
+        return $lignes;
+    }
+
+    /**
+     * Le nombre de lignes imprimées qu'occupe un cours de $creneaux créneaux : la récréation
+     * qu'il traverse compte.
+     *
+     * @param  list<array<string, mixed>>  $lignes
+     */
+    private function etendue(array $lignes, int $depuis, int $creneaux): int
+    {
+        $etendue = 0;
+        for ($l = $depuis, $vus = 0; $l < count($lignes) && $vus < $creneaux; $l++) {
+            $etendue++;
+            $vus += $lignes[$l]['type'] === 'creneau' ? 1 : 0;
+        }
+
+        return $etendue;
+    }
+
+    /**
      * Heures de cours placées par matière pour une classe (une séance compte pour une heure de
      * cours ; une séance A ou B, pour moitié), comparées au volume horaire du programme ou de l'affectation.
      *
-     * @return list<array{matiere: string, enseignant: string, placees: float, prevues: ?float}>
+     * @return list<array{matiere: string, matiere_court: string, enseignant: string, placees: float, prevues: ?float}>
      */
     public function bilan(EmploiDuTemps $emploi, Classe $classe): array
     {
@@ -567,6 +654,7 @@ final class EmploisDuTemps
             $volume = $affectation->volume_horaire ?? $prevues[$affectation->matiere_id] ?? null;
             $lignes[] = [
                 'matiere' => $affectation->matiere->libelle,
+                'matiere_court' => $affectation->matiere->libelle_court ?: $affectation->matiere->libelle,
                 'enseignant' => $affectation->personnel->nomComplet(),
                 'placees' => (float) $seances,
                 'prevues' => $volume !== null && $volume !== '' ? (float) $volume : null,
@@ -656,8 +744,13 @@ final class EmploisDuTemps
         $creneau = Creneau::query()->where('entite_id', $emploi->entite_id)->find((int) ($donnees['creneau_id'] ?? 0))
             ?? throw new RegleMetierException('Choisissez le créneau.');
         $salleId = (int) ($donnees['salle_id'] ?? 0) ?: null;
-        if ($salleId !== null && ! Salle::query()->where('entite_id', $emploi->entite_id)->whereKey($salleId)->exists()) {
+        $salle = $salleId !== null ? Salle::query()->where('entite_id', $emploi->entite_id)->find($salleId) : null;
+        if ($salleId !== null && $salle === null) {
             throw new RegleMetierException('Cette salle n’existe pas dans l’établissement.');
+        }
+        // L'EPS se fait sur un terrain (ou en plein air), jamais dans une salle de classe (22/12/2026).
+        if ($salle !== null && ! $salle->typeSalle()->accueilleEps() && Matiere::query()->find($matiereId)?->estEps()) {
+            throw new RegleMetierException('L’EPS se fait sur un terrain de sport, jamais dans une salle de classe : choisissez un terrain, ou « Sans salle ». Si « '.$salle->nom.' » est un terrain, donnez-lui le type « Terrain d’EPS » (Génération automatique › Préparation › Salles).');
         }
         $semaine = $emploi->alternance && in_array($donnees['semaine'] ?? null, ['A', 'B'], true) ? $donnees['semaine'] : null;
 
@@ -814,7 +907,7 @@ final class EmploisDuTemps
      * @param  array<string, mixed>  $donnees
      * @return list<string>
      */
-    public function avertissements(EmploiDuTemps $emploi, array $donnees): array
+    public function avertissements(EmploiDuTemps $emploi, array $donnees, ?int $coursId = null): array
     {
         try {
             $valeurs = $this->cours($emploi, $donnees);
@@ -825,12 +918,27 @@ final class EmploisDuTemps
         $debut = $plage[0]->heure_debut;
         $fin = $plage[count($plage) - 1]->heure_fin;
 
-        return IndisponibilitePersonnel::query()->with('personnel')->where('personnel_id', $valeurs['personnel_id'])
+        $messages = IndisponibilitePersonnel::query()->with('personnel')->where('personnel_id', $valeurs['personnel_id'])
             ->where('annee_scolaire_id', $emploi->annee_scolaire_id)->where('jour', $valeurs['jour'])
             ->where('heure_debut', '<', $fin)->where('heure_fin', '>', $debut)->orderBy('heure_debut')->get()
             ->map(fn (IndisponibilitePersonnel $i) => $i->personnel->nomComplet().' est indisponible ('.mb_strtolower($i->niveau->libelle()).') le '.$i->libelle()
                 .($i->motif ? ' : '.$i->motif : '').'.')
             ->values()->all();
+
+        // L'EPS : une seule séance dans la semaine, de 2 h ou plus (décision du 22/12/2026).
+        if (Matiere::query()->find($valeurs['matiere_id'])?->estEps()) {
+            if (count($plage) < 2) {
+                $messages[] = 'L’EPS se fait en une seule séance de 2 h ou plus dans la semaine : choisissez une fin de cours plus tardive.';
+            }
+            $deplace = $coursId !== null ? CoursPlanifie::query()->where('emploi_du_temps_id', $emploi->id)->find($coursId) : null;
+            $autreJour = $emploi->cours()->where('classe_id', $valeurs['classe_id'])->where('matiere_id', $valeurs['matiere_id'])->where('jour', '!=', $valeurs['jour'])
+                ->when($deplace !== null, fn (Builder $q) => $q->whereKeyNot($this->bloc($deplace)->pluck('id')->all()))->orderBy('jour')->first();
+            if ($autreJour !== null) {
+                $messages[] = 'Cette classe a déjà de l’EPS le '.mb_strtolower($autreJour->libelleJour()).' : l’EPS se fait une seule fois dans la semaine.';
+            }
+        }
+
+        return $messages;
     }
 
     /**

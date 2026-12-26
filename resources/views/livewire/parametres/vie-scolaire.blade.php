@@ -19,8 +19,9 @@
                     @include('livewire.parametres.partiels.horaires-journee')
                 @endif
                 <div class="max-w-xs"><x-ui.champ libelle="Appel en retard : jours accordés à l’enseignant" nom="joursAppelRetard" type="number" min="0" max="30" wire:model="joursAppelRetard" aide="Pour recopier une liste d’appel papier (coupure, pas de connexion). 0 : le jour même seulement. La vie scolaire, elle, saisit à toute date." /></div>
-                <fieldset class="flex flex-col gap-2">
+                <fieldset class="flex flex-col gap-2" data-cases>
                     <legend class="mb-1 text-sm font-semibold text-texte">Jours de classe</legend>
+                    <x-ui.tout-cocher :nombre="count($nomsJours)" class="-ml-1.5 self-start" />
                     <div class="flex flex-wrap gap-x-5 gap-y-2">
                         @foreach ($nomsJours as $valeur => $nom)
                             <label class="flex items-center gap-2 text-courant"><input type="checkbox" value="{{ $valeur }}" wire:model="jours" class="size-[18px] accent-encre-600"> {{ $nom }}</label>

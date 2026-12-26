@@ -61,8 +61,8 @@ return [
     // D21 : familles sans adresse e-mail et courriers à imprimer (secrétariat).
     // SOC-15 : calendrier de l'année, tenu par le directeur et le censeur.
     ['cle' => 'calendrier', 'libelle' => 'Calendrier', 'route' => 'calendrier', 'icone' => 'calendrier', 'section' => 'etablissement', 'permission' => 'calendrier.voir'],
-    // SOC-07, POR-02 : comptes du portail, parents et élèves (secrétariat).
-    ['cle' => 'comptes-portail', 'libelle' => 'Comptes du portail', 'route' => 'comptes-portail', 'icone' => 'cle-acces', 'section' => 'eleves', 'permission' => 'portail.ouvrir'],
+    // SOC-07, POR-02 : plus de page « Comptes du portail » depuis le 25/12/2026 ; le portail s'ouvre à
+    // l'inscription, à la réinscription, après un import (Inscriptions › Import) et sur la fiche de l'élève.
     ['cle' => 'courriers', 'libelle' => 'Courriers aux familles', 'route' => 'courriers', 'icone' => 'courrier', 'section' => 'eleves', 'permission' => 'courriers.imprimer'],
     // ELV-16 : registre des bourses (secrétariat, comptabilité ; direction en lecture).
     ['cle' => 'bourses', 'libelle' => 'Bourses', 'route' => 'bourses', 'icone' => 'bourse', 'section' => 'eleves', 'permission' => 'bourses.voir'],

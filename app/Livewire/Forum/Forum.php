@@ -410,6 +410,16 @@ class Forum extends Component
         $this->agir(fn () => $moderation->rouvrirEcriture($this->accesOuvert($groupes)->groupe, $this->utilisateur()), 'Tous les membres peuvent de nouveau écrire.');
     }
 
+    /**
+     * Lot 5 : l'administration réserve l'écriture d'un groupe automatique aux modérateurs, ou l'ouvre à
+     * tous ses membres (les groupes de niveau naissent réservés).
+     */
+    public function changerEcriture(bool $moderateursSeulement, GroupesForum $groupes): void
+    {
+        $this->agir(fn () => $groupes->changerEcriture($this->accesOuvert($groupes)->groupe, $this->utilisateur(), $moderateursSeulement),
+            $moderateursSeulement ? 'Seuls les modérateurs écrivent maintenant dans ce groupe : les autres membres le lisent.' : 'Tous les membres écrivent maintenant dans ce groupe.', 'infos');
+    }
+
     // ——— Groupes libres (administration) ———
 
     public function nouveauGroupe(): void
@@ -546,6 +556,7 @@ class Forum extends Component
             'moderes' => $moderes = $groupes->moderes($moi, $entiteId, $liste),
             'signales' => $moderation->nombresEnAttente($moderes),
             'gere' => $groupes->gere($moi, $entiteId),
+            'anneeActive' => AnneeScolaire::active()?->id,
             'acces' => $acces,
             'fil' => $groupe ? $messages->fil($groupe, $this->nombre) : collect(),
             'plusAnciens' => $groupe ? $messages->plusAnciens($groupe, $this->nombre) : false,

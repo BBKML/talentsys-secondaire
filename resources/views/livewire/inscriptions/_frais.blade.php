@@ -4,8 +4,13 @@
         $choisis = collect($frais)->filter(fn ($f) => $f['obligatoire'] || ($fraisFacultatifs[$f['type']->id] ?? false));
         $mensuels = $choisis->filter(fn ($f) => $f['type']->periodicite->value === 'mensuelle');
     @endphp
-    <div class="flex flex-col gap-2 border-t border-trait pt-3">
-        <h3 class="text-sm font-semibold">Frais de l'année</h3>
+    <div class="flex flex-col gap-2 border-t border-trait pt-3" data-cases>
+        <div class="flex flex-wrap items-center justify-between gap-x-3">
+            <h3 class="text-sm font-semibold">Frais de l'année</h3>
+            @unless ($tarifManquant)
+                <x-ui.tout-cocher :nombre="collect($frais)->where('obligatoire', false)->count()" class="-mr-1.5" />
+            @endunless
+        </div>
         @if ($tarifManquant)
             <x-ui.alerte ton="erreur">{{ $tarifManquant }}</x-ui.alerte>
         @else

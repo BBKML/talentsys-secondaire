@@ -246,6 +246,8 @@ class SeancesConseilTest extends EvaluationsTestCase
         foreach ([$this->eleves[0], $this->eleves[1]] as $eleve) {
             $composant->call('choisirEleve', $eleve->id)->call('examineSuivant');
         }
+        // Double clic sur le dernier élève : le second clic ne fait rien (« Page introuvable » avant, D-31).
+        $composant->call('examineSuivant')->assertOk()->assertSet('eleveId', null)->assertHasNoErrors();
         $composant->call('aller', 4)->set('textes.points_forts', 'Classe disciplinée.')->call('enregistrerTextes')
             ->call('aller', 5)->assertSee('3 élève(s) examiné(s) sur 3')->call('cloturer')->assertHasNoErrors()->assertSee('Séance close le');
 

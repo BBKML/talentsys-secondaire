@@ -30,7 +30,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class ConstructeurProbleme
 {
-    public const POIDS_DEFAUT = ['C1' => 9, 'C2' => 9, 'C3' => 3, 'C4' => 3, 'C5' => 3, 'C6' => 3, 'C7' => 1, 'C8' => 9];
+    public const POIDS_DEFAUT = ['C1' => 9, 'C2' => 9, 'C3' => 3, 'C4' => 3, 'C5' => 3, 'C6' => 3, 'C7' => 1, 'C8' => 9, 'C9' => 9];
 
     public const JOURS = [1, 2, 3, 4, 5];
 
@@ -84,6 +84,7 @@ final class ConstructeurProbleme
             $probleme['salles'][$salle->id] = ['type' => $salle->typeSalle()->value, 'capacite' => max(1, (int) $salle->classes_simultanees)];
             $probleme['noms']['salles'][$salle->id] = $salle->nom;
         }
+        $types = $salles->map(fn (Salle $s) => $s->typeSalle()->value)->unique()->values()->all();
 
         // Les classes concernées : celles à calculer et, pour les cours fixes, celles qu'ils touchent.
         $fixes = $this->coursFixes($coursBase, $calculees->all(), $protegerLesAutres, (bool) ($reglages['garder_epingles'] ?? true));
@@ -114,8 +115,8 @@ final class ConstructeurProbleme
             $classe = $s['classe'];
             $programme = $s['programme'];
             $probleme['cours'][$classe->id.'|'.$programme->matiere_id] = [
-                'volume' => (float) $s['volume'], 'typeSalle' => TypeSalle::tryFrom((string) $programme->type_salle)?->value,
-                'groupe' => $s['groupe'], 'enseignant' => $s['personnel_id'],
+                'volume' => (float) $s['volume'], 'typeSalle' => $this->typeSalle($programme, $types),
+                'horsSalle' => $programme->matiere->estEps(), 'groupe' => $s['groupe'], 'enseignant' => $s['personnel_id'],
             ];
             $probleme['noms']['matieres'][$programme->matiere_id] = $programme->matiere->libelle_court;
             $enseignants[$s['personnel_id']] = true;
@@ -146,11 +147,13 @@ final class ConstructeurProbleme
                     'classes' => [$classe->id],
                     'membres' => $membres->map(fn (array $m) => [
                         'enseignant' => $m['personnel_id'], 'matiere' => $m['programme']->matiere_id, 'classe' => $classe->id,
-                        'option' => $m['programme']->option_id, 'typeSalle' => TypeSalle::tryFrom((string) $m['programme']->type_salle)?->value,
-                        'salleHabituelle' => $salleDe[$classe->id] ?? $classe->salle_id,
+                        'option' => $m['programme']->option_id, 'typeSalle' => $this->typeSalle($m['programme'], $types),
+                        // L'EPS ne prend jamais la salle de la classe : un terrain, sinon aucune salle.
+                        'salleHabituelle' => $m['programme']->matiere->estEps() ? null : ($salleDe[$classe->id] ?? $classe->salle_id),
+                        'horsSalle' => $m['programme']->matiere->estEps(),
                     ])->all(),
                     'duree' => $duree, 'semaine' => $semaine, 'divisible' => $divisible,
-                    'moment' => $programme->moment_prefere, 'coefficient' => (float) $programme->coefficient,
+                    'moment' => $programme->momentExige(), 'coefficient' => (float) $programme->coefficient,
                     'maxJour' => max($duree, (int) ($programme->heures_max_jour ?? 2)),
                     'cle' => $cle, 'precedent' => $precedents[$n] ?? null, 'fixe' => false, 'place' => null, 'epingle' => false,
                     'libelle' => $membres->map(fn (array $m) => $m['programme']->matiere->libelle_court)->implode(' / ').' · '.$classe->nom,
@@ -169,7 +172,7 @@ final class ConstructeurProbleme
             $id = 'f'.$cours->id;
             $probleme['unites'][$id] = [
                 'id' => $id, 'public' => PublicCours::classe($cours->classe_id, $optionId)->versTableau(), 'classes' => [$cours->classe_id],
-                'membres' => [['enseignant' => $cours->personnel_id, 'matiere' => $cours->matiere_id, 'classe' => $cours->classe_id, 'option' => $optionId, 'typeSalle' => null, 'salleHabituelle' => null]],
+                'membres' => [['enseignant' => $cours->personnel_id, 'matiere' => $cours->matiere_id, 'classe' => $cours->classe_id, 'option' => $optionId, 'typeSalle' => null, 'salleHabituelle' => null, 'horsSalle' => false]],
                 'duree' => 1, 'semaine' => $cours->semaine, 'divisible' => false, 'moment' => null, 'coefficient' => 0.0, 'maxJour' => 99,
                 'cle' => $cle, 'precedent' => null, 'fixe' => true, 'epingle' => (bool) $cours->epingle,
                 'place' => ['j' => $cours->jour, 'i' => $indices[$cours->creneau_id], 's' => [$cours->salle_id]],
@@ -177,7 +180,7 @@ final class ConstructeurProbleme
             ];
             $cle2 = $cours->classe_id.'|'.$cours->matiere_id;
             if (! isset($probleme['cours'][$cle2])) {
-                $probleme['cours'][$cle2] = ['volume' => 0.0, 'typeSalle' => null, 'groupe' => null, 'enseignant' => $cours->personnel_id, 'fixe' => true];
+                $probleme['cours'][$cle2] = ['volume' => 0.0, 'typeSalle' => null, 'horsSalle' => false, 'groupe' => null, 'enseignant' => $cours->personnel_id, 'fixe' => true];
             }
             if ($probleme['cours'][$cle2]['fixe'] ?? false) {
                 $probleme['cours'][$cle2]['volume'] += $cours->semaine === null ? 1.0 : 0.5;
@@ -248,6 +251,44 @@ final class ConstructeurProbleme
     }
 
     /**
+     * Les séances d'EPS d'une semaine (décision du 22/12/2026) : une seule, de tout le volume
+     * (2 h, 3 h ou 4 h) ; au-delà de 4 h, des séances de 2 h, la dernière de 3 h si le volume est impair.
+     *
+     * @return list<int> durées en heures
+     */
+    public static function blocsEps(int $heures): array
+    {
+        if ($heures <= 0) {
+            return [];
+        }
+        if ($heures <= 4) {
+            return [$heures];
+        }
+        $blocs = array_fill(0, intdiv($heures, 2), 2);
+        if ($heures % 2 === 1) {
+            $blocs[count($blocs) - 1] = 3;
+        }
+
+        return $blocs;
+    }
+
+    /**
+     * Le type de salle exigé pour le calcul. L'EPS va sur un terrain d'EPS ; si le campus n'en
+     * déclare aucun, elle se place sans salle (en plein air) : jamais dans une salle de classe.
+     *
+     * @param  list<string>  $types  types des salles du campus
+     */
+    private function typeSalle(Programme $programme, array $types): ?string
+    {
+        $type = $programme->typeSalleExige();
+        if ($type !== null && $programme->matiere->estEps() && ! in_array($type, $types, true)) {
+            return null;
+        }
+
+        return $type;
+    }
+
+    /**
      * Découpe le reste d'un volume en blocs : [durée, divisible, demi-séance A/B].
      *
      * @param  Collection<int, Salle>  $salles
@@ -258,8 +299,18 @@ final class ConstructeurProbleme
         $heures = (int) floor($volume + 1e-9);
         $demi = $alternance && ($volume - $heures) >= 0.5 - 1e-9;
         $blocs = [];
+        // L'EPS : une seule séance dans la semaine, de tout le volume, quel que soit le découpage saisi.
+        if ($programme->matiere->estEps()) {
+            $blocs = array_map(fn (int $duree) => [$duree, false, false], self::blocsEps($heures));
+            if ($demi) {
+                $blocs[] = [1, false, true];
+            }
+
+            return $blocs;
+        }
         $decoupage = $programme->decoupage;
-        $typeExiste = $programme->type_salle === null || $salles->contains(fn (Salle $s) => $s->typeSalle()->value === $programme->type_salle);
+        $type = $programme->typeSalleExige();
+        $typeExiste = $type === null || $salles->contains(fn (Salle $s) => $s->typeSalle()->value === $type);
         if ($decoupage === 'deux_obligatoires' && ($heures % 2 !== 0 || $demi || ! $typeExiste)) {
             $decoupage = 'deux_possibles';
         }

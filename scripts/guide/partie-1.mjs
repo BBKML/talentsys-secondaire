@@ -276,10 +276,9 @@ async function vieScolaire(navigateur, mdp) {
 async function finances(navigateur, mdp) {
     const page = await session(navigateur, 'administrateur', mdp, '/parametres/finances');
     const main = page.locator('main');
-    await capturer(page, `${P}/1-09-1.png`, { zone: section(page, 'Validation des remises'), marques: [{ cible: section(page, 'Validation des remises').getByRole('heading'), n: 2 }] });
-    await capturer(page, `${P}/1-09-2.png`, { zone: section(page, 'Dépenses et caisse'), marques: [{ cible: section(page, 'Dépenses et caisse').getByRole('heading'), n: 3 }] });
+    await capturer(page, `${P}/1-09-1.png`, { zone: section(page, 'Dépenses et caisse'), marques: [{ cible: section(page, 'Dépenses et caisse').getByRole('heading'), n: 2 }] });
     const enregistrer = bouton(main, 'Enregistrer');
-    await capturer(page, `${P}/1-09-3.png`, { zone: section(page, 'Mensualités'), marques: [{ cible: section(page, 'Mensualités').getByRole('heading'), n: 5 }, { cible: enregistrer, n: 6 }] });
+    await capturer(page, `${P}/1-09-2.png`, { zone: section(page, 'Mensualités'), marques: [{ cible: section(page, 'Mensualités').getByRole('heading'), n: 4 }, { cible: enregistrer, n: 5 }] });
     await enregistrer.click();
     await attendre(page, 900);
     await page.context().close();
@@ -295,16 +294,27 @@ async function frais(navigateur, mdp) {
     await capturer(page, `${P}/1-10-1.png`, { zone: { x: 0, y: 0, width: 1366, height: 768 }, defiler: false, marques: [
         { cible: menu, n: 1 },
         { cible: onglet(page, 'Grilles tarifaires'), n: 2, pastille: 'haut' },
+        { cible: bouton(page.locator('main'), 'Ajouter un tarif'), n: 3 },
     ] });
-    const grille = page.locator('main table').first();
-    await capturer(page, `${P}/1-10-2.png`, { zone: grille, marques: [{ cible: grille.locator('input').first(), n: 4, bulle: 'Tarif de tous les niveaux', cote: 'droite' }] });
+    // 1-10-2 : le formulaire d'un tarif (demande du responsable, 26/12/2026 : saisie sous forme de formulaire).
+    await bouton(page.locator('main'), 'Ajouter un tarif').click();
+    await attendre(page, 500);
+    const p = panneau(page);
+    await p.getByLabel('Frais').selectOption({ label: 'Scolarité' });
+    await attendre(page, 300);
+    await p.getByLabel('Montant (F CFA)').fill('60 000');
+    await capturer(page, `${P}/1-10-2.png`, { zone: p, marge: 0, defiler: false, marques: [
+        { cible: p.getByText('Niveaux', { exact: true }), n: 4, bulle: 'Décochez les niveaux qui ne paient pas ce montant', cote: 'droite' },
+    ] });
+    await bouton(p, 'Annuler').click();
+    await attendre(page, 300);
     await onglet(page, 'Types de frais et modes de paiement').click();
     await page.waitForURL(/types/);
     await attendre(page, 600);
     const types = section(page, 'Types de frais');
-    await capturer(page, `${P}/1-10-3.png`, { zone: types, marques: [{ cible: bouton(types, 'Nouveau type'), n: 6 }] });
+    await capturer(page, `${P}/1-10-3.png`, { zone: types, marques: [{ cible: bouton(types, 'Nouveau type'), n: 5 }] });
     const modes = section(page, 'Modes de paiement');
-    await capturer(page, `${P}/1-10-4.png`, { zone: modes, marques: [{ cible: bouton(modes, 'Nouveau mode'), n: 7 }] });
+    await capturer(page, `${P}/1-10-4.png`, { zone: modes, marques: [{ cible: bouton(modes, 'Nouveau mode'), n: 6 }] });
     await page.context().close();
 }
 

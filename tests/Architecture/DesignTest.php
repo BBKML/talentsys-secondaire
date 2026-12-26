@@ -135,6 +135,41 @@ class DesignTest extends TestCase
         $this->assertSame([], $fautifs, "Bouton à icône seule hors « Fermer », menus et « Imprimer » : ajoutez un libellé visible.\n".implode("\n", $fautifs));
     }
 
+    /**
+     * Demande du 23/12/2026 : partout où l'on coche plusieurs éléments (une case par tour de boucle), « Tout cocher »
+     * et « Tout décocher » (composant x-ui.tout-cocher, dans une zone data-cases de la même vue). Ne sont pas des
+     * listes : les interrupteurs des modules (chacun s'active à part, avec ses conséquences) et, à l'inscription,
+     * la case propre à chaque responsable.
+     */
+    public function test_les_listes_de_cases_se_cochent_d_un_coup(): void
+    {
+        $exceptions = ['resources/views/livewire/parametres/modules.blade.php', 'resources/views/livewire/inscriptions/nouvelle.blade.php'];
+        $fautifs = [];
+        foreach (self::vues('livewire') as $chemin => $contenu) {
+            if (str_contains($contenu, 'x-ui.tout-cocher')) {
+                if (! str_contains($contenu, 'data-cases')) {
+                    $fautifs[] = $chemin.' : x-ui.tout-cocher sans zone data-cases';
+                }
+
+                continue;
+            }
+            if (in_array($chemin, $exceptions, true)) {
+                continue;
+            }
+            $profondeur = 0;
+            foreach (explode("\n", $contenu) as $numero => $ligne) {
+                $profondeur += preg_match_all('/@(foreach|forelse)\b/', $ligne);
+                if ($profondeur > 0 && str_contains($ligne, 'type="checkbox"')) {
+                    $fautifs[] = $chemin.':'.($numero + 1);
+                    break;
+                }
+                $profondeur -= preg_match_all('/@(endforeach|endforelse)\b/', $ligne);
+            }
+        }
+
+        $this->assertSame([], $fautifs, "Liste de cases sans « Tout cocher / Tout décocher » : ajoutez <x-ui.tout-cocher /> et data-cases.\n".implode("\n", $fautifs));
+    }
+
     /** WCAG AA : 4,5:1 pour les couleurs de texte du thème sur les fonds où elles s'emploient. */
     public function test_les_couleurs_de_texte_respectent_le_contraste_aa(): void
     {
@@ -151,10 +186,17 @@ class DesignTest extends TestCase
             ['succes', 'succes-fond'], ['succes', 'blanc'], ['attention', 'attention-fond'], ['attention', 'blanc'],
             ['erreur', 'erreur-fond'], ['erreur', 'blanc'], ['blanc', 'erreur'], ['ocre-700', 'ocre-50'],
         ];
-        // Fonds des illustrations de matière : le nom de l'élève et le titre s'écrivent dessus.
-        foreach (array_filter(array_keys($couleurs), fn (string $c) => str_starts_with($c, 'matiere-')) as $fond) {
+        // Fonds des illustrations de matière : le nom de l'élève et le titre s'écrivent dessus ; leur
+        // encre (« -fonce ») aussi, et sur le blanc (chiffres de la page Groupe).
+        foreach (array_filter(array_keys($couleurs), fn (string $c) => preg_match('/^matiere-[a-z]+$/', $c) === 1) as $fond) {
             array_push($paires, ['texte', $fond], ['texte-2', $fond]);
+            if (isset($couleurs[$fond.'-fonce'])) {
+                array_push($paires, [$fond.'-fonce', $fond], [$fond.'-fonce', 'blanc'], [$fond.'-fonce', 'fond']);
+            }
+            // Tuiles colorées des accueils : un chiffre en attention ou en erreur, un lien en encre, s'y posent.
+            array_push($paires, ['attention', $fond], ['erreur', $fond], ['encre-700', $fond]);
         }
+        $this->assertCount(6, array_filter(array_keys($couleurs), fn (string $c) => str_ends_with($c, '-fonce')), 'Chaque fond de matière a son encre.');
         $faibles = [];
         foreach ($paires as [$texte, $fond]) {
             $rapport = self::contraste($couleurs[$texte], $couleurs[$fond]);

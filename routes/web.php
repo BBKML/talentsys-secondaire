@@ -34,8 +34,10 @@ use App\Http\Controllers\PieceDepenseController;
 use App\Http\Controllers\PieceDossierController;
 use App\Http\Controllers\PortailBibliothequeController;
 use App\Http\Controllers\PortailController;
+use App\Http\Controllers\PortailDocumentsController;
 use App\Http\Controllers\PortailElearningController;
 use App\Http\Controllers\PortailForumController;
+use App\Http\Controllers\PortailJeuxController;
 use App\Http\Controllers\PortailProfilController;
 use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\RapportClotureController;
@@ -64,7 +66,6 @@ use App\Livewire\Classes\ListePersonnel;
 use App\Livewire\Classes\Programme;
 use App\Livewire\Classes\RolesDeClasse;
 use App\Livewire\Communication\Annonces as AnnoncesFamilles;
-use App\Livewire\Communication\ComptesPortail;
 use App\Livewire\Communication\Courriers as CourriersFamilles;
 use App\Livewire\Communication\LectureAnnonces;
 use App\Livewire\Comptes\Activation;
@@ -77,6 +78,7 @@ use App\Livewire\Elearning\CoursEtExercices;
 use App\Livewire\Elearning\EditeurExercice;
 use App\Livewire\Elearning\LectureCours;
 use App\Livewire\Eleves\Bourses;
+use App\Livewire\Eleves\BoursesEtablissement;
 use App\Livewire\Eleves\FicheEleve;
 use App\Livewire\Eleves\ListeEleves;
 use App\Livewire\Eleves\ListeParents;
@@ -128,6 +130,7 @@ use App\Livewire\Parametres\Etablissement;
 use App\Livewire\Parametres\Evaluations as ParametresEvaluations;
 use App\Livewire\Parametres\Finances as ParametresFinances;
 use App\Livewire\Parametres\Forum as ParametresForum;
+use App\Livewire\Parametres\Jeux as ParametresJeux;
 use App\Livewire\Parametres\Matieres;
 use App\Livewire\Parametres\Modules as ParametresModules;
 use App\Livewire\Parametres\NiveauxSeries;
@@ -206,6 +209,10 @@ Route::middleware('auth')->group(function () {
             Route::post('/portail/enfants/{eleve}/pieces', [PortailController::class, 'deposerPiece'])->name('portail.pieces.deposer')->whereNumber('eleve')->middleware('throttle:20,1');
             Route::post('/portail/enfants/{eleve}/clubs/{club}', [PortailController::class, 'demanderClub'])->name('portail.clubs.demander')->whereNumber(['eleve', 'club'])->middleware('throttle:20,1');
             Route::post('/portail/clubs/demandes/{demande}/retirer', [PortailController::class, 'retirerDemandeClub'])->name('portail.clubs.retirer')->whereNumber('demande');
+            // « Demander un document » (lot 4 du 24/12/2026) : le parent, ou l'élève, demande ; le secrétariat prépare.
+            Route::post('/portail/enfants/{eleve}/documents', [PortailDocumentsController::class, 'demander'])->name('portail.documents.demander')->whereNumber('eleve')->middleware('throttle:20,1');
+            Route::post('/portail/documents/{demande}/retirer', [PortailDocumentsController::class, 'retirer'])->name('portail.documents.retirer')->whereNumber('demande');
+            Route::get('/portail/documents/{demande}/pdf', [PortailDocumentsController::class, 'telecharger'])->name('portail.documents.telecharger')->whereNumber('demande');
             Route::get('/portail/annonces/fichiers/{fichier}', [PortailController::class, 'fichierAnnonce'])->name('portail.annonces.fichier')->whereNumber('fichier');
             Route::post('/portail/apercu/quitter', [PortailController::class, 'quitterApercu'])->name('portail.quitter-apercu');
             Route::post('/portail/mots/{mot}/lu', [PortailController::class, 'accuserLecture'])->name('portail.mots.lu')->whereNumber('mot');
@@ -243,6 +250,20 @@ Route::middleware('auth')->group(function () {
             Route::get('/portail/forum/{groupe}/membres', [PortailForumController::class, 'membres'])->name('portail.forum.membres')->whereNumber('groupe')->middleware('throttle:30,1');
             Route::post('/portail/forum/{groupe}/messages', [PortailForumController::class, 'envoyer'])->name('portail.forum.envoyer')->whereNumber('groupe')->middleware('throttle:30,1');
             Route::post('/portail/forum/messages/{message}/signaler', [PortailForumController::class, 'signaler'])->name('portail.forum.signaler')->whereNumber('message')->middleware('throttle:20,1');
+            // Jeux éducatifs (demande du 25/12/2026) : l'élève, depuis son propre compte, joue et garde ses records.
+            Route::get('/portail/jeux', [PortailJeuxController::class, 'index'])->name('portail.jeux');
+            Route::get('/portail/jeux/{jeu}', [PortailJeuxController::class, 'jouer'])->name('portail.jeux.jouer')->where('jeu', '[a-z-]+');
+            Route::post('/portail/jeux/{jeu}/parties', [PortailJeuxController::class, 'enregistrer'])->name('portail.jeux.partie')->where('jeu', '[a-z-]+')->middleware('throttle:30,1');
+            // Lot 2 : parties entre camarades de classe (awalé, dames, échecs). La page du défi demande les
+            // coups de l'adversaire toutes les 4 secondes (etat).
+            Route::post('/portail/jeux/defis', [PortailJeuxController::class, 'proposerDefi'])->name('portail.jeux.defis.proposer')->middleware('throttle:20,1');
+            Route::get('/portail/jeux/defis/{defi}', [PortailJeuxController::class, 'defi'])->name('portail.jeux.defi')->whereNumber('defi');
+            Route::get('/portail/jeux/defis/{defi}/etat', [PortailJeuxController::class, 'etatDefi'])->name('portail.jeux.defi.etat')->whereNumber('defi')->middleware('throttle:120,1');
+            Route::post('/portail/jeux/defis/{defi}/coups', [PortailJeuxController::class, 'jouerDefi'])->name('portail.jeux.defi.coups')->whereNumber('defi')->middleware('throttle:60,1');
+            Route::post('/portail/jeux/defis/{defi}/accepter', [PortailJeuxController::class, 'accepterDefi'])->name('portail.jeux.defi.accepter')->whereNumber('defi');
+            Route::post('/portail/jeux/defis/{defi}/refuser', [PortailJeuxController::class, 'refuserDefi'])->name('portail.jeux.defi.refuser')->whereNumber('defi');
+            Route::post('/portail/jeux/defis/{defi}/annuler', [PortailJeuxController::class, 'annulerDefi'])->name('portail.jeux.defi.annuler')->whereNumber('defi');
+            Route::post('/portail/jeux/defis/{defi}/abandonner', [PortailJeuxController::class, 'abandonnerDefi'])->name('portail.jeux.defi.abandonner')->whereNumber('defi');
         });
 
         Route::livewire('/mot-de-passe', ChangerMotDePasse::class)->name('mot-de-passe');
@@ -296,6 +317,7 @@ Route::middleware('auth')->group(function () {
             Route::livewire('/parametres/modules', ParametresModules::class)->name('parametres.modules')->middleware('can:modules.gerer');
             Route::livewire('/parametres/elearning', ParametresElearning::class)->name('parametres.elearning')->middleware('can:modules.gerer');
             Route::livewire('/parametres/forum', ParametresForum::class)->name('parametres.forum')->middleware('can:modules.gerer');
+            Route::livewire('/parametres/jeux', ParametresJeux::class)->name('parametres.jeux')->middleware('can:jeux.suivre');
             Route::livewire('/parametres/finances', ParametresFinances::class)->name('parametres.finances')->middleware('can:finances.parametrer');
             Route::livewire('/parametres/evaluations', ParametresEvaluations::class)->name('parametres.evaluations')->middleware('can:evaluations.parametrer');
             Route::livewire('/parametres/vie-scolaire', ParametresVieScolaire::class)->name('parametres.vie-scolaire')->middleware('can:vie-scolaire.parametrer');
@@ -316,6 +338,8 @@ Route::middleware('auth')->group(function () {
             Route::get('/parents/excel', [ParentsController::class, 'excel'])->name('parents.excel')->middleware(['can:parents.exporter', 'journal-export']);
             Route::get('/parents/pdf', [ParentsController::class, 'pdf'])->name('parents.pdf')->middleware(['can:parents.exporter', 'journal-export']);
             Route::livewire('/bourses', Bourses::class)->name('bourses')->middleware('can:bourses.voir');
+            // Bourses que l'établissement accorde (demande du 25/12/2026) : la direction les crée, les autres les consultent.
+            Route::livewire('/bourses/etablissement', BoursesEtablissement::class)->name('bourses.etablissement')->middleware('can:bourses.voir');
             Route::get('/bourses/export', [BoursesController::class, 'exporter'])->name('bourses.export')->middleware(['can:bourses.exporter', 'journal-export']);
             Route::livewire('/coges', Coges::class)->name('coges')->middleware('can:coges.voir');
             Route::livewire('/stock', Stock::class)->name('stock')->middleware('can:stock.voir');
@@ -443,7 +467,6 @@ Route::middleware('auth')->group(function () {
             // Calendrier de l'année (SOC-15).
             Route::livewire('/calendrier', CalendrierAnnee::class)->name('calendrier')->middleware('can:calendrier.voir');
             // SOC-07, POR-02 : comptes du portail (parents en masse, élèves par classe).
-            Route::livewire('/comptes-portail', ComptesPortail::class)->name('comptes-portail')->middleware('can:portail.ouvrir');
             Route::livewire('/courriers', CourriersFamilles::class)->name('courriers')->middleware('can:courriers.imprimer');
             Route::get('/discipline/sanctions/{sanction}/courrier', [DisciplineController::class, 'courrier'])->name('discipline.courrier')
                 ->whereNumber('sanction')->middleware('can:sanctions.voir');

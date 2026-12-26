@@ -68,6 +68,9 @@ final class Moteur
     /** @var array<int, array<int, array<int, true>>> */
     private array $ouverts = [];
 
+    /** @var list<bool> pour chaque créneau : est-il l'après-midi ? (heures fraîches) */
+    private array $apresMidi = [];
+
     private Aleatoire $hasard;
 
     /** @param  array<string, mixed>  $probleme */
@@ -76,6 +79,7 @@ final class Moteur
         $this->p = $probleme;
         $this->creneaux = array_values($probleme['creneaux']);
         $this->nb = count($this->creneaux);
+        $this->apresMidi = array_map(fn (array $c) => (bool) $c['apresMidi'], $this->creneaux);
         $this->jours = array_values($probleme['jours']);
         foreach ($probleme['salles'] as $id => $salle) {
             $this->sallesParType[$salle['type']][] = (int) $id;
@@ -275,7 +279,7 @@ final class Moteur
     public function indicateurs(array $etat): array
     {
         $this->charger(['unites' => $etat['unites'], 'places' => $etat['meilleur']['places'] ?? $etat['places']]);
-        $mesures = ['trous_classes' => 0, 'trous_enseignants' => 0, 'matiere_deux_fois' => 0, 'journees_longues' => 0, 'a_eviter' => 0, 'preferences_non_tenues' => 0, 'deplaces' => 0];
+        $mesures = ['trous_classes' => 0, 'trous_enseignants' => 0, 'matiere_deux_fois' => 0, 'journees_longues' => 0, 'a_eviter' => 0, 'preferences_non_tenues' => 0, 'deplaces' => 0, 'heures_fraiches_non_tenues' => 0];
         foreach (array_keys($this->parClasse) as $cid) {
             $detail = $this->detailClasse($cid);
             $mesures['trous_classes'] += $detail['trous'];
@@ -283,6 +287,7 @@ final class Moteur
             $mesures['journees_longues'] += $detail['longues'];
             $mesures['preferences_non_tenues'] += $detail['preferences'];
             $mesures['deplaces'] += $detail['deplaces'];
+            $mesures['heures_fraiches_non_tenues'] += $detail['hors_frais'];
         }
         foreach (array_keys($this->parEnseignant) as $pid) {
             $detail = $this->detailEnseignant($pid);
@@ -319,6 +324,43 @@ final class Moteur
         arsort($bloquants);
 
         return ['obstacles' => $obstacles, 'bloquants' => $bloquants];
+    }
+
+    /**
+     * Les séances « aux heures fraîches » (EPS) placées hors des bons moments (rang 2 ou 3), et
+     * ce qui occupait les bons moments : classe fermée, professeur pris, terrain plein…
+     *
+     * @param  array<string, mixed>  $etat
+     * @return list<array{unite: string, rang: int, obstacles: array<string, int>}>
+     */
+    public function horsHeuresFraiches(array $etat): array
+    {
+        $this->charger(['unites' => $etat['unites'], 'places' => $etat['meilleur']['places'] ?? $etat['places']]);
+        $liste = [];
+        foreach ($this->places as $id => $place) {
+            $u = $this->unites[$id];
+            if ($u['fixe'] || ($u['moment'] ?? null) !== 'frais') {
+                continue;
+            }
+            $rang = HeuresFraiches::rang($place['i'], $place['i'] + $u['duree'] - 1, $this->apresMidi);
+            if ($rang < 2) {
+                continue;
+            }
+            $obstacles = [];
+            foreach ($this->jours as $j) {
+                for ($i = 0; $i + $u['duree'] <= $this->nb; $i++) {
+                    if (HeuresFraiches::rang($i, $i + $u['duree'] - 1, $this->apresMidi) >= 2) {
+                        continue;
+                    }
+                    $type = $this->raison($id, $j, $i)['type'];
+                    $obstacles[$type] = ($obstacles[$type] ?? 0) + 1;
+                }
+            }
+            arsort($obstacles);
+            $liste[] = ['unite' => (string) $id, 'rang' => $rang, 'obstacles' => $obstacles];
+        }
+
+        return $liste;
     }
 
     // ── Placement ──────────────────────────────────────────────
@@ -539,6 +581,9 @@ final class Moteur
                 if ($salle === null) {
                     return null;
                 }
+            } elseif ($m['horsSalle'] ?? false) {
+                // L'EPS sans terrain déclaré : en plein air, sans salle ; jamais dans une salle de classe.
+                $salle = null;
             } elseif ($m['salleHabituelle'] !== null && ! $habituellePrise) {
                 $salle = $this->sallesLibres([(int) $m['salleHabituelle']], $j, $i, $u['duree'], $semaines, $prises);
                 if ($salle === null) {
@@ -793,7 +838,7 @@ final class Moteur
         return $etat;
     }
 
-    // ── Coût (règles de confort C1 à C8) ───────────────────────
+    // ── Coût (règles de confort C1 à C9) ───────────────────────
 
     private function calculerCouts(): void
     {
@@ -871,13 +916,15 @@ final class Moteur
         return $cout;
     }
 
-    /** @return array{cout: float, trous: int, deux_fois: int, longues: int, preferences: int, deplaces: int} */
+    /** @return array{cout: float, trous: int, deux_fois: int, longues: int, preferences: int, deplaces: int, hors_frais: int} */
     private function detailClasse(int $c): array
     {
         $w = $this->p['poids'];
         $cases = [];
         $joursParCle = [];
         $preferences = 0;
+        $frais = 0;
+        $horsFrais = 0;
         $coefficient = 0.0;
         $deplaces = 0;
         foreach ($this->parClasse[$c] ?? [] as $id) {
@@ -902,6 +949,12 @@ final class Moteur
                 'bords' => $this->auBord($place['i'], $finIndice) ? 0 : 1,
                 default => 0,
             };
+            // C9 : heures fraîches (EPS), de la fin d'après-midi (0) au début d'après-midi (3).
+            if (($u['moment'] ?? null) === 'frais') {
+                $rang = HeuresFraiches::rang($place['i'], $finIndice, $this->apresMidi);
+                $frais += $rang;
+                $horsFrais += $rang >= 2 ? 1 : 0;
+            }
             if ((float) $u['coefficient'] >= 3 && $apresMidi) {
                 $coefficient += $u['duree'];
             }
@@ -941,9 +994,9 @@ final class Moteur
             }
         }
         $cout = $w['C1'] * $trous + $w['C2'] * $deuxFois + $w['C3'] * $adjacents * 0.5 + $w['C5'] * $longues
-            + $w['C6'] * $preferences + $w['C7'] * $coefficient * 0.3 + $w['C8'] * $deplaces;
+            + $w['C6'] * $preferences + $w['C7'] * $coefficient * 0.3 + $w['C8'] * $deplaces + ($w['C9'] ?? 0) * $frais / 3;
 
-        return ['cout' => $cout, 'trous' => $trous, 'deux_fois' => $deuxFois, 'longues' => $longues, 'preferences' => $preferences, 'deplaces' => $deplaces];
+        return ['cout' => $cout, 'trous' => $trous, 'deux_fois' => $deuxFois, 'longues' => $longues, 'preferences' => $preferences, 'deplaces' => $deplaces, 'hors_frais' => $horsFrais];
     }
 
     /** @return array{cout: float, trous: int, a_eviter: int, longues: int} */

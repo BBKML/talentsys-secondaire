@@ -23,6 +23,8 @@ use App\Domaine\Comptes\Services\RolesEtPermissions;
 use App\Domaine\Elearning\Modeles\Cours;
 use App\Domaine\Elearning\Modeles\Exercice;
 use App\Domaine\Eleves\Modeles\Bourse;
+use App\Domaine\Eleves\Modeles\BourseEtablissement;
+use App\Domaine\Eleves\Modeles\DemandeDocument;
 use App\Domaine\Eleves\Modeles\DepotPiece;
 use App\Domaine\Eleves\Modeles\DocumentDelivre;
 use App\Domaine\Eleves\Modeles\Eleve;
@@ -226,6 +228,7 @@ class AppServiceProvider extends ServiceProvider
             'piece_requise' => PieceRequise::class,
             'piece_fournie' => PieceFournie::class,
             'depot_piece' => DepotPiece::class,
+            'demande_document' => DemandeDocument::class,
             'role_classe' => RoleClasse::class,
             'role_eleve' => RoleEleve::class,
             'membre_coges' => MembreCoges::class,
@@ -251,6 +254,7 @@ class AppServiceProvider extends ServiceProvider
             'contrat' => Contrat::class,
             'bulletin_paie' => BulletinPaie::class,
             'bourse' => Bourse::class,
+            'bourse_etablissement' => BourseEtablissement::class,
             'parcours_anterieur' => ParcoursAnterieur::class,
             'mouvement_classe' => MouvementClasse::class,
             'document_delivre' => DocumentDelivre::class,

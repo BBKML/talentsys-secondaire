@@ -461,6 +461,25 @@ class PreparationGenerationTest extends EvaluationsTestCase
         Livewire::test(Grille::class)->set('vue', 'generation')->assertSet('vue', 'enseignant')->assertDontSee('Génération automatique');
     }
 
+    /**
+     * « Corriger » des créneaux : la préparation est dans Calcul, lui-même dans la grille. Le bouton
+     * prévient la grille par un événement ; `$parent.$set('vue', …)` visait Calcul, qui n'a pas de
+     * `vue` (PublicPropertyNotFoundException du 22/12/2026).
+     */
+    public function test_corriger_les_creneaux_depuis_la_preparation_ouvre_l_onglet_creneaux(): void
+    {
+        $this->connecter($this->censeur, $this->entite);
+        Creneau::query()->delete();
+        Livewire::test(EcranPreparation::class)->assertSee('Aucun créneau horaire')
+            ->assertSeeHtml("wire:click=\"\$dispatch('afficher-vue', { vue: 'creneaux' })\"")->assertDontSeeHtml('$parent');
+        Livewire::test(Grille::class)->set('vue', 'generation')
+            ->dispatch('afficher-vue', vue: 'creneaux')->assertSet('vue', 'creneaux')
+            ->dispatch('afficher-vue', vue: 'inconnue')->assertSet('vue', 'creneaux');
+
+        $this->connecter($this->professeur, $this->entite);
+        Livewire::test(Grille::class)->dispatch('afficher-vue', vue: 'creneaux')->assertSet('vue', 'enseignant');
+    }
+
     public function test_ca_edt_21_une_action_de_preparation_par_la_vraie_requete(): void
     {
         $this->reponse($this->censeur, 'reglerRythme', [$this->sixieme2->id, 'matin'])->assertOk();

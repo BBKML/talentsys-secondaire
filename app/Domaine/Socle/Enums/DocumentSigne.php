@@ -16,6 +16,7 @@ enum DocumentSigne: string
     case CarnetCorrespondance = 'carnet_correspondance';
     case FicheInscription = 'fiche_inscription';
     case Bulletin = 'bulletin';
+    case EmploiDuTemps = 'emploi_du_temps';
     case ListeCandidats = 'liste_candidats';
     case ConvocationDiscipline = 'convocation_discipline';
     case LettreSanction = 'lettre_sanction';
@@ -35,6 +36,7 @@ enum DocumentSigne: string
             self::CarnetCorrespondance => 'Carnet de correspondance',
             self::FicheInscription => 'Fiche d’inscription (côté secrétariat)',
             self::Bulletin => 'Bulletin de notes (chef d’établissement)',
+            self::EmploiDuTemps => 'Emploi du temps publié (le censeur)',
             self::ListeCandidats => 'Liste des candidats aux examens',
             self::ConvocationDiscipline => 'Convocation au conseil de discipline',
             self::LettreSanction => 'Lettre de sanction aux parents',

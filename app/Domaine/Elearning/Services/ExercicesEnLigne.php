@@ -6,11 +6,13 @@ use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Elearning\Modeles\Choix;
 use App\Domaine\Elearning\Modeles\Correction;
 use App\Domaine\Elearning\Modeles\Cours;
+use App\Domaine\Elearning\Modeles\Critere;
 use App\Domaine\Elearning\Modeles\Exercice;
 use App\Domaine\Elearning\Modeles\FichierRendu;
 use App\Domaine\Elearning\Modeles\Question;
 use App\Domaine\Elearning\Modeles\Reponse;
 use App\Domaine\Elearning\Modeles\Tentative;
+use App\Domaine\Elearning\Support\ReponseCourte;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Evaluations\Modeles\Evaluation;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
@@ -55,6 +57,12 @@ final class ExercicesEnLigne
     /** Barème d'une question : plus de 0 et 100 points au plus. */
     public const POINTS_MAXIMUM = '100';
 
+    /** Critères de la grille de correction d'une rédaction ou d'une copie (lot 3 du 23/12/2026). */
+    public const CRITERES_MAXIMUM = 10;
+
+    /** Mots à repérer d'un critère, séparés par des virgules. */
+    public const MOTS_MAXIMUM = 10;
+
     /** Longueur maximale d'une réponse, par type de question. */
     public const LONGUEURS = [Question::COURTE => 255, Question::NOMBRE => 50, Question::REDACTION => 10000, Question::COPIE => 2000];
 
@@ -66,11 +74,12 @@ final class ExercicesEnLigne
     /**
      * Crée ou modifie un exercice. Après le premier essai d'un élève, ses questions ne changent plus.
      *
-     * @param  array<string, mixed>  $donnees  groupe, classes, cours_id, nature, titre, consigne, essais, date_limite,
+     * @param  array<string, mixed>  $donnees  groupe, classes, chapitre_id (leçon), cours_id, nature, titre, consigne, essais, date_limite,
      *                                         ouvre_le (« 2027-01-20T15:00 ») et duree en minutes pour une interrogation,
      *                                         questions (liste de {type, enonce, explication, points, tolerance,
      *                                         choix: liste de {libelle, correct}, acceptees: liste de textes,
-     *                                         valeur, image_de: identifiant de la question dont on garde l'image})
+     *                                         valeur, image_de: identifiant de la question dont on garde l'image,
+     *                                         criteres: liste de {libelle, points, mots} pour une rédaction ou une copie})
      * @param  array<int|string, mixed>  $images  rang de la question => nouvelle image (UploadedFile)
      */
     public function enregistrer(?Exercice $exercice, array $donnees, User $auteur, array $images = []): Exercice
@@ -99,12 +108,34 @@ final class ExercicesEnLigne
             ->where('niveau_id', $choix['niveau_id'])->whereKey($coursId)->exists()) {
             throw new RegleMetierException('Ce cours n’est pas de cette matière et de ce niveau.');
         }
+        // La leçon de la progression (présentation du 23/12/2026) : celle choisie, sinon celle du cours accompagné.
+        $chapitreId = $this->cours->leconVerifiee($annee, $choix, $donnees['chapitre_id'] ?? null)?->id;
+        $leconDuCours = $coursId !== null ? Cours::query()->whereKey($coursId)->value('chapitre_id') : null;
+        if ($chapitreId !== null && $coursId !== null && (int) $leconDuCours !== $chapitreId) {
+            $coursId = null;
+        }
+        $chapitreId ??= $leconDuCours !== null ? (int) $leconDuCours : null;
+        // Un devoir (23/12/2026) porte sur plusieurs cours, d'une ou de plusieurs leçons : il est rangé dans
+        // l'onglet « Devoirs », pas sous un cours ni dans une leçon.
+        $couverts = $nature === Exercice::DEVOIR ? $this->coursCouverts($annee, $choix, $donnees['cours_couverts'] ?? []) : [];
+        if ($nature === Exercice::DEVOIR) {
+            [$coursId, $chapitreId] = [null, null];
+        }
         $actuelles = $exercice === null ? new Collection : $exercice->questions()->with('choix')->get();
         $verrouille = $exercice !== null && $exercice->tentatives()->exists();
         if ($verrouille && $exercice->nature !== $nature) {
             throw new RegleMetierException('Des élèves ont déjà rendu leur copie : la nature de l’épreuve ne change plus.');
         }
         $questions = $this->questions($donnees['questions'] ?? [], $images, $actuelles);
+        // La grille de correction (lot 3 du 23/12/2026) reste modifiable après un essai : elle aide à corriger
+        // et ne change aucun point déjà donné. Elle doit alors faire le barème de la question, qui est fixé.
+        foreach ($verrouille ? $questions : [] as $rang => $question) {
+            $actuelle = $actuelles->values()->get($rang);
+            if ($question['criteres'] !== [] && $actuelle !== null && $actuelle->type === $question['type'] && bccomp($question['points'], $actuelle->points, 2) !== 0) {
+                throw new RegleMetierException('Question '.($rang + 1).' : la grille fait '.self::points($question['points']).' point'.(bccomp($question['points'], '1', 2) > 0 ? 's' : '')
+                    .', le barème de la question '.self::points($actuelle->points).' ; il ne change plus, des élèves ont répondu. Ajustez les points des critères.');
+            }
+        }
         // Après un essai, questions, réponses, barème et images restent ceux que les élèves ont eus (leurs
         // notes en dépendent) ; seules les explications, qui ne changent aucune note, se corrigent encore.
         if ($verrouille && $this->empreinte($questions) !== $this->empreinte($this->questionsActuelles($actuelles))) {
@@ -119,9 +150,9 @@ final class ExercicesEnLigne
                     $stockees[$rang] = FichierLisible::stockerPieceDeQuestion($question['image'], 'elearning/'.$entiteId.'/questions');
                 }
             }
-            [$exercice, $aEffacer] = DB::transaction(function () use ($exercice, $annee, $choix, $nature, $titre, $consigne, $essais, $ouvreLe, $duree, $limite, $coursId, $questions, $verrouille, $auteur, $entiteId, $stockees, $actuelles) {
+            [$exercice, $aEffacer] = DB::transaction(function () use ($exercice, $annee, $choix, $nature, $titre, $consigne, $essais, $ouvreLe, $duree, $limite, $coursId, $chapitreId, $couverts, $questions, $verrouille, $auteur, $entiteId, $stockees, $actuelles) {
                 $valeurs = [
-                    'matiere_id' => $choix['matiere_id'], 'niveau_id' => $choix['niveau_id'], 'cours_id' => $coursId, 'nature' => $nature,
+                    'matiere_id' => $choix['matiere_id'], 'niveau_id' => $choix['niveau_id'], 'cours_id' => $coursId, 'chapitre_id' => $chapitreId, 'nature' => $nature,
                     'titre' => $titre, 'consigne' => $consigne, 'essais' => $essais, 'ouvre_le' => $ouvreLe, 'duree' => $duree, 'date_limite' => $limite,
                 ];
                 if ($exercice === null) {
@@ -133,12 +164,14 @@ final class ExercicesEnLigne
                     $exercice->update($valeurs + ['modifie_par' => $auteur->id]);
                 }
                 $exercice->classes()->sync($choix['classes']);
+                $exercice->coursCouverts()->sync($couverts);
                 $aEffacer = [];
                 if (! $verrouille) {
                     $aEffacer = $this->remplacerQuestions($exercice, $questions, $stockees, $actuelles);
                 } else {
                     foreach ($actuelles->values() as $rang => $question) {
                         $question->update(['explication' => $questions[$rang]['explication']]);
+                        $this->synchroniserGrille($question, $questions[$rang]['criteres']);
                     }
                 }
 
@@ -156,6 +189,27 @@ final class ExercicesEnLigne
         }
 
         return $exercice;
+    }
+
+    /**
+     * Les cours sur lesquels porte un devoir : de sa matière et de son niveau, cette année ; 30 au plus.
+     *
+     * @param  array{matiere_id: int, niveau_id: int}  $choix
+     * @return list<int>
+     */
+    private function coursCouverts(AnneeScolaire $annee, array $choix, mixed $saisis): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', is_array($saisis) ? $saisis : []), fn (int $id) => $id > 0)));
+        if (count($ids) > 30) {
+            throw new RegleMetierException('Un devoir porte sur 30 cours au plus.');
+        }
+        $trouves = Cours::query()->where('annee_scolaire_id', $annee->id)->where('matiere_id', $choix['matiere_id'])
+            ->where('niveau_id', $choix['niveau_id'])->whereKey($ids)->count();
+        if ($trouves !== count($ids)) {
+            throw new RegleMetierException('Un cours choisi n’est pas de cette matière et de ce niveau.');
+        }
+
+        return $ids;
     }
 
     /** Met l'exercice sur le portail des classes choisies (ou l'y remet après un retrait). */
@@ -240,7 +294,7 @@ final class ExercicesEnLigne
      */
     public function pourEleve(Inscription $inscription): array
     {
-        $exercices = $this->deLaClasse($inscription)->with('matiere')->withCount('questions')->orderByDesc('publie_le')->get();
+        $exercices = $this->deLaClasse($inscription)->with(['matiere', 'coursCouverts'])->withCount('questions')->orderByDesc('publie_le')->get();
         $tentatives = Tentative::query()->whereIn('exercice_id', $exercices->pluck('id'))->where('eleve_id', $inscription->eleve_id)->get()->groupBy('exercice_id');
 
         return $exercices->map(function (Exercice $exercice) use ($tentatives) {
@@ -423,7 +477,8 @@ final class ExercicesEnLigne
                     default => 'Vous avez utilisé vos '.$verrou->essais.' essais.',
                 });
             }
-            $obtenus = $questions->mapWithKeys(fn (Question $q) => [$q->id => $this->pointsAutomatiques($q, $saisies[$q->id])])->all();
+            $accepteesApres = $this->accepteesParLEnseignant($questions);
+            $obtenus = $questions->mapWithKeys(fn (Question $q) => [$q->id => $this->pointsAutomatiques($q, $saisies[$q->id], $accepteesApres[$q->id] ?? [])])->all();
             $tentative = Tentative::query()->create([
                 'entite_id' => $exercice->entite_id, 'exercice_id' => $exercice->id, 'eleve_id' => $inscription->eleve_id,
                 'inscription_id' => $inscription->id, 'numero' => $faits + 1, 'total' => $questions->count(), 'fait_par' => $faitPar->id,
@@ -449,12 +504,15 @@ final class ExercicesEnLigne
     /**
      * L'enseignant corrige une copie : les points d'une rédaction (ou d'une réponse écrite qu'il juge
      * autrement que la plateforme) et un commentaire par question. La note se calcule quand toutes les
-     * rédactions ont leurs points ; une case laissée vide reste à corriger.
+     * rédactions ont leurs points ; une case laissée vide reste à corriger. Lot 3 du 23/12/2026 : les
+     * critères cochés dans la grille d'une question sont gardés (l'élève les voit) ; sans points écrits,
+     * la question reçoit leur somme.
      *
      * @param  array<int|string, mixed>  $points  identifiant de question => points donnés
      * @param  array<int|string, mixed>  $commentaires  identifiant de question => commentaire
+     * @param  array<int|string, mixed>  $atteints  identifiant de question => critères cochés (identifiants)
      */
-    public function corriger(Tentative $tentative, array $points, array $commentaires, User $auteur): Tentative
+    public function corriger(Tentative $tentative, array $points, array $commentaires, User $auteur, array $atteints = []): Tentative
     {
         $tentative->loadMissing(['exercice', 'inscription.classe']);
         $exercice = $tentative->exercice;
@@ -467,17 +525,23 @@ final class ExercicesEnLigne
             throw new RegleMetierException('Les notes de la '.$tentative->inscription->classe->nom.' sont déjà dans le cahier de notes : changez cette note dans Notes.');
         }
 
-        return DB::transaction(function () use ($tentative, $exercice, $points, $commentaires, $auteur) {
+        return DB::transaction(function () use ($tentative, $exercice, $points, $commentaires, $auteur, $atteints) {
             $tentative = Tentative::query()->lockForUpdate()->findOrFail($tentative->id);
-            $questions = $exercice->questions()->with('choix')->get();
-            $corrections = Correction::query()->where('tentative_id', $tentative->id)->get()->keyBy('question_id');
+            $questions = $exercice->questions()->with(['choix', 'criteres'])->get();
+            $corrections = Correction::query()->where('tentative_id', $tentative->id)->with('criteresAtteints')->get()->keyBy('question_id');
             $maintenant = CarbonImmutable::now();
             $obtenus = [];
             foreach ($questions->values() as $rang => $question) {
                 $correction = $corrections->get($question->id) ?? new Correction(['tentative_id' => $tentative->id, 'question_id' => $question->id]);
                 $nouveaux = $correction->points;
+                // Critères cochés : seulement ceux de la grille de cette question.
+                $coches = $question->criteres->isNotEmpty() && array_key_exists($question->id, $atteints)
+                    ? $question->criteres->whereIn('id', array_map('intval', (array) $atteints[$question->id]))->values() : null;
                 if ($question->ecrite() && array_key_exists($question->id, $points)) {
                     $saisi = trim((string) $points[$question->id]);
+                    if ($saisi === '' && $coches !== null && $coches->isNotEmpty()) {
+                        $saisi = $coches->reduce(fn (string $somme, Critere $critere) => bcadd($somme, $critere->points, 2), '0');
+                    }
                     $nouveaux = $saisi === '' ? ($question->automatique() ? $correction->points : null) : $this->pointsDonnes($saisi, $question, $rang + 1);
                 }
                 $commentaire = trim((string) ($commentaires[$question->id] ?? $correction->commentaire ?? '')) ?: null;
@@ -487,6 +551,9 @@ final class ExercicesEnLigne
                 if (! $correction->exists || $nouveaux !== $correction->points || $commentaire !== $correction->commentaire) {
                     $correction->fill(['points' => $nouveaux, 'commentaire' => $commentaire, 'corrige_par' => $auteur->id,
                         'corrige_le' => $nouveaux !== null ? $maintenant : null])->save();
+                }
+                if ($coches !== null) {
+                    $correction->criteresAtteints()->sync($coches->pluck('id')->all());
                 }
                 $obtenus[$question->id] = $nouveaux;
             }
@@ -558,12 +625,15 @@ final class ExercicesEnLigne
 
     /**
      * Correction d'un essai, question par question : réponse donnée, points obtenus (null : à corriger
-     * par l'enseignant), commentaire et état (juste, partiel, faux, attente).
+     * par l'enseignant), commentaire et état (juste, partiel, faux, attente). Lot 3 du 23/12/2026 : la
+     * grille de correction de la question, chaque critère coché ou non.
      *
-     * @return list<array{question: Question, cochees: list<int>, texte: ?string, points: ?string, commentaire: ?string, etat: string, juste: bool, fichiers: Collection<int, FichierRendu>}>
+     * @return list<array{question: Question, cochees: list<int>, texte: ?string, points: ?string, commentaire: ?string, etat: string, juste: bool, fichiers: Collection<int, FichierRendu>, criteres: list<array{critere: Critere, atteint: bool}>}>
      */
     public function correction(Exercice $exercice, Tentative $tentative): array
     {
+        $exercice->loadMissing('questions.criteres');
+        $tentative->loadMissing('corrections.criteresAtteints');
         $parQuestion = $tentative->reponses->groupBy('question_id');
         $corrections = $tentative->corrections->keyBy('question_id');
 
@@ -578,9 +648,12 @@ final class ExercicesEnLigne
                 default => 'faux',
             };
 
+            $atteints = $correction !== null ? $correction->criteresAtteints->pluck('id')->all() : [];
+
             return ['question' => $question, 'cochees' => $cochees, 'texte' => $correction?->texte, 'points' => $points,
                 'commentaire' => $correction?->commentaire, 'etat' => $etat, 'juste' => $etat === 'juste',
-                'fichiers' => $correction !== null ? $correction->fichiers : new Collection];
+                'fichiers' => $correction !== null ? $correction->fichiers : new Collection,
+                'criteres' => $question->criteres->map(fn (Critere $critere) => ['critere' => $critere, 'atteint' => in_array($critere->id, $atteints, true)])->values()->all()];
         })->values()->all();
     }
 
@@ -666,20 +739,62 @@ final class ExercicesEnLigne
     }
 
     /**
-     * Points donnés par la plateforme ; null pour une rédaction (l'enseignant la corrige).
+     * Points donnés par la plateforme ; null pour une rédaction (l'enseignant la corrige). Une réponse
+     * courte est juste d'après ses réponses attendues et ses réglages (ReponseCourte), ou si l'enseignant
+     * a déjà accepté la même réponse chez un autre élève (« Réponses à valider », lot 2 du 23/12/2026).
      *
      * @param  array{choix: list<int>, texte: ?string}  $saisie
+     * @param  list<string>  $accepteesApres  formes comparables des réponses acceptées par l'enseignant
      */
-    private function pointsAutomatiques(Question $question, array $saisie): ?string
+    private function pointsAutomatiques(Question $question, array $saisie, array $accepteesApres = []): ?string
     {
         $juste = match ($question->type) {
             Question::CHOIX => $saisie['choix'] === $question->bonnesReponses(),
-            Question::COURTE => in_array(self::normaliser((string) $saisie['texte']), array_map(self::normaliser(...), $question->reponsesAttendues()), true),
+            Question::COURTE => ReponseCourte::juste((string) $saisie['texte'], $question)
+                || in_array(ReponseCourte::cle((string) $saisie['texte'], (bool) $question->petits_mots_ignores), $accepteesApres, true),
             Question::NOMBRE => $this->nombreJuste((string) $saisie['texte'], $question),
             default => null,
         };
 
         return $juste === null ? null : ($juste ? $question->points : '0.00');
+    }
+
+    /**
+     * Réponses courtes que l'enseignant a acceptées après coup : celles d'une copie qu'il a corrigée avec
+     * tous les points, sous leur forme comparable.
+     *
+     * @param  Collection<int, Question>  $questions
+     * @return array<int, list<string>> identifiant de question => formes comparables
+     */
+    private function accepteesParLEnseignant(Collection $questions): array
+    {
+        $courtes = $questions->where('type', Question::COURTE)->keyBy('id');
+        if ($courtes->isEmpty()) {
+            return [];
+        }
+        $acceptees = [];
+        Correction::query()->whereIn('question_id', $courtes->keys())->whereNotNull('corrige_par')->whereNotNull('texte')
+            ->get(['question_id', 'texte', 'points'])
+            ->each(function (Correction $correction) use ($courtes, &$acceptees) {
+                $question = $courtes->get($correction->question_id);
+                if ($question !== null && $correction->points !== null && bccomp($correction->points, $question->points, 2) >= 0) {
+                    $acceptees[$question->id][] = ReponseCourte::cle((string) $correction->texte, (bool) $question->petits_mots_ignores);
+                }
+            });
+
+        return array_map(fn (array $cles) => array_values(array_unique($cles)), $acceptees);
+    }
+
+    /**
+     * Recalcule points, note et date de correction d'un essai d'après les points de ses questions (après
+     * une validation de réponses regroupées : ReponsesAValider).
+     */
+    public function recompter(Tentative $tentative): void
+    {
+        $questions = Question::query()->where('exercice_id', $tentative->exercice_id)->orderBy('ordre')->get();
+        $obtenus = Correction::query()->where('tentative_id', $tentative->id)->pluck('points', 'question_id')
+            ->map(fn ($points) => $points === null ? null : (string) $points)->all();
+        $tentative->update($this->bilan($questions, $obtenus));
     }
 
     private function nombreJuste(string $texte, Question $question): bool
@@ -729,7 +844,7 @@ final class ExercicesEnLigne
      *
      * @param  array<int|string, mixed>  $images
      * @param  Collection<int, Question>  $actuelles
-     * @return list<array{type: string, enonce: string, explication: ?string, points: string, tolerance: ?string, choix: list<array{libelle: string, correct: bool}>, image: UploadedFile|int|null}>
+     * @return list<array{type: string, enonce: string, explication: ?string, points: string, tolerance: ?string, petits_mots_ignores: bool, faute_acceptee: bool, mots_cles: bool, choix: list<array{libelle: string, correct: bool}>, image: UploadedFile|int|null, criteres: list<array{id: ?int, libelle: string, points: string, mots: ?string}>}>
      */
     private function questions(mixed $saisies, array $images, Collection $actuelles): array
     {
@@ -754,22 +869,36 @@ final class ExercicesEnLigne
                 throw new RegleMetierException("Question $numero : ".($type === Question::REDACTION ? 'le corrigé est trop long' : 'l’explication est trop longue').' (2 000 caractères au plus).');
             }
             $tolerance = null;
+            // Réglages d'une réponse courte (lot 2 du 23/12/2026) ; sans objet pour les autres types.
+            $reglages = ['petits_mots_ignores' => false, 'faute_acceptee' => false, 'mots_cles' => false];
+            if ($type === Question::COURTE) {
+                $reglages = ['petits_mots_ignores' => filter_var($saisie['petits_mots'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                    'faute_acceptee' => filter_var($saisie['faute'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                    'mots_cles' => filter_var($saisie['mots_cles'] ?? false, FILTER_VALIDATE_BOOLEAN)];
+            }
             $choix = match ($type) {
                 Question::CHOIX => $this->choixProposes($saisie['choix'] ?? null, $numero),
-                Question::COURTE => $this->reponsesAcceptees($saisie['acceptees'] ?? null, $numero),
+                Question::COURTE => $this->reponsesAcceptees($saisie['acceptees'] ?? null, $numero, $reglages['mots_cles']),
                 Question::NOMBRE => $this->valeurAttendue($saisie['valeur'] ?? null, $numero),
                 default => [],
             };
             if ($type === Question::NOMBRE) {
                 $tolerance = $this->tolerance($saisie['tolerance'] ?? null, $numero);
             }
+            // Grille de correction d'une rédaction ou d'une copie : le barème est alors la somme des critères.
+            $criteres = in_array($type, [Question::REDACTION, Question::COPIE], true) ? $this->grille($saisie['criteres'] ?? null, $numero) : [];
+            $points = $criteres === [] ? $this->bareme($saisie['points'] ?? null, $numero)
+                : array_reduce($criteres, fn (string $somme, array $critere) => bcadd($somme, $critere['points'], 2), '0');
+            if (bccomp($points, self::POINTS_MAXIMUM, 2) > 0) {
+                throw new RegleMetierException("Question $numero : la grille fait plus de 100 points ; réduisez les points des critères.");
+            }
             $image = $images[$rang] ?? null;
             if (! $image instanceof UploadedFile) {
                 $garde = (int) ($saisie['image_de'] ?? 0);
                 $image = $garde > 0 && $actuelles->contains(fn (Question $q) => $q->id === $garde && $q->image_chemin !== null) ? $garde : null;
             }
-            $questions[] = ['type' => $type, 'enonce' => $enonce, 'explication' => $explication, 'points' => $this->bareme($saisie['points'] ?? null, $numero),
-                'tolerance' => $tolerance, 'choix' => $choix, 'image' => $image];
+            $questions[] = ['type' => $type, 'enonce' => $enonce, 'explication' => $explication, 'points' => $points,
+                'tolerance' => $tolerance] + $reglages + ['choix' => $choix, 'image' => $image, 'criteres' => $criteres];
         }
         if ($questions === []) {
             throw new RegleMetierException('Ajoutez au moins une question.');
@@ -806,7 +935,7 @@ final class ExercicesEnLigne
     }
 
     /** @return list<array{libelle: string, correct: bool}> */
-    private function reponsesAcceptees(mixed $saisies, int $numero): array
+    private function reponsesAcceptees(mixed $saisies, int $numero, bool $motsCles = false): array
     {
         $acceptees = [];
         foreach (array_values(is_array($saisies) ? $saisies : []) as $saisie) {
@@ -815,12 +944,14 @@ final class ExercicesEnLigne
                 continue;
             }
             if (mb_strlen($libelle) > 255) {
-                throw new RegleMetierException("Question $numero : une réponse acceptée est trop longue (255 caractères au plus).");
+                throw new RegleMetierException("Question $numero : ".($motsCles ? 'un mot-clé est trop long' : 'une réponse acceptée est trop longue').' (255 caractères au plus).');
             }
             $acceptees[self::normaliser($libelle)] ??= ['libelle' => $libelle, 'correct' => true];
         }
         if ($acceptees === [] || count($acceptees) > self::ACCEPTEES_MAXIMUM) {
-            throw new RegleMetierException("Question $numero : écrivez la réponse attendue (et, si vous voulez, jusqu’à 5 autres façons de l’écrire).");
+            throw new RegleMetierException($motsCles
+                ? "Question $numero : écrivez de 1 à ".self::ACCEPTEES_MAXIMUM.' mots-clés que la réponse doit contenir.'
+                : "Question $numero : écrivez la réponse attendue (et, si vous voulez, jusqu’à 5 autres façons de l’écrire).");
         }
 
         return array_values($acceptees);
@@ -866,26 +997,112 @@ final class ExercicesEnLigne
     }
 
     /**
-     * Ce qui fixe la note d'une question (tout sauf l'explication), pour comparer deux versions.
+     * Grille de correction d'une rédaction ou d'une copie (lot 3 du 23/12/2026) : des critères notés, chacun
+     * avec ses mots à repérer (facultatifs). Une ligne laissée vide ne compte pas. L'identifiant d'un critère
+     * déjà enregistré le garde (et ses cases cochées) ; il est revérifié à l'enregistrement.
      *
-     * @param  list<array{type: string, enonce: string, explication: ?string, points: string, tolerance: ?string, choix: list<array{libelle: string, correct: bool}>, image: UploadedFile|int|null}>  $questions
+     * @return list<array{id: ?int, libelle: string, points: string, mots: ?string}>
+     */
+    private function grille(mixed $saisies, int $numero): array
+    {
+        $criteres = [];
+        foreach (array_values(is_array($saisies) ? $saisies : []) as $saisie) {
+            $saisie = is_array($saisie) ? $saisie : [];
+            $libelle = trim((string) ($saisie['libelle'] ?? ''));
+            $points = str_replace([',', ' '], ['.', ''], trim((string) ($saisie['points'] ?? '')));
+            $mots = $this->motsAReperer($saisie['mots'] ?? '', $numero);
+            if ($libelle === '' && $points === '' && $mots === null) {
+                continue;
+            }
+            if ($libelle === '' || mb_strlen($libelle) > 160) {
+                throw new RegleMetierException("Question $numero : nommez chaque critère de la grille, par exemple « Idée principale » (160 caractères au plus).");
+            }
+            if (preg_match('/^\d{1,3}(\.\d{1,2})?$/', $points) !== 1 || bccomp($points, '0', 2) <= 0 || bccomp($points, self::POINTS_MAXIMUM, 2) > 0) {
+                throw new RegleMetierException("Question $numero : donnez les points du critère « $libelle », plus de 0 (par exemple 2 ou 0,5).");
+            }
+            $criteres[] = ['id' => (int) ($saisie['id'] ?? 0) ?: null, 'libelle' => $libelle, 'points' => bcadd($points, '0', 2), 'mots' => $mots];
+        }
+        if (count($criteres) > self::CRITERES_MAXIMUM) {
+            throw new RegleMetierException("Question $numero : la grille a ".self::CRITERES_MAXIMUM.' critères au plus.');
+        }
+
+        return $criteres;
+    }
+
+    /** Mots à repérer d'un critère, séparés par des virgules, sans doublon ; null si aucun. */
+    private function motsAReperer(mixed $saisie, int $numero): ?string
+    {
+        $mots = [];
+        foreach (explode(',', (string) $saisie) as $mot) {
+            $mot = trim((string) preg_replace('/\s+/u', ' ', $mot));
+            if ($mot === '') {
+                continue;
+            }
+            if (mb_strlen($mot) > 60) {
+                throw new RegleMetierException("Question $numero : un mot à repérer tient en 60 caractères ; séparez les mots par des virgules.");
+            }
+            $mots[self::normaliser($mot)] ??= $mot;
+        }
+        if (count($mots) > self::MOTS_MAXIMUM) {
+            throw new RegleMetierException("Question $numero : ".self::MOTS_MAXIMUM.' mots à repérer au plus par critère.');
+        }
+        $texte = implode(', ', $mots);
+        if (mb_strlen($texte) > 300) {
+            throw new RegleMetierException("Question $numero : les mots à repérer d’un critère tiennent en 300 caractères.");
+        }
+
+        return $texte === '' ? null : $texte;
+    }
+
+    /**
+     * Enregistre la grille d'une question dans l'ordre donné. Un critère reconnu à son identifiant (de cette
+     * question) est mis à jour et garde ses cases cochées dans les copies déjà corrigées ; un critère
+     * retiré les perd (les points donnés restent).
+     *
+     * @param  list<array{id: ?int, libelle: string, points: string, mots: ?string}>  $criteres
+     */
+    private function synchroniserGrille(Question $question, array $criteres): void
+    {
+        $actuels = $question->criteres()->get()->keyBy('id');
+        $gardes = [];
+        foreach ($criteres as $rang => $critere) {
+            $valeurs = ['ordre' => $rang + 1, 'libelle' => $critere['libelle'], 'points' => $critere['points'], 'mots' => $critere['mots']];
+            $existant = $critere['id'] !== null && ! in_array($critere['id'], $gardes, true) ? $actuels->get($critere['id']) : null;
+            if ($existant !== null) {
+                $existant->update($valeurs);
+                $gardes[] = $existant->id;
+            } else {
+                $question->criteres()->create($valeurs);
+            }
+        }
+        $retires = $actuels->keys()->diff($gardes);
+        if ($retires->isNotEmpty()) {
+            Critere::query()->whereIn('id', $retires->all())->delete();
+        }
+    }
+
+    /**
+     * Ce qui fixe la note d'une question (tout sauf l'explication et la grille de correction), pour comparer deux versions.
+     *
+     * @param  list<array{type: string, enonce: string, explication: ?string, points: string, tolerance: ?string, petits_mots_ignores: bool, faute_acceptee: bool, mots_cles: bool, choix: list<array{libelle: string, correct: bool}>, image: UploadedFile|int|null, criteres: list<array{id: ?int, libelle: string, points: string, mots: ?string}>}>  $questions
      * @return list<array<string, mixed>>
      */
     private function empreinte(array $questions): array
     {
-        return array_map(fn (array $q) => ['explication' => null, 'image' => $q['image'] instanceof UploadedFile ? 'nouvelle' : $q['image']] + $q, $questions);
+        return array_map(fn (array $q) => ['explication' => null, 'criteres' => null, 'image' => $q['image'] instanceof UploadedFile ? 'nouvelle' : $q['image']] + $q, $questions);
     }
 
     /**
      * @param  Collection<int, Question>  $actuelles
-     * @return list<array{type: string, enonce: string, explication: ?string, points: string, tolerance: ?string, choix: list<array{libelle: string, correct: bool}>, image: int|null}>
+     * @return list<array{type: string, enonce: string, explication: ?string, points: string, tolerance: ?string, petits_mots_ignores: bool, faute_acceptee: bool, mots_cles: bool, choix: list<array{libelle: string, correct: bool}>, image: int|null, criteres: list<array{id: ?int, libelle: string, points: string, mots: ?string}>}>
      */
     private function questionsActuelles(Collection $actuelles): array
     {
         return $actuelles->map(fn (Question $q) => [
             'type' => $q->type, 'enonce' => $q->enonce, 'explication' => $q->explication, 'points' => $q->points, 'tolerance' => $q->tolerance,
+            'petits_mots_ignores' => (bool) $q->petits_mots_ignores, 'faute_acceptee' => (bool) $q->faute_acceptee, 'mots_cles' => (bool) $q->mots_cles,
             'choix' => $q->choix->map(fn ($c) => ['libelle' => $c->libelle, 'correct' => (bool) $c->correct])->values()->all(),
-            'image' => $q->image_chemin !== null ? $q->id : null,
+            'image' => $q->image_chemin !== null ? $q->id : null, 'criteres' => [],
         ])->values()->all();
     }
 
@@ -893,7 +1110,7 @@ final class ExercicesEnLigne
      * Remplace les questions (aucun essai encore : rien ne pointe vers elles). Renvoie les images des
      * anciennes questions qui ne servent plus, à effacer après l'enregistrement.
      *
-     * @param  list<array{type: string, enonce: string, explication: ?string, points: string, tolerance: ?string, choix: list<array{libelle: string, correct: bool}>, image: UploadedFile|int|null}>  $questions
+     * @param  list<array{type: string, enonce: string, explication: ?string, points: string, tolerance: ?string, petits_mots_ignores: bool, faute_acceptee: bool, mots_cles: bool, choix: list<array{libelle: string, correct: bool}>, image: UploadedFile|int|null, criteres: list<array{id: ?int, libelle: string, points: string, mots: ?string}>}>  $questions
      * @param  array<int, array{fichier_chemin: string, fichier_nom: string, fichier_taille: int, fichier_type: string}>  $stockees
      * @param  Collection<int, Question>  $actuelles
      * @return list<string>
@@ -902,6 +1119,7 @@ final class ExercicesEnLigne
     {
         $anciennes = $actuelles->keyBy('id');
         DB::table('elearning_choix')->whereIn('question_id', $anciennes->keys())->delete();
+        Critere::query()->whereIn('question_id', $anciennes->keys())->delete();
         Question::query()->whereIn('id', $anciennes->keys())->delete();
         $gardees = [];
         foreach ($questions as $rang => $donnees) {
@@ -914,10 +1132,12 @@ final class ExercicesEnLigne
                 $gardees[] = $source->image_chemin;
             }
             $question = Question::query()->create(['exercice_id' => $exercice->id, 'ordre' => $rang + 1, 'type' => $donnees['type'], 'points' => $donnees['points'],
-                'tolerance' => $donnees['tolerance'], 'enonce' => $donnees['enonce'], 'explication' => $donnees['explication']] + $image);
+                'tolerance' => $donnees['tolerance'], 'petits_mots_ignores' => $donnees['petits_mots_ignores'], 'faute_acceptee' => $donnees['faute_acceptee'],
+                'mots_cles' => $donnees['mots_cles'], 'enonce' => $donnees['enonce'], 'explication' => $donnees['explication']] + $image);
             foreach ($donnees['choix'] as $ordre => $choix) {
                 $question->choix()->create(['ordre' => $ordre + 1, 'libelle' => $choix['libelle'], 'correct' => $choix['correct']]);
             }
+            $this->synchroniserGrille($question, $donnees['criteres']);
         }
 
         return $anciennes->pluck('image_chemin')->filter()->diff($gardees)->values()->all();

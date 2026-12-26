@@ -124,7 +124,7 @@ class Bibliotheque extends Component
     public function ouvrirOuvrage(): void
     {
         abort_unless(app(Catalogue::class)->peutGerer($this->utilisateur()), 403);
-        $this->fiche = $this->ficheDe(null) + ['visibilite' => Ressource::VISIBLE_TOUS, 'categorie' => CategorieRessource::Lecture->value];
+        $this->fiche = ['visibilite' => Ressource::VISIBLE_TOUS, 'categorie' => CategorieRessource::Lecture->value] + $this->ficheDe(null);
         $this->nombre = '1';
         $this->cible = null;
         $this->ouvrir('ouvrage');

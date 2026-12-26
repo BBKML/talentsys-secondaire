@@ -44,10 +44,10 @@
         @if ($lignes->isEmpty())
             <x-ui.etat-vide titre="Aucun solde échu" texte="Les élèves ayant un montant arrivé à échéance apparaîtront ici." />
         @else
-            <form wire:submit="previsualiser">
+            <form wire:submit="previsualiser" data-cases>
                 <div class="overflow-x-auto">
                     <table class="tableau">
-                        <thead><tr><th class="w-px"></th><th>Élève</th><th>Classe</th><th class="text-right">{{ $fraisChoisi ? 'Échu ('.$fraisChoisi->libelle.')' : 'Total échu' }}</th><th class="text-right">0–30 j</th><th class="text-right">31–60 j</th><th class="text-right">&gt; 60 j</th><th>Échéance la plus ancienne</th>@can('impayes.relancer')<th><span class="sr-only">WhatsApp</span></th>@endcan</tr></thead>
+                        <thead><tr><th class="w-px"><x-ui.tout-cocher variante="case" :nombre="$lignes->count()" /></th><th>Élève</th><th>Classe</th><th class="text-right">{{ $fraisChoisi ? 'Échu ('.$fraisChoisi->libelle.')' : 'Total échu' }}</th><th class="text-right">0–30 j</th><th class="text-right">31–60 j</th><th class="text-right">&gt; 60 j</th><th>Échéance la plus ancienne</th>@can('impayes.relancer')<th><span class="sr-only">WhatsApp</span></th>@endcan</tr></thead>
                         <tbody>
                             @foreach ($lignes as $ligne)
                                 @php

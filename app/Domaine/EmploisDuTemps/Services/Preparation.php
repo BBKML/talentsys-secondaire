@@ -34,14 +34,14 @@ final class Preparation
 
     /**
      * Propositions affichées au censeur (§ 5.4), à appliquer ou non : des règles d'organisation,
-     * pas des volumes. Rien n'est présenté comme officiel.
+     * pas des volumes. Rien n'est présenté comme officiel. L'EPS n'en a plus : ses règles sont
+     * fixes (une séance par semaine, heures fraîches, terrain ; décision du 22/12/2026).
      *
-     * @var array<string, array{decoupage: string, type_salle: string, moment_prefere: string|null}>
+     * @var array<string, array{decoupage: string, type_salle: string}>
      */
     public const PROPOSITIONS = [
-        'EPS' => ['decoupage' => 'deux_obligatoires', 'type_salle' => 'terrain_eps', 'moment_prefere' => 'bords'],
-        'SVT' => ['decoupage' => 'deux_possibles', 'type_salle' => 'labo_svt', 'moment_prefere' => null],
-        'PC' => ['decoupage' => 'deux_possibles', 'type_salle' => 'labo_pc', 'moment_prefere' => null],
+        'SVT' => ['decoupage' => 'deux_possibles', 'type_salle' => 'labo_svt'],
+        'PC' => ['decoupage' => 'deux_possibles', 'type_salle' => 'labo_pc'],
     ];
 
     public function reglerSalle(Salle $salle, ?string $type, int $classesSimultanees, User $auteur): void

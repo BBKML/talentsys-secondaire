@@ -11,21 +11,28 @@
     @php
         $taux = \App\Domaine\Socle\Services\TableauGroupe::taux($totaux['encaisse'], $totaux['attendu']);
         $tuiles = [
-            ['Campus', number_format($totaux['campus'], 0, ',', ' '), number_format($totaux['eleves'], 0, ',', ' ').' élèves · '.$totaux['classes'].' classes'],
-            ['Encaissé cette année', \App\Domaine\Socle\Support\Montant::formater($totaux['encaisse']), 'sur '.\App\Domaine\Socle\Support\Montant::formater($totaux['attendu']).' attendus'.($taux !== null ? ' · '.\App\Domaine\Socle\Support\Nombre::pourcentage($taux) : '')],
-            ['Reste à percevoir', \App\Domaine\Socle\Support\Montant::formater($totaux['reste']), 'tous campus'],
-            ['Encaissé ce mois', \App\Domaine\Socle\Support\Montant::formater($totaux['mois']), 'tous campus'],
+            // Code couleur des tableaux de bord (App\View\CodeCouleur, 26/12/2026) : élèves en bleu, argent en corail.
+            ['Campus', number_format($totaux['campus'], 0, ',', ' '), number_format($totaux['eleves'], 0, ',', ' ').' élèves · '.$totaux['classes'].' classes', 'bleu', 'groupe', null],
+            ['Encaissé cette année', \App\Domaine\Socle\Support\Montant::formater($totaux['encaisse']), 'sur '.\App\Domaine\Socle\Support\Montant::formater($totaux['attendu']).' attendus'.($taux !== null ? ' · '.\App\Domaine\Socle\Support\Nombre::pourcentage($taux) : ''), 'corail', 'caisse', $taux],
+            ['Reste à percevoir', \App\Domaine\Socle\Support\Montant::formater($totaux['reste']), 'tous campus', 'corail', 'portefeuille', null],
+            ['Encaissé ce mois', \App\Domaine\Socle\Support\Montant::formater($totaux['mois']), 'tous campus', 'corail', 'calendrier', null],
         ];
         // Le siège et le dernier campus actif ne se désactivent pas (Entites::desactiver le refuse aussi).
         $administrer = auth()->user()?->can('entites.administrer') ?? false;
         // Espace insécable avant « ? » et « : » : ils ne passent pas seuls à la ligne.
         $insecable = "\u{00A0}";
     @endphp
-    <dl class="grid grid-cols-4 overflow-hidden rounded-panneau border border-trait bg-white shadow-pose max-lg:grid-cols-2">
-        @foreach ($tuiles as [$libelle, $valeur, $detail])
-            <div class="flex flex-col gap-1 border-trait px-5 py-4 lg:[&:not(:first-child)]:border-l max-lg:[&:nth-child(even)]:border-l max-lg:[&:nth-child(n+3)]:border-t">
-                <dt class="text-sm text-texte-2">{{ $libelle }}</dt>
-                <dd class="text-chiffre leading-8 font-semibold text-texte tabular-nums">{{ $valeur }}</dd>
+    <dl class="grid grid-cols-4 gap-4 max-lg:grid-cols-2 max-sm:grid-cols-1">
+        @foreach ($tuiles as [$libelle, $valeur, $detail, $teinte, $icone, $jauge])
+            <div class="flex flex-col gap-1 rounded-panneau px-5 py-4 shadow-pose {{ \App\View\CodeCouleur::fond($teinte) }}">
+                <dt class="flex items-start justify-between gap-3 text-sm font-medium text-texte-2">
+                    {{ $libelle }}
+                    <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/80 {{ \App\View\CodeCouleur::encre($teinte) }}" aria-hidden="true"><x-ui.icone :nom="$icone" /></span>
+                </dt>
+                <dd class="text-chiffre leading-8 font-semibold tabular-nums {{ \App\View\CodeCouleur::encre($teinte) }}">{{ $valeur }}</dd>
+                @if ($jauge !== null)
+                    <dd><x-ui.jauge :valeur="$jauge" :ton="$teinte" fond="blanc" hauteur="h-2" class="my-1" /></dd>
+                @endif
                 <dd class="text-sm text-texte-2 tabular-nums">{{ $detail }}</dd>
             </div>
         @endforeach
@@ -69,10 +76,11 @@
                             </span>
                         </div>
                     </div>
-                    <dl class="mt-auto grid grid-cols-3 gap-2 border-t border-trait pt-3 text-center">
-                        <div class="flex flex-col-reverse"><dt class="text-sm text-texte-2">élèves</dt><dd class="text-valeur font-semibold text-texte">{{ number_format($ligne['eleves'], 0, ',', ' ') }}</dd></div>
-                        <div class="flex flex-col-reverse"><dt class="text-sm text-texte-2">classes</dt><dd class="text-valeur font-semibold text-texte">{{ $ligne['classes'] }}</dd></div>
-                        <div class="flex flex-col-reverse"><dt class="text-sm text-texte-2">personnel</dt><dd class="text-valeur font-semibold text-texte">{{ $ligne['personnel'] }}</dd></div>
+                    {{-- Mêmes couleurs que la page Groupe (App\View\CodeCouleur) : élèves, classes, personnel. --}}
+                    <dl class="mt-auto grid grid-cols-3 gap-2 text-center">
+                        <div class="flex flex-col-reverse rounded-champ bg-matiere-bleu px-2 py-2"><dt class="text-sm text-texte-2">élèves</dt><dd class="text-valeur font-semibold text-matiere-bleu-fonce">{{ number_format($ligne['eleves'], 0, ',', ' ') }}</dd></div>
+                        <div class="flex flex-col-reverse rounded-champ bg-matiere-vert px-2 py-2"><dt class="text-sm text-texte-2">classes</dt><dd class="text-valeur font-semibold text-matiere-vert-fonce">{{ $ligne['classes'] }}</dd></div>
+                        <div class="flex flex-col-reverse rounded-champ bg-matiere-turquoise px-2 py-2"><dt class="text-sm text-texte-2">personnel</dt><dd class="text-valeur font-semibold text-matiere-turquoise-fonce">{{ $ligne['personnel'] }}</dd></div>
                     </dl>
                     @if ($ligne['finances'])
                         @php
@@ -81,9 +89,9 @@
                         <div class="flex flex-col gap-1.5">
                             <span class="flex items-baseline justify-between text-sm">
                                 <span class="text-texte-2">Recouvrement</span>
-                                <span class="font-semibold text-texte tabular-nums">{{ \App\Domaine\Socle\Support\Nombre::pourcentage($tauxCampus) }}</span>
+                                <span class="font-semibold tabular-nums text-matiere-corail-fonce">{{ \App\Domaine\Socle\Support\Nombre::pourcentage($tauxCampus) }}</span>
                             </span>
-                            <progress max="100" value="{{ min(100, (float) ($tauxCampus ?? 0)) }}" aria-label="Recouvrement de {{ $entite->nom }}" class="h-2 w-full appearance-none overflow-hidden rounded-full bg-fond [&::-moz-progress-bar]:rounded-full [&::-moz-progress-bar]:bg-encre-600 [&::-webkit-progress-bar]:rounded-full [&::-webkit-progress-bar]:bg-fond [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-encre-600"></progress>
+                            <x-ui.jauge :valeur="$tauxCampus ?? 0" ton="corail" hauteur="h-2" :libelle="'Recouvrement de '.$entite->nom" />
                             <span class="text-sm text-texte-2 tabular-nums">{{ \App\Domaine\Socle\Support\Montant::formater($ligne['finances']['encaisse']) }} encaissés · reste {{ \App\Domaine\Socle\Support\Montant::formater($ligne['finances']['reste']) }}</span>
                         </div>
                     @endif

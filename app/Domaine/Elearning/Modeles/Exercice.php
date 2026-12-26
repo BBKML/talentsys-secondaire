@@ -2,6 +2,7 @@
 
 namespace App\Domaine\Elearning\Modeles;
 
+use App\Domaine\CahierTextes\Modeles\Chapitre;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Pedagogie\Modeles\Matiere;
@@ -35,6 +36,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $matiere_id
  * @property int $niveau_id
  * @property int|null $cours_id
+ * @property int|null $chapitre_id leçon de la progression (présentation du 23/12/2026)
  * @property string $nature
  * @property CarbonImmutable|null $ouvre_le
  * @property int|null $duree minutes (interrogation)
@@ -53,11 +55,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  * @property-read Collection<int, Classe> $classes
+ * @property-read Collection<int, Cours> $coursCouverts
  * @property-read Collection<int, Question> $questions
  * @property-read Collection<int, Tentative> $tentatives
  * @property-read Matiere $matiere
  * @property-read Niveau $niveau
  * @property-read Cours|null $cours
+ * @property-read Chapitre|null $chapitre
  * @property-read Personnel|null $personnel
  * @property-read User $createur
  * @property-read int|null $a_corriger_count essais qui attendent la correction (ExercicesEnLigne::pourEcran)
@@ -93,7 +97,7 @@ class Exercice extends Model
      */
     public const MARGE_ENVOI = [self::INTERROGATION => 2, self::DEVOIR => 10];
 
-    protected $fillable = ['entite_id', 'annee_scolaire_id', 'matiere_id', 'niveau_id', 'cours_id', 'nature', 'titre', 'consigne', 'essais',
+    protected $fillable = ['entite_id', 'annee_scolaire_id', 'matiere_id', 'niveau_id', 'cours_id', 'chapitre_id', 'nature', 'titre', 'consigne', 'essais',
         'ouvre_le', 'duree', 'date_limite', 'resultats_publies_le', 'resultats_publies_par', 'publie_le', 'retire_le', 'retire_par',
         'personnel_id', 'cree_par', 'modifie_par'];
 
@@ -180,6 +184,12 @@ class Exercice extends Model
         return $this->belongsToMany(Classe::class, 'elearning_exercice_classe', 'exercice_id', 'classe_id');
     }
 
+    /** @return BelongsToMany<Cours, $this> cours sur lesquels porte un devoir (23/12/2026) */
+    public function coursCouverts(): BelongsToMany
+    {
+        return $this->belongsToMany(Cours::class, 'elearning_exercice_cours', 'exercice_id', 'cours_id');
+    }
+
     /** @return HasMany<Question, $this> */
     public function questions(): HasMany
     {
@@ -208,6 +218,12 @@ class Exercice extends Model
     public function cours(): BelongsTo
     {
         return $this->belongsTo(Cours::class);
+    }
+
+    /** @return BelongsTo<Chapitre, $this> */
+    public function chapitre(): BelongsTo
+    {
+        return $this->belongsTo(Chapitre::class);
     }
 
     /** @return BelongsTo<Personnel, $this> */

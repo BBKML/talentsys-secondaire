@@ -56,7 +56,7 @@ class QuestionForum extends Model
     public function origine(): ?string
     {
         return match (true) {
-            $this->cours !== null => 'À propos du cours « '.$this->cours->titre.' »',
+            $this->cours !== null => 'À propos du cours « '.$this->cours->intitule().' »',
             $this->exercice !== null => 'À propos de l’exercice « '.$this->exercice->titre.' »',
             default => null,
         };

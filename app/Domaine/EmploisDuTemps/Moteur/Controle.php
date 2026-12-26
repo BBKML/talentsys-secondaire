@@ -53,6 +53,12 @@ final class Controle
             if (! $fixe && $cours['typeSalle'] !== null && ($s['salle'] === null || ($probleme['salles'][(int) $s['salle']]['type'] ?? null) !== $cours['typeSalle'])) {
                 $ecarts[] = 'O6 : matière '.$s['matiere'].' de la classe '.$c.' hors d’une salle « '.$cours['typeSalle'].' » ('.$quand.').';
             }
+            // O6 : l'EPS n'occupe jamais une salle de cours (terrain, salle polyvalente ou plein air).
+            $typeSalle = $s['salle'] !== null ? ($probleme['salles'][(int) $s['salle']]['type'] ?? null) : null;
+            if (! $fixe && ($cours['horsSalle'] ?? false) && $s['salle'] !== null
+                && ! in_array($typeSalle, ['terrain_eps', 'salle_polyvalente', $cours['typeSalle']], true)) {
+                $ecarts[] = 'O6 : l’EPS de la classe '.$c.' occupe la salle '.$s['salle'].' ('.$quand.').';
+            }
             // O10 : semaine A/B seulement en alternance.
             if ($s['semaine'] !== null && ! $probleme['alternance']) {
                 $ecarts[] = 'O10 : séance de semaine '.$s['semaine'].' sans alternance.';

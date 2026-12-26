@@ -1,5 +1,5 @@
 @php
-    $titres = ['notes' => 'Notes et bulletins', 'cours' => 'Cours et devoirs', 'en-ligne' => 'Cours en ligne', 'vie-scolaire' => 'Vie scolaire', 'paiements' => 'Paiements', 'clubs' => 'Clubs', 'dossier' => 'Dossier d’inscription', 'calendrier' => 'Calendrier', 'contacts' => 'Contacts utiles'];
+    $titres = ['notes' => 'Notes et bulletins', 'cours' => 'Cours et devoirs', 'en-ligne' => 'Cours en ligne', 'vie-scolaire' => 'Vie scolaire', 'paiements' => 'Paiements', 'clubs' => 'Clubs', 'dossier' => 'Dossier d’inscription', 'documents' => 'Documents', 'calendrier' => 'Calendrier', 'contacts' => 'Contacts utiles'];
     // Cours en ligne : dans une matière, c'est elle le titre de la page (critique du 21/12/2026).
     $matiereOuverte = $enLigne['matiere'] ?? null;
     $titrePage = $matiereOuverte['libelle'] ?? $titres[$rubrique] ?? 'Notes';
@@ -293,43 +293,64 @@
                     <h2 class="text-intertitre leading-7 font-semibold">Cours</h2>
                     <span class="text-sm text-texte-2">{{ $enLigne['cours']->count() }} cours</span>
                 </div>
-                <ul class="flex flex-col divide-y divide-trait-doux">
-                    @foreach ($enLigne['cours'] as $coursLigne)
-                        @php
-                            $exercicesLies = $enLigne['par_cours']->get($coursLigne->id);
-                            $vignette = $enLigne['vignettes'][$coursLigne->id] ?? null;
-                        @endphp
-                        <li>
-                            <a href="{{ route('portail.elearning.cours', ['eleve' => $eleve->id, 'cours' => $coursLigne->id]) }}" class="group -mx-3 flex items-center gap-4 rounded-champ px-3 py-4 text-courant text-texte no-underline transition-colors hover:bg-survol">
-                                @if ($vignette !== null)
-                                    {{-- Le dessin distingue les leçons ; la pastille garde ce qu'elle annonçait : vidéo, son, PDF, leçon écrite. --}}
-                                    <span class="relative shrink-0" aria-hidden="true">
-                                        <x-ui.vignette-lecon :dessin="$vignette" :fond="$fondMatiere" />
-                                        <span class="absolute -right-1.5 -bottom-1.5 flex size-7 items-center justify-center rounded-full border border-trait bg-white text-encre-700"><x-ui.icone :nom="$coursLigne->icone()" taille="size-4" /></span>
-                                    </span>
-                                @else
-                                    <span class="flex size-16 shrink-0 items-center justify-center rounded-champ bg-encre-50 text-encre-700" aria-hidden="true"><x-ui.icone :nom="$coursLigne->icone()" taille="size-7" /></span>
-                                @endif
-                                <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-                                    <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
-                                        <span class="min-w-0 font-semibold break-words group-hover:text-encre-700">{{ $coursLigne->titre }}</span>
-                                        @if (\App\Domaine\Elearning\Services\MatieresEnLigne::estNouveau($coursLigne))
-                                            <span class="inline-flex h-6 items-center rounded-full bg-encre-50 px-2.5 text-sm font-semibold text-encre-700">Nouveau</span>
+                {{-- Rangés par leçon (présentation du 23/12/2026) : « Leçon 2 : … », ses cours dans l'ordre, ses exercices. --}}
+                @php
+                    $groupesLecons = $enLigne['cours']->groupBy(fn ($c) => $c->chapitre_id ?? 0);
+                    $avecLecons = $groupesLecons->keys()->contains(fn ($cle) => (int) $cle !== 0);
+                @endphp
+                @foreach ($groupesLecons as $cleLecon => $coursDeLecon)
+                    @php
+                        $chapitreLigne = $coursDeLecon->first()->chapitre;
+                        $exercicesLecon = (int) $cleLecon !== 0 ? $enLigne['par_lecon']->get($cleLecon) : null;
+                    @endphp
+                    @if ($avecLecons)
+                        <div class="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-trait-doux pt-4">
+                            <h3 class="text-courant font-semibold">{{ $chapitreLigne !== null ? 'Leçon '.$chapitreLigne->ordre.' : '.$chapitreLigne->titre : 'Autres cours' }}</h3>
+                            @if ($exercicesLecon !== null && $exercicesLecon['a_faire'] > 0)
+                                <span class="text-sm font-semibold text-ocre-700">{{ $exercicesLecon['a_faire'] }} exercice{{ $exercicesLecon['a_faire'] > 1 ? 's' : '' }} à faire</span>
+                            @elseif ($exercicesLecon !== null)
+                                <span class="text-sm text-texte-2">{{ $exercicesLecon['total'] }} exercice{{ $exercicesLecon['total'] > 1 ? 's' : '' }}</span>
+                            @endif
+                        </div>
+                    @endif
+                    <ul class="flex flex-col divide-y divide-trait-doux">
+                        @foreach ($coursDeLecon as $coursLigne)
+                            @php
+                                $exercicesLies = $enLigne['par_cours']->get($coursLigne->id);
+                                $vignette = $enLigne['vignettes'][$coursLigne->id] ?? null;
+                            @endphp
+                            <li>
+                                <a href="{{ route('portail.elearning.cours', ['eleve' => $eleve->id, 'cours' => $coursLigne->id]) }}" class="group -mx-3 flex items-center gap-4 rounded-champ px-3 py-4 text-courant text-texte no-underline transition-colors hover:bg-survol">
+                                    @if ($vignette !== null)
+                                        {{-- Le dessin distingue les leçons ; la pastille garde ce qu'elle annonçait : vidéo, son, PDF, leçon écrite. --}}
+                                        <span class="relative shrink-0" aria-hidden="true">
+                                            <x-ui.vignette-lecon :dessin="$vignette" :fond="$fondMatiere" />
+                                            <span class="absolute -right-1.5 -bottom-1.5 flex size-7 items-center justify-center rounded-full border border-trait bg-white text-encre-700"><x-ui.icone :nom="$coursLigne->icone()" taille="size-4" /></span>
+                                        </span>
+                                    @else
+                                        <span class="flex size-16 shrink-0 items-center justify-center rounded-champ bg-encre-50 text-encre-700" aria-hidden="true"><x-ui.icone :nom="$coursLigne->icone()" taille="size-7" /></span>
+                                    @endif
+                                    <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                                        <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                            <span class="min-w-0 font-semibold break-words group-hover:text-encre-700">{{ $coursLigne->titre }}</span>
+                                            @if (\App\Domaine\Elearning\Services\MatieresEnLigne::estNouveau($coursLigne))
+                                                <span class="inline-flex h-6 items-center rounded-full bg-encre-50 px-2.5 text-sm font-semibold text-encre-700">Nouveau</span>
+                                            @endif
+                                        </span>
+                                        <span class="text-sm">{{ implode(' · ', $coursLigne->contenus()) }}</span>
+                                        <span class="text-sm text-texte-2">{{ $coursLigne->auteur() }} · <span class="whitespace-nowrap">le {{ $coursLigne->publie_le->translatedFormat('j F') }}</span></span>
+                                        @if ($exercicesLies !== null && $exercicesLies['a_faire'] > 0)
+                                            <span class="text-sm font-semibold text-ocre-700">{{ $exercicesLies['a_faire'] }} exercice{{ $exercicesLies['a_faire'] > 1 ? 's' : '' }} à faire</span>
+                                        @elseif ($exercicesLies !== null)
+                                            <span class="text-sm text-texte-2">{{ $exercicesLies['total'] }} exercice{{ $exercicesLies['total'] > 1 ? 's' : '' }}</span>
                                         @endif
                                     </span>
-                                    <span class="text-sm">{{ implode(' · ', $coursLigne->contenus()) }}</span>
-                                    <span class="text-sm text-texte-2">{{ $coursLigne->auteur() }} · <span class="whitespace-nowrap">le {{ $coursLigne->publie_le->translatedFormat('j F') }}</span></span>
-                                    @if ($exercicesLies !== null && $exercicesLies['a_faire'] > 0)
-                                        <span class="text-sm font-semibold text-ocre-700">{{ $exercicesLies['a_faire'] }} exercice{{ $exercicesLies['a_faire'] > 1 ? 's' : '' }} à faire</span>
-                                    @elseif ($exercicesLies !== null)
-                                        <span class="text-sm text-texte-2">{{ $exercicesLies['total'] }} exercice{{ $exercicesLies['total'] > 1 ? 's' : '' }}</span>
-                                    @endif
-                                </span>
-                                <x-ui.icone nom="chevron-droite" class="text-texte-3 transition group-hover:translate-x-0.5 group-hover:text-encre-600" />
-                            </a>
-                        </li>
-                    @endforeach
-                </ul>
+                                    <x-ui.icone nom="chevron-droite" class="text-texte-3 transition group-hover:translate-x-0.5 group-hover:text-encre-600" />
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endforeach
             </section>
         @endif
     @endif
@@ -617,6 +638,120 @@
                 @endforeach
             </ul>
             <p class="text-sm text-texte-2">Photo (JPG ou PNG) ou PDF, 8 Mo au plus : la pièce entière, bien éclairée et lisible.</p>
+        @endif
+    </section>
+    @elseif ($rubrique === 'documents')
+    {{-- « Demander un document » (lot 4 du 24/12/2026), sans JavaScript : chaque document s'ouvre sur place (<details>). --}}
+    @php
+        $delais = \App\Domaine\Eleves\Services\DemandesDocuments::DELAIS;
+        $remise = fn (string $mode) => $mode === \App\Domaine\Eleves\Modeles\DemandeDocument::TELECHARGEMENT ? 'à télécharger ici' : 'à retirer au secrétariat';
+        $frais = fn (int $montant) => $montant > 0 ? \App\Domaine\Socle\Support\Montant::formater($montant).' à régler à la caisse' : 'gratuit';
+        $tons = ['recue' => 'info', 'en_preparation' => 'info', 'prete' => 'succes', 'refusee' => 'erreur'];
+    @endphp
+    <section id="demander-document" class="flex scroll-mt-32 flex-col gap-3 rounded-panneau border border-trait bg-white p-5 shadow-pose">
+        <h2 class="text-intertitre leading-7 font-semibold">Demander un document</h2>
+        @if ($documentsEnLigne['proposes'] === [])
+            <p class="text-courant">Aucun document ne se demande en ligne pour l’instant : adressez-vous au secrétariat.</p>
+        @else
+            <p class="text-courant text-texte-2">Le secrétariat prépare le document, puis vous prévient. {{ $pourEleve ? 'Le certificat de sortie et les autres documents se demandent depuis le portail d’un parent.' : '' }}</p>
+            <ul class="flex flex-col divide-y divide-trait-doux">
+                @foreach ($documentsEnLigne['proposes'] as $document)
+                    <li class="flex flex-col gap-2 py-3 text-courant">
+                        <div class="flex flex-wrap items-start justify-between gap-2">
+                            <span class="flex min-w-0 flex-col">
+                                <span class="font-semibold">{{ $document['libelle'] }}</span>
+                                <span class="text-sm text-texte-2">{{ $delais[$document['delai']] }} · {{ $remise($document['mode']) }} · {{ $frais($document['montant']) }}</span>
+                            </span>
+                            @if ($document['en_cours'])
+                                <x-ui.etiquette ton="info">Demande en cours</x-ui.etiquette>
+                            @endif
+                        </div>
+                        @if ($document['en_cours'])
+                            <span class="text-sm text-texte-2">Demandée le {{ $document['en_cours']->demandee_le->format('d/m/Y') }} : vous la suivez ci-dessous.</span>
+                        @elseif ($parent->exists)
+                            <details class="group" @if (old('type') === $document['type']) open @endif>
+                                <summary class="inline-flex min-h-10 w-fit cursor-pointer list-none items-center rounded-champ border border-trait-fort bg-white px-3.5 font-medium hover:bg-fond [&::-webkit-details-marker]:hidden">Demander</summary>
+                                <form method="post" action="{{ route('portail.documents.demander', $eleve->id) }}" class="mt-2 flex flex-col gap-3">
+                                    @csrf
+                                    <input type="hidden" name="type" value="{{ $document['type'] }}">
+                                    @if ($document['type'] === \App\Domaine\Eleves\Modeles\DemandeDocument::AUTRE)
+                                        <label class="flex flex-col gap-1.5">
+                                            <span class="font-medium">Quel document ?</span>
+                                            <input type="text" name="precision" required minlength="3" maxlength="160" value="{{ old('type') === $document['type'] ? old('precision') : '' }}" placeholder="Relevé de notes du 1er trimestre, certificat de travail…"
+                                                class="h-11 rounded-champ border border-trait-fort bg-white px-3 focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+                                        </label>
+                                    @endif
+                                    <label class="flex flex-col gap-1.5">
+                                        <span class="font-medium">À quoi servira-t-il ? <span class="font-normal text-texte-2">(facultatif)</span></span>
+                                        <input type="text" name="usage" maxlength="160" value="{{ old('type') === $document['type'] ? old('usage') : '' }}" placeholder="Allocations familiales (CNPS), bourse, concours…"
+                                            class="h-11 rounded-champ border border-trait-fort bg-white px-3 focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+                                    </label>
+                                    <button type="submit" class="inline-flex min-h-11 w-fit items-center rounded-champ border border-encre-600 bg-encre-600 px-4 font-semibold text-white shadow-pose hover:bg-encre-700">Envoyer la demande</button>
+                                </form>
+                            </details>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+    </section>
+
+    <section id="demandes-documents" class="flex scroll-mt-32 flex-col gap-3 rounded-panneau border border-trait bg-white p-5 shadow-pose">
+        <h2 class="text-intertitre leading-7 font-semibold">Vos demandes</h2>
+        @if ($documentsEnLigne['demandes']->isEmpty())
+            <p class="text-courant text-texte-2">Aucune demande pour l’instant.</p>
+        @else
+            <ul class="flex flex-col divide-y divide-trait-doux">
+                @foreach ($documentsEnLigne['demandes'] as $demande)
+                    @php
+                        $telechargeable = in_array($demande->statut, ['prete', 'remise'], true) && $demande->mode === \App\Domaine\Eleves\Modeles\DemandeDocument::TELECHARGEMENT
+                            && $demande->document && ! $demande->document->estAnnule() && ! ($pourEleve && $demande->type === 'certificat_sortie');
+                        $retirable = $demande->statut === 'recue' && $parent->exists && (! $pourEleve || $demande->demandee_par === $parent->id);
+                    @endphp
+                    <li class="flex flex-col gap-1.5 py-3 text-courant">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-semibold">{{ $demande->libelle() }}</span>
+                            <x-ui.etiquette :ton="$tons[$demande->statut] ?? 'neutre'">{{ $demande->libelleStatut() }}</x-ui.etiquette>
+                        </div>
+                        @if ($demande->usage)<span class="text-sm text-texte-2">Pour : {{ $demande->usage }}</span>@endif
+                        @switch($demande->statut)
+                            @case('recue')
+                                <span class="text-sm text-texte-2">Demandée le {{ $demande->demandee_le->format('d/m/Y') }} · prête au plus tard le {{ $demande->prevue_le->format('d/m/Y') }}.</span>
+                                @break
+                            @case('en_preparation')
+                                <span class="text-sm text-texte-2">Le secrétariat la prépare depuis le {{ $demande->preparee_le?->format('d/m/Y') }} · prête au plus tard le {{ $demande->prevue_le->format('d/m/Y') }}.</span>
+                                @break
+                            @case('prete')
+                                <span class="text-sm text-succes">Prête depuis le {{ $demande->prete_le?->format('d/m/Y') }} : {{ $remise($demande->mode) }}.</span>
+                                @break
+                            @case('remise')
+                                <span class="text-sm text-texte-2">Remise le {{ $demande->remise_le?->format('d/m/Y') }}.</span>
+                                @break
+                            @case('refusee')
+                                <span class="text-sm text-erreur">Refusée le {{ $demande->refusee_le?->format('d/m/Y') }} : {{ $demande->motif_refus }}</span>
+                                @break
+                            @default
+                                <span class="text-sm text-texte-2">Retirée le {{ $demande->retiree_le?->format('d/m/Y') }}.</span>
+                        @endswitch
+                        @if ($demande->montant > 0 && in_array($demande->statut, ['recue', 'en_preparation', 'prete'], true))
+                            <span class="text-sm text-texte-2">Frais : {{ \App\Domaine\Socle\Support\Montant::formater($demande->montant) }}, à régler à la caisse.</span>
+                        @endif
+                        @if ($telechargeable || $retirable)
+                            <div class="flex flex-wrap gap-2 pt-1">
+                                @if ($telechargeable)
+                                    <a href="{{ route('portail.documents.telecharger', $demande->id) }}" class="inline-flex min-h-10 items-center gap-2 rounded-champ border border-encre-600 bg-encre-600 px-3.5 font-semibold text-white no-underline shadow-pose hover:bg-encre-700"><x-ui.icone nom="telecharger" taille="size-4" />Télécharger (PDF)</a>
+                                @endif
+                                @if ($retirable)
+                                    <form method="post" action="{{ route('portail.documents.retirer', $demande->id) }}">
+                                        @csrf
+                                        <button type="submit" class="inline-flex min-h-10 items-center rounded-champ border border-trait-fort bg-white px-3.5 font-medium hover:bg-fond">Retirer la demande</button>
+                                    </form>
+                                @endif
+                            </div>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
         @endif
     </section>
     @elseif ($rubrique === 'calendrier')

@@ -139,6 +139,7 @@ class SignaturesTest extends EvaluationsTestCase
     {
         $images = fn (string $pdf) => substr_count($pdf, '/Subtype /Image');
         $documents = app(DocumentsEleves::class);
+        $this->payerFraisInscription($this->eleves[0]);
         $avant = $images($documents->contenu($documents->delivrer($this->eleves[0], TypeDocument::CertificatScolarite, $this->secretaire)));
         $contrats = app(Contrats::class);
         $comptable = $this->creerUtilisateur($this->entite, 'comptable', ['doit_changer_mdp' => false]);

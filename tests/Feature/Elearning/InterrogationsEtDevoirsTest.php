@@ -278,6 +278,8 @@ class InterrogationsEtDevoirsTest extends EvaluationsTestCase
         Livewire::withQueryParams(['matiere' => $this->maths->id, 'nature' => 'interrogation'])->test(EditeurExercice::class)
             ->assertSet('fiche.nature', 'interrogation')
             ->assertSee('Jour et heure du début')->assertSee('Nouvelle interrogation')->assertDontSee('Essais par élève')
+            // Le bouton cliqué a donné la nature : plus de choix « C’est » (23/12/2026), la phrase dit ce que c'est.
+            ->assertDontSee('C’est')->assertDontSee('Exercice d’entraînement')->assertSee('en temps limité : une seule copie')
             ->set('fiche.titre', 'IE n° 3')->set('fiche.ouvre_le', '2026-10-05T10:00')->set('fiche.duree', '20')
             ->set('questions.0.type', 'copie')->set('questions.0.enonce', 'Tracez la figure, puis photographiez-la.')->set('questions.0.points', '4')
             ->call('enregistrer')->assertHasNoErrors();

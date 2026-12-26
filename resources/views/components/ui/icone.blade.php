@@ -52,6 +52,8 @@
         {{-- Icônes propres à chaque module (refonte UX : une icône par écran du menu). --}}
         @case('caisse')<rect x="3" y="6.5" width="18" height="11" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 9.5v5M17.5 9.5v5"/>@break
         @case('document')<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13.5l1.8 1.8 3.4-3.6"/>@break
+        {{-- Certificat : une page et son sceau (rubrique « Documents » du portail, lot 4 du 24/12/2026). --}}
+        @case('certificat')<path d="M14 3H6v18h7"/><path d="M14 3l5 5v4"/><path d="M9 9h5M9 12.5h3"/><circle cx="17.5" cy="16" r="2.5"/><path d="m16.2 18.2-.7 3.3 2-1 2 1-.7-3.3"/>@break
         @case('annonce')<path d="M4 10v4h3l7 4V6L7 10z"/><path d="M17.5 9.5a3.5 3.5 0 0 1 0 5"/>@break
         @case('courrier')<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/>@break
         @case('horloge')<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>@break
@@ -95,5 +97,6 @@
         @case('discussion')<path d="M3.5 14.5 4.5 11A6.5 6.5 0 1 1 7.8 13.9z"/><path d="M10.5 17.2a6.5 6.5 0 0 0 6 2.6l3.7 1.2-1-3.5a6.5 6.5 0 0 0-3.4-9.2"/>@break
         {{-- Bulle et combiné de WhatsApp (tracé des icônes Tabler, licence MIT), pour les liens wa.me. --}}
         @case('whatsapp')<path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21"/><path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1"/>@break
+        @case('jeu')<path d="M7 7.5h10a4.5 4.5 0 0 1 4.5 4.5v1.5a3 3 0 0 1-5.3 1.9L15 13.5H9l-1.2 1.9a3 3 0 0 1-5.3-1.9V12A4.5 4.5 0 0 1 7 7.5z"/><path d="M8 10v3M6.5 11.5h3"/><path d="M15.5 11h.01M17.5 12.5h.01"/>@break
     @endswitch
 </svg>

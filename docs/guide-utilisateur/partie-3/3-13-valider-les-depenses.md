@@ -29,6 +29,7 @@ Le message « Demande validée : elle s'applique tout de suite. » s'affiche. La
 
 - Personne ne valide sa propre demande : une demande faite avec votre compte ne s'affiche pas ici.
 - Une demande validée s'applique tout de suite. Lisez bien le montant avant de cliquer.
+- Les nouvelles remises ne passent plus ici : elles viennent des bourses de l'établissement, dont vous fixez le montant en les créant (fiche 2-07). Seules les remises demandées avant restent à décider.
 
 ## 💡 Astuce
 

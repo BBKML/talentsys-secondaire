@@ -21,6 +21,7 @@ use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\Periode;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 /**
@@ -108,6 +109,10 @@ class ConseilDeClasse extends Component
     }
 
     /** S2-09 : après un échec, ou une génération qui ne progresse plus. */
+    /** Après la génération lancée par l'écran (GenerateurBulletins) : la progression s'affiche aussitôt. */
+    #[On('bulletins-avancent')]
+    public function actualiser(): void {}
+
     public function relancerGeneration(GenerationBulletins $generation): void
     {
         $this->authorize('conseils.gerer');

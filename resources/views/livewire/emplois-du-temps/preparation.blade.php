@@ -34,7 +34,7 @@
                         </div>
                         @if ($ligne['lien'] && $ligne['etat'] !== 'pret')
                             @if ($ligne['lien'] === 'creneaux')
-                                <x-ui.bouton variante="discret" class="h-8 shrink-0 px-2.5" wire:click="$parent.$set('vue', 'creneaux')">Corriger</x-ui.bouton>
+                                <x-ui.bouton variante="discret" class="h-8 shrink-0 px-2.5" wire:click="$dispatch('afficher-vue', { vue: 'creneaux' })">Corriger</x-ui.bouton>
                             @else
                                 <x-ui.bouton variante="discret" class="h-8 shrink-0 px-2.5" wire:click="$set('section', '{{ $ligne['lien'] }}')">Corriger</x-ui.bouton>
                             @endif
@@ -65,8 +65,8 @@
                     <x-ui.etat-vide titre="Rien à valider" texte="Tous les volumes saisis sont validés." />
                 @else
                     <div class="overflow-x-auto">
-                        <table class="tableau">
-                            <thead><tr><th class="w-10"><span class="sr-only">Choisir</span></th><th>Niveau</th><th>Matière</th><th class="text-right">Volume</th><th>Source</th><th>Statut</th></tr></thead>
+                        <table class="tableau" data-cases>
+                            <thead><tr><th class="w-10"><x-ui.tout-cocher variante="case" :nombre="$lignes->count() + $propres->count()" /></th><th>Niveau</th><th>Matière</th><th class="text-right">Volume</th><th>Source</th><th>Statut</th></tr></thead>
                             <tbody>
                                 @foreach ($lignes as $ligne)
                                     <tr wire:key="p-{{ $ligne->id }}">
@@ -121,10 +121,17 @@
                                 @endphp
                                 <tr wire:key="m-{{ $m['matiere']->id }}">
                                     <td>{{ $m['matiere']->libelle }}@unless ($homogene) <span class="text-sm text-attention">· règles différentes selon le niveau</span>@endunless</td>
-                                    <td class="text-sm">{{ \App\Domaine\EmploisDuTemps\Services\Preparation::libelleDecoupage($premiere->decoupage) }}</td>
-                                    <td class="text-sm tabular-nums">{{ $premiere->heures_max_jour ?? 2 }} h</td>
-                                    <td class="text-sm">{{ $typesSalle[$premiere->type_salle] ?? 'Aucune' }}</td>
-                                    <td class="text-sm">{{ $premiere->moment_prefere ? \App\Domaine\EmploisDuTemps\Enums\MomentPrefere::from($premiere->moment_prefere)->libelle() : 'Indifférent' }}</td>
+                                    @if ($m['matiere']->estEps())
+                                        <td class="text-sm">Une séance par semaine (tout le volume)</td>
+                                        <td class="text-sm">—</td>
+                                        <td class="text-sm">{{ $typesSalle[$premiere->typeSalleExige()] ?? 'Terrain d’EPS' }} (ou plein air)</td>
+                                        <td class="text-sm">{{ \App\Domaine\EmploisDuTemps\Enums\MomentPrefere::from((string) $premiere->momentExige())->libelle() }}</td>
+                                    @else
+                                        <td class="text-sm">{{ \App\Domaine\EmploisDuTemps\Services\Preparation::libelleDecoupage($premiere->decoupage) }}</td>
+                                        <td class="text-sm tabular-nums">{{ $premiere->heures_max_jour ?? 2 }} h</td>
+                                        <td class="text-sm">{{ $typesSalle[$premiere->type_salle] ?? 'Aucune' }}</td>
+                                        <td class="text-sm">{{ $premiere->moment_prefere ? \App\Domaine\EmploisDuTemps\Enums\MomentPrefere::from($premiere->moment_prefere)->libelle() : 'Indifférent' }}</td>
+                                    @endif
                                     <td class="text-right"><x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="editerMatiere({{ $m['matiere']->id }})">Régler</x-ui.bouton></td>
                                 </tr>
                             @endforeach
@@ -207,31 +214,40 @@
         <x-ui.panneau-lateral :titre="'Règles · '.$matiereEnCours->libelle">
             <form id="form-matiere" wire:submit="enregistrerMatiere" class="flex flex-col gap-5">
                 @error('matiere')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
-                @if (isset(\App\Domaine\EmploisDuTemps\Services\Preparation::PROPOSITIONS[$matiereEnCours->code]))
+                @if ($matiereEnCours->estEps())
+                    <x-ui.alerte ton="info">
+                        L’EPS se fait en une seule séance par semaine, de tout son volume (2 h ou plus), sur un terrain ou en plein air, jamais dans une salle de classe.
+                        Le calcul la place aux heures fraîches (fin d’après-midi, puis tôt le matin), sauf si vous choisissez un autre moment ci-dessous.
+                    </x-ui.alerte>
+                @elseif (isset(\App\Domaine\EmploisDuTemps\Services\Preparation::PROPOSITIONS[$matiereEnCours->code]))
                     <x-ui.alerte ton="info">
                         Proposition, à appliquer ou non : pour {{ $matiereEnCours->libelle_court }}, beaucoup d’établissements font des séances de 2 h
                         dans une salle spécialisée. Ce n’est pas une règle officielle.
                         <x-ui.bouton variante="discret" class="ml-1 h-8 px-2.5" wire:click="appliquerProposition">Reprendre la proposition</x-ui.bouton>
                     </x-ui.alerte>
                 @endif
+                @unless ($matiereEnCours->estEps())
                 <x-ui.selecteur libelle="Découpage" nom="regles.decoupage" wire:model.live="regles.decoupage">
                     <option value="">Séances d’1 h</option>
                     @foreach ($decoupages as $valeur => $libelle)<option value="{{ $valeur }}">{{ $libelle }}</option>@endforeach
                     <option value="precis">Découpage précis…</option>
                 </x-ui.selecteur>
-                @if (($regles['decoupage'] ?? '') === 'precis')
+                @endunless
+                @if (($regles['decoupage'] ?? '') === 'precis' && ! $matiereEnCours->estEps())
                     <x-ui.champ libelle="Découpage précis" nom="regles.precis" wire:model="regles.precis" maxlength="20" placeholder="Ex. : 2+2+1" aide="Des séances de 1 à 4 h séparées par « + »." />
                 @endif
+                @unless ($matiereEnCours->estEps())
                 <x-ui.selecteur libelle="Heures au plus par jour" nom="regles.heures_max_jour" wire:model="regles.heures_max_jour" aide="Vide : 2 h.">
                     <option value="">Par défaut (2 h)</option>
                     @foreach ([1, 2, 3, 4] as $h)<option value="{{ $h }}">{{ $h }} h</option>@endforeach
                 </x-ui.selecteur>
-                <x-ui.selecteur libelle="Type de salle exigé" nom="regles.type_salle" wire:model="regles.type_salle" facultatif>
+                @endunless
+                <x-ui.selecteur libelle="Type de salle exigé" nom="regles.type_salle" wire:model="regles.type_salle" facultatif :aide="$matiereEnCours->estEps() ? 'L’EPS n’occupe jamais une salle de classe : un terrain d’EPS, ou sans salle (en plein air) si le campus n’a pas de terrain.' : null">
                     <option value="">Aucun</option>
                     @foreach ($typesSalle as $valeur => $libelle)<option value="{{ $valeur }}">{{ $libelle }}</option>@endforeach
                 </x-ui.selecteur>
                 <x-ui.selecteur libelle="Moment préféré" nom="regles.moment_prefere" wire:model="regles.moment_prefere" facultatif>
-                    <option value="">Indifférent</option>
+                    <option value="">{{ $matiereEnCours->estEps() ? 'Par défaut (aux heures fraîches)' : 'Indifférent' }}</option>
                     @foreach ($moments as $moment)<option value="{{ $moment->value }}">{{ $moment->libelle() }}</option>@endforeach
                 </x-ui.selecteur>
             </form>

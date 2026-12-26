@@ -48,7 +48,7 @@
                 ['Un groupe par classe', 'Les élèves de la classe et leurs enseignants, comme un groupe WhatsApp : poser une question sur un exercice, expliquer une leçon, partager une photo du tableau ou un PDF. Le groupe suit les inscriptions et les affectations, sans réglage.'],
                 ['Les groupes du personnel', 'Un groupe des enseignants et un groupe de tout le personnel. L’administration crée aussi des groupes libres : les délégués, un club, une équipe de professeurs.'],
                 ['Surveillé, jamais effacé', 'Chacun peut signaler un message : les modérateurs sont prévenus dans leur cloche. Un message déplacé est masqué avec un motif (jamais effacé), un élève ou tout le groupe passe en lecture seule pour un temps. Chaque décision est gardée au journal.'],
-                ['Les parents et les clubs, si vous le voulez', 'Un groupe pour les parents de chaque classe, avec son professeur principal et son éducateur, et un groupe par club pour ses membres et son encadreur. Vous les ouvrez ci-dessous.'],
+                ['Les parents, les clubs, les niveaux et les disciplines, si vous le voulez', 'Un groupe pour les parents de chaque classe ou de chaque niveau, un pour les élèves de chaque niveau, un par club, un par discipline pour ses enseignants. Vous les ouvrez ci-dessous ; ils se composent d’eux-mêmes.'],
                 ['Pas de triche', 'Pendant une interrogation en ligne de la classe, le groupe de la classe passe tout seul en lecture seule pour les élèves. Pas de message privé entre élèves, pas de parents dans les groupes des élèves.'],
             ] as [$titre, $texte])
                 <li class="flex flex-col gap-1 border-t border-trait-doux py-4 first:border-t-0">
@@ -59,22 +59,26 @@
         </ul>
     </x-ui.panneau>
 
-    <x-ui.panneau titre="Groupes des parents et des clubs">
+    <x-ui.panneau titre="Groupes en plus des classes">
         <form wire:submit="enregistrerGroupes" class="flex flex-col gap-4 px-5 pb-5">
-            <label class="flex items-start gap-2.5 text-courant">
-                <input type="checkbox" wire:model="groupesParents" class="mt-1 size-[18px] accent-encre-600">
-                <span class="flex flex-col gap-0.5">
-                    <span class="font-semibold">Un groupe pour les parents de chaque classe</span>
-                    <span class="text-texte-2">Les parents qui ont l’accès au portail, le professeur principal et l’éducateur de la classe, qui le modèrent. Les parents acceptent leur charte (ci-dessous) et écrivent à toute heure. Ils ne voient jamais les groupes des élèves.</span>
-                </span>
-            </label>
-            <label class="flex items-start gap-2.5 text-courant">
-                <input type="checkbox" wire:model="groupesClubs" class="mt-1 size-[18px] accent-encre-600">
-                <span class="flex flex-col gap-0.5">
-                    <span class="font-semibold">Un groupe pour chaque club</span>
-                    <span class="text-texte-2">Les élèves membres du club cette année et son encadreur, qui le modère. Mêmes règles que le groupe de la classe : charte, heures d’écriture.</span>
-                </span>
-            </label>
+            <p class="text-courant text-texte-2">Chaque classe, les enseignants et tout le personnel ont toujours leur groupe. Cochez ceux que vous voulez en plus : ils se composent d’eux-mêmes, d’après les inscriptions, les affectations et les fiches des responsables. Un groupe que vous décochez disparaît des listes ; sa conversation est conservée.</p>
+            <div data-cases class="flex flex-col gap-5">
+                <x-ui.tout-cocher :nombre="count(\App\Domaine\Forum\Services\CharteForum::GROUPES)" class="-ml-1.5 self-start" />
+                @foreach (\App\Livewire\Parametres\Forum::SORTES as $public => $sortes)
+                    <fieldset wire:key="public-{{ $loop->index }}" class="flex flex-col gap-3">
+                        <legend class="mb-2 text-sm font-semibold text-texte-2">{{ $public }}</legend>
+                        @foreach ($sortes as $cle => [$titre, $texte])
+                            <label wire:key="sorte-{{ $cle }}" class="flex items-start gap-2.5 text-courant">
+                                <input type="checkbox" wire:model="groupes.{{ $cle }}" class="mt-1 size-[18px] shrink-0 accent-encre-600">
+                                <span class="flex flex-col gap-0.5">
+                                    <span class="font-semibold">{{ $titre }}</span>
+                                    <span class="text-texte-2">{{ $texte }}</span>
+                                </span>
+                            </label>
+                        @endforeach
+                    </fieldset>
+                @endforeach
+            </div>
             @if (! $clubsActif)
                 <x-ui.alerte ton="info">Le module Clubs est désactivé : les groupes des clubs n’apparaîtront qu’une fois le module activé dans l’onglet <a href="{{ route('parametres.modules') }}" wire:navigate class="font-semibold underline">Modules</a>.</x-ui.alerte>
             @endif
@@ -122,11 +126,13 @@
         <dl class="flex flex-col px-5 pb-3">
             @foreach ([
                 ['Créent les groupes libres, choisissent leurs membres, modèrent tous les groupes', $gerent === [] ? 'Aucun rôle' : implode(', ', $gerent)],
-                ['Surveillent et modèrent les groupes des classes, des parents et des clubs', $surveillent === [] ? 'Aucun rôle' : implode(', ', $surveillent)],
+                ['Surveillent et modèrent les groupes des classes, des niveaux, des parents et des clubs', $surveillent === [] ? 'Aucun rôle' : implode(', ', $surveillent)],
                 ['Modèrent le groupe de leur classe', 'Ses enseignants, son professeur principal et son éducateur'],
                 ['Écrivent dans le groupe de leur classe', 'Les élèves, sur le portail, après avoir accepté la charte'],
                 ['Modèrent le groupe des parents d’une classe', 'Son professeur principal et son éducateur'],
                 ['Modère le groupe d’un club', 'Son encadreur'],
+                ['Publient dans les groupes des élèves et des parents d’un niveau', 'Les professeurs principaux et les éducateurs de ses classes'],
+                ['Écrivent dans le groupe d’une discipline', 'Ceux qui l’enseignent cette année'],
             ] as [$terme, $qui])
                 <div class="flex flex-wrap justify-between gap-x-6 gap-y-1 border-t border-trait-doux py-3 first:border-t-0">
                     <dt class="text-courant text-texte-2">{{ $terme }}</dt>

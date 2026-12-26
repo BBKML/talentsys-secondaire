@@ -9,8 +9,12 @@ roles: directeur
 
 ## Chaque jour
 
-- Ouvrir **À valider** : dépenses, remises, demandes en attente (fiche 3-13).
+- Ouvrir **À valider** : dépenses et demandes en attente (fiche 3-13).
 - Lire les notifications (fiche 0-10).
+
+## Avant la rentrée
+
+- Créer les bourses de l'établissement et leur montant (**Aussi** > **Bourses**, fiche 2-07). Le comptable les attribue ensuite aux élèves.
 
 ## Chaque semaine
 

@@ -10,8 +10,9 @@
                 <p><strong class="text-texte">Rôle décoché :</strong> le mot de passe suffit, même si la personne avait déjà associé son téléphone.</p>
                 <p>Une personne qui a plusieurs rôles donne le code dès que l’un d’eux est coché. Ce choix vaut pour tous les campus.</p>
             </div>
-            <fieldset class="flex flex-col gap-3">
+            <fieldset class="flex flex-col gap-3" data-cases>
                 <legend class="sr-only">Rôles soumis à la double authentification obligatoire</legend>
+                <x-ui.tout-cocher :nombre="count($roles)" class="-ml-1.5 self-start" />
                 @foreach ($roles as $cle => $role)
                     <label class="group flex items-start gap-3 text-courant">
                         <input type="checkbox" value="{{ $cle }}" wire:model="rolesObligatoires" class="mt-1 size-[18px] accent-encre-600">

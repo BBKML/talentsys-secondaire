@@ -11,16 +11,16 @@ use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Eleves\Modeles\Responsabilite;
 use App\Domaine\Portail\Services\AccesPortail;
 use App\Domaine\Socle\Services\EntiteCourante;
-use App\Livewire\Communication\ComptesPortail;
 use App\Livewire\Comptes\Activation;
+use App\Livewire\Inscriptions\Import;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Livewire;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\Feature\Evaluations\EvaluationsTestCase;
 
 /**
- * L7-a (v1.1) : lien d'activation par e-mail (POR-03) et ouverture en masse des comptes parents
- * (SOC-07). Familles de la 6e 1 : Marc et Ines ont une adresse e-mail, Sali n'en a pas (D21).
+ * L7-a (v1.1) : lien d'activation par e-mail (POR-03) et ouverture des comptes parents d'une classe
+ * en un clic (SOC-07, sur l'écran d'import depuis le 25/12/2026). Familles de la 6e 1 : Marc et Ines ont une adresse e-mail, Sali n'en a pas (D21).
  */
 class ActivationTest extends EvaluationsTestCase
 {
@@ -121,29 +121,30 @@ class ActivationTest extends EvaluationsTestCase
         $this->assertNotSame($comptePere->id, $resultat['compte']->id);
     }
 
-    public function test_soc_07_l_ouverture_en_masse_envoie_un_lien_aux_familles_qui_ont_une_adresse(): void
+    /** Depuis le 25/12/2026 : classe par classe, sur l'écran d'import (la page « Comptes du portail » a disparu). */
+    public function test_soc_07_l_ecran_d_import_ouvre_le_portail_d_une_classe_et_envoie_les_liens(): void
     {
         $this->connecter($this->secretaire, $this->entite);
-        $this->get(route('comptes-portail'))->assertOk()->assertSee('Comptes du portail');
+        $this->get(route('inscriptions.import'))->assertOk()->assertSee('Portail à ouvrir');
 
-        Livewire::test(ComptesPortail::class)
-            ->assertSee('Ouvrir 2 accès')
-            ->assertSeeHtml('<span class="tabular-nums">1</span> n’ont pas d’adresse e-mail')
-            ->call('ouvrir')
-            ->assertSet('bilan.ouverts', 2)
-            ->assertSet('bilan.liens', 2)
-            ->assertSee('2 accès ouvert(s), 2 lien(s) d’activation mis en envoi.')
-            ->assertDontSee('Ouvrir 2 accès');
+        Livewire::test(Import::class)
+            ->assertSee('Portail à ouvrir')->assertSee('6e 1')
+            ->assertViewHas('classesAOuvrir', fn (array $lignes) => count($lignes) === 1 && [$lignes[0]['eleves'], $lignes[0]['parents']] === [3, 2])
+            ->call('ouvrirPortailClasse', $this->sixieme1->id)
+            ->assertFileDownloaded('codes-portail-6e-1.pdf')
+            ->assertDispatched('notifier', message: '6e 1 : Portail : 3 nouveaux codes, sur la feuille de coupons téléchargée. 2 parents reçoivent leur accès par e-mail. 1 parent sans adresse e-mail : ouvrez son accès depuis la fiche de l’élève quand il passe.')
+            ->assertViewHas('classesAOuvrir', [])
+            ->assertDontSee('Portail à ouvrir');
 
         $this->assertSame(2, User::query()->whereNotNull('tuteur_id')->count());
-        $this->assertFalse($this->responsabilite($this->eleves[2])->acces_portail);
-        $this->assertSame(['ouverts' => 0, 'liens' => 0, 'deja' => 2, 'sans_adresse' => 1, 'refus' => []],
-            app(AccesPortail::class)->ouvrirEnMasse($this->entite->id, $this->sixieme1->id, $this->secretaire));
+        $this->assertSame(3, User::query()->whereNotNull('eleve_id')->where('actif', true)->count());
+        $this->assertFalse($this->responsabilite($this->eleves[2])->acces_portail, 'Sans adresse : depuis la fiche de l’élève.');
+        $this->jeton('pere.marc@exemple.ci');
+        $this->jeton('mere.ines@exemple.ci');
 
-        // Filtre par classe : aucun élève inscrit en 6e 2.
-        $this->assertSame(['a_ouvrir' => 0, 'deja' => 0, 'sans_adresse' => 0], app(AccesPortail::class)->apercuEnMasse($this->entite->id, $this->sixieme2->id));
-
+        // Une classe d'une autre année ne s'ouvre pas d'ici ; un enseignant n'ouvre pas l'écran.
+        Livewire::test(Import::class)->call('ouvrirPortailClasse', 999999)->assertNotFound();
         $this->connecter($this->professeur, $this->entite);
-        $this->get(route('comptes-portail'))->assertForbidden();
+        $this->get(route('inscriptions.import'))->assertForbidden();
     }
 }

@@ -244,8 +244,10 @@ final class Publication
         foreach ($cours as $c) {
             $placees[$c->classe_id.'|'.$c->matiere_id] = ($placees[$c->classe_id.'|'.$c->matiere_id] ?? 0) + ($c->semaine === null ? 1 : 0.5);
             $s = $seances->get($c->classe_id.'|'.$c->matiere_id);
-            if ($s !== null && $s['programme']->type_salle !== null && $c->salle?->typeSalle()->value !== $s['programme']->type_salle) {
-                $refus[] = $c->matiere->libelle.' en '.$c->classe->nom.' ('.mb_strtolower($c->libelleJour()).' '.$c->creneau->horaire().') doit avoir lieu dans une salle de type « '.TypeSalle::from($s['programme']->type_salle)->libelle().' ».';
+            if ($s !== null && ! $s['programme']->salleConvient($c->salle)) {
+                $refus[] = $s['programme']->matiere->estEps()
+                    ? 'L’EPS en '.$c->classe->nom.' ('.mb_strtolower($c->libelleJour()).' '.$c->creneau->horaire().') est dans la salle '.$c->salle?->nom.' : l’EPS se fait sur un terrain, jamais dans une salle de classe. Choisissez un terrain, ou « Sans salle ».'
+                    : $c->matiere->libelle.' en '.$c->classe->nom.' ('.mb_strtolower($c->libelleJour()).' '.$c->creneau->horaire().') doit avoir lieu dans une salle de type « '.TypeSalle::from((string) $s['programme']->typeSalleExige())->libelle().' ».';
             }
         }
         foreach ($seances as $cle => $s) {

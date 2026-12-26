@@ -109,10 +109,15 @@
                     <livewire:notifications.cloche />
                 </div>
             </div>
+            {{-- Bande du thème (25/12/2026) : craies sur le rebord du tableau pour l'enseignant, intercalaires de
+                 classeur pour l'administration. --}}
+            <div class="{{ \App\View\Decor::bande($espaceCoquille ?? 'administration') }} h-1.5" aria-hidden="true"></div>
         </header>
 
-        <main class="box-border w-full max-w-[1280px] px-4 pt-6 pb-[calc(var(--barre-mobile,0px)+2.5rem)] md:px-8 md:pt-8 md:pb-14 xl:px-10">
-            {{ $slot }}
+        {{-- Colonne flexible : les fournitures du bas de page descendent en bas de l'écran sur une page courte. --}}
+        <main class="box-border flex w-full max-w-[1280px] flex-1 flex-col px-4 pt-6 pb-[calc(var(--barre-mobile,0px)+2.5rem)] md:px-8 md:pt-8 md:pb-14 xl:px-10">
+            <div class="min-w-0">{{ $slot }}</div>
+            <x-decor.bas-de-page :espace="$espaceCoquille ?? 'administration'" class="pt-10" />
         </main>
     </div>
 

@@ -112,8 +112,9 @@
                     @error('image')<p class="text-sm text-erreur">{{ $message }}</p>@enderror
                 </div>
 
-                <fieldset class="flex flex-col gap-4 border-t border-trait pt-4">
+                <fieldset class="flex flex-col gap-4 border-t border-trait pt-4" data-cases>
                     <legend class="text-sm font-semibold">Documents qu’elle signe</legend>
+                    <x-ui.tout-cocher :nombre="collect($groupes)->flatten()->count()" class="-ml-1.5 self-start -mb-2" />
                     @foreach ($groupes as $groupe => $documentsDuGroupe)
                         <div class="flex flex-col gap-2">
                             <span class="text-sm text-texte-2">{{ $groupe }}</span>

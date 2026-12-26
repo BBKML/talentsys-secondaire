@@ -141,6 +141,7 @@ Chaque dossier de domaine contient `Modeles/`, `Services/`, `Enums/`, `Politique
 - **Saisie des notes (CA-EVA-01) :** la grille est pilotée par Alpine. Chaque cellule est envoyée au serveur 300 ms après la saisie. Les notes non confirmées restent dans `localStorage` et repartent automatiquement au retour du réseau. Le serveur renvoie les statistiques à jour.
 - **Recherche Ctrl+K (UX-05) :** déclenchée 150 ms après la frappe. Elle porte sur le nom, les prénoms, le matricule et le téléphone d'un tuteur, avec au plus 8 résultats par groupe. L'objectif est moins d'une seconde sur 5 000 élèves.
 - **Polices et icônes** livrées avec l'application (Source Sans 3 sous licence OFL, jeu d'icônes interne repris de la maquette). Aucun CDN.
+- **Jeux éducatifs** (`resources/js/jeux/`, 25/12/2026) : les règles des échecs viennent de chess.js 1.4.0 (licence BSD-2-Clause, version fixée dans `package.json` : la recherche de l'ordinateur lit ses fonctions internes `_moves`, `_makeMove`, `_undoMove`, avec un repli sur les fonctions publiques si elles manquaient) ; les contours de la carte muette viennent de Natural Earth (domaine public), produits une fois dans `afrique.js`. Ces deux fichiers sont regroupés dans le bundle Vite, sans CDN.
 
 ---
 

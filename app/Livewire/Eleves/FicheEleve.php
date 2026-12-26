@@ -33,6 +33,8 @@ use App\Domaine\Finances\Services\ComptesEleves;
 use App\Domaine\Gestion\Services\Prets;
 use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Pedagogie\Modeles\Serie;
+use App\Domaine\Portail\Services\AccesEleves;
+use App\Domaine\Portail\Services\AccesInscription;
 use App\Domaine\Portail\Services\AccesPortail;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
@@ -61,7 +63,7 @@ class FicheEleve extends Component
     #[Locked]
     public int $eleveId;
 
-    /** @var array{nom: string, code: string, identifiant: string}|null code provisoire à remettre quand aucun message n'est parti */
+    /** @var array{nom: string, code: string, identifiant: string, echec: bool}|null code provisoire à remettre quand aucun message n'est parti */
     public ?array $codePortail = null;
 
     #[Url(except: 'scolarite')]
@@ -174,10 +176,27 @@ class FicheEleve extends Component
         $this->lien = ['lien' => '', 'contact_prioritaire' => false, 'responsable_financier' => false, 'recoit_emails' => true];
     }
 
-    public function enregistrerNouveauResponsable(Responsables $responsables): void
+    /**
+     * Ajoute le responsable, puis lui ouvre le portail tout de suite (25/12/2026), comme à
+     * l'inscription : lien d'activation par e-mail ; sans adresse, code affiché ici.
+     */
+    public function enregistrerNouveauResponsable(Responsables $responsables, AccesPortail $acces, AccesInscription $automatique): void
     {
         $this->authorize('eleves.modifier');
-        $this->executer(fn () => $responsables->rattacher($this->eleve(), $this->tuteur, $this->lien), 'Responsable ajouté.');
+        try {
+            $responsabilite = $responsables->rattacher($this->eleve(), $this->tuteur, $this->lien);
+        } catch (RegleMetierException $erreur) {
+            $this->addError('fiche', $erreur->getMessage());
+
+            return;
+        }
+        $this->fermerPanneau();
+
+        $message = 'Responsable ajouté.';
+        if (Auth::user()?->can('portail.ouvrir') && $this->inscriptionCourante()?->etat === EtatInscription::Active) {
+            $message .= ' '.($automatique->refusAutomatique($responsabilite) ?? $this->ouvrirAcces($responsabilite, $acces));
+        }
+        $this->dispatch('notifier', message: $message);
     }
 
     /** S2-11 : même logique que l'inscription pour le choix « même personne / autre parent ». */
@@ -281,22 +300,105 @@ class FicheEleve extends Component
         $this->authorize('portail.ouvrir');
         $responsabilite = $this->responsabilite($id);
         try {
-            $resultat = $acces->ouvrir($responsabilite, $this->auteur());
+            $message = $this->ouvrirAcces($responsabilite, $acces, true);
         } catch (RegleMetierException $erreur) {
             $this->dispatch('notifier', ton: 'erreur', message: $erreur->getMessage());
 
             return;
         }
+        $this->dispatch('notifier', message: $message);
+    }
+
+    /**
+     * Ouvre l'accès du responsable et dit ce qui s'est passé. Sans $lever, un refus devient une
+     * phrase du message (responsable ajouté quand même).
+     */
+    private function ouvrirAcces(Responsabilite $responsabilite, AccesPortail $acces, bool $lever = false): string
+    {
+        try {
+            $resultat = $acces->ouvrir($responsabilite, $this->auteur());
+        } catch (RegleMetierException $erreur) {
+            if ($lever) {
+                throw $erreur;
+            }
+
+            return 'Le portail ne s’est pas ouvert : '.$erreur->getMessage();
+        }
+        $responsabilite->loadMissing(['tuteur', 'eleve']);
         if ($resultat['code'] !== null) {
             // Aucun message parti : le code reste affiché pour être remis au parent en main propre.
-            $this->codePortail = ['nom' => $responsabilite->tuteur->nomComplet(), 'code' => $resultat['code'], 'identifiant' => $resultat['compte']->identifiantAffiche()];
+            $this->codePortail = ['nom' => $responsabilite->tuteur->nomComplet(), 'code' => $resultat['code'], 'identifiant' => $resultat['compte']->identifiantAffiche(), 'echec' => $this->envoiPossible($responsabilite)];
         }
-        $this->dispatch('notifier', message: match (true) {
-            ! $resultat['nouveau'] => 'Accès ouvert : ce responsable utilise déjà son compte, il verra '.$responsabilite->eleve->prenoms.' sur le portail.',
+
+        return match (true) {
+            ! $resultat['nouveau'] => 'Accès ouvert : ce responsable utilise déjà son compte, il verra '.$responsabilite->eleve->prenoms.' sur le portail.'
+                .($resultat['prevenu'] ? ' Il en est prévenu par e-mail.' : ''),
             $resultat['lien'] => 'Accès ouvert : un lien d’activation part par e-mail à '.$responsabilite->tuteur->email.' ; il est valable 72 heures.',
             $resultat['code'] === null => 'Accès ouvert : le code de connexion part par '.$this->canalFamilles().'.',
-            default => 'Accès ouvert. Aucun message n’a pu partir : remettez au parent le code affiché.',
-        });
+            $this->envoiPossible($responsabilite) => 'Accès ouvert. Aucun message n’a pu partir : remettez au parent le code affiché.',
+            default => 'Accès ouvert : remettez au parent le code affiché.',
+        };
+    }
+
+    /** Accès de l'élève lui-même (25/12/2026 : sur sa fiche ; la page « Comptes du portail » n'existe plus). */
+    public function ouvrirPortailEleve(AccesEleves $acces): void
+    {
+        $this->authorize('portail.ouvrir');
+        $eleve = $this->eleveVisible();
+        try {
+            $code = $acces->ouvrir($eleve, $this->auteur());
+        } catch (RegleMetierException $erreur) {
+            $this->dispatch('notifier', ton: 'erreur', message: $erreur->getMessage());
+
+            return;
+        }
+        if ($code === null) {
+            $this->dispatch('notifier', message: 'Portail rouvert : '.$eleve->prenoms.' se connecte avec le mot de passe qu’il a choisi.');
+
+            return;
+        }
+        $this->afficherCodeEleve($eleve, $code);
+        $this->dispatch('notifier', message: 'Portail ouvert : remettez à '.$eleve->prenoms.' le code affiché.');
+    }
+
+    /** Mot de passe oublié ou code perdu : un nouveau code remplace l'ancien. */
+    public function nouveauCodeEleve(AccesEleves $acces): void
+    {
+        $this->authorize('portail.ouvrir');
+        $eleve = $this->eleveVisible();
+        try {
+            $code = $acces->nouveauCode($eleve, $this->auteur());
+        } catch (RegleMetierException $erreur) {
+            $this->dispatch('notifier', ton: 'erreur', message: $erreur->getMessage());
+
+            return;
+        }
+        $this->afficherCodeEleve($eleve, $code);
+        $this->dispatch('notifier', message: 'Nouveau code : remettez-le à '.$eleve->prenoms.'. L’ancien ne fonctionne plus.');
+    }
+
+    public function fermerPortailEleve(AccesEleves $acces): void
+    {
+        $this->authorize('portail.ouvrir');
+        $eleve = $this->eleveVisible();
+        try {
+            $acces->fermer($eleve, $this->auteur());
+        } catch (RegleMetierException $erreur) {
+            $this->dispatch('notifier', ton: 'erreur', message: $erreur->getMessage());
+
+            return;
+        }
+        $this->dispatch('notifier', message: 'Portail fermé pour '.$eleve->prenoms.' : son compte est gardé et pourra être rouvert.');
+    }
+
+    private function afficherCodeEleve(Eleve $eleve, string $code): void
+    {
+        $this->codePortail = ['nom' => $eleve->prenoms.' '.$eleve->nom, 'code' => $code, 'identifiant' => 'matricule '.$eleve->matricule, 'echec' => false];
+    }
+
+    private function eleveVisible(): Eleve
+    {
+        return Eleve::query()->visibles()->findOrFail($this->eleveId);
     }
 
     public function renvoyerCodePortail(int $id, AccesPortail $acces): void
@@ -312,13 +414,22 @@ class FicheEleve extends Component
         }
         if ($resultat['code'] !== null) {
             $compte = $acces->compte($responsabilite->tuteur);
-            $this->codePortail = ['nom' => $responsabilite->tuteur->nomComplet(), 'code' => $resultat['code'], 'identifiant' => (string) $compte?->identifiantAffiche()];
+            $this->codePortail = ['nom' => $responsabilite->tuteur->nomComplet(), 'code' => $resultat['code'], 'identifiant' => (string) $compte?->identifiantAffiche(), 'echec' => $this->envoiPossible($responsabilite)];
         }
         $this->dispatch('notifier', message: match (true) {
             $resultat['lien'] => 'Nouveau lien d’activation envoyé par e-mail ; l’ancien ne fonctionne plus.',
             $resultat['code'] === null => 'Nouveau code envoyé par '.$this->canalFamilles().' ; l’ancien ne fonctionne plus.',
-            default => 'Aucun message n’a pu partir : remettez au parent le nouveau code affiché.',
+            $this->envoiPossible($responsabilite) => 'Aucun message n’a pu partir : remettez au parent le nouveau code affiché.',
+            default => 'Nouveau code : remettez-le au parent. L’ancien ne fonctionne plus.',
         });
+    }
+
+    /** Le parent a une adresse où écrire : sans elle, remettre le code en main propre est la règle, pas une panne (D-19). */
+    private function envoiPossible(Responsabilite $responsabilite): bool
+    {
+        $familles = app(MessagesFamilles::class);
+
+        return $familles->adresse($responsabilite->tuteur, $familles->canal(app(EntiteCourante::class)->principale())) !== null;
     }
 
     private function canalFamilles(): string
@@ -570,6 +681,36 @@ class FicheEleve extends Component
         $this->dispatch('notifier', message: $document->type->libelle().' n° '.$document->numero.' délivré.');
     }
 
+    /**
+     * 25/12/2026 : la fiche d'inscription avec le coupon de l'élève, tant qu'il ne s'est jamais
+     * connecté (code perdu, fiche quittée sans l'imprimer). L'ancien code ne fonctionne plus.
+     */
+    public function ficheAvecNouveauCode(int $id, AccesEleves $acces, DocumentsEleves $documents)
+    {
+        $this->authorize('documents.delivrer');
+        $this->authorize('portail.ouvrir');
+        $fiche = DocumentDelivre::query()->where('eleve_id', $this->eleveId)->where('type', TypeDocument::FicheInscription)->findOrFail($id);
+        $inscription = Inscription::query()->where('eleve_id', $this->eleveId)->findOrFail($fiche->inscription_id);
+        if ($fiche->estAnnule()) {
+            // Vérifié avant de changer le code : sinon l'ancien cesserait de marcher sans qu'un nouveau soit imprimé.
+            $this->dispatch('notifier', ton: 'erreur', message: 'Cette fiche est annulée : délivrez une nouvelle fiche d’inscription.');
+
+            return null;
+        }
+
+        try {
+            $code = $acces->codePourFiche($inscription, $this->auteur());
+            $pdf = $documents->ficheRemise($fiche, ['eleve' => $code]);
+        } catch (RegleMetierException $erreur) {
+            $this->dispatch('notifier', ton: 'erreur', message: $erreur->getMessage());
+
+            return null;
+        }
+        $this->dispatch('notifier', message: 'Nouveau code de '.$inscription->eleve->prenoms.' : il est sur le coupon de la fiche téléchargée. L’ancien code ne fonctionne plus.');
+
+        return response()->streamDownload(fn () => print ($pdf), 'fiche-inscription-'.Str::slug($fiche->numero).'.pdf', ['Content-Type' => 'application/pdf']);
+    }
+
     public function demanderAnnulation(int $id): void
     {
         $this->authorize('documents.annuler');
@@ -727,11 +868,18 @@ class FicheEleve extends Component
                 ->orderBy('nom')->get();
         }
 
+        $compteEleve = app(AccesEleves::class)->compte($eleve);
+
         return view('livewire.eleves.fiche', [
+            // 25/12/2026 : fiche d'inscription réimprimable avec un nouveau code tant que l'élève ne s'est jamais connecté.
+            'compteEleve' => $compteEleve,
+            'nouveauCodePossible' => Auth::user()?->can('portail.ouvrir') && app(AccesEleves::class)->nouveauCodePossible($compteEleve),
             'canalFamilles' => $this->canalFamilles(),
             'superAdministrateur' => app(Comptes::class)->estSuperAdministrateur($this->auteur()),
             'eleve' => $eleve,
             'inscription' => $inscription,
+            // Frais d'inscription restant : l'inscription n'est confirmée qu'une fois payé (25/12/2026).
+            'resteFraisInscription' => $inscription ? ($comptes->restesFraisInscription([$inscription->id])[$inscription->id] ?? 0) : 0,
             'historique' => Inscription::query()->with(['classe', 'anneeScolaire', 'mouvements.origine', 'mouvements.destination'])->where('eleve_id', $eleve->id)->orderByDesc('annee_scolaire_id')->get(),
             'classesPossibles' => $classesPossibles,
             'parcours' => $this->section === 'historique' ? app(Parcours::class)->lignes($eleve) : [],

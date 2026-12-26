@@ -11,6 +11,9 @@ use App\Domaine\Forum\Modeles\MessageForum;
 use App\Domaine\Forum\Modeles\ParticipationForum;
 use App\Domaine\Pedagogie\Modeles\Affectation;
 use App\Domaine\Pedagogie\Modeles\Classe;
+use App\Domaine\Pedagogie\Modeles\Matiere;
+use App\Domaine\Pedagogie\Modeles\Niveau;
+use App\Domaine\Pedagogie\Modeles\Serie;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\VieEtablissement\Modeles\Club;
@@ -41,13 +44,27 @@ use Illuminate\Support\Str;
  *   enseignants n'en font pas partie : ils retrouvent la classe dans son groupe.
  * - Groupe d'un club, pour l'année : ses élèves membres et son encadreur, qui le modère ; la vie scolaire
  *   et l'administration le surveillent.
+ *
+ * Lot 5 (24/12/2026), quand Paramètres › Forum les ouvre :
+ * - Groupe des élèves d'un niveau pour l'année (« Élèves de 3e », par série au second cycle : « Élèves
+ *   de Tle D ») : ses élèves, et les professeurs principaux et éducateurs de ses classes, qui le modèrent
+ *   avec la vie scolaire et l'administration. Créé « le personnel publie » : seuls les modérateurs
+ *   écrivent, tant que l'administration n'ouvre pas l'écriture à tous.
+ * - Groupe des parents d'un niveau (« Parents de 3e ») : les parents de ses élèves qui ont l'accès au
+ *   portail ; mêmes modérateurs, créé « le personnel publie » lui aussi.
+ * - Groupe d'une discipline (« Enseignants · Mathématiques ») : ceux qui l'enseignent cette année, et
+ *   s'il le faut d'une discipline dans un niveau (« Enseignants · Mathématiques · 3e ») ; modéré par
+ *   l'administration, comme celui des enseignants.
  */
 final class GroupesForum
 {
     /** Rôles qui ne font pas d'un compte un membre du personnel. */
     private const ROLES_FAMILLES = ['parent', 'eleve'];
 
-    /** @var array<string, array{annee: ?int, personnel: bool, eleve: bool, famille: bool, enseignant: bool, gere: bool, surveille: bool, enseignees: list<int>, suivies: list<int>, classesEleve: list<int>, parents: bool, clubs: bool, classesParent: list<int>, clubsEleve: list<int>, encadres: list<int>}> */
+    /** Ce que le titre d'un groupe lit (classe, club ; lot 5, niveau, série, matière). */
+    private const RELATIONS = ['classe', 'club', 'niveau', 'serie', 'matiere'];
+
+    /** @var array<string, array{annee: ?int, personnel: bool, eleve: bool, famille: bool, enseignant: bool, gere: bool, surveille: bool, enseignees: list<int>, suivies: list<int>, classesEleve: list<int>, parents: bool, clubs: bool, classesParent: list<int>, clubsEleve: list<int>, encadres: list<int>, niveaux: bool, parentsNiveaux: bool, disciplines: bool, disciplinesNiveaux: bool, cles: list<string>, clesSuivies: list<string>}> */
     private array $contextes = [];
 
     public function __construct(
@@ -58,21 +75,45 @@ final class GroupesForum
     /**
      * Les groupes automatiques de l'établissement existent : un par classe en service de l'année
      * active, celui des enseignants et celui de tout le personnel ; lot 3, quand ils sont ouverts, un
-     * pour les parents de chaque classe et un par club en activité.
+     * pour les parents de chaque classe et un par club en activité ; lot 5, quand ils sont ouverts, un
+     * pour les élèves de chaque niveau (et série), un pour les parents de chaque niveau, un par
+     * discipline enseignée cette année (et par discipline dans un niveau).
      */
     public function synchroniser(int $entiteId): void
     {
         $existants = GroupeForum::query()->where('entite_id', $entiteId)->whereNotNull('cle')->pluck('cle')->all();
         $annee = AnneeScolaire::active();
         $ouverts = $this->familles->ouverts($entiteId);
-        $classes = $annee === null ? new EloquentCollection : Classe::query()->where('entite_id', $entiteId)
-            ->where('annee_scolaire_id', $annee->id)->enService()->get(['id', 'nom', 'annee_scolaire_id', 'entite_id']);
+        $classes = $annee === null ? new EloquentCollection : Classe::query()->with('niveau')->where('entite_id', $entiteId)
+            ->where('annee_scolaire_id', $annee->id)->enService()->get(['id', 'nom', 'niveau_id', 'serie_id', 'annee_scolaire_id', 'entite_id']);
         foreach ($classes as $classe) {
             if (! in_array('classe-'.$classe->id, $existants, true)) {
                 $this->groupeDeClasse($classe);
             }
             if ($ouverts['parents'] && ! in_array('parents-'.$classe->id, $existants, true)) {
                 $this->groupeDesParents($classe);
+            }
+            if ($annee !== null && $ouverts['niveaux'] && ! in_array($cle = GroupeForum::cleDuNiveau($classe->niveau_id, self::serieDuGroupe($classe), $annee->id), $existants, true)) {
+                $this->groupeDuNiveau($entiteId, $classe->niveau_id, self::serieDuGroupe($classe), $annee->id);
+                $existants[] = $cle;
+            }
+            if ($annee !== null && $ouverts['parents_niveaux'] && ! in_array($cle = GroupeForum::cleDesParentsDuNiveau($classe->niveau_id, $annee->id), $existants, true)) {
+                $this->groupeDesParentsDuNiveau($entiteId, $classe->niveau_id, $annee->id);
+                $existants[] = $cle;
+            }
+        }
+        if ($annee !== null && ($ouverts['disciplines'] || $ouverts['disciplines_niveaux'])) {
+            $niveauDeLaClasse = $classes->pluck('niveau_id', 'id');
+            $enseignees = Affectation::query()->where('entite_id', $entiteId)->where('annee_scolaire_id', $annee->id)
+                ->enCoursOuAVenir(CarbonImmutable::today())->distinct()->get(['matiere_id', 'classe_id']);
+            foreach ($enseignees as $affectation) {
+                $niveauId = $niveauDeLaClasse->get($affectation->classe_id);
+                foreach ([[$ouverts['disciplines'], null], [$ouverts['disciplines_niveaux'] && $niveauId !== null, $niveauId]] as [$ouvert, $niveau]) {
+                    if ($ouvert && ! in_array($cle = GroupeForum::cleDeLaDiscipline($affectation->matiere_id, $niveau), $existants, true)) {
+                        $this->groupeDeLaDiscipline($entiteId, $affectation->matiere_id, $niveau);
+                        $existants[] = $cle;
+                    }
+                }
             }
         }
         if ($annee !== null && $ouverts['clubs']) {
@@ -119,13 +160,70 @@ final class GroupesForum
         return 'club-'.$clubId.'-'.$anneeId;
     }
 
-    /** @param  array{classe_id?: int, club_id?: int, annee_scolaire_id?: int|null}  $liens */
-    private function creerAutomatique(int $entiteId, string $type, string $cle, string $nom, array $liens = []): GroupeForum
+    /**
+     * Lot 5 : le groupe des élèves de ce niveau (et de cette série) pour l'année, créé s'il n'existe pas
+     * encore, « le personnel publie ».
+     */
+    public function groupeDuNiveau(int $entiteId, int $niveauId, ?int $serieId, int $anneeId): GroupeForum
+    {
+        $cle = GroupeForum::cleDuNiveau($niveauId, $serieId, $anneeId);
+
+        return GroupeForum::query()->where('entite_id', $entiteId)->where('cle', $cle)->first()
+            ?? $this->creerAutomatique($entiteId, GroupeForum::NIVEAU, $cle,
+                GroupeForum::nomDuNiveau(Niveau::query()->findOrFail($niveauId), $serieId === null ? null : Serie::query()->find($serieId)),
+                ['niveau_id' => $niveauId, 'serie_id' => $serieId, 'annee_scolaire_id' => $anneeId], publie: true);
+    }
+
+    /** Lot 5 : le groupe des parents de ce niveau pour l'année, créé s'il n'existe pas encore, « le personnel publie ». */
+    public function groupeDesParentsDuNiveau(int $entiteId, int $niveauId, int $anneeId): GroupeForum
+    {
+        $cle = GroupeForum::cleDesParentsDuNiveau($niveauId, $anneeId);
+
+        return GroupeForum::query()->where('entite_id', $entiteId)->where('cle', $cle)->first()
+            ?? $this->creerAutomatique($entiteId, GroupeForum::PARENTS_NIVEAU, $cle, 'Parents de '.Niveau::query()->findOrFail($niveauId)->code,
+                ['niveau_id' => $niveauId, 'annee_scolaire_id' => $anneeId], publie: true);
+    }
+
+    /** Lot 5 : le groupe des enseignants de cette discipline (dans ce niveau, s'il est donné), créé s'il n'existe pas encore. */
+    public function groupeDeLaDiscipline(int $entiteId, int $matiereId, ?int $niveauId = null): GroupeForum
+    {
+        $cle = GroupeForum::cleDeLaDiscipline($matiereId, $niveauId);
+
+        return GroupeForum::query()->where('entite_id', $entiteId)->where('cle', $cle)->first()
+            ?? $this->creerAutomatique($entiteId, GroupeForum::DISCIPLINE, $cle,
+                GroupeForum::nomDeLaDiscipline(Matiere::query()->findOrFail($matiereId), $niveauId === null ? null : Niveau::query()->find($niveauId)),
+                ['matiere_id' => $matiereId, 'niveau_id' => $niveauId]);
+    }
+
+    /** Lot 5 : la série compte pour le groupe du niveau seulement au second cycle (niveau « avec série »). */
+    private static function serieDuGroupe(Classe $classe): ?int
+    {
+        return $classe->niveau?->avec_serie ? $classe->serie_id : null;
+    }
+
+    /**
+     * Lot 5 : les classes en service du niveau (et de la série) de ce groupe, pour son année.
+     *
+     * @return EloquentCollection<int, Classe>
+     */
+    public function classesDuNiveau(GroupeForum $groupe): EloquentCollection
+    {
+        return Classe::query()->where('entite_id', $groupe->entite_id)->where('annee_scolaire_id', (int) $groupe->annee_scolaire_id)
+            ->where('niveau_id', (int) $groupe->niveau_id)->when($groupe->serie_id !== null, fn ($q) => $q->where('serie_id', $groupe->serie_id))
+            ->enService()->orderBy('nom')->get(['id', 'nom', 'niveau_id', 'serie_id', 'professeur_principal_id', 'educateur_id']);
+    }
+
+    /**
+     * @param  array{classe_id?: int, club_id?: int, niveau_id?: int|null, serie_id?: int|null, matiere_id?: int, annee_scolaire_id?: int|null}  $liens
+     * @param  bool  $publie  lot 5 : seuls les modérateurs écrivent d'abord (le personnel publie)
+     */
+    private function creerAutomatique(int $entiteId, string $type, string $cle, string $nom, array $liens = [], bool $publie = false): GroupeForum
     {
         try {
             return GroupeForum::query()->create([
-                'entite_id' => $entiteId, 'type' => $type, 'cle' => $cle, 'nom' => $nom,
+                'entite_id' => $entiteId, 'type' => $type, 'cle' => $cle, 'nom' => $nom, 'ecriture_moderateurs' => $publie,
                 'classe_id' => $liens['classe_id'] ?? null, 'club_id' => $liens['club_id'] ?? null, 'annee_scolaire_id' => $liens['annee_scolaire_id'] ?? null,
+                'niveau_id' => $liens['niveau_id'] ?? null, 'serie_id' => $liens['serie_id'] ?? null, 'matiere_id' => $liens['matiere_id'] ?? null,
             ]);
         } catch (UniqueConstraintViolationException) {
             // Créé au même moment par une autre page : on prend celui-là.
@@ -143,8 +241,11 @@ final class GroupesForum
     {
         $c = $this->contexte($compte, $entiteId);
         if ($c['eleve']) {
-            foreach (Classe::query()->whereIn('id', $c['classesEleve'])->get() as $classe) {
+            foreach (Classe::query()->with('niveau')->whereIn('id', $c['classesEleve'])->get() as $classe) {
                 $this->groupeDeClasse($classe);
+                if ($c['niveaux']) {
+                    $this->groupeDuNiveau($entiteId, $classe->niveau_id, self::serieDuGroupe($classe), (int) $c['annee']);
+                }
             }
             foreach (Club::query()->whereIn('id', $c['clubsEleve'])->get() as $club) {
                 $this->groupeDuClub($club, (int) $c['annee']);
@@ -153,7 +254,12 @@ final class GroupesForum
             $this->synchroniser($entiteId);
         } else {
             foreach (Classe::query()->whereIn('id', $c['classesParent'])->get() as $classe) {
-                $this->groupeDesParents($classe);
+                if ($c['parents']) {
+                    $this->groupeDesParents($classe);
+                }
+                if ($c['parentsNiveaux']) {
+                    $this->groupeDesParentsDuNiveau($entiteId, $classe->niveau_id, (int) $c['annee']);
+                }
             }
         }
         if ($archives && ! $c['gere']) {
@@ -162,10 +268,11 @@ final class GroupesForum
         $classes = array_values(array_unique([...$c['enseignees'], ...$c['suivies'], ...$c['classesEleve']]));
         $parents = array_values(array_unique([...$c['suivies'], ...$c['classesParent']]));
         $clubs = array_values(array_unique([...$c['encadres'], ...$c['clubsEleve']]));
+        $niveaux = array_values(array_unique([...$c['cles'], ...$c['clesSuivies']]));
 
-        return GroupeForum::query()->with(['classe', 'club'])->where('entite_id', $entiteId)
+        return GroupeForum::query()->with(self::RELATIONS)->where('entite_id', $entiteId)
             ->when($archives, fn ($q) => $q->whereNotNull('archive_le'), fn ($q) => $q->whereNull('archive_le'))
-            ->where(function ($q) use ($c, $classes, $parents, $clubs, $compte) {
+            ->where(function ($q) use ($c, $classes, $parents, $clubs, $niveaux, $compte) {
                 $q->whereRaw('0 = 1');
                 if ($c['gere'] || $c['surveille']) {
                     $q->orWhere(fn ($s) => $s->where('type', GroupeForum::CLASSE)->where('annee_scolaire_id', $c['annee']));
@@ -181,6 +288,20 @@ final class GroupesForum
                     $q->orWhere(fn ($s) => $s->where('type', GroupeForum::CLUB)->where('annee_scolaire_id', $c['annee']));
                 } elseif ($c['clubs'] && $clubs !== []) {
                     $q->orWhere(fn ($s) => $s->where('type', GroupeForum::CLUB)->where('annee_scolaire_id', $c['annee'])->whereIn('club_id', $clubs));
+                }
+                // Lot 5 : élèves et parents d'un niveau, enseignants d'une discipline.
+                foreach ([GroupeForum::NIVEAU => $c['niveaux'], GroupeForum::PARENTS_NIVEAU => $c['parentsNiveaux']] as $type => $ouvert) {
+                    if ($ouvert && ($c['gere'] || $c['surveille'])) {
+                        $q->orWhere(fn ($s) => $s->where('type', $type)->where('annee_scolaire_id', $c['annee']));
+                    } elseif ($ouvert && $niveaux !== []) {
+                        $q->orWhere(fn ($s) => $s->where('type', $type)->whereIn('cle', $niveaux));
+                    }
+                }
+                if (($c['disciplines'] || $c['disciplinesNiveaux']) && ($c['gere'] || $c['cles'] !== [])) {
+                    $q->orWhere(fn ($s) => $s->where('type', GroupeForum::DISCIPLINE)
+                        ->when(! $c['disciplines'], fn ($d) => $d->whereNotNull('niveau_id'))
+                        ->when(! $c['disciplinesNiveaux'], fn ($d) => $d->whereNull('niveau_id'))
+                        ->when(! $c['gere'], fn ($d) => $d->whereIn('cle', $c['cles'])));
                 }
                 if ($c['gere'] || $c['enseignant']) {
                     $q->orWhere('type', GroupeForum::ENSEIGNANTS);
@@ -218,6 +339,7 @@ final class GroupesForum
             GroupeForum::CLASSE => $g->annee_scolaire_id === $c['annee'] && ($c['surveille'] || in_array($g->classe_id, $classes, true)),
             GroupeForum::PARENTS => $g->annee_scolaire_id === $c['annee'] && ($c['surveille'] || in_array($g->classe_id, $c['suivies'], true)),
             GroupeForum::CLUB => $g->annee_scolaire_id === $c['annee'] && ($c['surveille'] || in_array($g->club_id, $c['encadres'], true)),
+            GroupeForum::NIVEAU, GroupeForum::PARENTS_NIVEAU => $g->annee_scolaire_id === $c['annee'] && ($c['surveille'] || in_array($g->cle, $c['clesSuivies'], true)),
             GroupeForum::LIBRE => in_array($g->id, $libres, false),
             default => false,
         })->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
@@ -238,7 +360,7 @@ final class GroupesForum
     /** Le groupe demandé, s'il est de l'établissement ouvert (sinon null). */
     public function trouver(int $id): ?GroupeForum
     {
-        return GroupeForum::query()->with(['classe', 'club'])->find($id);
+        return GroupeForum::query()->with(self::RELATIONS)->find($id);
     }
 
     /** Ce que ce compte peut faire dans ce groupe ; null s'il ne le lit pas. */
@@ -255,10 +377,18 @@ final class GroupesForum
         // Lot 3 : professeur principal ou éducateur de la classe des parents, encadreur du club.
         $suitLaClasse = $deLAnnee && in_array($groupe->classe_id, $c['suivies'], true);
         $encadre = $deLAnnee && in_array($groupe->club_id, $c['encadres'], true);
+        // Lot 5 : membre d'un groupe de niveau ou de discipline (clé de l'année), ou professeur principal
+        // ou éducateur d'une classe du niveau.
+        $membreDuNiveau = $groupe->cle !== null && in_array($groupe->cle, $c['cles'], true);
+        $suitLeNiveau = $groupe->cle !== null && in_array($groupe->cle, $c['clesSuivies'], true);
+        $disciplineOuverte = $groupe->niveau_id === null ? $c['disciplines'] : $c['disciplinesNiveaux'];
         $lit = match ($groupe->type) {
             GroupeForum::CLASSE => $c['gere'] || $c['surveille'] || $enseigneLa || ($deLaClasse && in_array($groupe->classe_id, $c['classesEleve'], true)),
             GroupeForum::PARENTS => $c['parents'] && ($c['gere'] || $c['surveille'] || $suitLaClasse || ($deLAnnee && in_array($groupe->classe_id, $c['classesParent'], true))),
             GroupeForum::CLUB => $c['clubs'] && ($c['gere'] || $c['surveille'] || $encadre || ($deLAnnee && in_array($groupe->club_id, $c['clubsEleve'], true))),
+            GroupeForum::NIVEAU => $c['niveaux'] && ($c['gere'] || $c['surveille'] || $suitLeNiveau || $membreDuNiveau),
+            GroupeForum::PARENTS_NIVEAU => $c['parentsNiveaux'] && ($c['gere'] || $c['surveille'] || $suitLeNiveau || $membreDuNiveau),
+            GroupeForum::DISCIPLINE => $disciplineOuverte && ($c['gere'] || $membreDuNiveau),
             GroupeForum::ENSEIGNANTS => $c['gere'] || $c['enseignant'],
             GroupeForum::PERSONNEL => $c['gere'] || $c['personnel'],
             default => $c['gere'] || $membre !== null,
@@ -270,6 +400,7 @@ final class GroupesForum
             GroupeForum::CLASSE => $c['surveille'] || $enseigneLa,
             GroupeForum::PARENTS => $c['surveille'] || $suitLaClasse,
             GroupeForum::CLUB => $c['surveille'] || $encadre,
+            GroupeForum::NIVEAU, GroupeForum::PARENTS_NIVEAU => $c['surveille'] || $suitLeNiveau,
             GroupeForum::LIBRE => $membre !== null && $membre->moderateur,
             default => false,
         });
@@ -320,6 +451,11 @@ final class GroupesForum
         if ($groupe->type === GroupeForum::CLASSE && ($fin = $this->finInterrogation((int) $groupe->classe_id, $maintenant)) !== null) {
             return 'Une interrogation en ligne est en cours dans la classe : le groupe rouvre aux élèves à '.$fin->format('H\hi').'.';
         }
+        // Lot 5 : une classe du niveau passe une interrogation, ses réponses ne circulent pas dans le niveau.
+        if ($groupe->type === GroupeForum::NIVEAU
+            && ($fin = $this->finInterrogationDes($this->classesDuNiveau($groupe)->pluck('id')->map(fn ($id) => (int) $id)->all(), $maintenant)) !== null) {
+            return 'Une interrogation en ligne est en cours dans une classe du niveau : le groupe rouvre aux élèves à '.$fin->format('H\hi').'.';
+        }
 
         return null;
     }
@@ -330,11 +466,24 @@ final class GroupesForum
      */
     public function finInterrogation(int $classeId, ?CarbonImmutable $maintenant = null): ?CarbonImmutable
     {
+        return $this->finInterrogationDes([$classeId], $maintenant);
+    }
+
+    /**
+     * Fin de la dernière interrogation en ligne que passe l'une de ces classes en ce moment, ou null.
+     *
+     * @param  list<int>  $classeIds
+     */
+    private function finInterrogationDes(array $classeIds, ?CarbonImmutable $maintenant = null): ?CarbonImmutable
+    {
+        if ($classeIds === []) {
+            return null;
+        }
         $maintenant ??= CarbonImmutable::now();
         $marge = Exercice::MARGE_ENVOI[Exercice::INTERROGATION];
         $limite = Exercice::query()->enLigne()->where('nature', Exercice::INTERROGATION)
             ->where('ouvre_le', '<=', $maintenant)->where('date_limite', '>=', $maintenant->subMinutes($marge))
-            ->whereHas('classes', fn ($q) => $q->where('classes.id', $classeId))
+            ->whereHas('classes', fn ($q) => $q->whereIn('classes.id', $classeIds))
             ->max('date_limite');
 
         return $limite === null ? null : CarbonImmutable::parse((string) $limite)->addMinutes($marge);
@@ -344,9 +493,11 @@ final class GroupesForum
      * Les membres du groupe, adultes d'abord : nom, rôle dans le groupe, modérateur ou non. Pour un groupe
      * de classe, les élèves qui n'ont pas encore de compte ne s'y trouvent pas.
      *
+     * Sans $eleves, les adultes seulement (étiquettes) : le groupe d'un niveau compte des centaines d'élèves.
+     *
      * @return list<array{utilisateur: User, role: string, moderateur: bool, eleve: bool}>
      */
-    public function membres(GroupeForum $groupe): array
+    public function membres(GroupeForum $groupe, bool $eleves = true): array
     {
         $membres = [];
         $ajouter = function (?User $compte, string $role, bool $moderateur, bool $eleve = false) use (&$membres): void {
@@ -375,8 +526,8 @@ final class GroupesForum
             foreach ($affectations as $affectation) {
                 $ajouter($comptes->get($affectation->personnel_id), 'Enseignant · '.($affectation->matiere->libelle ?? ''), true);
             }
-            $eleves = Inscription::query()->where('classe_id', (int) $groupe->classe_id)->actives()->pluck('eleve_id');
-            foreach (User::query()->whereIn('eleve_id', $eleves)->orderBy('nom')->orderBy('prenoms')->get() as $compte) {
+            $inscrits = $eleves ? Inscription::query()->where('classe_id', (int) $groupe->classe_id)->actives()->pluck('eleve_id') : collect();
+            foreach ($inscrits->isEmpty() ? [] : User::query()->whereIn('eleve_id', $inscrits)->orderBy('nom')->orderBy('prenoms')->get() as $compte) {
                 $ajouter($compte, 'Élève', false, true);
             }
         } elseif ($groupe->type === GroupeForum::PARENTS) {
@@ -395,8 +546,49 @@ final class GroupesForum
             if ($groupe->club !== null) {
                 $ajouter($this->familles->encadreur($groupe->club), 'Encadreur du club', true);
             }
-            foreach ($this->familles->elevesDuClub((int) $groupe->club_id, (int) $groupe->annee_scolaire_id) as ['utilisateur' => $eleve, 'role' => $role]) {
+            foreach ($eleves ? $this->familles->elevesDuClub((int) $groupe->club_id, (int) $groupe->annee_scolaire_id) : [] as ['utilisateur' => $eleve, 'role' => $role]) {
                 $ajouter($eleve, $role, false, true);
+            }
+        } elseif (in_array($groupe->type, [GroupeForum::NIVEAU, GroupeForum::PARENTS_NIVEAU], true)) {
+            // Lot 5 : professeurs principaux et éducateurs des classes du niveau, puis ses élèves ou leurs parents.
+            $classes = $this->classesDuNiveau($groupe);
+            $suivis = [];
+            foreach ($classes as $classe) {
+                foreach (['Professeur principal' => $classe->professeur_principal_id, 'Éducateur' => $classe->educateur_id] as $role => $personnelId) {
+                    if ($personnelId !== null) {
+                        $suivis[$personnelId][$role][] = $classe->nom;
+                    }
+                }
+            }
+            $comptes = User::query()->whereIn('personnel_id', array_keys($suivis))->get()->keyBy('personnel_id');
+            foreach ($suivis as $personnelId => $roles) {
+                foreach ($roles as $role => $noms) {
+                    $ajouter($comptes->get($personnelId), $role.' · '.implode(', ', $noms), true);
+                }
+            }
+            $ids = $classes->pluck('id')->map(fn ($id) => (int) $id)->all();
+            if ($groupe->type === GroupeForum::NIVEAU && $eleves) {
+                $nomDeLaClasse = $classes->pluck('nom', 'id');
+                $inscriptions = $ids === [] ? collect() : Inscription::query()->whereIn('classe_id', $ids)->actives()->pluck('classe_id', 'eleve_id');
+                foreach (User::query()->whereIn('eleve_id', $inscriptions->keys())->orderBy('nom')->orderBy('prenoms')->get() as $compte) {
+                    $ajouter($compte, 'Élève · '.$nomDeLaClasse->get($inscriptions->get($compte->eleve_id)), false, true);
+                }
+            } elseif ($groupe->type === GroupeForum::PARENTS_NIVEAU) {
+                foreach ($this->familles->parentsDesClasses($ids) as ['utilisateur' => $parent, 'role' => $role]) {
+                    $ajouter($parent, $role, false);
+                }
+            }
+        } elseif ($groupe->type === GroupeForum::DISCIPLINE) {
+            // Lot 5 : ceux qui enseignent la matière cette année (dans le niveau du groupe, s'il en a un), avec leurs classes.
+            $annee = AnneeScolaire::active();
+            $affectations = $annee === null ? collect() : Affectation::query()->with('classe:id,nom,niveau_id')
+                ->where('entite_id', $groupe->entite_id)->where('annee_scolaire_id', $annee->id)->where('matiere_id', (int) $groupe->matiere_id)
+                ->enCoursOuAVenir(CarbonImmutable::today())
+                ->when($groupe->niveau_id !== null, fn ($q) => $q->whereHas('classe', fn ($k) => $k->where('niveau_id', $groupe->niveau_id)))
+                ->get();
+            $classesDe = $affectations->groupBy('personnel_id')->map(fn ($lignes) => $lignes->pluck('classe.nom')->filter()->unique()->sort()->values()->all());
+            foreach (User::query()->whereIn('personnel_id', $classesDe->keys())->orderBy('nom')->orderBy('prenoms')->get() as $compte) {
+                $ajouter($compte, 'Enseignant · '.implode(', ', $classesDe->get($compte->personnel_id, [])), false);
             }
         } elseif ($groupe->type === GroupeForum::ENSEIGNANTS) {
             $annee = AnneeScolaire::active();
@@ -429,11 +621,12 @@ final class GroupesForum
      */
     public function etiquettes(GroupeForum $groupe): array
     {
-        if (! in_array($groupe->type, [GroupeForum::CLASSE, GroupeForum::PARENTS, GroupeForum::CLUB, GroupeForum::LIBRE], true)) {
+        if (! in_array($groupe->type, [GroupeForum::CLASSE, GroupeForum::PARENTS, GroupeForum::CLUB, GroupeForum::LIBRE,
+            GroupeForum::NIVEAU, GroupeForum::PARENTS_NIVEAU, GroupeForum::DISCIPLINE], true)) {
             return [];
         }
 
-        return collect($this->membres($groupe))->reject(fn (array $m) => $m['eleve'])
+        return collect($this->membres($groupe, eleves: false))->reject(fn (array $m) => $m['eleve'])
             ->mapWithKeys(fn (array $m) => [$m['utilisateur']->id => $m['role']])->all();
     }
 
@@ -502,6 +695,9 @@ final class GroupesForum
                 GroupeForum::CLASSE => in_array($g->classe_id, $miennes, true),
                 GroupeForum::PARENTS => in_array($g->classe_id, [...$c['suivies'], ...$c['classesParent']], true),
                 GroupeForum::CLUB => in_array($g->club_id, $c['encadres'], true),
+                // Lot 5 : ceux du niveau qu'il suit, des disciplines qu'il enseigne.
+                GroupeForum::NIVEAU, GroupeForum::PARENTS_NIVEAU => in_array($g->cle, [...$c['cles'], ...$c['clesSuivies']], true),
+                GroupeForum::DISCIPLINE => in_array($g->cle, $c['cles'], true),
                 default => true,
             });
 
@@ -588,6 +784,27 @@ final class GroupesForum
     }
 
     /**
+     * Lot 5 : l'administration réserve l'écriture d'un groupe automatique aux modérateurs (le personnel
+     * publie, les autres lisent) ou l'ouvre à tous ses membres. Les groupes des élèves et des parents d'un
+     * niveau naissent réservés ; ceux d'une classe, ouverts. Un groupe libre se règle dans sa fiche.
+     */
+    public function changerEcriture(GroupeForum $groupe, User $auteur, bool $moderateursSeulement): void
+    {
+        $this->exigerGestion($auteur, $groupe->entite_id);
+        if (! $groupe->estAutomatique()) {
+            throw new RegleMetierException('Pour un groupe libre, réglez qui écrit dans « Modifier le groupe ».');
+        }
+        if ($groupe->estArchive(AnneeScolaire::active()?->id)) {
+            throw new RegleMetierException('Ce groupe est fermé : personne n’y écrit plus.');
+        }
+        if ($groupe->ecriture_moderateurs === $moderateursSeulement) {
+            return;
+        }
+        $groupe->update(['ecriture_moderateurs' => $moderateursSeulement]);
+        GroupeForum::changer($groupe->id);
+    }
+
+    /**
      * Ajoute des membres au groupe libre : des comptes du personnel de l'établissement ou d'élèves qui y
      * sont inscrits cette année. Un ancien membre retiré revient.
      *
@@ -626,7 +843,7 @@ final class GroupesForum
         $eleves = Inscription::query()->where('classe_id', $classe->id)->actives()->pluck('eleve_id');
         $comptes = User::query()->whereIn('eleve_id', $eleves)->where('actif', true)->pluck('id')->all();
         if ($comptes === []) {
-            throw new RegleMetierException('Aucun élève de '.$classe->nom.' n’a encore de compte : ouvrez d’abord leurs comptes (Élèves › Comptes du portail).');
+            throw new RegleMetierException('Aucun élève de '.$classe->nom.' n’a encore de compte : ouvrez d’abord le portail de la classe (Inscriptions › Import, « Portail à ouvrir »).');
         }
 
         return $this->ajouterMembres($groupe, $auteur, $comptes);
@@ -739,7 +956,7 @@ final class GroupesForum
     {
         $this->exigerGestion($auteur, $groupe->entite_id);
         if ($groupe->type !== GroupeForum::LIBRE) {
-            throw new RegleMetierException('Les groupes des classes, des enseignants et du personnel se composent d’eux-mêmes : on n’y ajoute ni n’y retire personne.');
+            throw new RegleMetierException('Les groupes des classes, des niveaux, des disciplines, des enseignants et du personnel se composent d’eux-mêmes : on n’y ajoute ni n’y retire personne.');
         }
     }
 
@@ -780,14 +997,14 @@ final class GroupesForum
      * Ce qu'on sait du compte dans l'établissement : élève ou personnel, droits du forum, classes
      * enseignées ou suivies (professeur principal, éducateur), classe de l'élève.
      *
-     * @return array{annee: ?int, personnel: bool, eleve: bool, famille: bool, enseignant: bool, gere: bool, surveille: bool, enseignees: list<int>, suivies: list<int>, classesEleve: list<int>, parents: bool, clubs: bool, classesParent: list<int>, clubsEleve: list<int>, encadres: list<int>}
+     * @return array{annee: ?int, personnel: bool, eleve: bool, famille: bool, enseignant: bool, gere: bool, surveille: bool, enseignees: list<int>, suivies: list<int>, classesEleve: list<int>, parents: bool, clubs: bool, classesParent: list<int>, clubsEleve: list<int>, encadres: list<int>, niveaux: bool, parentsNiveaux: bool, disciplines: bool, disciplinesNiveaux: bool, cles: list<string>, clesSuivies: list<string>}
      */
     private function contexte(User $compte, int $entiteId): array
     {
         return $this->contextes[$compte->id.'-'.$entiteId] ??= $this->calculerContexte($compte, $entiteId);
     }
 
-    /** @return array{annee: ?int, personnel: bool, eleve: bool, famille: bool, enseignant: bool, gere: bool, surveille: bool, enseignees: list<int>, suivies: list<int>, classesEleve: list<int>, parents: bool, clubs: bool, classesParent: list<int>, clubsEleve: list<int>, encadres: list<int>} */
+    /** @return array{annee: ?int, personnel: bool, eleve: bool, famille: bool, enseignant: bool, gere: bool, surveille: bool, enseignees: list<int>, suivies: list<int>, classesEleve: list<int>, parents: bool, clubs: bool, classesParent: list<int>, clubsEleve: list<int>, encadres: list<int>, niveaux: bool, parentsNiveaux: bool, disciplines: bool, disciplinesNiveaux: bool, cles: list<string>, clesSuivies: list<string>} */
     private function calculerContexte(User $compte, int $entiteId): array
     {
         $annee = AnneeScolaire::active();
@@ -810,6 +1027,43 @@ final class GroupesForum
             : [];
         // Lot 3 : groupes de parents et de clubs, quand Paramètres › Forum les ouvre.
         $ouverts = $this->familles->ouverts($entiteId);
+        $classesParent = ($ouverts['parents'] || $ouverts['parents_niveaux']) && $annee !== null
+            ? $this->familles->classesDuParent($compte, $entiteId, $annee->id) : [];
+        // Lot 5 : groupes de niveau et de discipline dont le compte est membre, ou qu'il suit (professeur
+        // principal, éducateur), désignés par leur clé de l'année.
+        $cles = [];
+        $clesSuivies = [];
+        if ($annee !== null && ($ouverts['niveaux'] || $ouverts['parents_niveaux'])) {
+            $classes = Classe::query()->with('niveau')->whereIn('id', array_values(array_unique([...$classesEleve, ...$classesParent, ...$suivies])))
+                ->get(['id', 'niveau_id', 'serie_id'])->keyBy('id');
+            foreach ($classes as $id => $classe) {
+                $niveau = GroupeForum::cleDuNiveau($classe->niveau_id, self::serieDuGroupe($classe), $annee->id);
+                $parentsDuNiveau = GroupeForum::cleDesParentsDuNiveau($classe->niveau_id, $annee->id);
+                if ($ouverts['niveaux'] && in_array($id, $classesEleve, true)) {
+                    $cles[] = $niveau;
+                }
+                if ($ouverts['parents_niveaux'] && in_array($id, $classesParent, true)) {
+                    $cles[] = $parentsDuNiveau;
+                }
+                if (in_array($id, $suivies, true)) {
+                    array_push($clesSuivies, ...array_keys(array_filter([$niveau => $ouverts['niveaux'], $parentsDuNiveau => $ouverts['parents_niveaux']])));
+                }
+            }
+        }
+        if ($annee !== null && $enseignees !== [] && ($ouverts['disciplines'] || $ouverts['disciplines_niveaux'])) {
+            $enseignements = Affectation::query()->where('entite_id', $entiteId)->where('annee_scolaire_id', $annee->id)
+                ->where('personnel_id', $compte->personnel_id)->enCoursOuAVenir(CarbonImmutable::today())
+                ->distinct()->get(['matiere_id', 'classe_id']);
+            $niveauDe = Classe::query()->whereIn('id', $enseignements->pluck('classe_id')->unique()->values())->pluck('niveau_id', 'id');
+            foreach ($enseignements as $enseignement) {
+                if ($ouverts['disciplines']) {
+                    $cles[] = GroupeForum::cleDeLaDiscipline($enseignement->matiere_id);
+                }
+                if ($ouverts['disciplines_niveaux'] && $niveauDe->has($enseignement->classe_id)) {
+                    $cles[] = GroupeForum::cleDeLaDiscipline($enseignement->matiere_id, (int) $niveauDe->get($enseignement->classe_id));
+                }
+            }
+        }
 
         return [
             'annee' => $annee?->id,
@@ -826,9 +1080,15 @@ final class GroupesForum
             'classesEleve' => $classesEleve,
             'parents' => $ouverts['parents'],
             'clubs' => $ouverts['clubs'],
-            'classesParent' => $ouverts['parents'] && $annee !== null ? $this->familles->classesDuParent($compte, $entiteId, $annee->id) : [],
+            'classesParent' => $classesParent,
             'clubsEleve' => $ouverts['clubs'] && $annee !== null && $eleve ? $this->familles->clubsDeLEleve($compte, $entiteId, $annee->id) : [],
             'encadres' => $ouverts['clubs'] && $personnel ? $this->familles->clubsEncadres($compte, $entiteId) : [],
+            'niveaux' => $ouverts['niveaux'],
+            'parentsNiveaux' => $ouverts['parents_niveaux'],
+            'disciplines' => $ouverts['disciplines'],
+            'disciplinesNiveaux' => $ouverts['disciplines_niveaux'],
+            'cles' => array_values(array_unique($cles)),
+            'clesSuivies' => array_values(array_unique($clesSuivies)),
         ];
     }
 }

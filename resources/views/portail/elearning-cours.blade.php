@@ -1,5 +1,5 @@
 @extends('layouts.portail')
-@section('titre', $cours->titre)
+@section('titre', $cours->intitule())
 @if (collect($supports)->contains(fn (array $ligne) => $ligne['url'] !== null && $ligne['support']->modeLecture() === 'pdf'))
     @push('scripts')
         @vite('resources/js/lecteur.js')
@@ -12,17 +12,22 @@
         <a href="{{ route('portail.enfant', ['eleve' => $eleve->id, 'rubrique' => 'en-ligne', 'matiere' => $cours->matiere_id]) }}" class="inline-flex min-h-10 w-fit items-center gap-1.5 text-courant font-medium text-encre-700 no-underline hover:underline">
             <x-ui.icone nom="chevron-gauche" taille="size-4" />{{ $cours->matiere->libelle }}
         </a>
+        @if ($cours->chapitre)
+            <p class="text-sm font-semibold text-encre-700">Leçon {{ $cours->chapitre->ordre }} : {{ $cours->chapitre->titre }}</p>
+        @endif
         <h1 class="text-titre leading-8 font-semibold tracking-[-0.01em]">{{ $cours->titre }}</h1>
-        <p class="text-courant text-texte-2">{{ collect([$cours->matiere->libelle, $cours->chapitre ? 'Leçon : '.$cours->chapitre->titre : null, $cours->auteur(), 'mis en ligne le '.$cours->publie_le?->translatedFormat('j F Y')])->filter()->implode(' · ') }}</p>
+        <p class="text-courant text-texte-2">{{ collect([$cours->matiere->libelle, $cours->auteur(), 'mis en ligne le '.$cours->publie_le?->translatedFormat('j F Y')])->filter()->implode(' · ') }}</p>
     </div>
 
     @include('elearning.supports')
 
+    @include('elearning.navigation-lecon', ['adresse' => fn (int $id) => route('portail.elearning.cours', ['eleve' => $eleve->id, 'cours' => $id])])
+
     @include('portail.partiels.forum-question-classe', ['sur' => 'ce cours'])
 
-    @if ($exercices->isNotEmpty())
+    @foreach ($sectionsExercices as $titreSection => $exercices)
         <section class="flex flex-col gap-3 rounded-panneau border border-trait bg-white p-5 shadow-pose">
-            <h2 class="text-intertitre leading-7 font-semibold">Exercices de ce cours</h2>
+            <h2 class="text-intertitre leading-7 font-semibold">{{ $titreSection }}</h2>
             <ul class="flex flex-col divide-y divide-trait-doux">
                 @foreach ($exercices as $ligne)
                     <li class="flex flex-wrap items-center justify-between gap-3 py-3 text-courant">
@@ -42,5 +47,5 @@
                 @endforeach
             </ul>
         </section>
-    @endif
+    @endforeach
 @endsection

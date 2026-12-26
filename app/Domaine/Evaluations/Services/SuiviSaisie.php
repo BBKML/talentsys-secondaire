@@ -2,7 +2,7 @@
 
 namespace App\Domaine\Evaluations\Services;
 
-use App\Domaine\Communication\Notifications\AlerteAdministration;
+use App\Domaine\Communication\Notifications\NotificationInterne;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Evaluations\Enums\EtatEvaluation;
@@ -83,11 +83,13 @@ final class SuiviSaisie
         $compte = User::query()->where('personnel_id', $affectation->personnel_id)->where('actif', true)->first()
             ?? throw new RegleMetierException($affectation->personnel->nomComplet().' n’a pas de compte TalentSys : prévenez-le directement.');
 
-        $compte->notify(new AlerteAdministration(
+        $compte->notify(new NotificationInterne(
             'Notes à saisir : '.$matiere->libelle.' en '.$classe->nom,
             "Le censeur vous demande de compléter la saisie des notes du {$periode->libelle} ({$auteur->nomComplet()}).",
             'notes',
             'attention',
+            // La page Notes s'ouvre sur la classe, la matière et la période de la relance (D-08).
+            ['cours' => $classe->id.'-'.$matiere->id, 'periode' => $periode->id],
         ));
 
         return $affectation->personnel->nomComplet();

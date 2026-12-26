@@ -187,7 +187,13 @@ class CalendrierTest extends EvaluationsTestCase
             ->call('declarer')
             ->assertHasNoErrors()
             ->assertSet('panneau', null)
-            ->assertSee('Lendemain de la Nuit du destin');
+            ->assertDispatched('notifier', message: '« Lendemain de la Nuit du destin » est déclaré : aucun appel ni cours n’est attendu ce jour-là.')
+            ->assertSee('Lendemain de la Nuit du destin')
+            // Un congé de plusieurs jours parle de « ces jours-là » (D-20).
+            ->call('ouvrir', 'conge')->assertSee('Pendant le congé, les séances')
+            ->set('jour.libelle', 'Congés de Noël')->set('jour.date_debut', '2026-12-21')->set('jour.date_fin', '2027-01-03')
+            ->call('declarer')->assertHasNoErrors()
+            ->assertDispatched('notifier', message: '« Congés de Noël » est déclaré : aucun appel ni cours n’est attendu ces jours-là.');
         $this->assertTrue(JourCalendrier::query()->where('libelle', 'Lendemain de la Nuit du destin')->where('entite_id', $this->entite->id)->exists());
     }
 

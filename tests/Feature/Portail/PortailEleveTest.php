@@ -9,8 +9,10 @@ use App\Domaine\Evaluations\Services\Evaluations;
 use App\Domaine\Evaluations\Services\Notes;
 use App\Domaine\Portail\Services\AccesEleves;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
-use App\Livewire\Communication\ComptesPortail;
+use App\Livewire\Eleves\FicheEleve;
+use App\Livewire\Inscriptions\Import;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\Feature\Evaluations\EvaluationsTestCase;
@@ -91,24 +93,38 @@ class PortailEleveTest extends EvaluationsTestCase
         $acces->ouvrirClasse($this->sixieme2, $this->professeur);
     }
 
-    public function test_por_02_l_ecran_imprime_les_codes_de_la_classe(): void
+    public function test_por_02_les_coupons_de_la_classe_puis_le_portail_de_l_eleve_sur_sa_fiche(): void
     {
         $this->connecter($this->secretaire, $this->entite);
-        $matricule = $this->eleves[0]->eleve->matricule;
+        $eleve = $this->eleves[0]->eleve;
 
-        $ecran = Livewire::test(ComptesPortail::class)
-            ->set('onglet', 'eleves')
-            ->assertSee('Choisissez une classe')
-            ->set('classe', $this->sixieme1->id)
-            ->assertSee($matricule)
-            ->assertSee('Ouvrir et imprimer les codes')
-            ->call('ouvrirEleves')
-            ->assertFileDownloaded('codes-portail-6e-1.pdf')
-            ->assertDontSee('Ouvrir et imprimer les codes');
+        // Les coupons de la classe : écran d'import (25/12/2026, plus de page « Comptes du portail »).
+        Livewire::test(Import::class)
+            ->call('ouvrirPortailClasse', $this->sixieme1->id)
+            ->assertFileDownloaded('codes-portail-6e-1.pdf');
         $this->assertSame(3, User::query()->whereNotNull('eleve_id')->where('actif', true)->count());
 
-        $ecran->call('nouveauCodeEleve', $this->eleves[0]->eleve_id)
-            ->assertSee('son nouveau code')
-            ->assertSee('matricule '.$matricule);
+        // Sur la fiche de l'élève : nouveau code, fermeture, réouverture.
+        $fiche = Livewire::test(FicheEleve::class, ['eleve' => $eleve->id])->set('section', 'responsables')
+            ->assertSee('Portail de l’élève')->assertSee('Code remis, jamais connecté')
+            ->call('nouveauCodeEleve')
+            ->assertSee('son code provisoire')->assertSee('matricule '.$eleve->matricule);
+        $compte = User::query()->where('eleve_id', $eleve->id)->sole();
+        $this->assertTrue(Hash::check($fiche->get('codePortail')['code'], $compte->password));
+
+        $compte->forceFill(['password' => 'MonSecret2027', 'doit_changer_mdp' => false])->save();
+        $fiche->call('oublierCodePortail')->call('fermerPortailEleve')
+            ->assertDispatched('notifier', message: 'Portail fermé pour '.$eleve->prenoms.' : son compte est gardé et pourra être rouvert.')
+            ->assertSee('Fermé');
+        $this->assertFalse($compte->fresh()->actif);
+        $fiche->call('ouvrirPortailEleve')
+            ->assertDispatched('notifier', message: 'Portail rouvert : '.$eleve->prenoms.' se connecte avec le mot de passe qu’il a choisi.')
+            ->assertSet('codePortail', null);
+        $this->assertTrue($compte->fresh()->actif);
+        $this->assertTrue(Hash::check('MonSecret2027', $compte->fresh()->password));
+
+        // Sans le droit d'ouvrir le portail : le bloc n'apparaît pas.
+        $this->connecter($this->professeur, $this->entite);
+        $this->get(route('eleves.fiche', ['eleve' => $eleve->id, 'section' => 'responsables']))->assertDontSee('Portail de l’élève');
     }
 }

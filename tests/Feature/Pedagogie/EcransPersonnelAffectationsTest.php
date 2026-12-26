@@ -99,13 +99,16 @@ class EcransPersonnelAffectationsTest extends FeatureTestCase
         Livewire::test(Affectations::class)
             ->call('affecter', $classe->id, $maths, (string) $personne->id)
             ->assertSet('erreurs', [])
+            ->assertDispatched('notifier', message: 'Enregistré : Mathématiques en '.$classe->nom.', '.$personne->nomComplet().'.')
             ->assertSee('Tous les enseignements ont un enseignant')
             ->assertSee('Manque 14 h');
 
         $this->assertSame($personne->id, Affectation::query()->sole()->personnel_id);
 
         // Un enseignement retiré redevient à pourvoir.
-        Livewire::test(Affectations::class)->call('affecter', $classe->id, $maths, '')->assertSee('1 enseignement sans enseignant');
+        Livewire::test(Affectations::class)->call('affecter', $classe->id, $maths, '')
+            ->assertDispatched('notifier', message: 'Enregistré : Mathématiques en '.$classe->nom.', à pourvoir.')
+            ->assertSee('1 enseignement sans enseignant');
     }
 
     public function test_organiser_un_remplacement_depuis_l_ecran(): void

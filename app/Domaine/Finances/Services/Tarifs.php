@@ -163,6 +163,89 @@ final class Tarifs
         ]);
     }
 
+    /**
+     * Le formulaire « Tarif » (demande du responsable, 26/12/2026 : saisie sous forme de formulaire,
+     * comme TalentSys Supérieur) : un montant pour les élèves choisis, une ligne par niveau coché
+     * (null : tous les niveaux). En modification, les lignes du tarif modifié qui ne sont plus voulues
+     * sont retirées. Les montants déjà dus ne changent pas (RG-FIN-03).
+     *
+     * @param  list<int>|null  $niveauIds  null : tous les niveaux
+     * @param  list<int>  $remplacees  lignes du tarif modifié
+     * @return int lignes enregistrées
+     */
+    public function enregistrerTarif(AnneeScolaire $annee, TypeFrais $type, ?array $niveauIds, ?int $serieId, ?StatutAffectation $statut, ?Regime $regime, ?string $saisie, array $remplacees = []): int
+    {
+        $annee->exigerModifiable();
+        if (trim((string) $saisie) === '') {
+            throw new RegleMetierException('Saisissez le montant du tarif.');
+        }
+        if (Montant::lire($saisie) === null) {
+            throw new RegleMetierException('Montant invalide : « '.$saisie.' ». Saisissez un nombre entier, sans décimale.');
+        }
+        if ($niveauIds !== null) {
+            $niveauIds = array_values(array_unique(array_map('intval', $niveauIds)));
+            if ($niveauIds === []) {
+                throw new RegleMetierException('Cochez au moins un niveau.');
+            }
+            if (Niveau::query()->whereIn('id', $niveauIds)->count() !== count($niveauIds)) {
+                throw new RegleMetierException('Niveau inconnu : rechargez la page.');
+            }
+        }
+        if ($serieId !== null && ($niveauIds === null || count($niveauIds) !== 1)) {
+            throw new RegleMetierException('Une série se choisit pour un seul niveau à la fois.');
+        }
+        $anciennes = $this->lignesDuTarif($annee, $type, $remplacees);
+
+        return DB::transaction(function () use ($annee, $type, $niveauIds, $serieId, $statut, $regime, $saisie, $anciennes) {
+            $gardees = [];
+            foreach ($niveauIds ?? [null] as $niveauId) {
+                $gardees[] = $this->definir($annee, $type, $niveauId, $serieId, $statut, $regime, $saisie)?->id;
+            }
+            foreach ($anciennes as $ancienne) {
+                if (! in_array($ancienne->id, $gardees, true)) {
+                    $ancienne->delete();
+                }
+            }
+
+            return count($gardees);
+        });
+    }
+
+    /**
+     * Retire un tarif de la liste (ses lignes) : ces élèves ne paient plus ce frais à leur prochaine
+     * inscription. Les montants déjà dus ne changent pas (RG-FIN-03).
+     *
+     * @param  list<int>  $ids
+     */
+    public function retirerTarif(AnneeScolaire $annee, TypeFrais $type, array $ids): int
+    {
+        $annee->exigerModifiable();
+        $lignes = $this->lignesDuTarif($annee, $type, $ids);
+        if ($lignes->isEmpty()) {
+            throw new RegleMetierException('Ce tarif a changé entre-temps : rechargez la page.');
+        }
+        DB::transaction(fn () => $lignes->each->delete());
+
+        return $lignes->count();
+    }
+
+    /**
+     * Les lignes d'un tarif de la liste, toutes de cette année et de ce frais.
+     *
+     * @param  list<int>  $ids
+     * @return Collection<int, GrilleTarifaire>
+     */
+    private function lignesDuTarif(AnneeScolaire $annee, TypeFrais $type, array $ids): Collection
+    {
+        $ids = array_values(array_unique(array_map('intval', $ids)));
+        $lignes = GrilleTarifaire::query()->where('annee_scolaire_id', $annee->id)->where('type_frais_id', $type->id)->whereIn('id', $ids)->get();
+        if ($lignes->count() !== count($ids)) {
+            throw new RegleMetierException('Ce tarif a changé entre-temps : rechargez la page.');
+        }
+
+        return $lignes;
+    }
+
     /** L'année précédente la plus récente qui a des tarifs, pour une reprise. */
     public function anneeSource(AnneeScolaire $cible): ?AnneeScolaire
     {

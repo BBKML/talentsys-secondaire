@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 190" width="280" height="190"><defs>
+  <filter id="lavis" x="-20%" y="-20%" width="140%" height="140%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="3" seed="7"/>
+    <feDisplacementMap in="SourceGraphic" scale="18"/>
+    <feGaussianBlur stdDeviation="1.2"/>
+  </filter>
+  <filter id="trait" x="-5%" y="-5%" width="110%" height="110%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="2"/>
+    <feDisplacementMap in="SourceGraphic" scale="1.6"/>
+  </filter>
+  <filter id="craie" x="-10%" y="-10%" width="120%" height="120%">
+    <feTurbulence type="fractalNoise" baseFrequency="1.3" numOctaves="2" seed="4" result="bruit"/>
+    <feColorMatrix in="bruit" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  2.6 0 0 0 -0.55" result="grain"/>
+    <feComposite in="SourceGraphic" in2="grain" operator="in" result="trace"/>
+    <feDisplacementMap in="trace" in2="bruit" scale="2.4"/>
+  </filter>
+</defs><g transform="translate(40 40) rotate(-3) scale(1.0)" filter="url(#craie)"><path d="M 0 40 L 12 0 L 24 40 M 5 25 H 19 M 32 0 V 40 M 32 0 H 42 Q 52 0 52 10 Q 52 20 42 20 H 32 M 42 20 Q 54 20 54 30 Q 54 40 42 40 H 32 M 86 6 Q 80 0 75 0 Q 64 0 64 20 Q 64 40 75 40 Q 81 40 86 34" fill="none" stroke="#f4f1e8" stroke-width="4.20" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="translate(150 90) rotate(2) scale(1.0)" filter="url(#craie)"><path d="M 3 9 L 11 0 V 40 M 23 9 Q 24 0 33 0 Q 43 0 43 10 Q 43 19 23 40 H 44 M 53 5 Q 60 -1 67 2 Q 74 6 71 14 Q 68 20 61 20 Q 74 21 73 31 Q 71 41 60 40 Q 55 40 52 36" fill="none" stroke="#b6d6f2" stroke-width="4.20" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="translate(70 140) rotate(-8) scale(1.0)" filter="url(#craie)"><path d="M0.0 -22.0 L-5.8 -8.0 L-20.9 -6.8 L-9.4 3.1 L-12.9 17.8 L-0.0 9.9 L12.9 17.8 L9.4 3.1 L20.9 -6.8 L5.8 -8.0 Z" fill="none" stroke="#bfe6c5" stroke-width="3.40" stroke-linecap="round" stroke-linejoin="round"/></g></svg>

@@ -27,7 +27,7 @@ php vendor/bin/phpunit --group performance
 
 **Exécution** : comme dans la file d'attente.
 
-- Le calcul avance par tranches de 40 secondes.
+- Le calcul avance par tranches de 40 secondes (15 secondes quand l'écran ouvert les demande, depuis le 22/12/2026).
 - L'état passe par JSON entre deux tranches.
 - Le résultat est contrôlé par `Moteur\Controle`, qui doit rendre zéro écart.
 
@@ -51,7 +51,9 @@ php vendor/bin/phpunit --group performance
 | 80 classes | 93,7 s | 3 | ≈ 4 min | 46 Mo | 1 762 | 2 099 | 17 | 348 |
 | Modification de 5 classes (sur le jeu de 48) | 2,6 s | 1 | ≈ 2 min | — | — | — | 0 | 10 séances déplacées |
 
-\* **Attente estimée** : le planificateur lance l'ouvrier une fois par minute, à raison d'une tranche par passage. L'estimation compte une minute avant le début, puis une minute par tranche.
+\* **Attente estimée** : le planificateur lance l'ouvrier une fois par minute, à raison d'une tranche par passage. L'estimation compte une minute avant le début, puis une minute par tranche. Sans planificateur, le calcul ne démarrait jamais.
+
+**Depuis le 22/12/2026**, l'écran « Génération automatique » ouvert fait avancer le calcul lui-même : une tranche de 15 secondes, puis la suivante une seconde après. L'attente est alors à peu près le temps de calcul, environ 20 secondes pour 48 classes et un peu moins de 2 minutes pour 80 classes. Ces durées sont estimées d'après les mesures ci-dessus, pas mesurées. Le planificateur n'est plus nécessaire. S'il tourne, il continue le calcul quand l'écran est fermé.
 
 **Indicateurs de confort, 48 classes** :
 

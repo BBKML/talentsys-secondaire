@@ -3,15 +3,6 @@
     <x-parametres.cadre>
 
     <form wire:submit="enregistrer" class="flex flex-col gap-6">
-        <x-ui.panneau titre="Validation des remises">
-            <div class="flex flex-col gap-4 px-5 pt-1 pb-5">
-                <p class="text-courant text-texte-2">Une remise jusqu'à ces deux seuils s'applique tout de suite ; au-delà, elle attend la validation de la direction. À 0, toute remise est validée par un autre compte que celui qui la demande.</p>
-                <div class="grid max-w-xl grid-cols-2 gap-4 max-sm:grid-cols-1">
-                    <x-ui.champ libelle="Jusqu'à (pourcentage du frais)" nom="seuilPourcentage" inputmode="decimal" wire:model="seuilPourcentage" />
-                    <x-ui.champ libelle="Et jusqu'à (montant)" nom="seuilMontant" inputmode="numeric" wire:model="seuilMontant" />
-                </div>
-            </div>
-        </x-ui.panneau>
         <x-ui.panneau titre="Dépenses et caisse">
             <div class="flex flex-col gap-4 px-5 pt-1 pb-5">
                 <p class="text-courant text-texte-2">Une dépense au-delà du premier seuil attend la validation de la direction ; un écart de caisse au-delà du second exige un commentaire et alerte la direction. À 0, toute dépense est validée et tout écart est expliqué.</p>

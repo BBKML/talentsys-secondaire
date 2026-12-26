@@ -181,11 +181,13 @@ async function paiements(navigateur, mdp) {
     await attendre(page, 400);
     await capturer(page, `${P}/7-04-2.png`, { defiler: false, marques: [{ cible: recu, n: 3, pastille: 'haut' }] });
     // Le reçu s'ouvre en page HTML prête à imprimer (pas un PDF) : on la capture sur le téléphone.
-    // Sur téléphone, la page du reçu dépasse l'écran (D-34) : on la montre en entier, à la largeur d'un ordinateur.
+    // La fenêtre prend la hauteur du reçu, pour le montrer en entier.
     const feuille = await page.context().newPage();
-    await feuille.setViewportSize({ width: 1000, height: 1100 });
     await feuille.goto(await recu.getAttribute('href'));
     await attendre(feuille, 1500);
+    const { largeur, hauteur, page: total } = await feuille.evaluate(() => ({ largeur: innerWidth, hauteur: Math.ceil(document.querySelector('.receipt').getBoundingClientRect().bottom) + 12, page: document.documentElement.scrollWidth }));
+    if (total > largeur) throw new Error(`Le reçu dépasse l'écran du téléphone : ${total} px pour ${largeur} px.`);
+    await feuille.setViewportSize({ width: largeur, height: hauteur });
     await capturer(feuille, `${P}/7-04-resultat.png`, { defiler: false });
     await feuille.close();
     await page.context().close();

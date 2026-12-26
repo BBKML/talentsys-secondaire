@@ -8,6 +8,9 @@ use App\Domaine\Eleves\Enums\Regime;
 use App\Domaine\Eleves\Enums\StatutAffectation;
 use App\Domaine\Eleves\Enums\TypeDepart;
 use App\Domaine\Eleves\Enums\TypeInscription;
+use App\Domaine\Finances\Enums\EtatEcheance;
+use App\Domaine\Finances\Enums\EtatObligation;
+use App\Domaine\Finances\Enums\NatureFrais;
 use App\Domaine\Finances\Modeles\Obligation;
 use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Pedagogie\Modeles\Option;
@@ -125,6 +128,23 @@ class Inscription extends Model
     public function scopeActives(Builder $requete): void
     {
         $requete->where('etat', EtatInscription::Active);
+    }
+
+    /**
+     * Inscription non confirmée (décision du 25/12/2026) : le frais d'inscription n'est pas
+     * entièrement payé. L'élève est en classe ; il est confirmé dès que ce frais est payé.
+     * Sans frais d'inscription (tarif à 0), l'inscription est confirmée d'office.
+     *
+     * @param  Builder<Inscription>  $requete
+     */
+    public function scopeNonConfirmees(Builder $requete): void
+    {
+        $requete->whereHas('obligations', fn (Builder $obligation) => $obligation
+            ->where('etat', EtatObligation::Active)
+            ->whereHas('typeFrais', fn (Builder $type) => $type->where('nature', NatureFrais::Inscription))
+            ->whereHas('echeances', fn (Builder $echeance) => $echeance
+                ->where('etat', '!=', EtatEcheance::Annulee)
+                ->whereRaw('montant > montant_regle + montant_annule')));
     }
 
     /**

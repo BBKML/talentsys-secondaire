@@ -26,20 +26,26 @@
                     <option value="{{ $choixClasse->id }}">{{ $choixClasse->nom }}</option>
                 @endforeach
             </select>
-            <span class="text-sm text-texte-2">La décision du conseil de classe sera proposée ici avec le lot Évaluations ; en attendant, indiquez les redoublants.</span>
+            <span class="text-sm text-texte-2">La décision du conseil de fin d’année est proposée quand elle existe ; sinon, indiquez les redoublants.</span>
         </div>
 
         @foreach ($erreurs as $erreur)
             <x-ui.alerte ton="erreur">{{ $erreur }}</x-ui.alerte>
         @endforeach
+        @foreach ($notesPortail as $note)
+            <x-ui.alerte ton="attention">Portail non ouvert · {{ $note }}</x-ui.alerte>
+        @endforeach
+        @if ($dettes !== [])
+            <x-ui.alerte>{{ count($dettes) === 1 ? '1 élève de cette classe doit' : count($dettes).' élèves de cette classe doivent' }} encore de l’argent des années passées. Vous pouvez {{ count($dettes) === 1 ? 'le' : 'les' }} réinscrire : au guichet, ce reste est encaissé juste après le frais d’inscription.</x-ui.alerte>
+        @endif
 
         <x-ui.panneau>
             @if ($lignes->isEmpty())
                 <x-ui.etat-vide titre="Aucun élève dans cette classe" texte="Choisissez une autre classe." />
             @else
                 <div class="overflow-x-auto">
-                    <table class="tableau">
-                        <thead><tr><th class="w-12"><span class="sr-only">Réinscrire</span></th><th>Élève</th><th>Décision</th><th>Classe en {{ $cible->libelle }}</th><th>Numéros des responsables</th><th>État</th></tr></thead>
+                    <table class="tableau" data-cases>
+                        <thead><tr><th class="w-12"><x-ui.tout-cocher variante="case" :nombre="count($lignes)" /></th><th>Élève</th><th>Décision</th><th>Classe en {{ $cible->libelle }}</th><th>Numéros des responsables</th><th>État</th></tr></thead>
                         <tbody>
                             @foreach ($lignes as $ligne)
                                 @php
@@ -57,6 +63,9 @@
                                     <td>
                                         <span class="font-semibold">{{ $ligne['source']->eleve->nom }} {{ $ligne['source']->eleve->prenoms }}</span>
                                         <span class="block text-sm text-texte-2">{{ $ligne['source']->classe->nom }}</span>
+                                        @if (isset($dettes[$ligne['source']->eleve_id]))
+                                            <span class="mt-1 block text-sm font-semibold text-attention">Doit encore {{ \App\Domaine\Socle\Support\Montant::formater($dettes[$ligne['source']->eleve_id]['reste']) }} ({{ implode(', ', $dettes[$ligne['source']->eleve_id]['annees']) }})</span>
+                                        @endif
                                     </td>
                                     <td>
                                         @unless ($ligne['deja'])
@@ -127,4 +136,9 @@
             @endif
         </x-ui.panneau>
     @endif
+
+    {{-- 25/12/2026 : date limite et fermeture des familles non réinscrites (autrefois dans « Comptes du portail »). --}}
+    @can('portail.ouvrir')
+        <livewire:inscriptions.fermeture-portail />
+    @endcan
 </div>

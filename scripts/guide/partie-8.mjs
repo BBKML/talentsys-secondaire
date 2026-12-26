@@ -267,12 +267,7 @@ async function bibliotheque(navigateur, mdp) {
     await id(p, 'fiche.titre').fill('Le vieux nègre et la médaille');
     await id(p, 'fiche.auteurs').fill('Ferdinand Oyono');
     if (await id(p, 'fiche.cote').isVisible().catch(() => false)) await id(p, 'fiche.cote').fill('R OYO');
-    // La liste « Catégorie » affiche une valeur sans l'avoir choisie (D-36) : on la choisit pour de bon.
     const categorie = id(p, 'fiche.categorie');
-    const valeurs = await categorie.locator('option').evaluateAll((os) => os.map((o) => o.value));
-    await categorie.selectOption(valeurs[1] ?? valeurs[0]);
-    await categorie.selectOption(valeurs[0]);
-    await attendre(page, 300);
     const valider = p.getByRole('button', { name: /^(Ajouter au catalogue|Ajouter)$/ }).last();
     await capturer(page, `${P}/8-08-2.png`, { zone: p, marge: 0, defiler: false, marques: [
         { cible: id(p, 'fiche.titre'), n: 4, pastille: 'haut' },

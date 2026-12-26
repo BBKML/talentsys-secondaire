@@ -15,6 +15,8 @@ use Spatie\Permission\PermissionRegistrar;
  * réclame la génération par un jeton : une tâche reprise par un second ouvrier (délai de
  * reprise dépassé) s'arrête aussitôt, sans doublon. Une erreur met la génération en échec ;
  * le conseil reste validé et l'écran propose « Relancer la génération ».
+ * Depuis le 22/12/2026, l'écran ouvert lance aussi la génération (GenerateurBulletins) : cette tâche
+ * ne sert que si un ouvrier tourne, et s'arrête aussitôt si l'écran l'a déjà prise.
  */
 class GenererBulletins implements ShouldQueue
 {

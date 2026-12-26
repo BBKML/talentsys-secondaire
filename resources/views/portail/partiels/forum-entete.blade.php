@@ -12,6 +12,8 @@
                 'classe' => 'Votre classe et ses enseignants · lu par vos enseignants et la vie scolaire',
                 'parents' => 'Les parents de la classe, son professeur principal et son éducateur · lu par la vie scolaire',
                 'club' => 'Les membres du club et son encadreur · lu par la vie scolaire',
+                'niveau' => 'Les élèves du niveau · informations des professeurs principaux, des éducateurs et de la vie scolaire',
+                'parents_niveau' => 'Les parents du niveau · informations des professeurs principaux, des éducateurs et de la vie scolaire',
                 default => ($groupe->description ?: 'Groupe').' · lu par vos enseignants et la vie scolaire',
             } }}</p>
         </div>

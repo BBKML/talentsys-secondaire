@@ -23,13 +23,22 @@
     $compte = $compte instanceof \App\Domaine\Comptes\Modeles\User ? $compte : auth()->user();
     $eleveConnecte = $compte?->eleve_id !== null;
     $espace = $eleveConnecte ? 'Espace élève' : 'Espace parents';
+    // Décor de l'espace (demandes du 25/12/2026) : portail d'apprentissage pour l'élève, carnet de liaison
+    // pour les parents (App\View\Decor).
+    $decor = $eleveConnecte ? 'eleve' : 'famille';
     $plusActif = collect($menu['plus'])->contains('actif', true);
     // Forum, lot 3 : pour un parent, « Forum » est dans « Plus » ; un point y signale les messages à lire.
     $plusALire = collect($menu['plus'])->contains(fn (array $e) => ($e['pastille'] ?? 0) > 0);
 @endphp
 {{-- Même coquille que les autres espaces (refonte UX) : menu latéral sur ordinateur, onglets en bas sur
      smartphone. Le panneau « Plus » s'ouvre par une ancre (:target), sans JavaScript. --}}
-<body class="coquille bg-fond" data-espace="famille">
+<body class="coquille {{ \App\View\Decor::fond($decor) }}" data-espace="famille">
+@if ($eleveConnecte)
+    {{-- Portail élève (demande du 25/12/2026) : sur grand écran, la marge libre à droite reçoit deux dessins
+         du décor, derrière le contenu. --}}
+    <img src="{{ \App\View\Decor::image('eleve', 'marge-haut') }}" alt="" class="pointer-events-none fixed top-12 right-8 -z-10 hidden w-44 opacity-90 select-none 2xl:block print:hidden">
+    <img src="{{ \App\View\Decor::image('eleve', 'marge-bas') }}" alt="" class="pointer-events-none fixed right-4 bottom-2 -z-10 hidden w-56 opacity-90 select-none 2xl:block print:hidden">
+@endif
 @if (session(\App\Domaine\Portail\Services\Portail::APERCU) && auth()->user()?->tuteur_id === null)
     <div class="bg-encre-700 px-4 py-2 text-center text-courant text-white">
         Aperçu du super administrateur : le portail tel que ce parent le voit.
@@ -82,7 +91,7 @@
                             <x-ui.icone :nom="$entree['icone']" />
                             <span class="min-w-0 truncate">{{ $entree['libelle'] }}</span>
                             @if (($entree['pastille'] ?? 0) > 0)
-                                <span class="ml-auto inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-encre-600 px-1.5 text-sm leading-none font-semibold text-white">{{ $entree['pastille'] > 99 ? '99+' : $entree['pastille'] }}<span class="sr-only"> à lire</span></span>
+                                <span class="ml-auto inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-encre-600 px-1.5 text-sm leading-none font-semibold text-white">{{ $entree['pastille'] > 99 ? '99+' : $entree['pastille'] }}<span class="sr-only"> {{ $entree['pastille_texte'] ?? 'à lire' }}</span></span>
                             @endif
                         </a>
                     </li>
@@ -133,9 +142,11 @@
                     {{ $espace }}
                 </span>
             </div>
+            {{-- Bande du thème (25/12/2026) : crayons de couleur pour l'élève, pagne tissé pour les parents. --}}
+            <div class="{{ \App\View\Decor::bande($decor) }} h-1.5" aria-hidden="true"></div>
         </header>
 
-        <main class="box-border flex w-full max-w-[1040px] flex-col gap-6 px-4 pt-6 pb-[calc(var(--barre-mobile,0px)+2.5rem)] md:px-8 md:pt-8 md:pb-14 xl:px-10">
+        <main class="box-border flex w-full max-w-[1040px] flex-col gap-6 px-4 pt-6 pb-[calc(var(--barre-mobile,0px)+2.5rem)] md:px-8 md:pt-8 md:pb-14 xl:px-10 flex-1">
             @if (session('erreur'))
                 <div role="alert" class="rounded-panneau border border-erreur/30 bg-erreur-fond px-4 py-3 text-courant text-erreur">{{ session('erreur') }}</div>
             @endif
@@ -146,6 +157,9 @@
                 <div role="status" class="flex items-center gap-2 rounded-panneau border border-succes/30 bg-succes-fond px-4 py-3 text-courant text-succes"><x-ui.icone nom="valider" taille="size-5" />{{ session('succes') }}</div>
             @endif
             @yield('contenu')
+            {{-- En bas de chaque page, au centre (25/12/2026) : petits crayons, livres, gomme et taille-crayon pour
+                 l'élève ; carnet de liaison, cartable, lettre et téléphone pour les parents. --}}
+            <x-decor.bas-de-page :espace="$decor" />
         </main>
     </div>
 </div>
@@ -160,7 +174,7 @@
                     <span @class(['relative flex h-7 w-14 items-center justify-center rounded-full', 'bg-encre-50' => $entree['actif']])>
                         <x-ui.icone :nom="$entree['icone']" taille="size-[22px]" />
                         @if (($entree['pastille'] ?? 0) > 0)
-                            <span class="absolute -top-1 right-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-encre-600 px-1 text-sm leading-none font-semibold text-white ring-2 ring-white">{{ $entree['pastille'] > 9 ? '9+' : $entree['pastille'] }}<span class="sr-only"> à lire</span></span>
+                            <span class="absolute -top-1 right-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-encre-600 px-1 text-sm leading-none font-semibold text-white ring-2 ring-white">{{ $entree['pastille'] > 9 ? '9+' : $entree['pastille'] }}<span class="sr-only"> {{ $entree['pastille_texte'] ?? 'à lire' }}</span></span>
                         @endif
                     </span>
                     <span class="max-w-full truncate">{{ $entree['cle'] === 'tableau' ? 'Accueil' : $entree['libelle'] }}</span>
@@ -214,7 +228,7 @@
                                 @class(['flex min-h-12 items-center gap-3 rounded-champ px-3 text-courant', 'bg-encre-50 font-semibold text-encre-700' => $entree['actif'], 'font-medium text-texte hover:bg-discret' => ! $entree['actif']])>
                                 <x-ui.icone :nom="$entree['icone']" /><span class="min-w-0 truncate">{{ $entree['libelle'] }}</span>
                                 @if (($entree['pastille'] ?? 0) > 0)
-                                    <span class="ml-auto inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-encre-600 px-1.5 text-sm leading-none font-semibold text-white">{{ $entree['pastille'] > 99 ? '99+' : $entree['pastille'] }}<span class="sr-only"> à lire</span></span>
+                                    <span class="ml-auto inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-encre-600 px-1.5 text-sm leading-none font-semibold text-white">{{ $entree['pastille'] > 99 ? '99+' : $entree['pastille'] }}<span class="sr-only"> {{ $entree['pastille_texte'] ?? 'à lire' }}</span></span>
                                 @endif
                             </a>
                         </li>

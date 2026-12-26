@@ -8,6 +8,7 @@ use App\Domaine\Eleves\Enums\Regime;
 use App\Domaine\Eleves\Enums\StatutAffectation;
 use App\Domaine\Eleves\Enums\TypeDocument;
 use App\Domaine\Eleves\Enums\TypeInscription;
+use App\Domaine\Eleves\Modeles\DocumentDelivre;
 use App\Domaine\Eleves\Modeles\Eleve;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Eleves\Services\DocumentsEleves;
@@ -15,9 +16,11 @@ use App\Domaine\Eleves\Services\Eleves;
 use App\Domaine\Eleves\Services\Inscriptions;
 use App\Domaine\Eleves\Services\RechercheEleves;
 use App\Domaine\Eleves\Services\Responsables;
+use App\Domaine\Finances\Services\ComptesEleves;
 use App\Domaine\Finances\Services\Obligations;
 use App\Domaine\Pedagogie\Modeles\Niveau;
 use App\Domaine\Pedagogie\Modeles\Serie;
+use App\Domaine\Portail\Services\AccesInscription;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Services\EntiteCourante;
 use App\Livewire\Concerns\ChoisitUneAnnee;
@@ -98,6 +101,19 @@ class NouvelleInscription extends Component
     #[Locked]
     public ?int $ficheImprimee = null;
 
+    /**
+     * Codes provisoires du portail ouverts à l'inscription (25/12/2026) : « eleve » ou « tuteur:ID » =>
+     * code. Gardés le temps de remettre la fiche, jamais en base ; oubliés à l'inscription suivante.
+     *
+     * @var array<string, string>
+     */
+    #[Locked]
+    public array $codesPortail = [];
+
+    /** @var list<string> accès au portail qui n'ont pas pu s'ouvrir, et pourquoi */
+    #[Locked]
+    public array $notesPortail = [];
+
     public function mount(): void
     {
         $this->authorize('inscriptions.creer');
@@ -170,7 +186,7 @@ class NouvelleInscription extends Component
         $this->fraisModifies = true;
     }
 
-    public function inscrire(Inscriptions $inscriptions): void
+    public function inscrire(Inscriptions $inscriptions, AccesInscription $acces): void
     {
         $this->authorize('inscriptions.creer');
         $this->resetErrorBag();
@@ -210,24 +226,44 @@ class NouvelleInscription extends Component
 
         $this->inscriptionCreee = $resultat['inscription']->id;
         $this->avertissements = $resultat['avertissements'];
+        // Dès l'inscription (25/12/2026) : portail de l'élève (code sur la fiche) et des parents (lien par e-mail).
+        ['codes' => $this->codesPortail, 'notes' => $this->notesPortail] = $acces->ouvrir($resultat['inscription'], $this->auteur());
     }
 
-    public function imprimerFiche(DocumentsEleves $documents): void
+    /**
+     * Fiche d'inscription remise à la famille : délivrée au registre la première fois (sans les codes),
+     * téléchargée avec les codes provisoires du portail. Un nouveau clic retélécharge la même fiche.
+     */
+    public function imprimerFiche(DocumentsEleves $documents)
     {
         $this->authorize('documents.delivrer');
         $inscription = Inscription::query()->findOrFail($this->inscriptionCreee);
 
         try {
-            $this->ficheImprimee = $documents->delivrer($inscription, TypeDocument::FicheInscription, $this->auteur())->id;
+            $fiche = $this->ficheImprimee ? DocumentDelivre::query()->where('inscription_id', $inscription->id)->findOrFail($this->ficheImprimee)
+                : $documents->delivrer($inscription, TypeDocument::FicheInscription, $this->auteur());
+            $this->ficheImprimee = $fiche->id;
+            $pdf = $documents->ficheRemise($fiche, $this->codesPortail);
         } catch (RegleMetierException $erreur) {
             $this->addError('inscription', $erreur->getMessage());
+
+            return null;
         }
+
+        return response()->streamDownload(fn () => print ($pdf), 'fiche-inscription-'.str($fiche->numero)->slug().'.pdf', ['Content-Type' => 'application/pdf']);
+    }
+
+    /** « Voir la fiche de l’élève » confirmé quand les codes du portail n'ont pas été imprimés. */
+    public function voirFiche(): void
+    {
+        $inscription = Inscription::query()->findOrFail($this->inscriptionCreee);
+        $this->redirectRoute('eleves.fiche', $inscription->eleve_id, navigate: true);
     }
 
     /** « Inscrire un autre élève » : même année, même niveau, formulaire vidé. */
     public function inscrireUnAutre(): void
     {
-        $this->reset(['eleveId', 'nom', 'prenoms', 'sexe', 'dateNaissance', 'lieuNaissance', 'matriculeNational', 'quartier', 'autrePersonne', 'type', 'redoublant', 'refDecision', 'options', 'anterieur', 'inscriptionCreee', 'avertissements', 'classeId', 'ficheImprimee']);
+        $this->reset(['eleveId', 'nom', 'prenoms', 'sexe', 'dateNaissance', 'lieuNaissance', 'matriculeNational', 'quartier', 'autrePersonne', 'type', 'redoublant', 'refDecision', 'options', 'anterieur', 'inscriptionCreee', 'avertissements', 'classeId', 'ficheImprimee', 'codesPortail', 'notesPortail']);
         $this->nationalite = (string) config('talensys.general.nationalite');
         $this->responsables = [$this->responsableVide()];
         $this->resetErrorBag();
@@ -289,7 +325,7 @@ class NouvelleInscription extends Component
         return $auteur;
     }
 
-    public function render(Inscriptions $inscriptions, Responsables $responsables, Eleves $eleves, RechercheEleves $recherche, Obligations $obligations)
+    public function render(Inscriptions $inscriptions, Responsables $responsables, Eleves $eleves, RechercheEleves $recherche, Obligations $obligations, ComptesEleves $comptes)
     {
         $annee = $this->annee();
         $niveaux = Niveau::query()->with(['series' => fn ($q) => $q->where('actif', true)])->orderBy('ordre')->get();
@@ -318,8 +354,15 @@ class NouvelleInscription extends Component
                 ->mapWithKeys(fn (array $f) => [$f['type']->id => $f['propose']])->all();
         }
 
+        // Décision du 25/12/2026 : l'inscription est confirmée quand le frais d'inscription est payé ;
+        // un élève déjà connu qui doit encore de l'argent des années passées est signalé, pas bloqué.
+        $eleveDette = $inscription->eleve_id ?? $this->eleveId;
+
         return view('livewire.inscriptions.nouvelle', [
             'annee' => $annee,
+            'resteFraisInscription' => $inscription ? ($comptes->restesFraisInscription([$inscription->id])[$inscription->id] ?? 0) : 0,
+            'lignesPortail' => $inscription ? app(AccesInscription::class)->lignes($inscription) : [],
+            'dette' => $annee && $eleveDette ? ($comptes->dettesAnterieures([$eleveDette], $inscription->anneeScolaire ?? $annee)[$eleveDette] ?? null) : null,
             'annees' => $this->anneesProposees()->reject->estCloturee(),
             'eleveChoisi' => $this->eleveId ? $this->eleveAccessible($this->eleveId)->load(['tuteurs', 'inscriptions.classe']) : null,
             // Élèves connus qui ressemblent à la saisie, pour éviter un doublon (P-SEC-1, étape 1).

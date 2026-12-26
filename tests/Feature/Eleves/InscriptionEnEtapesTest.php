@@ -3,6 +3,8 @@
 namespace Tests\Feature\Eleves;
 
 use App\Domaine\Pedagogie\Modeles\Niveau;
+use App\Domaine\Socle\Support\Montant;
+use App\Livewire\Accueil;
 use App\Livewire\Inscriptions\NouvelleInscription;
 use Livewire\Livewire;
 
@@ -43,7 +45,23 @@ class InscriptionEnEtapesTest extends ElevesTestCase
             ->assertSee('6e 1')
             ->call('inscrire')
             ->assertHasNoErrors()
-            ->assertSee('Aya KOUASSI est inscrite en 6e 1');
+            ->assertSee('Aya KOUASSI est inscrite en 6e 1')
+            // Décision du 25/12/2026 : confirmée au paiement du frais d'inscription.
+            ->assertSee('Inscription à confirmer : le frais d’inscription ('.Montant::formater(25000).') se paie à la caisse.');
+    }
+
+    /** Inscription non confirmée : signalée sur la fiche et dans « À traiter », jusqu'au paiement. */
+    public function test_l_inscription_non_confirmee_est_signalee_jusqu_au_paiement(): void
+    {
+        $inscription = $this->inscrire();
+        $this->connecter($this->secretaire, $this->entite);
+
+        $this->get(route('eleves.fiche', $inscription->eleve_id))->assertOk()->assertSee('Inscription non confirmée · reste '.Montant::formater(25000));
+        Livewire::test(Accueil::class)->assertSee('1 inscription non confirmée : frais d’inscription à payer');
+
+        $this->payerFraisInscription($inscription);
+        $this->get(route('eleves.fiche', $inscription->eleve_id))->assertOk()->assertDontSee('Inscription non confirmée');
+        Livewire::test(Accueil::class)->assertDontSee('inscription non confirmée');
     }
 
     /** Sur ordinateur, les panneaux gardent leurs titres habituels. */

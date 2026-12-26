@@ -9,6 +9,9 @@ use App\Domaine\Eleves\Enums\TypeDocument;
 use App\Domaine\Eleves\Modeles\DocumentDelivre;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\EmploisDuTemps\Services\EmploisDuTemps;
+use App\Domaine\Finances\Services\ComptesEleves;
+use App\Domaine\Portail\Services\AccesEleves;
+use App\Domaine\Portail\Services\AccesInscription;
 use App\Domaine\Socle\Documents\Pdf;
 use App\Domaine\Socle\Enums\DocumentSigne;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
@@ -17,6 +20,7 @@ use App\Domaine\Socle\Services\EnteteDocuments;
 use App\Domaine\Socle\Services\JournalAudit;
 use App\Domaine\Socle\Services\Sequences;
 use App\Domaine\Socle\Services\Signatures;
+use App\Domaine\Socle\Support\Montant;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -37,6 +41,7 @@ final class DocumentsEleves
         private readonly JournalAudit $journal,
         private readonly Parcours $parcours,
         private readonly Signatures $signatures,
+        private readonly ComptesEleves $comptes,
     ) {}
 
     public function delivrer(Inscription $inscription, TypeDocument $type, User $auteur): DocumentDelivre
@@ -68,6 +73,26 @@ final class DocumentsEleves
                 'delivre_le' => $maintenant,
             ]);
         });
+    }
+
+    /**
+     * Fiche d'inscription remise à la famille juste après l'inscription (25/12/2026) : la fiche du
+     * registre, mêmes numéro et date, plus les coupons à découper des codes provisoires du portail.
+     * Cette version n'est jamais conservée : les codes ne sont gardés nulle part en clair.
+     *
+     * @param  array<string, string>  $codes  « eleve » ou « tuteur:ID » => code provisoire
+     */
+    public function ficheRemise(DocumentDelivre $fiche, array $codes): string
+    {
+        if ($fiche->type !== TypeDocument::FicheInscription || $fiche->estAnnule()) {
+            throw new RegleMetierException('Cette fiche d’inscription n’est plus valable : délivrez-en une nouvelle.');
+        }
+        $inscription = Inscription::query()->with(['eleve', 'classe.niveau', 'anneeScolaire', 'options'])->findOrFail($fiche->inscription_id);
+
+        return $this->pdf->depuisVue('pdf.documents.fiche-inscription',
+            ['codes' => $codes, 'coupons' => app(AccesInscription::class)->coupons($inscription, $codes)]
+                + $this->donnees($inscription, TypeDocument::FicheInscription, $fiche->numero, $fiche->jeton_verification, $fiche->delivre_le),
+            ...$this->format(TypeDocument::FicheInscription));
     }
 
     /** Un document annulé reste au registre ; la page de vérification le dit annulé. */
@@ -111,6 +136,25 @@ final class DocumentsEleves
         }
         if (in_array($type, [TypeDocument::CertificatScolarite, TypeDocument::CarteScolaire], true) && $partie) {
             throw new RegleMetierException("{$inscription->eleve->prenoms} a quitté l'établissement : délivrez plutôt une attestation de fréquentation ou un certificat de sortie.");
+        }
+        $this->exigerInscriptionConfirmee($inscription, $type);
+    }
+
+    /**
+     * Décision du 25/12/2026 : tant que le frais d'inscription n'est pas payé, l'inscription n'est
+     * pas confirmée ; l'élève est en classe, mais sans certificat de scolarité ni carte scolaire.
+     * Aussi vérifié à la demande en ligne d'un parent (DemandesDocuments).
+     */
+    public function exigerInscriptionConfirmee(Inscription $inscription, TypeDocument $type): void
+    {
+        if (! in_array($type, [TypeDocument::CertificatScolarite, TypeDocument::CarteScolaire], true)) {
+            return;
+        }
+        $reste = $this->comptes->restesFraisInscription([$inscription->id])[$inscription->id] ?? 0;
+        if ($reste > 0) {
+            $inscription->loadMissing('eleve');
+            $document = $type === TypeDocument::CarteScolaire ? 'La carte scolaire' : 'Le certificat de scolarité';
+            throw new RegleMetierException("L’inscription de {$inscription->eleve->prenoms} n’est pas encore confirmée : il reste ".Montant::formater($reste)." de frais d’inscription à payer à la caisse. $document se délivre après ce paiement.");
         }
     }
 
@@ -172,6 +216,14 @@ final class DocumentsEleves
             'qr' => 'data:image/svg+xml;base64,'.base64_encode((string) QrCode::format('svg')->size(240)->margin(0)->errorCorrection('M')->generate($adresse)),
             'pieces' => $type === TypeDocument::FicheInscription ? $this->inscriptions->pieces($inscription) : collect(),
             'responsables' => $type === TypeDocument::FicheInscription ? $inscription->eleve->responsabilites()->with('tuteur')->orderByDesc('contact_prioritaire')->get() : collect(),
+            // Fiche d'inscription (25/12/2026) : frais de l'année à régler, et accès au portail (identifiants ;
+            // les codes provisoires ne s'impriment que sur la fiche remise, voir ficheRemise()).
+            'frais' => $type === TypeDocument::FicheInscription ? $this->comptes->situation($inscription, $le) : null,
+            'resteFraisInscription' => $type === TypeDocument::FicheInscription ? ($this->comptes->restesFraisInscription([$inscription->id])[$inscription->id] ?? 0) : 0,
+            'portail' => $type === TypeDocument::FicheInscription ? app(AccesInscription::class)->lignes($inscription) : [],
+            'adressePortail' => AccesEleves::adresse(),
+            'codes' => [],
+            'coupons' => [],
             'coursCarnet' => $coursCarnet,
             'reglement' => $type === TypeDocument::CarnetCorrespondance ? $entite->reglement_interieur : null,
             'parcours' => $type === TypeDocument::ParcoursScolaire ? $this->parcours->lignes($inscription->eleve) : [],

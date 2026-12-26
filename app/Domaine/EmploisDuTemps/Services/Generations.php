@@ -5,10 +5,12 @@ namespace App\Domaine\EmploisDuTemps\Services;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\EmploisDuTemps\Enums\NiveauIndisponibilite;
 use App\Domaine\EmploisDuTemps\Jobs\TrancheGeneration;
+use App\Domaine\EmploisDuTemps\Modeles\CoursPlanifie;
 use App\Domaine\EmploisDuTemps\Modeles\EmploiDuTemps;
 use App\Domaine\EmploisDuTemps\Modeles\Generation;
 use App\Domaine\EmploisDuTemps\Modeles\IndisponibilitePersonnel;
 use App\Domaine\EmploisDuTemps\Moteur\Controle;
+use App\Domaine\EmploisDuTemps\Moteur\HeuresFraiches;
 use App\Domaine\EmploisDuTemps\Moteur\Moteur;
 use App\Domaine\Pedagogie\Modeles\Affectation;
 use App\Domaine\Pedagogie\Modeles\Classe;
@@ -25,8 +27,8 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * Génération automatique (§ 5.1 étape 3, § 5.9, § 5.12) : lancement, calcul par tranches dans la
- * file d'attente, contrôle final, brouillon, rapport. Ce service ne crée que des brouillons (§ 2.7) :
+ * Génération automatique (§ 5.1 étape 3, § 5.9, § 5.12) : lancement, calcul par tranches (dans la
+ * file d'attente, ou demandées par l'écran ouvert), contrôle final, brouillon, rapport. Ce service ne crée que des brouillons (§ 2.7) :
  * la mise en ligne relève d'un autre service, sur la seule action du censeur.
  */
 final class Generations
@@ -140,11 +142,42 @@ final class Generations
     }
 
     /**
+     * Une tranche demandée par l'écran de calcul ouvert (22/12/2026) : sans planificateur ni file
+     * d'attente, comme les e-mails depuis le 17/12/2026, le calcul ne restait jamais « en attente de
+     * démarrage ». Plus courte que dans la file : la requête la porte. Une tranche déjà prise ailleurs
+     * (autre onglet, ouvrier de la file) n'est pas refaite. Rend vrai tant que la génération est en cours.
+     */
+    public function avancerDepuisEcran(Generation $generation, User $auteur): bool
+    {
+        $this->exigerGestion($auteur);
+        if (! $generation->estEnCours()) {
+            return false;
+        }
+        // S2-10 : module « Emplois du temps » désactivé : le calcul attend sa réactivation.
+        if (! app(Modules::class)->actif('emplois-du-temps', $generation->entite_id)) {
+            return false;
+        }
+        $secondes = (float) config('talensys.edt.tranche_ecran_secondes', 15);
+        // La limite de PHP est seulement allongée, jamais posée (0 = sans limite, en ligne de commande).
+        $limite = (int) ini_get('max_execution_time');
+        if ($limite > 0 && $limite < $secondes + 30) {
+            set_time_limit((int) ceil($secondes) + 30);
+        }
+        // Onglet fermé pendant la tranche : elle va au bout et s'enregistre.
+        ignore_user_abort(true);
+        $this->executerTranche($generation->id, $generation->tranche + 1, $secondes, enchainer: false);
+
+        return (bool) $generation->fresh()?->estEnCours();
+    }
+
+    /**
      * Une tranche de calcul (§ 5.11) : la ligne est réservée sous verrou avec le numéro de tranche
      * attendu ; une tranche en double, ou arrivée après une autre, s'arrête sans rien écrire.
+     * $enchainer : la tranche suivante part dans la file (ouvrier) ; l'écran, lui, la redemande.
      */
-    public function executerTranche(int $generationId, int $tranche): void
+    public function executerTranche(int $generationId, int $tranche, ?float $secondes = null, bool $enchainer = true): void
     {
+        $duree = $secondes ?? (float) config('talensys.edt.tranche_secondes', 40);
         $jeton = (string) Str::uuid();
         $verrou = (int) config('talensys.edt.tranche_secondes', 40) + 60;
         $reservee = DB::transaction(function () use ($generationId, $tranche, $jeton, $verrou) {
@@ -167,7 +200,7 @@ final class Generations
             $etat = json_decode((string) $g->etat, true, 512, JSON_THROW_ON_ERROR);
             $moteur = new Moteur($probleme);
             $debut = microtime(true);
-            $etat = $g->arret_demande ? $etat : $moteur->avancer($etat, (float) config('talensys.edt.tranche_secondes', 40));
+            $etat = $g->arret_demande ? $etat : $moteur->avancer($etat, $duree);
             $secondes = (int) round(microtime(true) - $debut);
 
             $enregistree = DB::transaction(function () use ($generationId, $jeton, $tranche, $etat, $moteur, $secondes) {
@@ -192,7 +225,9 @@ final class Generations
 
                 return;
             }
-            TrancheGeneration::dispatch($generationId, $tranche + 1);
+            if ($enchainer) {
+                TrancheGeneration::dispatch($generationId, $tranche + 1);
+            }
         } catch (Throwable $e) {
             $this->echouer($g->refresh(), 'Erreur pendant le calcul : '.$e->getMessage());
             report($e);
@@ -286,7 +321,7 @@ final class Generations
             if (($indisponibilites[$c->personnel_id] ?? collect())->contains(fn (IndisponibilitePersonnel $i) => $i->recouvre($c->jour, $c->creneau->heure_debut, $c->creneau->heure_fin))) {
                 $ajouter($c->classe_id, 'indisponibilité d’un enseignant');
             }
-            if ($s !== null && $s['programme']->type_salle !== null && $c->salle?->typeSalle()->value !== $s['programme']->type_salle) {
+            if ($s !== null && ! $s['programme']->salleConvient($c->salle)) {
                 $ajouter($c->classe_id, 'salle à changer ('.$s['programme']->matiere->libelle_court.')');
             }
         }
@@ -403,6 +438,7 @@ final class Generations
             'fixes' => count(array_filter($resultat['seances'], fn (array $s) => $s['fixe'])),
             'non_placees' => $nonPlacees,
             'indicateurs' => $moteur->indicateurs($etat),
+            'eps_hors_heures' => $this->horsHeuresFraiches($moteur, $probleme, $etat),
             'options_sans_salle' => $sansSalle,
             'classes' => count($g->classes),
             'ecartees' => $g->classes_ecartees ?? [],
@@ -411,6 +447,48 @@ final class Generations
             'arretee' => (bool) $g->arret_demande,
             'iterations' => (int) ($etat['iteration'] ?? 0),
         ];
+    }
+
+    /**
+     * Les séances d'EPS hors des heures fraîches : quand, et ce qui occupait les bons moments.
+     *
+     * @param  array<string, mixed>  $probleme
+     * @param  array<string, mixed>  $etat
+     * @return list<array{seance: string, quand: string, raisons: list<string>}>
+     */
+    private function horsHeuresFraiches(Moteur $moteur, array $probleme, array $etat): array
+    {
+        $textes = [
+            'salle' => 'terrains déjà pris',
+            'enseignant_occupe' => 'le professeur a cours ailleurs',
+            'enseignant_impossible' => 'indisponibilité du professeur',
+            'enseignant_autre_campus' => 'cours du professeur sur un autre campus',
+            'classe_occupee' => 'la classe a d’autres cours à ces heures',
+            'ferme' => 'moments fermés pour la classe (rythme, mercredi après-midi)',
+            'max_jour' => 'heures au plus par jour déjà atteintes',
+            'libre' => 'compromis avec les autres règles (trous, journées longues…)',
+        ];
+        $places = $etat['meilleur']['places'] ?? $etat['places'];
+        $liste = [];
+        foreach ($moteur->horsHeuresFraiches($etat) as $ligne) {
+            $u = $etat['unites'][$ligne['unite']];
+            $place = $places[$ligne['unite']];
+            $debut = $probleme['creneaux'][$place['i']]['debut'];
+            $fin = $probleme['creneaux'][$place['i'] + $u['duree'] - 1]['fin'];
+            $raisons = [];
+            foreach (array_keys($ligne['obstacles']) as $type) {
+                if (isset($textes[$type])) {
+                    $raisons[] = $textes[$type];
+                }
+            }
+            $liste[] = [
+                'seance' => $u['libelle'],
+                'quand' => (CoursPlanifie::JOURS[(int) $place['j']] ?? '').' '.substr((string) $debut, 0, 5).'–'.substr((string) $fin, 0, 5).', '.HeuresFraiches::RANGS[$ligne['rang']],
+                'raisons' => array_slice($raisons, 0, 3),
+            ];
+        }
+
+        return $liste;
     }
 
     /**

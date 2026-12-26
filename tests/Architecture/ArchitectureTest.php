@@ -31,7 +31,7 @@ class ArchitectureTest extends TestCase
         'entite_user', 'model_has_roles', 'model_has_permissions', 'role_has_permissions',
         'niveau_serie', 'entite_personnel', 'matiere_personnel', 'inscription_option', 'tranches_plan',
         'bibliotheque_ressource_classe', 'reunion_classe', 'reunion_personnel', 'activite_classe',
-        'elearning_cours_classe', 'elearning_exercice_classe',
+        'elearning_cours_classe', 'elearning_exercice_classe', 'elearning_exercice_cours', 'elearning_correction_critere',
     ];
 
     /** @return list<class-string<Model>> */
@@ -264,8 +264,9 @@ class ArchitectureTest extends TestCase
     private const TABLES_ENFANTS = [
         'Note', 'DecisionConseil', 'MoyenneReportee', 'ResultatExamen', 'MouvementClasse', 'PieceFournie', 'Allocation',
         'MouvementCaisse', 'Remise', 'TranchePlan', 'LigneInventaire', 'LignePret', 'MembreClub', 'ParticipantActivite', 'ParticipantReunion',
-        'Question', 'Choix', 'Reponse', 'Support', 'Correction', 'FichierRendu',
+        'Question', 'Choix', 'Critere', 'Reponse', 'Support', 'Correction', 'FichierRendu',
         'MembreForum', 'ParticipationForum', 'MessageForum', 'PieceForum', 'SignalementForum', 'QuestionForum', 'MentionForum',
+        'CoupDefi',
     ];
 
     public function test_un_ecran_ne_lit_une_table_enfant_que_par_son_parent(): void

@@ -52,10 +52,13 @@ class Affectations extends Component
         $cellule = "$classeId:$matiereId";
 
         try {
-            $personnelId
-                ? $affectations->affecter($classe, $matiere, Personnel::query()->findOrFail((int) $personnelId))
+            $enseignant = $personnelId ? Personnel::query()->findOrFail((int) $personnelId) : null;
+            $enseignant
+                ? $affectations->affecter($classe, $matiere, $enseignant)
                 : $affectations->retirer($classe, $matiere);
             unset($this->erreurs[$cellule]);
+            // Le choix s'enregistre dès qu'il est fait : le dire (D-22).
+            $this->dispatch('notifier', message: "Enregistré : {$matiere->libelle} en {$classe->nom}, ".($enseignant ? $enseignant->nomComplet() : 'à pourvoir').'.');
         } catch (RegleMetierException $erreur) {
             $this->erreurs[$cellule] = $erreur->getMessage();
         }

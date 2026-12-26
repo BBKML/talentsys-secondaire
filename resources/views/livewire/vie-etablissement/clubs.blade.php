@@ -126,9 +126,10 @@
                         <option value="{{ $club->id }}">{{ $club->nom }}</option>
                     @endforeach
                 </x-ui.selecteur>
-                <fieldset>
+                <fieldset data-cases>
                     <legend class="mb-2 text-sm font-semibold">Classes concernées (facultatif)</legend>
-                    <p class="mb-2 text-sm text-texte-2">Sans classe, les élèves proposés sont les membres du club.</p>
+                    <p class="mb-1 text-sm text-texte-2">Sans classe, les élèves proposés sont les membres du club.</p>
+                    <x-ui.tout-cocher :nombre="count($classes)" class="mb-1 -ml-1.5" />
                     <div class="grid grid-cols-3 gap-2 max-sm:grid-cols-2">
                         @foreach ($classes as $classe)
                             <label class="flex items-center gap-2 text-courant"><input type="checkbox" value="{{ $classe->id }}" wire:model="saisie.classes" class="size-[18px] accent-encre-600"> {{ $classe->nom }}</label>

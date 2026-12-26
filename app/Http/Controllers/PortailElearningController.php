@@ -35,6 +35,8 @@ class PortailElearningController extends Controller
         [$parent, $enfant] = $this->enfant($requete, $eleve, $portail);
         $modele = $this->coursVisible($cours, $enfant['inscription'], $service);
         $modele->loadMissing(['matiere', 'niveau', 'chapitre', 'personnel', 'createur', 'supports']);
+        $liste = collect($exercices->pourEleve($enfant['inscription']));
+        $devoirs = $modele->devoirs()->pluck('elearning_exercices.id')->map(fn ($id) => (int) $id)->all();
 
         return view('portail.elearning-cours', [
             'parent' => $parent,
@@ -42,7 +44,15 @@ class PortailElearningController extends Controller
             'menuPortail' => MenuPortail::pour($portail->enfants($parent), $eleve, 'en-ligne'),
             'cours' => $modele,
             'supports' => $service->supportsALire($modele, fn ($support) => route('portail.elearning.fichier', ['eleve' => $eleve, 'cours' => $modele->id, 'support' => $support->id])),
-            'exercices' => collect($exercices->pourEleve($enfant['inscription']))->filter(fn (array $e) => $e['exercice']->cours_id === $modele->id)->values(),
+            // La leçon (présentation du 23/12/2026) : ses autres cours, et ses exercices à la fin.
+            'parties' => $service->coursDeLaLeconPourEleve($modele, $enfant['inscription']),
+            // Sous le cours, ce qui l'accompagne (exercice, interrogation, devoir qui porte sur lui) ; puis ce
+            // qui vaut pour toute la leçon (demande du 23/12/2026).
+            'sectionsExercices' => array_filter([
+                'Exercices de ce cours' => $liste->filter(fn (array $e) => $e['exercice']->cours_id === $modele->id || in_array($e['exercice']->id, $devoirs, true))->values(),
+                'Pour toute la leçon' => $modele->chapitre_id === null ? collect()
+                    : $liste->filter(fn (array $e) => $e['exercice']->cours_id === null && $e['exercice']->chapitre_id === $modele->chapitre_id)->values(),
+            ], fn ($lignes) => $lignes->isNotEmpty()),
             // Forum, lot 2 : « Poser une question à la classe ».
             'questionForum' => $questions->adresseDepuis($parent, $enfant['inscription'], $modele),
         ]);
@@ -76,7 +86,7 @@ class PortailElearningController extends Controller
         return $this->servirFichierRendu($service->fichierRendu($modele, $fichier, $enfant['eleve']->id) ?? abort(404));
     }
 
-    public function exercice(Request $requete, int $eleve, int $exercice, Portail $portail, ExercicesEnLigne $service, QuestionsForum $questions): View
+    public function exercice(Request $requete, int $eleve, int $exercice, Portail $portail, ExercicesEnLigne $service, QuestionsForum $questions, CoursEnLigne $cours): View
     {
         [$parent, $enfant] = $this->enfant($requete, $eleve, $portail);
         $modele = $this->exerciceVisible($exercice, $enfant['inscription'], $service);
@@ -92,6 +102,8 @@ class PortailElearningController extends Controller
             'etat' => $etat,
             'correction' => $derniere !== null ? $service->correction($modele, $derniere) : null,
             'derniere' => $derniere,
+            // « Revoir » : son cours, le premier de sa leçon, ou les cours d'un devoir (23/12/2026), en ligne pour la classe.
+            'aRevoir' => $cours->aRevoirPourEleve($modele, $enfant['inscription']),
             // Démarche réservée à un vrai compte (élève ou parent), jamais à l'aperçu du super administrateur.
             'peutEnvoyer' => $parent->exists,
             // Forum, lot 2 : « Poser une question à la classe » (exercice d'entraînement seulement).

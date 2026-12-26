@@ -81,30 +81,51 @@ final class CharteForum
     }
 
     /**
-     * Lot 3 : groupes ouverts en plus de ceux des classes et du personnel.
+     * Sortes de groupes que Paramètres › Forum ouvre en plus de ceux des classes et du personnel, et leur
+     * réglage : lot 3, parents de chaque classe et clubs ; lot 5, élèves d'un niveau, parents d'un niveau,
+     * enseignants d'une discipline et d'une discipline dans un niveau.
+     */
+    public const GROUPES = [
+        'parents' => 'forum.groupes_parents',
+        'clubs' => 'forum.groupes_clubs',
+        'niveaux' => 'forum.groupes_niveaux',
+        'parents_niveaux' => 'forum.groupes_parents_niveaux',
+        'disciplines' => 'forum.groupes_disciplines',
+        'disciplines_niveaux' => 'forum.groupes_disciplines_niveaux',
+    ];
+
+    /**
+     * Groupes ouverts en plus de ceux des classes et du personnel.
      *
-     * @return array{parents: bool, clubs: bool}
+     * @return array{parents: bool, clubs: bool, niveaux: bool, parents_niveaux: bool, disciplines: bool, disciplines_niveaux: bool}
      */
     public function groupes(int $entiteId): array
     {
-        return [
-            'parents' => (bool) $this->parametres->valeur('forum.groupes_parents', $entiteId),
-            'clubs' => (bool) $this->parametres->valeur('forum.groupes_clubs', $entiteId),
-        ];
+        /** @var array{parents: bool, clubs: bool, niveaux: bool, parents_niveaux: bool, disciplines: bool, disciplines_niveaux: bool} $groupes */
+        $groupes = array_map(fn (string $cle) => (bool) $this->parametres->valeur($cle, $entiteId), self::GROUPES);
+
+        return $groupes;
     }
 
     /**
-     * Ouvre ou ferme les groupes de parents et de clubs. Fermés, ils disparaissent des listes ; leurs
-     * conversations sont gardées et reviennent si on les rouvre.
+     * Ouvre ou ferme des sortes de groupes (celles qui ne sont pas données gardent leur réglage). Fermés,
+     * ils disparaissent des listes ; leurs conversations sont gardées et reviennent si on les rouvre.
+     *
+     * @param  array<string, bool>  $choix  sorte (clé de GROUPES) => ouverte
      */
-    public function modifierGroupes(int $entiteId, bool $parents, bool $clubs): void
+    public function modifierGroupes(int $entiteId, array $choix): void
     {
-        if ($this->groupes($entiteId) === ['parents' => $parents, 'clubs' => $clubs]) {
+        $actuels = $this->groupes($entiteId);
+        $nouveaux = array_replace($actuels, array_map('boolval', array_intersect_key($choix, self::GROUPES)));
+        if ($nouveaux === $actuels) {
             return;
         }
-        $this->parametres->definir('forum.groupes_parents', $parents, $entiteId);
-        $this->parametres->definir('forum.groupes_clubs', $clubs, $entiteId);
-        app(JournalAudit::class)->noter(Entite::query()->findOrFail($entiteId), 'groupes_forum', null, ['parents' => $parents, 'clubs' => $clubs]);
+        foreach (self::GROUPES as $sorte => $cle) {
+            if ($nouveaux[$sorte] !== $actuels[$sorte]) {
+                $this->parametres->definir($cle, $nouveaux[$sorte], $entiteId);
+            }
+        }
+        app(JournalAudit::class)->noter(Entite::query()->findOrFail($entiteId), 'groupes_forum', null, $nouveaux);
     }
 
     /** @return array{debut: string, fin: string} heures « HH:MM » */

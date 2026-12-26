@@ -28,7 +28,7 @@ roles: censeur, educateur, enseignant
 
 ## Résultat
 
-Le message « BAMBA Ines est désormais Chef de classe. » s'affiche. L'élève apparaît dans le cadre **En fonction en 6e 1**, avec la date.
+Le message « BAMBA Ines est désormais chef de classe. » s'affiche. L'élève apparaît dans le cadre **En fonction en 6e 1**, avec la date.
 
 ![Chef de classe désigné](../images/partie-2/2-13-resultat.png)
 

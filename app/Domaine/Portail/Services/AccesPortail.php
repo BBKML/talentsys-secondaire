@@ -9,6 +9,7 @@ use App\Domaine\Comptes\Services\Activations;
 use App\Domaine\Comptes\Services\Comptes;
 use App\Domaine\Comptes\Support\Telephone;
 use App\Domaine\Eleves\Enums\EtatInscription;
+use App\Domaine\Eleves\Modeles\Eleve;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Eleves\Modeles\Responsabilite;
 use App\Domaine\Eleves\Modeles\Tuteur;
@@ -295,7 +296,9 @@ final class AccesPortail
      * nouveau : compte créé ou réactivé ; lien : lien d'activation parti par e-mail ;
      * code : code provisoire à remettre en main propre (aucun message n'est parti).
      *
-     * @return array{compte: User, nouveau: bool, lien: bool, code: ?string}
+     * prevenu : compte déjà utilisé, le parent est prévenu par e-mail que l'enfant s'ajoute à son espace.
+     *
+     * @return array{compte: User, nouveau: bool, lien: bool, code: ?string, prevenu: bool}
      */
     public function ouvrir(Responsabilite $responsabilite, User $auteur): array
     {
@@ -327,13 +330,17 @@ final class AccesPortail
                 }
                 $compte->forceFill(['tuteur_id' => $tuteur->id])->save();
             }
+            // Prévenu par e-mail seulement s'il se sert déjà du portail (autre enfant) et que cet enfant y arrive.
+            $aPrevenir = ! $nouveau && $compte->actif && ! $compte->doit_changer_mdp && ! $responsabilite->acces_portail;
             if (! $compte->actif) {
                 // Un compte du personnel désactivé ne se rouvre pas par le portail (Utilisateurs seulement).
                 if (! $compte->estParentSeulement()) {
                     throw new RegleMetierException(self::COMPTE_DU_PERSONNEL);
                 }
                 $compte->forceFill(['actif' => true])->save();
-                $nouveau = true;
+                // Le code ou le lien se donne une fois (25/12/2026) : un parent qui avait déjà choisi
+                // son mot de passe le garde ; seul un compte jamais activé reçoit un nouveau lien.
+                $nouveau = (bool) $compte->doit_changer_mdp;
             }
 
             $responsabilite->update(['acces_portail' => true]);
@@ -341,8 +348,9 @@ final class AccesPortail
             $this->actualiserNomFamille($compte);
             $this->journal->noter($responsabilite, 'ouverture_portail');
             $envoi = $nouveau ? $this->transmettre($compte, $tuteur, $inscription->entite_id, $auteur) : ['lien' => false, 'code' => null];
+            $prevenu = $aPrevenir && $this->prevenirEnfantAjoute($compte, $tuteur, $responsabilite->eleve, $inscription->entite_id);
 
-            return ['compte' => $compte, 'nouveau' => $nouveau] + $envoi;
+            return ['compte' => $compte, 'nouveau' => $nouveau] + $envoi + ['prevenu' => $prevenu];
         });
     }
 
@@ -365,62 +373,6 @@ final class AccesPortail
         return $this->transmettre($compte, $responsabilite->tuteur, $entiteId, $auteur);
     }
 
-    /**
-     * SOC-07 : ouvre l'accès de tous les responsables autorisés qui ont une adresse e-mail, pour
-     * les élèves inscrits de l'établissement (ou d'une classe). Les familles sans adresse sont
-     * comptées à part : on leur ouvre l'accès depuis la fiche, code remis en main propre.
-     *
-     * @return array{ouverts: int, liens: int, deja: int, sans_adresse: int, refus: list<string>}
-     */
-    public function ouvrirEnMasse(int $entiteId, ?int $classeId, User $auteur): array
-    {
-        $this->exigerDroit($auteur);
-        $bilan = ['ouverts' => 0, 'liens' => 0, 'deja' => 0, 'sans_adresse' => 0, 'refus' => []];
-        foreach ($this->candidats($entiteId, $classeId) as $responsabilite) {
-            if ($responsabilite->acces_portail) {
-                $bilan['deja']++;
-
-                continue;
-            }
-            if ($this->familles->adresse($responsabilite->tuteur, MessagesFamilles::EMAIL) === null) {
-                $bilan['sans_adresse']++;
-
-                continue;
-            }
-            try {
-                $resultat = $this->ouvrir($responsabilite, $auteur);
-            } catch (RegleMetierException $erreur) {
-                $bilan['refus'][] = $responsabilite->tuteur->nomComplet().' : '.$erreur->getMessage();
-
-                continue;
-            }
-            $bilan['ouverts']++;
-            $bilan['liens'] += $resultat['lien'] ? 1 : 0;
-        }
-
-        return $bilan;
-    }
-
-    /**
-     * Aperçu de l'ouverture en masse, sans rien écrire.
-     *
-     * @return array{a_ouvrir: int, deja: int, sans_adresse: int}
-     */
-    public function apercuEnMasse(int $entiteId, ?int $classeId): array
-    {
-        $apercu = ['a_ouvrir' => 0, 'deja' => 0, 'sans_adresse' => 0];
-        foreach ($this->candidats($entiteId, $classeId) as $responsabilite) {
-            $cle = match (true) {
-                (bool) $responsabilite->acces_portail => 'deja',
-                $this->familles->adresse($responsabilite->tuteur, MessagesFamilles::EMAIL) === null => 'sans_adresse',
-                default => 'a_ouvrir',
-            };
-            $apercu[$cle]++;
-        }
-
-        return $apercu;
-    }
-
     /** Ferme l'accès à cet enfant ; sans plus aucun enfant, le compte est désactivé. */
     public function fermer(Responsabilite $responsabilite, User $auteur): void
     {
@@ -436,6 +388,46 @@ final class AccesPortail
     public function compte(Tuteur $tuteur): ?User
     {
         return $this->compteDuNumero($tuteur->id);
+    }
+
+    /**
+     * Le compte qu'ouvrir() reprendrait pour ce responsable (même numéro, ou même téléphone ou adresse
+     * e-mail qu'un compte existant), sans rien écrire ; null : un compte serait créé.
+     */
+    public function compteExistantPour(Tuteur $tuteur): ?User
+    {
+        $compte = $this->compteDuNumero($tuteur->id);
+        if ($compte !== null) {
+            return $compte;
+        }
+        $telephone = Telephone::normaliser($tuteur->telephone);
+        try {
+            [$compte] = $this->compteExistant($telephone !== null && Telephone::estValide($telephone) ? $telephone : null, $this->familles->adresse($tuteur, MessagesFamilles::EMAIL));
+        } catch (RegleMetierException) {
+            return null;
+        }
+
+        return $compte;
+    }
+
+    /** Parent qui a déjà son compte : un e-mail lui dit que l'enfant apparaît dans son espace. */
+    private function prevenirEnfantAjoute(User $compte, Tuteur $tuteur, Eleve $eleve, int $entiteId): bool
+    {
+        $email = $this->familles->adresse($tuteur, MessagesFamilles::EMAIL);
+        if ($email === null || ! $compte->estParentSeulement() || $this->familles->canal($entiteId) !== MessagesFamilles::EMAIL) {
+            return false;
+        }
+        try {
+            return $this->familles->envoyer($email, 'enfant_ajoute_portail', [
+                'nom' => trim($tuteur->prenoms.' '.$tuteur->nom),
+                'enfant' => trim($eleve->prenoms.' '.$eleve->nom),
+                'adresse' => AccesEleves::adresse(),
+                'identifiant' => $compte->email !== null ? 'votre adresse e-mail ('.$compte->email.')' : 'votre numéro de téléphone',
+                'etablissement' => (string) Entite::query()->whereKey($entiteId)->value('nom'),
+            ], $compte, $entiteId)->statut !== MessageSortant::PLAFOND;
+        } catch (RegleMetierException) {
+            return false;
+        }
     }
 
     /** Le compte voit les entités de ses enfants, avec le seul rôle « parent ». */
@@ -527,19 +519,6 @@ final class AccesPortail
         }
 
         return $parEmail->tuteur_id === null ? [$parEmail, null] : [null, null];
-    }
-
-    /** @return Collection<int, Responsabilite> responsables autorisés des élèves inscrits */
-    private function candidats(int $entiteId, ?int $classeId): Collection
-    {
-        $annee = AnneeScolaire::active();
-        if ($annee === null) {
-            return new Collection;
-        }
-        $eleves = Inscription::query()->where('entite_id', $entiteId)->where('annee_scolaire_id', $annee->id)
-            ->where('etat', EtatInscription::Active)->when($classeId, fn ($q) => $q->where('classe_id', $classeId))->pluck('eleve_id');
-
-        return Responsabilite::query()->with(['tuteur', 'eleve'])->whereIn('eleve_id', $eleves)->get();
     }
 
     private function inscriptionActive(int $eleveId): ?Inscription

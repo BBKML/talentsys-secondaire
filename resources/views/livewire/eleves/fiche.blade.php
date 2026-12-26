@@ -46,6 +46,9 @@
                     <x-ui.etiquette>{{ $inscription->statut_affectation->libelle() }}</x-ui.etiquette>
                     @if ($inscription->redoublant)<x-ui.etiquette>Redoublant{{ $feminin ? 'e' : '' }}</x-ui.etiquette>@endif
                     @if ($inscription->etat->value === 'partie')<x-ui.etiquette ton="erreur">Parti{{ $feminin ? 'e' : '' }}</x-ui.etiquette>@endif
+                    @if ($resteFraisInscription > 0)
+                        <x-ui.etiquette ton="attention" title="Le frais d’inscription n’est pas entièrement payé : pas de certificat de scolarité ni de carte scolaire d’ici là.">Inscription non confirmée · reste {{ \App\Domaine\Socle\Support\Montant::formater($resteFraisInscription) }}</x-ui.etiquette>
+                    @endif
                     @if ($inscription->dossier_complet)
                         <x-ui.etiquette ton="succes">Dossier complet</x-ui.etiquette>
                     @else
@@ -126,7 +129,7 @@
                             <dt class="text-texte-2">Prêts en cours</dt><dd>{{ $pretsEleve->flatMap(fn ($p) => $p->lignes->filter(fn ($l) => $l->enCours() > 0)->map(fn ($l) => $l->enCours().' × '.$l->article->designation().' (retour prévu le '.$p->retour_prevu_le->format('d/m/Y H:i').')'))->implode(', ') }}</dd>
                         @endif
                         @if ($boursesEleve->isNotEmpty())
-                            <dt class="text-texte-2">Bourse</dt><dd>{{ $boursesEleve->map(fn ($b) => $b->type->libelle())->implode(', ') }}</dd>
+                            <dt class="text-texte-2">Bourse</dt><dd>{{ $boursesEleve->map(fn ($b) => $b->libelle())->implode(', ') }}</dd>
                         @endif
                         <dt class="text-texte-2">Options</dt><dd>{{ $inscription->options->pluck('libelle')->implode(', ') ?: 'Aucune' }}</dd>
                         @if ($inscription->etat->value === 'partie')
@@ -145,41 +148,46 @@
                 @if ($pieces->isEmpty())
                     <p class="px-5 pt-1 pb-5 text-sm text-texte-2">Aucune pièce n'est exigée pour cette inscription.</p>
                 @else
-                    <ul class="flex flex-col px-5 pt-1 pb-4">
-                        @foreach ($pieces as $ligne)
-                            <li wire:key="piece-{{ $ligne['piece']->id }}" class="flex items-center justify-between gap-3 border-t border-trait-doux py-2.5 first:border-t-0">
-                                <label class="flex items-center gap-2.5 text-courant">
-                                    <input type="checkbox" @checked($ligne['fournie']) wire:change="marquerPiece({{ $ligne['piece']->id }}, $event.target.checked)"
-                                        @disabled(! $modifiable || ! auth()->user()->can('inscriptions.modifier')) class="size-[18px] accent-encre-600">
-                                    {{ $ligne['piece']->libelle }}
-                                </label>
-                                @if ($ligne['fournie'])
-                                    <span class="flex items-center gap-3 text-sm text-texte-2 tabular-nums">
-                                        reçue le {{ $ligne['fournie']->recue_le->format('d/m/Y') }}
-                                        @if ($ligne['fournie']->fichier_chemin)
-                                            @can('inscriptions.modifier')
-                                                <a href="{{ route('eleves.piece-recue', $ligne['fournie']->id) }}" target="_blank" class="font-semibold text-encre-700 hover:underline">Voir</a>
-                                            @endcan
-                                        @endif
-                                    </span>
-                                @endif
-                            </li>
-                            @if ($piecesEnvoyees->has($ligne['piece']->id))
-                                <li wire:key="piece-envoyee-{{ $ligne['piece']->id }}" class="-mt-1 mb-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-champ bg-attention-fond px-3 py-2.5 text-sm">
-                                    <span>Envoyée depuis le portail le {{ $piecesEnvoyees[$ligne['piece']->id]->deposee_le->format('d/m/Y à H:i') }} par {{ $piecesEnvoyees[$ligne['piece']->id]->deposant->nomComplet() }}</span>
-                                    @can('inscriptions.modifier')
-                                        <span class="flex items-center gap-4">
-                                            <a href="{{ route('eleves.piece-envoyee', $piecesEnvoyees[$ligne['piece']->id]->id) }}" target="_blank" class="font-semibold text-encre-700 hover:underline">Voir</a>
-                                            @if ($modifiable)
-                                                <button type="button" wire:click="accepterPiece({{ $piecesEnvoyees[$ligne['piece']->id]->id }})" class="font-semibold text-succes hover:underline">Accepter</button>
-                                                <button type="button" wire:click="ouvrirRefusPiece({{ $piecesEnvoyees[$ligne['piece']->id]->id }})" class="font-semibold text-erreur hover:underline">Refuser</button>
+                    <div data-cases>
+                        @if ($modifiable && auth()->user()->can('inscriptions.modifier'))
+                            <div class="px-5 pt-1"><x-ui.tout-cocher :nombre="count($pieces)" class="-ml-1.5" /></div>
+                        @endif
+                        <ul class="flex flex-col px-5 pt-1 pb-4">
+                            @foreach ($pieces as $ligne)
+                                <li wire:key="piece-{{ $ligne['piece']->id }}" class="flex items-center justify-between gap-3 border-t border-trait-doux py-2.5 first:border-t-0">
+                                    <label class="flex items-center gap-2.5 text-courant">
+                                        <input type="checkbox" @checked($ligne['fournie']) wire:change="marquerPiece({{ $ligne['piece']->id }}, $event.target.checked)"
+                                            @disabled(! $modifiable || ! auth()->user()->can('inscriptions.modifier')) class="size-[18px] accent-encre-600">
+                                        {{ $ligne['piece']->libelle }}
+                                    </label>
+                                    @if ($ligne['fournie'])
+                                        <span class="flex items-center gap-3 text-sm text-texte-2 tabular-nums">
+                                            reçue le {{ $ligne['fournie']->recue_le->format('d/m/Y') }}
+                                            @if ($ligne['fournie']->fichier_chemin)
+                                                @can('inscriptions.modifier')
+                                                    <a href="{{ route('eleves.piece-recue', $ligne['fournie']->id) }}" target="_blank" class="font-semibold text-encre-700 hover:underline">Voir</a>
+                                                @endcan
                                             @endif
                                         </span>
-                                    @endcan
+                                    @endif
                                 </li>
-                            @endif
-                        @endforeach
-                    </ul>
+                                @if ($piecesEnvoyees->has($ligne['piece']->id))
+                                    <li wire:key="piece-envoyee-{{ $ligne['piece']->id }}" class="-mt-1 mb-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-champ bg-attention-fond px-3 py-2.5 text-sm">
+                                        <span>Envoyée depuis le portail le {{ $piecesEnvoyees[$ligne['piece']->id]->deposee_le->format('d/m/Y à H:i') }} par {{ $piecesEnvoyees[$ligne['piece']->id]->deposant->nomComplet() }}</span>
+                                        @can('inscriptions.modifier')
+                                            <span class="flex items-center gap-4">
+                                                <a href="{{ route('eleves.piece-envoyee', $piecesEnvoyees[$ligne['piece']->id]->id) }}" target="_blank" class="font-semibold text-encre-700 hover:underline">Voir</a>
+                                                @if ($modifiable)
+                                                    <button type="button" wire:click="accepterPiece({{ $piecesEnvoyees[$ligne['piece']->id]->id }})" class="font-semibold text-succes hover:underline">Accepter</button>
+                                                    <button type="button" wire:click="ouvrirRefusPiece({{ $piecesEnvoyees[$ligne['piece']->id]->id }})" class="font-semibold text-erreur hover:underline">Refuser</button>
+                                                @endif
+                                            </span>
+                                        @endcan
+                                    </li>
+                                @endif
+                            @endforeach
+                        </ul>
+                    </div>
                 @endif
             </x-ui.panneau>
         </div>
@@ -204,14 +212,48 @@
             @endif
         </div>
     @elseif ($section === 'responsables')
+        {{-- 25/12/2026 : l'accès de l'élève se gère ici (la page « Comptes du portail » n'existe plus). --}}
+        @can('portail.ouvrir')
+            <x-ui.panneau titre="Portail de l’élève">
+                <div class="flex flex-wrap items-center justify-between gap-3 px-5 pb-4">
+                    <div class="flex flex-wrap items-center gap-2 text-courant">
+                        <span>Identifiant : <span class="font-semibold tabular-nums">{{ $eleve->matricule }}</span> (matricule)</span>
+                        @if ($compteEleve?->actif)
+                            <x-ui.etiquette ton="succes">{{ $compteEleve->doit_changer_mdp ? 'Code remis, jamais connecté' : 'Actif' }}</x-ui.etiquette>
+                        @elseif ($compteEleve)
+                            <x-ui.etiquette>Fermé</x-ui.etiquette>
+                        @else
+                            <x-ui.etiquette>Pas encore ouvert</x-ui.etiquette>
+                        @endif
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1">
+                        @if ($compteEleve?->actif)
+                            <x-ui.confirmation titre="Donner un nouveau code ?" confirmer="Afficher le code" action="nouveauCodeEleve">
+                                <x-slot:declencheur><x-ui.bouton variante="discret" class="h-8 px-2.5">Nouveau code</x-ui.bouton></x-slot:declencheur>
+                                Un nouveau code provisoire s’affichera ici, à remettre à {{ $eleve->prenoms }} ; l’ancien ne fonctionnera plus. Il le changera à la première connexion.
+                            </x-ui.confirmation>
+                            <x-ui.confirmation titre="Fermer le portail de l’élève ?" confirmer="Fermer le portail" action="fermerPortailEleve" variante="danger">
+                                <x-slot:declencheur><x-ui.bouton variante="discret" class="h-8 px-2.5">Fermer le portail</x-ui.bouton></x-slot:declencheur>
+                                {{ $eleve->prenoms }} ne pourra plus se connecter ; son compte est gardé et pourra être rouvert.
+                            </x-ui.confirmation>
+                        @else
+                            <x-ui.confirmation titre="Ouvrir le portail de l’élève ?" confirmer="Ouvrir le portail" action="ouvrirPortailEleve">
+                                <x-slot:declencheur><x-ui.bouton variante="discret" class="h-8 px-2.5">Ouvrir le portail</x-ui.bouton></x-slot:declencheur>
+                                {{ $eleve->prenoms }} verra ses notes, ses bulletins, son emploi du temps et ses devoirs. @if ($compteEleve && ! $compteEleve->doit_changer_mdp)Il a déjà choisi son mot de passe : il le garde.@else Un code provisoire s’affichera ici, à lui remettre.@endif
+                            </x-ui.confirmation>
+                        @endif
+                    </div>
+                </div>
+            </x-ui.panneau>
+        @endcan
         <x-ui.panneau titre="Responsables">
             @can('eleves.modifier')
                 <x-slot:actions><x-ui.bouton variante="secondaire" icone="plus" class="h-9" wire:click="ajouterResponsable">Ajouter un responsable</x-ui.bouton></x-slot:actions>
             @endcan
             @if ($codePortail)
                 <div class="px-5 pt-3">
-                    <x-ui.alerte ton="attention">
-                        Aucun message n’a pu partir. Remettez à {{ $codePortail['nom'] }} son identifiant ({{ $codePortail['identifiant'] }}) et son code provisoire : <strong class="font-mono text-intertitre tracking-wider">{{ $codePortail['code'] }}</strong>. Il le changera à la première connexion.
+                    <x-ui.alerte :ton="$codePortail['echec'] ? 'attention' : 'info'">
+                        {{ $codePortail['echec'] ? 'Aucun message n’a pu partir. ' : '' }}Remettez à {{ $codePortail['nom'] }} son identifiant ({{ $codePortail['identifiant'] }}) et son code provisoire : <strong class="font-mono text-intertitre tracking-wider">{{ $codePortail['code'] }}</strong>. Il le changera à la première connexion.
                         <x-ui.bouton variante="discret" class="ml-2 h-8 px-2.5" wire:click="oublierCodePortail">C’est fait</x-ui.bouton>
                     </x-ui.alerte>
                 </div>
@@ -338,6 +380,14 @@
                                     <td>@if ($document->estAnnule())<x-ui.etiquette ton="erreur">Annulé</x-ui.etiquette>@else<x-ui.etiquette ton="succes">Valable</x-ui.etiquette>@endif</td>
                                     <td class="text-right whitespace-nowrap">
                                         <x-ui.bouton variante="discret" class="h-8 px-2.5" :href="route('documents.pdf', $document->id)" target="_blank">Ouvrir</x-ui.bouton>
+                                        @if ($nouveauCodePossible && $document->type->value === 'fiche_inscription' && ! $document->estAnnule())
+                                            @can('documents.delivrer')
+                                                <x-ui.confirmation titre="Imprimer la fiche avec un nouveau code ?" confirmer="Imprimer" action="ficheAvecNouveauCode({{ $document->id }})">
+                                                    <x-slot:declencheur><x-ui.bouton variante="discret" class="h-8 px-2.5">Avec un nouveau code</x-ui.bouton></x-slot:declencheur>
+                                                    {{ $eleve->prenoms }} ne s’est jamais connecté(e) au portail : un nouveau code provisoire s’imprime sur le coupon de cette fiche. L’ancien code ne fonctionnera plus.
+                                                </x-ui.confirmation>
+                                            @endcan
+                                        @endif
                                         @can('documents.annuler')
                                             @unless ($document->estAnnule())
                                                 <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="demanderAnnulation({{ $document->id }})">Annuler</x-ui.bouton>
@@ -412,8 +462,8 @@
                         </div>
                     @endcan
                     <div class="overflow-x-auto">
-                        <table class="tableau">
-                            <thead><tr>@can('absences.gerer')<th class="w-px"></th>@endcan<th>Jour</th><th>Quoi</th><th>Durée</th><th>État</th><th>Motif</th></tr></thead>
+                        <table class="tableau" data-cases>
+                            <thead><tr>@can('absences.gerer')<th class="w-px"><x-ui.tout-cocher variante="case" :nombre="$assiduite->filter(fn ($a) => $a->statut->value === 'non_justifiee')->count()" /></th>@endcan<th>Jour</th><th>Quoi</th><th>Durée</th><th>État</th><th>Motif</th></tr></thead>
                             <tbody>
                                 @foreach ($assiduite as $absence)
                                     <tr wire:key="assiduite-{{ $absence->id }}">

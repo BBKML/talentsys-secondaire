@@ -1,13 +1,11 @@
 @extends('layouts.portail')
 @section('titre', 'Accueil')
 @section('contenu')
-    <div class="flex flex-col gap-1">
-        <p class="text-sm text-texte-2">{{ ucfirst(now()->translatedFormat('l j F Y')) }}</p>
-        <h1 class="text-titre leading-8 font-semibold tracking-[-0.01em]">Bonjour, {{ $parent->nom_famille ? $parent->nomAffiche() : $parent->prenoms }}</h1>
-        @if (count($enfants) > 0)
-            <p class="text-courant text-texte-2">{{ $pourEleve ? 'Votre scolarité' : 'Le suivi de '.(count($enfants) > 1 ? 'vos enfants' : 'votre enfant') }} en un coup d’œil.</p>
-        @endif
-    </div>
+    {{-- Bandeau illustré de l'espace (demandes du 25/12/2026) : portail d'apprentissage pour l'élève (fournitures
+         scolaires), carnet de liaison pour les parents (maison, cartable, bulletin, téléphone). --}}
+    <x-decor.bandeau :espace="$pourEleve ? 'eleve' : 'famille'" :surtitre="ucfirst(now()->translatedFormat('l j F Y'))"
+        :titre="'Bonjour, '.($parent->nom_famille ? $parent->nomAffiche() : $parent->prenoms)"
+        :texte="count($enfants) === 0 ? null : ($pourEleve ? 'Votre scolarité en un coup d’œil, sur votre portail d’apprentissage.' : 'Le suivi de '.(count($enfants) > 1 ? 'vos enfants' : 'votre enfant').' en un coup d’œil.')" />
 
     @forelse ($enfants as $enfant)
         @php
@@ -33,35 +31,37 @@
                 $colonnes = [1 => 'sm:grid-cols-1', 2 => 'sm:grid-cols-2', 3 => 'sm:grid-cols-3', 4 => 'sm:grid-cols-4'][$cases] ?? 'sm:grid-cols-1';
             @endphp
             @if ($cases > 0)
-            <span class="grid grid-cols-1 gap-px border-t border-trait-doux bg-trait-doux text-courant {{ $colonnes }}">
+            {{-- En couleurs (demande du 26/12/2026) : une teinte par sujet (App\View\CodeCouleur), notes en violet,
+                 absences en rose, bulletins en bleu, argent en corail. Les états gardent leur couleur (attention, erreur). --}}
+            <span class="grid grid-cols-1 gap-1.5 px-4 pb-4 text-courant {{ $colonnes }}">
                 @if ($avecNotes)
-                <span class="flex flex-col gap-1 bg-white px-4 py-3">
-                    <span class="text-sm text-texte-2">Dernières notes</span>
+                <span class="flex flex-col gap-1 rounded-champ px-4 py-3 bg-matiere-violet">
+                    <span class="flex items-start gap-1.5 text-sm font-medium text-texte-2"><x-ui.icone nom="crayon" taille="size-4" class="mt-0.5 text-matiere-violet-fonce" />Dernières notes</span>
                     <span class="leading-6">
                         @forelse ($carte['notes'] as $note)
                             {{ $loop->first ? '' : ' · ' }}{{ $note->evaluation->matiere->libelle_court ?: $note->evaluation->matiere->libelle }} <strong class="tabular-nums">{{ $note->affichage() }}</strong>/{{ rtrim(rtrim($note->evaluation->bareme, '0'), '.') }}
                         @empty
-                            <span class="text-texte-3">aucune pour l’instant</span>
+                            <span class="text-texte-2">aucune pour l’instant</span>
                         @endforelse
                     </span>
                 </span>
                 @endif
                 @if ($avecAbsences)
-                <span class="flex flex-col gap-1 bg-white px-4 py-3">
-                    <span class="text-sm text-texte-2">Absences (30 derniers jours)</span>
-                    <strong class="text-valeur leading-7 tabular-nums {{ $carte['absences'] > 0 ? 'text-attention' : '' }}">{{ $carte['absences'] }}</strong>
+                <span class="flex flex-col gap-1 rounded-champ px-4 py-3 bg-matiere-rose">
+                    <span class="flex items-start gap-1.5 text-sm font-medium text-texte-2"><x-ui.icone nom="appel" taille="size-4" class="mt-0.5 text-matiere-rose-fonce" />Absences (30 derniers jours)</span>
+                    <strong class="text-valeur leading-7 tabular-nums {{ $carte['absences'] > 0 ? 'text-attention' : 'text-matiere-rose-fonce' }}">{{ $carte['absences'] }}</strong>
                 </span>
                 @endif
                 @if ($avecNotes)
-                <span class="flex flex-col gap-1 bg-white px-4 py-3">
-                    <span class="text-sm text-texte-2">Bulletins disponibles</span>
-                    <strong class="text-valeur leading-7 tabular-nums">{{ $carte['bulletins'] }}</strong>
+                <span class="flex flex-col gap-1 rounded-champ px-4 py-3 bg-matiere-bleu">
+                    <span class="flex items-start gap-1.5 text-sm font-medium text-texte-2"><x-ui.icone nom="document" taille="size-4" class="mt-0.5 text-matiere-bleu-fonce" />Bulletins disponibles</span>
+                    <strong class="text-valeur leading-7 tabular-nums text-matiere-bleu-fonce">{{ $carte['bulletins'] }}</strong>
                 </span>
                 @endif
                 @if ($carte['finances'])
-                    <span class="flex flex-col gap-1 bg-white px-4 py-3">
-                        <span class="text-sm text-texte-2">Reste à payer</span>
-                        <strong class="text-valeur leading-7 tabular-nums {{ $carte['finances']['echu'] > 0 ? 'text-erreur' : '' }}">{{ \App\Domaine\Socle\Support\Montant::formater($reste) }}</strong>
+                    <span class="flex flex-col gap-1 rounded-champ px-4 py-3 bg-matiere-corail">
+                        <span class="flex items-start gap-1.5 text-sm font-medium text-texte-2"><x-ui.icone nom="caisse" taille="size-4" class="mt-0.5 text-matiere-corail-fonce" />Reste à payer</span>
+                        <strong class="text-valeur leading-7 tabular-nums {{ $carte['finances']['echu'] > 0 ? 'text-erreur' : 'text-matiere-corail-fonce' }}">{{ \App\Domaine\Socle\Support\Montant::formater($reste) }}</strong>
                         {{-- « dont … échu » seulement s'il diffère du reste (sinon le même montant deux fois, déjà sous « Ce jour »). --}}
                         @if ($carte['finances']['echu'] > 0 && $carte['finances']['echu'] < $reste)
                             <span class="text-sm text-erreur">dont {{ \App\Domaine\Socle\Support\Montant::formater($carte['finances']['echu']) }} échu</span>

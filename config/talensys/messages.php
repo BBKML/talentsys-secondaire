@@ -139,6 +139,25 @@ Ensuite, connectez-vous avec {identifiant}.
 
 {etablissement}',
     ],
+    // 25/12/2026 : un parent qui a déjà son compte (autre enfant, compte rouvert) est prévenu quand un
+    // enfant s'ajoute à son espace : il n'a pas de lien d'activation à recevoir.
+    'enfant_ajoute_portail' => [
+        'libelle' => 'Enfant ajouté à l’espace d’un parent',
+        'canal' => 'email',
+        'sujet' => '{enfant} apparaît dans votre espace parent',
+        'variables' => ['nom', 'enfant', 'adresse', 'identifiant', 'etablissement'],
+        'contenu' => 'Bonjour {nom},
+
+{enfant} apparaît maintenant dans votre espace sur le portail des parents de {etablissement} : notes, absences, paiements et messages.
+
+Connectez-vous comme d’habitude, avec votre mot de passe :
+Adresse : {adresse}
+Identifiant : {identifiant}
+
+Mot de passe oublié ? Demandez un nouveau lien au secrétariat.
+
+{etablissement}',
+    ],
     // Demande du client du 17/12/2026 : mot de passe réinitialisé depuis « Utilisateurs », nouveaux accès
     // envoyés au titulaire. {mot_de_passe} n'est jamais écrit dans le journal des messages (MessageSortant::secret).
     'nouveaux_acces' => [
@@ -202,6 +221,31 @@ Code provisoire : {code}, à changer à la première connexion.
 La pièce « {piece} » envoyée pour {nom} n’a pas été acceptée par le secrétariat : {motif}.
 
 Vous pouvez la renvoyer depuis le portail des familles, rubrique « Dossier ».
+
+{etablissement}',
+    ],
+    // « Demander un document » au portail (lot 4 du 24/12/2026).
+    'document_pret' => [
+        'libelle' => 'Document demandé prêt (aux parents)',
+        'canal' => 'email',
+        'sujet' => '{document} prêt pour {nom}',
+        'variables' => ['nom', 'document', 'consigne', 'etablissement'],
+        'contenu' => 'Bonjour,
+
+Le document « {document} » que vous avez demandé pour {nom} est prêt. {consigne}
+
+{etablissement}',
+    ],
+    'document_refuse' => [
+        'libelle' => 'Demande de document refusée (aux parents)',
+        'canal' => 'email',
+        'sujet' => 'Demande de document pour {nom}',
+        'variables' => ['nom', 'document', 'motif', 'etablissement'],
+        'contenu' => 'Bonjour,
+
+Votre demande « {document} » pour {nom} n’a pas été acceptée par le secrétariat : {motif}.
+
+La réponse est aussi visible sur le portail des familles, rubrique « Documents ».
 
 {etablissement}',
     ],

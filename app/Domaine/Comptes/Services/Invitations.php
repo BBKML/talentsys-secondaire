@@ -87,7 +87,7 @@ final class Invitations
     public function inviter(User $compte, User $auteur): MessageSortant
     {
         if ($compte->estParentSeulement() || $compte->estEleveSeulement()) {
-            throw new RegleMetierException('Les comptes des parents et des élèves s’ouvrent depuis « Comptes du portail ».');
+            throw new RegleMetierException('Les comptes des parents et des élèves s’ouvrent depuis la fiche de l’élève (onglet Responsables).');
         }
         if (! $compte->actif) {
             throw new RegleMetierException('Ce compte est désactivé : réactivez-le avant de l’inviter.');

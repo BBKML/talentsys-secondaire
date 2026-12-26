@@ -3,8 +3,16 @@
 namespace App\Livewire\Inscriptions;
 
 use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Eleves\Enums\EtatInscription;
+use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Eleves\Services\ImportEleves;
+use App\Domaine\Pedagogie\Modeles\Classe;
+use App\Domaine\Portail\Services\AccesEleves;
+use App\Domaine\Portail\Services\AccesInscription;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
+use App\Domaine\Socle\Modeles\AnneeScolaire;
+use App\Domaine\Socle\Modeles\Entite;
+use App\Domaine\Socle\Services\EntiteCourante;
 use App\Livewire\Concerns\ChoisitUneAnnee;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -17,6 +25,8 @@ use Livewire\WithFileUploads;
 /**
  * Import initial (ELV-12, CA-ELV-04) : modèle, aperçu complet avec rapport
  * d'erreurs, puis import ; photos par lot. L'analyse est gardée côté serveur.
+ * Portail (25/12/2026) : un import n'ouvre rien (des centaines de comptes d'un coup) ; il s'ouvre
+ * ensuite classe par classe ici même (coupons des élèves, liens des parents qui ont un e-mail).
  */
 #[Title('Import des élèves')]
 class Import extends Component
@@ -38,6 +48,10 @@ class Import extends Component
     /** @var array{importees: int, inconnues: list<string>}|null */
     #[Locked]
     public ?array $photos = null;
+
+    /** @var list<string> ce que l'ouverture du portail d'une classe n'a pas pu faire */
+    #[Locked]
+    public array $notesPortail = [];
 
     public function mount(): void
     {
@@ -117,6 +131,37 @@ class Import extends Component
         $this->archive = null;
     }
 
+    /** Ouvre le portail d'une classe de l'année active et télécharge les coupons des élèves. */
+    public function ouvrirPortailClasse(int $classeId, AccesInscription $acces, AccesEleves $eleves)
+    {
+        $this->authorize('portail.ouvrir');
+        $auteur = Auth::user();
+        if (! $auteur instanceof User) {
+            abort(403);
+        }
+        $annee = AnneeScolaire::active();
+        $classe = $annee ? Classe::query()->where('annee_scolaire_id', $annee->id)->find($classeId) : null;
+        abort_if($classe === null, 404);
+        $inscriptions = Inscription::query()->with('eleve')->where('classe_id', $classe->id)->where('etat', EtatInscription::Active)->get();
+
+        $bilan = $acces->ouvrirPlusieurs($inscriptions, $auteur);
+        $this->notesPortail = $bilan['notes'];
+        $resume = trim(AccesInscription::resume($bilan));
+        $this->dispatch('notifier', message: $classe->nom.' : '.($resume !== '' ? $resume : 'rien de plus à ouvrir.'));
+        if ($bilan['coupons'] === []) {
+            return null;
+        }
+        $pdf = $eleves->couponsPdf(
+            'Accès au portail · '.$classe->nom,
+            'Élèves de '.$classe->nom.' qui n’avaient pas encore de compte. Découpez et remettez à chaque élève son coupon.',
+            $bilan['coupons'],
+            Entite::query()->findOrFail($classe->entite_id),
+            $annee,
+        );
+
+        return response()->streamDownload(fn () => print ($pdf), 'codes-portail-'.Str::slug($classe->nom).'.pdf', ['Content-Type' => 'application/pdf']);
+    }
+
     private function cle(): string
     {
         return 'import-eleves:'.Auth::id().':'.$this->analyse;
@@ -139,6 +184,8 @@ class Import extends Component
             'resultat' => $resultat,
             'enErreur' => $lignes->filter(fn (array $l) => $l['erreurs'] !== [])->values(),
             'apercu' => $lignes->filter(fn (array $l) => $l['erreurs'] === [])->take(20)->values(),
+            'classesAOuvrir' => ! $resultat && Auth::user()?->can('portail.ouvrir')
+                ? app(AccesInscription::class)->classesAOuvrir(app(EntiteCourante::class)->principale() ?? 0) : [],
         ]);
     }
 }

@@ -57,7 +57,6 @@ roles: censeur, directeur
 - Rien n'est retenu d'office : une distinction « non décidée » ne figure pas sur le bulletin.
 - Le conseil de classe ne prononce pas d'exclusion : elle relève du conseil de discipline.
 - L'observation confidentielle n'apparaît jamais sur le bulletin ni sur le portail.
-- Sur le dernier élève, cliquez une seule fois sur **Examiné · élève suivant**. Un double clic affiche « Page introuvable » (défaut D-31) : rechargez la page, rien n'est perdu.
 
 ## 💡 Astuce
 

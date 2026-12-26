@@ -16,6 +16,10 @@
 
     @if ($importes)
         <x-ui.alerte ton="succes">{{ $importes }} élève{{ $importes > 1 ? 's' : '' }} importé{{ $importes > 1 ? 's' : '' }} et inscrit{{ $importes > 1 ? 's' : '' }} en {{ $annee?->libelle }}. Les fiches sont dans Élèves ; les pièces du dossier se cochent depuis chaque fiche.</x-ui.alerte>
+        {{-- 25/12/2026 : un import compte des centaines d'élèves ; le portail s'ouvre ensuite classe par classe (coupons à distribuer en classe). --}}
+        @if ($classesAOuvrir !== [])
+            <x-ui.alerte ton="info">Portail : ouvrez-le maintenant classe par classe, dans « Portail à ouvrir » ci-dessous.</x-ui.alerte>
+        @endif
     @endif
 
     @if (! $resultat)
@@ -96,6 +100,41 @@
                 <x-ui.bouton wire:click="importer" chargement="importer">Importer {{ $resultat['valides'] }} élève{{ $resultat['valides'] > 1 ? 's' : '' }}</x-ui.bouton>
             @endif
         </div>
+    @endif
+
+    @if ($classesAOuvrir !== [] || $notesPortail !== [])
+        <x-ui.panneau titre="Portail à ouvrir">
+            <div class="flex flex-col gap-4 px-5 pb-5">
+                <p class="text-courant text-texte-2">Élèves importés, ou inscrits avant que le portail ne s’ouvre de lui-même. Pour chaque classe, un clic télécharge la feuille des coupons à découper (un par élève, à lui remettre en classe) et envoie leur lien d’activation aux parents qui ont une adresse e-mail. Les parents sans adresse : depuis la fiche de l’élève, quand ils passent.</p>
+                @foreach ($notesPortail as $note)
+                    <x-ui.alerte ton="attention">Portail non ouvert · {{ $note }}</x-ui.alerte>
+                @endforeach
+                @if ($classesAOuvrir === [])
+                    <p class="text-courant">Le portail est ouvert pour toutes les classes.</p>
+                @else
+                <div class="overflow-x-auto">
+                    <table class="tableau">
+                        <thead><tr><th>Classe</th><th>Élèves sans accès</th><th>Parents à prévenir par e-mail</th><th class="w-48"><span class="sr-only">Actions</span></th></tr></thead>
+                        <tbody>
+                            @foreach ($classesAOuvrir as $ligne)
+                                <tr wire:key="portail-{{ $ligne['classe']->id }}">
+                                    <td class="font-semibold">{{ $ligne['classe']->nom }}</td>
+                                    <td class="tabular-nums">{{ $ligne['eleves'] }}</td>
+                                    <td class="tabular-nums">{{ $ligne['parents'] }}</td>
+                                    <td class="text-right">
+                                        <x-ui.confirmation :titre="'Ouvrir le portail de '.$ligne['classe']->nom.' ?'" confirmer="Ouvrir et télécharger les coupons" action="ouvrirPortailClasse({{ $ligne['classe']->id }})">
+                                            <x-slot:declencheur><x-ui.bouton variante="secondaire" class="h-8 px-2.5">Ouvrir le portail</x-ui.bouton></x-slot:declencheur>
+                                            Chaque élève sans accès reçoit un code provisoire, imprimé sur la feuille de coupons téléchargée : il ne s’affiche qu’une fois, imprimez-la tout de suite. Les parents qui ont une adresse e-mail reçoivent leur lien d’activation.
+                                        </x-ui.confirmation>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+                @endif
+            </div>
+        </x-ui.panneau>
     @endif
 
     @can('eleves.modifier')

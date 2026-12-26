@@ -145,7 +145,7 @@ class Preparation extends Component
         $proposition = ServicePreparation::PROPOSITIONS[$code] ?? null;
         if ($proposition !== null) {
             $this->regles = ['decoupage' => $proposition['decoupage'], 'precis' => '', 'heures_max_jour' => $this->regles['heures_max_jour'] ?? '',
-                'type_salle' => $proposition['type_salle'], 'moment_prefere' => $proposition['moment_prefere'] ?? ''];
+                'type_salle' => $proposition['type_salle'], 'moment_prefere' => $this->regles['moment_prefere'] ?? ''];
         }
     }
 

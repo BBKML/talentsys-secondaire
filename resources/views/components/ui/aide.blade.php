@@ -22,7 +22,7 @@
                         @foreach ($fiche['etapes'] as $etape)
                             <li class="flex gap-3 text-courant">
                                 <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-encre-50 text-sm font-semibold text-encre-700">{{ $loop->iteration }}</span>
-                                <span class="pt-0.5">{{ $etape }}</span>
+                                <span class="pt-0.5">{{ \App\Domaine\Socle\Support\Redaction::insecables($etape) }}</span>
                             </li>
                         @endforeach
                     </ol>

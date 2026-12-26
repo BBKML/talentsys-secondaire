@@ -20,7 +20,8 @@ use Livewire\Component;
  * règle aussi les heures où les élèves écrivent et la charte qu'ils acceptent, dit qui fait quoi et
  * montre l'utilisation. Visible avec « modules.gerer » ; seul « forum.activer » (super administrateur,
  * clé réservée) active ou désactive le forum. Lot 3 : ouvre les groupes des parents de chaque classe et
- * ceux des clubs, et règle la charte des parents.
+ * ceux des clubs, et règle la charte des parents. Lot 5 (24/12/2026) : ouvre aussi les groupes des élèves
+ * et des parents de chaque niveau, et ceux des disciplines (et des disciplines dans un niveau).
  */
 #[Title('Paramètres')]
 class Forum extends Component
@@ -33,9 +34,34 @@ class Forum extends Component
 
     public string $charte = '';
 
-    public bool $groupesParents = false;
+    /** Sortes de groupes proposées, par public : clé de CharteForum::GROUPES => [titre, ce qu'il réunit]. */
+    public const SORTES = [
+        'Pour les familles' => [
+            'parents' => ['Un groupe pour les parents de chaque classe', 'Les parents qui ont l’accès au portail, le professeur principal et l’éducateur de la classe, qui le modèrent. Les parents acceptent leur charte (ci-dessous) et écrivent à toute heure. Ils ne voient jamais les groupes des élèves.'],
+            'parents_niveaux' => ['Un groupe pour les parents de chaque niveau', '« Parents de 3e » : les parents de tous les élèves du niveau. Les professeurs principaux et les éducateurs de ses classes y publient les informations, les parents les lisent ; l’administration peut y ouvrir l’écriture à tous (bouton « Infos » du groupe).'],
+        ],
+        'Pour les élèves' => [
+            'niveaux' => ['Un groupe pour les élèves de chaque niveau', '« Élèves de 3e », et par série au second cycle : « Élèves de Tle D ». Les professeurs principaux, les éducateurs et la vie scolaire y publient, les élèves lisent ; l’administration peut y ouvrir l’écriture à tous.'],
+            'clubs' => ['Un groupe pour chaque club', 'Les élèves membres du club cette année et son encadreur, qui le modère. Mêmes règles que le groupe de la classe : charte, heures d’écriture.'],
+        ],
+        'Pour les enseignants' => [
+            'disciplines' => ['Un groupe pour chaque discipline', '« Enseignants · Mathématiques » : ceux qui enseignent la matière cette année, pour partager une progression ou préparer un devoir commun. L’administration le modère.'],
+            'disciplines_niveaux' => ['Un groupe pour chaque discipline dans un niveau', '« Enseignants · Mathématiques · 3e » : ceux qui l’enseignent dans ce niveau, pour un sujet commun ou un examen blanc.'],
+        ],
+    ];
 
-    public bool $groupesClubs = true;
+    /** Pour le message de confirmation : ce qu'ouvre chaque sorte. */
+    private const OUVERTS = [
+        'parents' => 'les parents de chaque classe',
+        'parents_niveaux' => 'les parents de chaque niveau',
+        'niveaux' => 'les élèves de chaque niveau',
+        'clubs' => 'chaque club',
+        'disciplines' => 'chaque discipline',
+        'disciplines_niveaux' => 'chaque discipline dans un niveau',
+    ];
+
+    /** @var array<string, bool> sorte de groupe (clé de CharteForum::GROUPES) => ouverte */
+    public array $groupes = [];
 
     public string $charteParents = '';
 
@@ -45,20 +71,20 @@ class Forum extends Component
         $entiteId = (int) $entite->principale();
         ['debut' => $this->debut, 'fin' => $this->fin] = $charte->horaires($entiteId);
         $this->charte = $charte->texte($entiteId);
-        ['parents' => $this->groupesParents, 'clubs' => $this->groupesClubs] = $charte->groupes($entiteId);
+        $this->groupes = $charte->groupes($entiteId);
         $this->charteParents = $charte->texte($entiteId, parents: true);
     }
 
     public function enregistrerGroupes(CharteForum $charte, EntiteCourante $entite): void
     {
         $this->authorize('modules.gerer');
-        $charte->modifierGroupes($entite->pourSaisie(), $this->groupesParents, $this->groupesClubs);
-        $this->dispatch('notifier', message: match (true) {
-            $this->groupesParents && $this->groupesClubs => 'Groupes enregistrés : chaque classe a un groupe pour ses parents, chaque club le sien.',
-            $this->groupesParents => 'Groupes enregistrés : chaque classe a un groupe pour ses parents ; les clubs n’en ont pas.',
-            $this->groupesClubs => 'Groupes enregistrés : chaque club a son groupe ; les parents n’en ont pas.',
-            default => 'Groupes enregistrés : ni les parents ni les clubs n’ont de groupe. Leurs conversations sont conservées.',
-        });
+        $choix = array_map(fn ($valeur) => (bool) $valeur, array_intersect_key($this->groupes, CharteForum::GROUPES));
+        $charte->modifierGroupes($entite->pourSaisie(), $choix);
+        $this->groupes = $charte->groupes($entite->pourSaisie());
+        $ouverts = array_values(array_intersect_key(self::OUVERTS, array_filter($this->groupes)));
+        $this->dispatch('notifier', message: $ouverts === []
+            ? 'Groupes enregistrés : seuls ceux des classes, des enseignants et du personnel restent ouverts. Les autres conversations sont conservées.'
+            : 'Groupes enregistrés. Ont aussi leur groupe : '.(count($ouverts) > 1 ? implode(', ', array_slice($ouverts, 0, -1)).' et '.end($ouverts) : $ouverts[0]).'.');
     }
 
     public function enregistrerCharteParents(CharteForum $charte, EntiteCourante $entite): void

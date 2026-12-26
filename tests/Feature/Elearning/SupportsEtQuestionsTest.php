@@ -373,8 +373,8 @@ class SupportsEtQuestionsTest extends EvaluationsTestCase
 
     /** Critique du 21/12/2026 : la page d'une matière dit ce que contient chaque cours, ce qui est nouveau, et suit le programme. */
     /**
-     * Demande du 21/12/2026 : l'administration, le directeur et le censeur choisissent d'abord le niveau,
-     * puis la matière (cartes dans l'ordre du bulletin, français d'abord), et trouvent ses leçons.
+     * Demande du 21/12/2026, confirmée le 23/12/2026 : l'administration, le directeur et le censeur choisissent
+     * d'abord le niveau, puis la matière (cartes dans l'ordre du bulletin, français d'abord), puis la leçon.
      */
     public function test_la_direction_part_du_niveau(): void
     {
@@ -405,13 +405,16 @@ class SupportsEtQuestionsTest extends EvaluationsTestCase
         // Dans la matière : ses leçons pour ce niveau, à filtrer par classe ; un nouveau cours lui est proposé.
         Livewire::withQueryParams(['niveau' => $sixieme->id, 'matiere' => $this->maths->id])->test(CoursEtExercices::class)
             ->assertSee('Matières de sixième')->assertSee('Décimaux')->assertDontSee('Los saludos')
-            ->call('nouveauCours')->assertSet('fiche.groupe', $this->maths->id.'-'.$sixieme->id)->call('fermerPanneau')
+            ->call('nouvelleLecon')->assertSet('leconACreer.groupe', $this->maths->id.'-'.$sixieme->id)->call('fermerPanneau')
             ->set('classe', $this->sixieme2->id)->assertDontSee('Décimaux');
         $duCinquieme = Cours::query()->where('titre', 'Décimaux')->firstOrFail()->replicate();
         $duCinquieme->forceFill(['niveau_id' => $cinquieme->id, 'titre' => 'Puissances'])->save();
         $this->get(route('elearning', ['niveau' => $sixieme->id, 'matiere' => $this->maths->id]))->assertOk()->assertSee('Décimaux')->assertDontSee('Puissances');
         $this->get(route('elearning', ['niveau' => $cinquieme->id, 'matiere' => $this->maths->id]))->assertOk()->assertSee('Puissances')->assertDontSee('Décimaux');
         $this->get(route('elearning.cours', $duCinquieme->id))->assertOk()->assertSee(e(route('elearning', ['niveau' => $cinquieme->id, 'matiere' => $this->maths->id])), false);
+
+        // Une matière sans niveau dans l'adresse ramène aux niveaux.
+        $this->get(route('elearning', ['matiere' => $this->maths->id]))->assertOk()->assertSeeInOrder([$sixieme->libelle, $cinquieme->libelle])->assertDontSee('Décimaux');
 
         // L'enseignant garde ses cartes de matières : le niveau ne lui ouvre rien de plus.
         $this->connecter($this->professeur, $this->entite);

@@ -6,6 +6,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -22,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $corrige_par
  * @property CarbonImmutable|null $corrige_le
  * @property-read Collection<int, FichierRendu> $fichiers photos ou PDF d'une copie à rendre
+ * @property-read Collection<int, Critere> $criteresAtteints critères de la grille cochés par l'enseignant (lot 3 du 23/12/2026)
  */
 class Correction extends Model
 {
@@ -38,6 +40,12 @@ class Correction extends Model
     public function fichiers(): HasMany
     {
         return $this->hasMany(FichierRendu::class)->orderBy('ordre');
+    }
+
+    /** @return BelongsToMany<Critere, $this> */
+    public function criteresAtteints(): BelongsToMany
+    {
+        return $this->belongsToMany(Critere::class, 'elearning_correction_critere');
     }
 
     /** @return BelongsTo<Tentative, $this> */

@@ -7,11 +7,16 @@ use App\Domaine\Eleves\Modeles\PieceFournie;
 use App\Domaine\Eleves\Modeles\PieceRequise;
 use App\Domaine\Eleves\Services\Inscriptions;
 use App\Domaine\Eleves\Services\Reinscriptions;
+use App\Domaine\Finances\Enums\EtatEcheance;
+use App\Domaine\Finances\Modeles\Echeance;
 use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Pedagogie\Modeles\Niveau;
 use App\Domaine\Pedagogie\Services\Classes;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
+use App\Domaine\Socle\Support\Montant;
+use App\Livewire\Inscriptions\ListeInscriptions;
+use App\Livewire\Inscriptions\NouvelleInscription;
 use App\Livewire\Inscriptions\Reinscriptions as EcranReinscriptions;
 use Livewire\Livewire;
 
@@ -99,6 +104,7 @@ class ReinscriptionsTest extends ElevesTestCase
 
         Livewire::test(EcranReinscriptions::class)
             ->assertSet('anneeId', $this->rentree->id)
+            ->assertSee('La décision du conseil de fin d’année est proposée quand elle existe')->assertDontSee('lot Évaluations')
             ->call('basculerDecision', $redoublant->id)
             ->assertSee('Redouble')
             // Correction S2.1 : aucun choix présélectionné pour les numéros, la secrétaire confirme chaque famille.
@@ -114,5 +120,42 @@ class ReinscriptionsTest extends ElevesTestCase
         $nouvelles = Inscription::query()->where('annee_scolaire_id', $this->rentree->id)->with(['eleve', 'classe'])->get()->keyBy('eleve.nom');
         $this->assertSame(['5e 1', '5e 1', '6e 1'], [$nouvelles['KOUASSI']->classe->nom, $nouvelles['BAMBA']->classe->nom, $nouvelles['DIALLO']->classe->nom]);
         $this->assertTrue($nouvelles['DIALLO']->redoublant);
+    }
+
+    /** Décision du 25/12/2026 : la dette de l'an dernier s'affiche, elle ne bloque pas la réinscription. */
+    public function test_la_dette_de_l_an_dernier_est_signalee_sans_bloquer(): void
+    {
+        $kouassi = $this->inscrire();
+        $bamba = $this->inscrire(['identite' => ['nom' => 'Bamba', 'prenoms' => 'Issa', 'sexe' => 'M']]);
+        // Bamba a tout payé ; Kouassi doit encore son inscription et sa scolarité (25 000 + 150 000).
+        Echeance::query()->whereHas('obligation', fn ($o) => $o->where('inscription_id', $bamba->id))->get()
+            ->each(fn (Echeance $e) => $e->update(['montant_regle' => $e->montant, 'etat' => EtatEcheance::Soldee]));
+        $this->connecter($this->secretaire, $this->entite);
+
+        Livewire::test(EcranReinscriptions::class)
+            ->assertSee('1 élève de cette classe doit encore de l’argent des années passées.')
+            ->assertSee('Doit encore '.Montant::formater(175000).' (2026-2027)')
+            ->call('confirmerFamille', $kouassi->id)
+            ->call('confirmerFamille', $bamba->id)
+            ->call('reinscrire')
+            ->assertSet('erreurs', [])
+            // Puis le portail s'ouvre (25/12/2026) : 2 coupons d'élèves ; leur parent commun n'a pas d'adresse e-mail.
+            ->assertDispatched('notifier', message: '2 élèves réinscrits. 1 doit encore de l’argent des années passées : le guichet l’encaisse juste après le frais d’inscription.'
+                .' Portail : 2 nouveaux codes, sur la feuille de coupons téléchargée. 1 parent sans adresse e-mail : ouvrez son accès depuis la fiche de l’élève quand il passe.');
+        $this->assertSame(2, Inscription::query()->where('annee_scolaire_id', $this->rentree->id)->count());
+
+        // Nouvelles inscriptions : frais d'inscription de la rentrée à payer, donc non confirmées.
+        Livewire::withQueryParams(['anneeId' => $this->rentree->id])->test(ListeInscriptions::class)
+            ->set('anneeId', $this->rentree->id)
+            ->assertSee('Inscriptions non confirmées')->assertSee('Reste '.Montant::formater(25000))
+            ->set('nonConfirmees', true)->assertSee('KOUASSI')->assertSee('BAMBA');
+        $this->payerFraisInscription(Inscription::query()->where('annee_scolaire_id', $this->rentree->id)->where('eleve_id', $bamba->eleve_id)->sole());
+        Livewire::test(ListeInscriptions::class)->set('anneeId', $this->rentree->id)->set('nonConfirmees', true)
+            ->assertSee('KOUASSI')->assertDontSee('BAMBA');
+        Livewire::test(ListeInscriptions::class)->set('anneeId', $this->rentree->id)->assertSee('Payé');
+
+        // « Inscrire un élève » : l'élève connu qui doit encore est signalé dès qu'on le choisit.
+        Livewire::test(NouvelleInscription::class)->set('anneeId', $this->rentree->id)->call('choisirEleve', $kouassi->eleve_id)
+            ->assertSee('Aya doit encore '.Montant::formater(175000).' des années passées (2026-2027).');
     }
 }

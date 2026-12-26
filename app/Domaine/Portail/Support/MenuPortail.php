@@ -6,8 +6,11 @@ use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Elearning\Services\CoursEnLigne;
 use App\Domaine\Eleves\Modeles\Eleve;
 use App\Domaine\Eleves\Modeles\Inscription;
+use App\Domaine\Eleves\Services\DemandesDocuments;
 use App\Domaine\Forum\Services\ParentsEtClubsForum;
 use App\Domaine\Forum\Support\CompteurForum;
+use App\Domaine\Jeux\Services\DefisJeux;
+use App\Domaine\Jeux\Services\JeuxEducatifs;
 use App\Domaine\Portail\Services\Portail;
 
 /**
@@ -28,6 +31,8 @@ final class MenuPortail
         // Demande du client du 07/12/2026 : clubs rejoints depuis le portail, pièces du dossier envoyées en ligne.
         'clubs' => ['Clubs', 'etoile'],
         'dossier' => ['Dossier', 'document'],
+        // Lot 4 du 24/12/2026 : certificats, attestations et autres documents demandés au secrétariat.
+        'documents' => ['Documents', 'certificat'],
         'calendrier' => ['Calendrier', 'calendrier'],
         'contacts' => ['Contacts', 'telephone'],
     ];
@@ -87,7 +92,7 @@ final class MenuPortail
 
     /**
      * @param  list<array{eleve: Eleve, inscription: Inscription, financier: bool}>  $enfants
-     * @return array{enfants: list<array{id: int, nom: string, initiales: string, classe: string, href: string, actif: bool}>, entrees: list<array{cle: string, libelle: string, icone: string, href: string, actif: bool, pastille?: int}>, barre: list<array{cle: string, libelle: string, icone: string, href: string, actif: bool, pastille?: int}>, plus: list<array{cle: string, libelle: string, icone: string, href: string, actif: bool, pastille?: int}>}
+     * @return array{enfants: list<array{id: int, nom: string, initiales: string, classe: string, href: string, actif: bool}>, entrees: list<array{cle: string, libelle: string, icone: string, href: string, actif: bool, pastille?: int, pastille_texte?: string}>, barre: list<array{cle: string, libelle: string, icone: string, href: string, actif: bool, pastille?: int, pastille_texte?: string}>, plus: list<array{cle: string, libelle: string, icone: string, href: string, actif: bool, pastille?: int, pastille_texte?: string}>}
      */
     public static function pour(array $enfants, ?int $courant, ?string $rubrique): array
     {
@@ -96,6 +101,7 @@ final class MenuPortail
         $deLEnfant = $rubrique !== null && isset(self::RUBRIQUES[$rubrique]);
         $entrees = [['cle' => 'tableau', 'libelle' => 'Tableau de bord', 'icone' => 'accueil', 'href' => route('portail'), 'actif' => $rubrique === null]];
         $portail = app(Portail::class);
+        $compte = auth()->user();
         if ($enfant !== null) {
             $modules = $portail->modules($enfant['inscription']);
             foreach (self::RUBRIQUES as $cle => [$libelle, $icone]) {
@@ -104,6 +110,10 @@ final class MenuPortail
                 }
                 // Rubrique « Cours en ligne » : seulement quand un enseignant a mis quelque chose en ligne pour la classe.
                 if ($cle === 'en-ligne' && ! app(CoursEnLigne::class)->aDuContenu($enfant['inscription'])) {
+                    continue;
+                }
+                // Rubrique « Documents » : quand l'établissement en propose à ce compte, ou qu'une demande existe.
+                if ($cle === 'documents' && (! $compte instanceof User || ! app(DemandesDocuments::class)->rubriqueVisible($enfant['inscription'], $compte))) {
                     continue;
                 }
                 $entrees[] = ['cle' => $cle, 'libelle' => $libelle, 'icone' => $icone,
@@ -115,9 +125,16 @@ final class MenuPortail
         if (collect($enfants)->contains(fn (array $e) => $portail->modules($e['inscription'])['bibliotheque'])) {
             $entrees[] = ['cle' => 'bibliotheque', 'libelle' => 'Bibliothèque', 'icone' => 'bibliotheque', 'href' => route('portail.bibliotheque'), 'actif' => $rubrique === 'bibliotheque'];
         }
+        // Jeux éducatifs (demande du 25/12/2026) : dans le compte de l'élève seulement (jamais les parents ni
+        // l'aperçu du super administrateur), quand l'établissement propose au moins un jeu ; lot 2 : le
+        // nombre de défis qui l'attendent (à accepter, ou à son tour de jouer).
+        if ($enfant !== null && $compte instanceof User && $compte->exists && $portail->estEleve($compte)
+            && app(JeuxEducatifs::class)->ouverts((int) $enfant['inscription']->entite_id) !== []) {
+            $entrees[] = ['cle' => 'jeux', 'libelle' => 'Jeux', 'icone' => 'jeu', 'href' => route('portail.jeux'), 'actif' => $rubrique === 'jeux',
+                'pastille' => app(DefisJeux::class)->aTraiter($enfant['inscription']), 'pastille_texte' => 'défis en attente'];
+        }
         // Forum (demande du 18/12/2026) : les groupes de l'élève, dans son propre compte seulement (jamais
         // les parents), quand l'établissement a ouvert le forum ; lot 2 : le nombre de groupes à lire.
-        $compte = auth()->user();
         if ($enfant !== null && $compte instanceof User && $portail->estEleve($compte) && $portail->modules($enfant['inscription'])['forum']) {
             array_splice($entrees, 1, 0, [['cle' => 'forum', 'libelle' => 'Forum', 'icone' => 'discussion', 'href' => route('portail.forum'), 'actif' => $rubrique === 'forum',
                 'pastille' => CompteurForum::pour($compte, $enfant['inscription']->entite_id)]]);

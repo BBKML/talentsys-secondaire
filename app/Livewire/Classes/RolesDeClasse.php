@@ -11,6 +11,7 @@ use App\Domaine\Eleves\Services\RolesClasse;
 use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
+use App\Domaine\Socle\Support\Redaction;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Locked;
@@ -73,7 +74,7 @@ class RolesDeClasse extends Component
         }
 
         $this->panneauDesignation = false;
-        $this->dispatch('notifier', message: "{$inscription->eleve->nomComplet()} est désormais {$role->libelle}.");
+        $this->dispatch('notifier', message: "{$inscription->eleve->nomComplet()} est désormais ".Redaction::dansLaPhrase($role->libelle).'.');
     }
 
     public function demanderFin(int $mandatId): void

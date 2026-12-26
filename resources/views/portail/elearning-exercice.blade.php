@@ -47,8 +47,16 @@
         @if ($exercice->consigne && ($etat['commence'] || ! $interrogation))
             <p class="max-w-3xl text-courant whitespace-pre-line">{{ $exercice->consigne }}</p>
         @endif
-        @if ($exercice->cours)
-            <p class="text-courant"><a href="{{ route('portail.elearning.cours', ['eleve' => $eleve->id, 'cours' => $exercice->cours->id]) }}" class="font-medium">Revoir le cours : {{ $exercice->cours->titre }}</a></p>
+        @if ($exercice->nature === 'devoir' && $aRevoir->isNotEmpty())
+            {{-- Un devoir porte sur plusieurs cours (23/12/2026) : chacun se relit d'ici. --}}
+            <p class="text-courant">Revoir les cours :
+                @foreach ($aRevoir as $coursRevu)
+                    <a href="{{ route('portail.elearning.cours', ['eleve' => $eleve->id, 'cours' => $coursRevu->id]) }}" class="font-medium">{{ $coursRevu->intitule() }}</a>@if (! $loop->last) ; @endif
+                @endforeach
+            </p>
+        @elseif ($aRevoir->isNotEmpty())
+            @php $coursRevu = $aRevoir->first(); @endphp
+            <p class="text-courant"><a href="{{ route('portail.elearning.cours', ['eleve' => $eleve->id, 'cours' => $coursRevu->id]) }}" class="font-medium">{{ $exercice->cours_id === null && $coursRevu->chapitre ? 'Revoir la leçon : Leçon '.$coursRevu->chapitre->ordre.' : '.$coursRevu->chapitre->titre : 'Revoir le cours : '.$coursRevu->intitule() }}</a></p>
         @endif
     </div>
 
@@ -130,10 +138,22 @@
                                 <span class="break-words whitespace-pre-line">{{ ($ligne['texte'] ?? '') !== '' ? $ligne['texte'] : 'Sans réponse' }}</span>
                             </div>
                             @if ($etat['correction_complete'] && $question->type === 'courte')
-                                <p class="text-succes"><span class="font-semibold">Réponse attendue :</span> {{ implode(' ou ', $question->reponsesAttendues()) }}</p>
+                                <p class="text-succes"><span class="font-semibold">{{ $question->mots_cles ? 'Attendu :' : 'Réponse attendue :' }}</span> {{ $question->attenduLisible() }}</p>
                             @elseif ($etat['correction_complete'] && $question->type === 'nombre')
                                 <p class="text-succes"><span class="font-semibold">Résultat attendu :</span> {{ $question->reponsesAttendues()[0] ?? '' }}@if ($question->tolerance !== null) <span class="text-texte-2">(accepté à {{ $pts($question->tolerance) }} près)</span>@endif</p>
                             @endif
+                        @endif
+                        @if ($ligne['points'] !== null && collect($ligne['criteres'])->contains('atteint', true))
+                            {{-- Grille de correction (lot 3 du 23/12/2026) : ce que l'enseignant a trouvé dans la copie. --}}
+                            <ul class="flex flex-col gap-1 rounded-champ border border-trait px-3 py-2">
+                                <li class="text-sm font-semibold">Grille de correction</li>
+                                @foreach ($ligne['criteres'] as $element)
+                                    <li @class(['flex items-start gap-2', 'text-succes' => $element['atteint'], 'text-texte-2' => ! $element['atteint']])>
+                                        <x-ui.icone :nom="$element['atteint'] ? 'valider' : 'fermer'" taille="size-5" class="shrink-0" />
+                                        <span>{{ $element['critere']->libelle }} · {{ $pts($element['critere']->points) }} pt{{ bccomp($element['critere']->points, '1', 2) > 0 ? 's' : '' }}<span class="sr-only">{{ $element['atteint'] ? ' : atteint' : ' : non atteint' }}</span></span>
+                                    </li>
+                                @endforeach
+                            </ul>
                         @endif
                         @if ($ligne['commentaire'])
                             <p class="rounded-champ border-l-4 border-encre-600 bg-encre-50 px-3 py-2 whitespace-pre-line"><span class="font-semibold">Commentaire de l’enseignant :</span> {{ $ligne['commentaire'] }}</p>

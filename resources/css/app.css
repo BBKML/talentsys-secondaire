@@ -49,6 +49,16 @@
     --color-matiere-vert: #e0f3e4;
     --color-matiere-violet: #eae4fa;
 
+    /* Leurs encres (demande du 26/12/2026) : chiffres, icônes et jauges posés sur ces fonds. Un code
+       couleur par sujet (page Groupe : élèves, classes, personnel, résultats, absences, argent), décor
+       seulement : jamais un état (ni « bon », ni « mauvais »), jamais selon le sexe. Contraste AA testé. */
+    --color-matiere-bleu-fonce: #1d428a;
+    --color-matiere-corail-fonce: #9a3f17;
+    --color-matiere-rose-fonce: #9c2f45;
+    --color-matiere-turquoise-fonce: #17625c;
+    --color-matiere-vert-fonce: #1d6b44;
+    --color-matiere-violet-fonce: #5a3aa0;
+
     /* États : toujours accompagnés d'un mot. */
     --color-succes: #1e7a4c;
     --color-succes-fond: #e8f5ee;
@@ -364,4 +374,90 @@
     --color-encre-50: var(--origine-encre-50);
     --color-encre-600: var(--origine-encre-600);
     --color-encre-700: var(--origine-encre-700);
+}
+
+/*
+ * Décors des espaces (demandes du 25/12/2026), un thème par espace (App\View\Decor) :
+ * - l'élève, « portail d'apprentissage » : papier quadrillé d'un cahier et bande de crayons de couleur ;
+ * - les parents : carnet de liaison à pois et bande de pagne tissé ;
+ * - l'enseignant : copie à lignes, bande de craies et tableau noir pour le bandeau d'accueil ;
+ * - l'administration : bande d'intercalaires ; son fond ne change pas (écrans de travail denses).
+ * Bandeau d'accueil illustré (x-decor.bandeau) et fournitures en bas de page (x-decor.bas-de-page) :
+ * dessins de public/images/decor, produits par scripts/decor-portail.py. Décor seulement : les textes
+ * restent sur fond clair, sauf sur le tableau noir (texte blanc, contraste supérieur à 9:1).
+ */
+@utility fond-cahier {
+    background-color: #fbfbf8;
+    background-image:
+        linear-gradient(to right, rgb(62 142 208 / 0.09) 1px, transparent 1px),
+        linear-gradient(to bottom, rgb(62 142 208 / 0.09) 1px, transparent 1px);
+    background-size: 24px 24px;
+}
+
+@utility fond-cahier-marque {
+    background-color: #fffffc;
+    background-image:
+        linear-gradient(to right, rgb(62 142 208 / 0.16) 1px, transparent 1px),
+        linear-gradient(to bottom, rgb(62 142 208 / 0.16) 1px, transparent 1px);
+    background-size: 22px 22px;
+}
+
+@utility bande-crayons {
+    background-image: linear-gradient(90deg, #e5484d 0 14.3%, #f5a524 14.3% 28.6%, #f2c94c 28.6% 42.9%, #46a758 42.9% 57.1%,
+        #3e8ed0 57.1% 71.4%, #8e4ec6 71.4% 85.7%, #e93d82 85.7% 100%);
+}
+
+@utility fond-famille {
+    background-color: #fdfaf4;
+    background-image: radial-gradient(rgb(201 122 64 / 0.17) 1.2px, transparent 1.7px);
+    background-size: 22px 22px;
+}
+
+@utility fond-famille-marque {
+    background-color: #fffaf2;
+    background-image: radial-gradient(rgb(201 122 64 / 0.24) 1.3px, transparent 1.8px);
+    background-size: 20px 20px;
+}
+
+/* Pagne tissé : bandes d'orange, de jaune, de vert, de brun et de bleu qui se répètent. */
+@utility bande-pagne {
+    background-image: repeating-linear-gradient(90deg, #d9822b 0 22px, #f2c94c 22px 30px, #2f8f5b 30px 46px,
+        #f2c94c 46px 50px, #7a3e1d 50px 58px, #3e8ed0 58px 64px);
+}
+
+@utility fond-lignes {
+    background-color: #fbfcfd;
+    background-image: linear-gradient(to bottom, rgb(62 142 208 / 0.13) 1px, transparent 1px);
+    background-size: 100% 28px;
+}
+
+/* Tableau noir : ardoise verte, traces de craie effacée, cadre et rebord en bois. */
+@utility fond-ardoise {
+    background-color: #2f4a3e;
+    background-image:
+        radial-gradient(ellipse at 22% 30%, rgb(255 255 255 / 0.07), transparent 45%),
+        radial-gradient(ellipse at 78% 70%, rgb(255 255 255 / 0.05), transparent 50%);
+    box-shadow: inset 0 0 0 7px #b98a52, inset 0 0 0 9px #8f6436, inset 0 -20px 0 0 #a07443;
+}
+
+/* Craies posées sur le rebord vert du tableau. */
+@utility bande-craies {
+    background-color: #2f4a3e;
+    background-image: repeating-linear-gradient(90deg, #f4f1e8 0 26px, transparent 26px 40px, #f7df7e 40px 62px,
+        transparent 62px 76px, #f6b3c8 76px 100px, transparent 100px 114px, #b6d6f2 114px 136px, transparent 136px 150px);
+    background-size: 100% 50%;
+    background-repeat: repeat-x;
+    background-position: 0 50%;
+}
+
+/* Intercalaires de classeur : bleu, vert, jaune, rouge et violet, séparés d'un filet blanc. */
+@utility bande-classeurs {
+    background-image: repeating-linear-gradient(90deg, #3e6ea8 0 58px, #ffffff 58px 60px, #46a758 60px 118px,
+        #ffffff 118px 120px, #f5a524 120px 178px, #ffffff 178px 180px, #e5484d 180px 238px, #ffffff 238px 240px,
+        #8e4ec6 240px 298px, #ffffff 298px 300px);
+}
+
+@utility fond-bureau-marque {
+    background-color: #fbf8f2;
+    background-image: radial-gradient(ellipse at 50% 0%, rgb(255 255 255 / 0.95), transparent 70%);
 }

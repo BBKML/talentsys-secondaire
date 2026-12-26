@@ -181,17 +181,20 @@
             </x-ui.panneau>
         @endif
     @else
-        {{-- S2-09 : génération des bulletins dans la file d'attente. --}}
+        {{-- S2-09 : génération des bulletins hors de la requête de validation ; depuis le 22/12/2026, lancée par l'écran ouvert. --}}
         @if ($generation['etat']?->enCours())
             <x-ui.panneau titre="Génération des bulletins">
+                <livewire:evaluations.generateur-bulletins :conseil-id="$conseil->id" :key="'generateur-'.$conseil->id" />
                 <div class="flex flex-col gap-3 px-5 pb-5">
                     <x-ui.jauge :valeur="$generation['pourcentage']" :minimum="4" fond="encre" hauteur="h-3" libelle="Bulletins générés" />
-                    <p class="text-courant"><span class="font-semibold">Génération en cours : {{ $generation['faits'] }} bulletin(s) sur {{ $generation['total'] }}</span>. Vous pouvez quitter cet écran ; le conseil est déjà validé.</p>
-                    @if ($generation['file_arretee'] || $generation['bloquee'])
-                        <x-ui.alerte ton="erreur">La génération n’avance pas : les tâches de fond du serveur ne tournent pas. Prévenez votre technicien (service TalentSys et tâche planifiée), puis relancez la génération.</x-ui.alerte>
-                        @if ($generation['bloquee'])
-                            <div><x-ui.bouton variante="secondaire" wire:click="relancerGeneration">Relancer la génération</x-ui.bouton></div>
-                        @endif
+                    @if ($generation['etat']->value === 'en_attente')
+                        <p class="text-courant"><span class="font-semibold">Démarrage de la génération de {{ $generation['total'] }} bulletin(s)…</span> Le conseil est déjà validé.</p>
+                    @else
+                        <p class="text-courant"><span class="font-semibold">Génération en cours : {{ $generation['faits'] }} bulletin(s) sur {{ $generation['total'] }}</span>. Vous pouvez quitter cet écran : elle se termine seule ; le conseil est déjà validé.</p>
+                    @endif
+                    @if ($generation['bloquee'])
+                        <x-ui.alerte ton="erreur">La génération n’avance plus depuis 10 minutes : le serveur l’a sans doute interrompue. Relancez-la ; si elle s’arrête encore, prévenez votre technicien.</x-ui.alerte>
+                        <div><x-ui.bouton variante="secondaire" wire:click="relancerGeneration">Relancer la génération</x-ui.bouton></div>
                     @endif
                 </div>
             </x-ui.panneau>

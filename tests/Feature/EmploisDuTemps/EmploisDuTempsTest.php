@@ -124,6 +124,61 @@ class EmploisDuTempsTest extends EvaluationsTestCase
         $this->refus(fn () => $this->placer($this->sixieme1->id, $this->maths->id, 3, 2), 'a déjà cours');
     }
 
+    public function test_le_cours_occupe_toute_sa_case(): void
+    {
+        // Lundi 7 h 30 : les maths, seules ; mardi 7 h 30 : l'espagnol, une option ; mercredi 7 h 30 : libre.
+        $this->placer($this->sixieme1->id, $this->maths->id, 1, 0);
+        $this->placer($this->sixieme1->id, $this->espagnol->id, 2, 0);
+        $this->connecter($this->censeur, $this->entite);
+        $grille = fn () => Livewire::test(Grille::class)->set('emploiId', $this->emploi->id)->set('cible', $this->sixieme1->id);
+
+        $grille()->assertDontSeeHtml('aria-label="Placer un cours le lundi à 07:30"')
+            ->assertDontSeeHtml('aria-label="Placer un cours le mardi à 07:30"')
+            ->assertSeeHtml('aria-label="Placer un cours le mercredi à 07:30"')
+            ->assertSee('+ Autre option en même temps')
+            ->assertDontSee('+ Cours de la semaine');
+
+        // Un cours de la semaine A laisse placer celui de la semaine B.
+        $this->service->modifier($this->emploi, ['libelle' => 'EDT', 'valide_du' => '2026-09-07', 'alternance' => true], $this->censeur);
+        $this->emploi->refresh();
+        $this->placer($this->sixieme1->id, $this->maths->id, 4, 0, ['semaine' => 'A']);
+        $grille()->assertSee('+ Cours de la semaine B')->assertDontSeeHtml('aria-label="Placer un cours le jeudi à 07:30"');
+    }
+
+    public function test_l_impression_garde_la_recreation_et_chaque_jour_dans_sa_colonne(): void
+    {
+        // Lundi 9 h 20 – 11 h 25 : deux heures de maths qui traversent la récréation de 10 h 15.
+        $this->placer($this->sixieme1->id, $this->maths->id, 1, 2, ['creneau_fin_id' => $this->creneaux[3]->id]);
+        $jours = array_intersect_key(CoursPlanifie::JOURS, array_flip([1, 2, 3, 4, 5]));
+        $lignes = $this->service->lignesImpression($this->service->parCase($this->service->grille($this->emploi, 'classe', $this->sixieme1->id)), $jours, $this->sixieme1, $this->entite->id);
+
+        // Huit créneaux, la récréation (moins d'une heure) et la pause de midi à leur place.
+        $this->assertSame(['creneau', 'creneau', 'creneau', 'pause', 'creneau', 'creneau', 'pause', 'creneau', 'creneau', 'creneau'], array_column($lignes, 'type'));
+        $this->assertSame(['Récréation', '10:15', '10:30'], [$lignes[3]['libelle'], $lignes[3]['debut'], $lignes[3]['fin']]);
+        $this->assertSame(['Pause', '12:20', '14:30'], [$lignes[6]['libelle'], $lignes[6]['debut'], $lignes[6]['fin']]);
+
+        // Pas de case fusionnée : chaque ligne a une case par jour, le moteur des PDF ne peut rien décaler.
+        foreach ($lignes as $ligne) {
+            $this->assertSame(array_keys($jours), array_keys($ligne['cellules']));
+        }
+
+        // Le cours s'étend sur ses deux créneaux et la récréation qu'il traverse ; elle reste dans les autres jours.
+        $this->assertSame(['cours', 'debut', '09:20 – 11:25'], [$lignes[2]['cellules'][1]['type'], $lignes[2]['cellules'][1]['position'], $lignes[2]['cellules'][1]['plage']]);
+        $this->assertSame(['cours', 'milieu'], [$lignes[3]['cellules'][1]['type'], $lignes[3]['cellules'][1]['position']]);
+        $this->assertSame(['cours', 'fin'], [$lignes[4]['cellules'][1]['type'], $lignes[4]['cellules'][1]['position']]);
+        $this->assertSame('pause', $lignes[3]['cellules'][2]['type']);
+        $this->assertFalse($lignes[3]['pleine']);
+        $this->assertTrue($lignes[6]['pleine'], 'Aucun cours ne traverse la pause de midi : une ligne sur toute la largeur.');
+
+        // Mercredi après-midi : sans cours, d'un seul tenant ; le mardi après-midi reste libre.
+        $this->assertSame(['ferme', 'debut'], [$lignes[7]['cellules'][3]['type'], $lignes[7]['cellules'][3]['position']]);
+        $this->assertSame(['ferme', 'fin'], [$lignes[9]['cellules'][3]['type'], $lignes[9]['cellules'][3]['position']]);
+        $this->assertSame('libre', $lignes[7]['cellules'][2]['type']);
+
+        $this->connecter($this->censeur, $this->entite);
+        $this->get(route('emplois-du-temps.pdf', ['emploi' => $this->emploi->id, 'vue' => 'classe', 'id' => $this->sixieme1->id]))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    }
+
     public function test_semaines_a_et_b(): void
     {
         $this->service->modifier($this->emploi, ['libelle' => 'EDT', 'valide_du' => '2026-09-07', 'alternance' => true], $this->censeur);

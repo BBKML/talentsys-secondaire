@@ -52,6 +52,7 @@ Colonnes :
 | 1-19 | [Déposer les signatures des documents (qui signe quoi)](partie-1/1-19-signatures-des-documents.md) | Administrateur, directeur | **Paramètres** > Signatures | 🖥️ | ✅ |
 | 1-20 | [Activer ou désactiver l'E-learning](partie-1/1-20-activer-le-elearning.md) | Super administrateur (le directeur consulte) | **Paramètres** > E-learning | 🖥️ | ✅ |
 | 1-21 | [Ouvrir le forum et le régler](partie-1/1-21-ouvrir-le-forum.md) | Super administrateur ; administrateur, directeur (heures, charte) | **Paramètres** > Forum | 🖥️ | ✅ |
+| 1-22 | [Activer les jeux éducatifs, choisir les jeux et les heures, voir le classement](partie-1/1-22-activer-les-jeux.md) | Super administrateur ; directeur (choix des jeux et des heures) ; administrateur (classement et historique) | **Paramètres** > Jeux éducatifs | 🖥️ | ✅ |
 
 ## Partie 2 — La rentrée
 
@@ -63,11 +64,11 @@ Colonnes :
 | 2-04 | [Inscrire un nouvel élève](partie-2/2-04-inscrire-un-eleve.md) | Secrétaire | **Inscriptions** > **Inscrire un élève** | 🖥️ | ✅ |
 | 2-05 | [Réinscrire les élèves de l'an passé](partie-2/2-05-reinscrire.md) | Secrétaire | **Inscriptions** > Réinscriptions | 🖥️ | ✅ |
 | 2-06 | [Importer une liste d'élèves (tableur)](partie-2/2-06-importer-une-liste.md) | Secrétaire | **Inscriptions** > Import Excel | 🖥️ | ✅ |
-| 2-07 | [Élèves affectés par l'État et boursiers](partie-2/2-07-affectes-et-boursiers.md) | Secrétaire, comptable | **Élèves** > fiche, **Aussi** > **Bourses** | 🖥️ | ✅ |
+| 2-07 | [Élèves affectés par l'État et boursiers](partie-2/2-07-affectes-et-boursiers.md) | Secrétaire, comptable, directeur | **Élèves** > fiche, **Aussi** > **Bourses** | 🖥️ | ✅ |
 | 2-08 | [Changer un élève de classe](partie-2/2-08-changer-de-classe.md) | Secrétaire | **Élèves** > fiche > **Changer de classe** | 🖥️ | ✅ |
 | 2-09 | [Encaisser un paiement et imprimer le reçu](partie-2/2-09-encaisser.md) | Caissier, comptable | **Caisse** | 🖥️ | ✅ |
 | 2-10 | [Ouvrir et fermer la caisse du jour](partie-2/2-10-ouvrir-et-fermer-la-caisse.md) | Caissier, comptable | **Caisse** | 🖥️ | ✅ |
-| 2-11 | [Ouvrir les comptes du portail des familles](partie-2/2-11-comptes-du-portail.md) | Secrétaire | **Aussi** > **Comptes du portail** | 🖥️ | ✅ |
+| 2-11 | [Ouvrir le portail des familles](partie-2/2-11-comptes-du-portail.md) | Secrétaire | **Inscriptions** > **Import** ; fiche de l'élève > **Responsables** | 🖥️ | ✅ |
 | 2-12 | [Préparer l'emploi du temps](partie-2/2-12-emploi-du-temps.md) | Censeur | **Emplois du temps** | 🖥️ | ✅ |
 | 2-13 | [Nommer le chef de classe et le sous-chef](partie-2/2-13-chef-de-classe.md) | Censeur, professeur principal, éducateur | **Responsables de classe** | 🖥️ | ✅ |
 | 2-14 | [Le calendrier de l'année (congés et jours fériés)](partie-2/2-14-calendrier.md) | Directeur, censeur | **Aussi** > **Calendrier** | 🖥️ | ✅ |
@@ -93,6 +94,7 @@ Colonnes :
 | 3-15 | [Publier une annonce](partie-3/3-15-publier-une-annonce.md) | Directeur, censeur, secrétaire | **Annonces** | 🖥️ | ✅ |
 | 3-16 | [Imprimer les courriers des familles sans e-mail](partie-3/3-16-courriers-aux-familles.md) | Secrétaire | **Aussi** > **Courriers aux familles** | 🖥️ | ✅ |
 | 3-17 | [L'infirmerie : passage d'un élève](partie-3/3-17-infirmerie.md) | Infirmier ou infirmière | **Infirmerie** | 🖥️ | ✅ |
+| 3-18 | [Traiter les documents demandés par les familles](partie-3/3-18-documents-demandes-en-ligne.md) | Secrétaire | **Documents** > Demandes des familles | 🖥️ | ✅ |
 
 ## Partie 4 — Les évaluations
 
@@ -144,6 +146,8 @@ Colonnes :
 | 7-08 | [Cours en ligne, exercices, interrogations et devoirs](partie-7/7-08-cours-en-ligne.md) | Élève, parent | Portail > enfant > Cours en ligne | 📱 | ✅ |
 | 7-09 | [Le forum de ma classe](partie-7/7-09-forum.md) | Élève | Portail > Forum | 📱 | ✅ |
 | 7-10 | [Le groupe des parents de la classe](partie-7/7-10-forum-des-parents.md) | Parent | Portail > Plus > Forum | 📱 | ✅ |
+| 7-11 | [Demander un certificat ou un autre document](partie-7/7-11-demander-un-document.md) | Parent, élève | Portail > enfant > Documents | 📱 | ✅ |
+| 7-12 | [Les jeux éducatifs](partie-7/7-12-jeux-educatifs.md) | Élève | Portail > Jeux (sur téléphone : Plus > Jeux) | 📱 | ✅ |
 
 ## Partie 8 — Les modules complémentaires
 

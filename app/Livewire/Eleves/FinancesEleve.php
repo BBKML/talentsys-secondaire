@@ -3,12 +3,11 @@
 namespace App\Livewire\Eleves;
 
 use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Eleves\Enums\TypeBourse;
 use App\Domaine\Eleves\Modeles\Inscription;
+use App\Domaine\Eleves\Services\Bourses;
 use App\Domaine\Finances\Enums\EtatObligation;
-use App\Domaine\Finances\Enums\ModeRemise;
 use App\Domaine\Finances\Enums\StatutEcheancier;
-use App\Domaine\Finances\Enums\StatutRemise;
-use App\Domaine\Finances\Enums\TypeRemise;
 use App\Domaine\Finances\Modeles\Echeancier;
 use App\Domaine\Finances\Modeles\Encaissement;
 use App\Domaine\Finances\Modeles\Obligation;
@@ -18,30 +17,31 @@ use App\Domaine\Finances\Services\ComptesEleves;
 use App\Domaine\Finances\Services\Echeanciers;
 use App\Domaine\Finances\Services\Encaissements;
 use App\Domaine\Finances\Services\Obligations;
-use App\Domaine\Finances\Services\Remises;
 use App\Domaine\Finances\Services\Tarifs;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
+use App\Domaine\Socle\Support\Montant;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
  * Section Finances de la fiche élève (FIN-04, FIN-05, FIN-13) : relevé de
- * compte, frais et échéances, remises ; ajout et annulation d'un frais.
+ * compte, frais et échéances ; bourse de l'établissement sur la scolarité
+ * (la remise, demande du 25/12/2026) ; ajout et annulation d'un frais.
  */
 class FinancesEleve extends Component
 {
     #[Locked]
     public int $inscriptionId;
 
-    /** null, remise, ajout ou annulation */
+    /** null, bourse, ajout, annulation, echeancier ou annulation_paiement */
     public ?string $panneau = null;
 
     #[Locked]
     public ?int $obligationId = null;
 
-    /** @var array{type?: string, mode?: string, valeur?: string, motif?: string} */
-    public array $remise = [];
+    /** Bourse de l'établissement choisie dans le panneau « Bourse » (revérifiée par le service). */
+    public ?int $bourseChoisie = null;
 
     public ?int $typeAjoute = null;
 
@@ -59,29 +59,23 @@ class FinancesEleve extends Component
         $this->inscriptionId = $inscriptionId;
     }
 
-    public function ouvrirRemise(int $obligationId): void
+    /** Remise sur la scolarité : une des bourses de l'établissement, attribuée à cet élève. */
+    public function ouvrirBourse(Bourses $bourses): void
     {
+        $this->authorize('bourses.gerer');
         $this->authorize('remises.demander');
-        $this->ouvrir('remise', $obligationId);
-        $this->remise = ['type' => TypeRemise::Bourse->value, 'mode' => ModeRemise::Pourcentage->value, 'valeur' => '', 'motif' => ''];
+        $this->ouvrir('bourse');
+        $this->bourseChoisie = $bourses->boursesEtablissement(activesSeulement: true)->first()?->id;
     }
 
-    public function demanderRemise(Remises $remises): void
+    public function attribuerBourse(Bourses $bourses): void
     {
+        $this->authorize('bourses.gerer');
         $this->authorize('remises.demander');
-        $this->executer(function () use ($remises) {
-            $remise = $remises->demander(
-                $this->obligation(),
-                TypeRemise::tryFrom((string) ($this->remise['type'] ?? '')) ?? throw new RegleMetierException('Choisissez le type de remise.'),
-                ModeRemise::tryFrom((string) ($this->remise['mode'] ?? '')) ?? throw new RegleMetierException('Choisissez pourcentage ou montant.'),
-                (string) ($this->remise['valeur'] ?? ''),
-                (string) ($this->remise['motif'] ?? ''),
-                $this->auteur(),
-            );
+        $this->executer(function () use ($bourses) {
+            $bourse = $bourses->enregistrer($this->inscription(), ['type' => TypeBourse::Etablissement->value, 'bourse_etablissement_id' => $this->bourseChoisie], $this->auteur());
 
-            return $remise->statut === StatutRemise::Validee
-                ? 'Remise appliquée : elle est répartie sur les échéances restantes.'
-                : 'Remise demandée : elle s’appliquera après validation par la direction.';
+            return "« {$bourse->libelle()} » attribuée : ".Montant::formater($bourse->montant).' retirés de la scolarité, sur les échéances restantes.';
         });
     }
 
@@ -245,7 +239,7 @@ class FinancesEleve extends Component
                     ->filter(fn (TypeFrais $t) => $tarifs->ligneApplicable($lignes->get($t->id, []), $inscription->classe->niveau_id, $inscription->classe->serie_id, $inscription->statut_affectation, $inscription->regime) !== null)
                     ->values()
                 : collect(),
-            'typesRemise' => TypeRemise::cases(),
+            'boursesActives' => $this->panneau === 'bourse' ? app(Bourses::class)->boursesEtablissement(activesSeulement: true) : collect(),
             // Ce que chaque paiement a réglé (frais et échéance), lu par le paiement de l'élève.
             'paiements' => Encaissement::query()->with(['modePaiement', 'caissier', 'allocations.echeance.obligation'])->where('inscription_id', $inscription->id)
                 ->orderByDesc('encaisse_le')->get(),

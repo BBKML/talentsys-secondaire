@@ -33,7 +33,7 @@
                             <div class="flex min-w-0 flex-col gap-0.5">
                                 <span class="text-courant"><span class="font-semibold tabular-nums">{{ $s['heure'] }}</span> · <span class="font-semibold">{{ $s['classe']->nom }}</span> · {{ $s['matiere']->libelle }}{{ $s['salle'] ? ' · '.$s['salle'] : '' }}</span>
                                 @if ($s['page'])
-                                    <span class="truncate text-sm text-texte-2">{{ $s['page']->titre }}{{ $s['page']->travail ? ' · travail pour le '.($s['page']->travail_pour?->format('d/m') ?? '—') : '' }}</span>
+                                    <span class="truncate text-sm text-texte-2">{{ $s['page']->titre }}{{ $s['page']->travail ? ($s['page']->travail_pour ? ' · travail pour le '.$s['page']->travail_pour->format('d/m') : ' · travail à faire') : '' }}</span>
                                 @endif
                             </div>
                             <div class="flex items-center gap-2">
@@ -174,8 +174,9 @@
                 <x-ui.champ libelle="Pour le" nom="page.travail_pour" type="date" wire:model="page.travail_pour" facultatif />
 
                 @if ($autresClasses->isNotEmpty())
-                    <fieldset class="flex flex-col gap-2 border-t border-trait pt-4">
+                    <fieldset class="flex flex-col gap-2 border-t border-trait pt-4" data-cases>
                         <legend class="mb-1.5 text-sm font-semibold">Même leçon dans mes autres classes de ce niveau <span class="font-normal text-texte-2">(facultatif)</span></legend>
+                        <x-ui.tout-cocher :nombre="$autresClasses->count()" class="-ml-1.5 self-start" />
                         @foreach ($autresClasses as $autre)
                             <label class="flex items-center gap-2 text-courant"><input type="checkbox" wire:model="copierVers" value="{{ $autre->id }}" class="size-[18px] accent-encre-600"> {{ $autre->nom }}</label>
                         @endforeach

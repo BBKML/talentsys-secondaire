@@ -38,7 +38,7 @@ roles: administrateur, censeur
 
 ## Résultat
 
-Le nom de l'enseignant remplace « À pourvoir ». Le choix est enregistré tout de suite. Le tableau **Charge des enseignants**, plus bas, compte ses heures.
+Le nom de l'enseignant remplace « À pourvoir ». Le choix est enregistré tout de suite : un message le confirme (« Enregistré : … »). Le tableau **Charge des enseignants**, plus bas, compte ses heures.
 
 ![Affectation enregistrée](../images/partie-2/2-02-4.png)
 

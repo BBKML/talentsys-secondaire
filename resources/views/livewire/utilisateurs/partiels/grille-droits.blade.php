@@ -4,9 +4,10 @@
     $ajoutes = array_flip($ecart['ajout'] ?? []);
     $retires = array_flip($ecart['retrait'] ?? []);
 @endphp
-<x-ui.panneau>
-    <div class="flex items-center justify-between gap-3 px-5 pt-4 pb-2">
+<x-ui.panneau data-cases>
+    <div class="flex flex-wrap items-center justify-between gap-3 px-5 pt-4 pb-2">
         <h2 class="text-intertitre leading-6 font-semibold">Droits</h2>
+        <x-ui.tout-cocher :nombre="count($disponibles)" class="ml-auto" />
         <span class="text-sm text-texte-2 tabular-nums">{{ count($choisies) }} droit{{ count($choisies) > 1 ? 's' : '' }} coché{{ count($choisies) > 1 ? 's' : '' }}</span>
     </div>
     <div class="overflow-x-auto">

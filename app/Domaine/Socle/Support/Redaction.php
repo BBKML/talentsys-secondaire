@@ -66,6 +66,36 @@ final class Redaction
         return $nombre.' '.($nombre > 1 ? ($pluriel ?? $singulier.'s') : $singulier);
     }
 
+    /**
+     * « 26 pièces », « 3 boîtes de craies », « 12 kg » : quantité et unité saisie par l'établissement.
+     * Seul le premier mot s'accorde ; un symbole (kg, cm, m²…) ne prend jamais de pluriel.
+     */
+    public static function quantite(int $nombre, string $unite): string
+    {
+        $symbole = preg_match('/^(k?g|mg|t|[kcm]?m[²³23]?|[cm]?l|%)$/iu', $unite) === 1;
+        if (abs($nombre) > 1 && ! $symbole) {
+            $unite = preg_replace_callback('/^\S+/u', fn (array $mot) => match (true) {
+                preg_match('/[sxz.]$/u', $mot[0]) === 1 => $mot[0],
+                preg_match('/(eau|jeu)$/u', $mot[0]) === 1 => $mot[0].'x',
+                default => $mot[0].'s',
+            }, $unite) ?? $unite;
+        }
+
+        return $nombre.' '.$unite;
+    }
+
+    /** « Chef de classe » dans une phrase : « chef de classe » ; un sigle (« CDI ») garde ses majuscules. */
+    public static function dansLaPhrase(string $libelle): string
+    {
+        return preg_match('/^\p{Lu}\p{Ll}/u', $libelle) === 1 ? mb_strtolower(mb_substr($libelle, 0, 1)).mb_substr($libelle, 1) : $libelle;
+    }
+
+    /** Espaces insécables autour des guillemets et avant la ponctuation double : aucun signe seul en début de ligne. */
+    public static function insecables(string $texte): string
+    {
+        return preg_replace(['/« /u', '/ ([»:;!?])/u'], ["«\u{00A0}", "\u{00A0}$1"], $texte) ?? $texte;
+    }
+
     /** « Admis » ou « Admise » selon le sexe (« F » : féminin) ; sexe inconnu : la forme avec « (e) ». */
     public static function accord(string $masculin, string $feminin, ?string $sexe): string
     {

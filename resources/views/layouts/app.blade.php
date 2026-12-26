@@ -17,8 +17,10 @@
     $plusActif = collect($plusMobileCoquille)->flatMap(fn (array $groupe) => $groupe['entrees'])->contains('route', $routeActiveCoquille);
     $menuGroupe = count($menuCoquille) > 1;
 @endphp
-{{-- « coquille » : sur smartphone, la barre d'onglets du bas réserve sa hauteur (--barre-mobile). --}}
-<body class="coquille" data-espace="{{ $espaceCoquille ?? 'administration' }}">
+{{-- « coquille » : sur smartphone, la barre d'onglets du bas réserve sa hauteur (--barre-mobile).
+     Fond du thème de l'espace (25/12/2026, App\View\Decor) : copie à lignes pour l'enseignant ; l'administration
+     garde le sien. --}}
+<body class="coquille {{ \App\View\Decor::fond($espaceCoquille ?? 'administration') }}" data-espace="{{ $espaceCoquille ?? 'administration' }}">
 <div x-data="{ plus: false }" class="min-h-screen md:grid md:grid-cols-[264px_minmax(0,1fr)]">
     {{-- Trois espaces (refonte UX) : Administration et Enseignant partagent le menu latéral sur ordinateur
          (choix du client) et se distinguent par leur accueil ; Élève et parent ont layouts/portail. --}}

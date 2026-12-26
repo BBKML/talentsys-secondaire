@@ -222,7 +222,9 @@ class ImportTest extends ElevesTestCase
         $ecran->set('fichier', $fichier())->call('analyser')->call('importer')
             ->assertHasNoErrors()
             ->assertSet('analyse', null)
-            ->assertSee('3 élèves importés et inscrits en 2026');
+            ->assertSee('3 élèves importés et inscrits en 2026')
+            // 25/12/2026 : le portail s'ouvre ensuite classe par classe, sur ce même écran.
+            ->assertSee('Portail : ouvrez-le maintenant classe par classe')->assertSee('Portail à ouvrir');
         $this->assertSame(4, Eleve::query()->count());
 
         $this->ecran()
