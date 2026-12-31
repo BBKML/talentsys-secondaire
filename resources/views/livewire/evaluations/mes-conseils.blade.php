@@ -9,7 +9,7 @@
                 <button type="button" role="listitem" wire:click="choisir({{ $choix->id }})" wire:key="choix-{{ $choix->id }}"
                     class="flex flex-col items-start rounded-panneau border px-4 py-2 text-left {{ $conseil?->id === $choix->id ? 'border-encre-600 bg-encre-50' : 'border-trait bg-white hover:border-trait-fort' }}">
                     <span class="font-semibold">{{ $choix->classe->nom }} · {{ $choix->periode->libelle }}</span>
-                    <span class="text-sm text-texte-2">{{ $choix->date_prevue ? ucfirst($choix->date_prevue->translatedFormat('D j M')).' à '.$choix->date_prevue->format('H\hi') : 'Date à fixer' }} · {{ $choix->statut->libelle() }}</span>
+                    <span class="text-sm text-texte-2">{{ $choix->date_prevue ? ucfirst($choix->date_prevue->translatedFormat('D j M')).' '.$choix->creneau() : 'Date à fixer' }} · {{ $choix->statut->libelle() }}</span>
                 </button>
             @endforeach
         </div>

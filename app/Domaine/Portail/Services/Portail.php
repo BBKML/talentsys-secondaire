@@ -346,7 +346,7 @@ final class Portail
     public function notes(Inscription $inscription): Collection
     {
         return Note::query()->with(['evaluation.matiere', 'evaluation.type', 'evaluation.periode'])->where('inscription_id', $inscription->id)
-            ->whereHas('evaluation', fn ($q) => $q->where('etat', EtatEvaluation::Terminee))
+            ->whereHas('evaluation', fn ($q) => $q->whereIn('etat', EtatEvaluation::publiees()))
             ->get()->sortByDesc(fn (Note $n) => $n->evaluation->date_evaluation->toDateString().'|'.$n->id)->values()->toBase();
     }
 

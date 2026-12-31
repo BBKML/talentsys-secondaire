@@ -3,17 +3,21 @@
 namespace App\Livewire\Inscriptions;
 
 use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Comptes\Support\Telephone;
 use App\Domaine\Eleves\Enums\LienParente;
 use App\Domaine\Eleves\Enums\Regime;
 use App\Domaine\Eleves\Enums\StatutAffectation;
+use App\Domaine\Eleves\Enums\StatutPreinscription;
 use App\Domaine\Eleves\Enums\TypeDocument;
 use App\Domaine\Eleves\Enums\TypeInscription;
 use App\Domaine\Eleves\Modeles\DocumentDelivre;
 use App\Domaine\Eleves\Modeles\Eleve;
 use App\Domaine\Eleves\Modeles\Inscription;
+use App\Domaine\Eleves\Modeles\Preinscription;
 use App\Domaine\Eleves\Services\DocumentsEleves;
 use App\Domaine\Eleves\Services\Eleves;
 use App\Domaine\Eleves\Services\Inscriptions;
+use App\Domaine\Eleves\Services\Preinscriptions;
 use App\Domaine\Eleves\Services\RechercheEleves;
 use App\Domaine\Eleves\Services\Responsables;
 use App\Domaine\Finances\Services\ComptesEleves;
@@ -25,6 +29,8 @@ use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Services\EntiteCourante;
 use App\Livewire\Concerns\ChoisitUneAnnee;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -37,6 +43,16 @@ use Livewire\Component;
 class NouvelleInscription extends Component
 {
     use ChoisitUneAnnee;
+
+    /** Photo choisie avant « Inscrire » (28/12/2026, facultative) : gardée de côté le temps de la saisie. */
+    #[Locked]
+    public ?string $photoCle = null;
+
+    /** Aperçu réduit de cette photo (JPEG en base64). */
+    #[Locked]
+    public ?string $photoApercu = null;
+
+    public bool $panneauPhoto = false;
 
     /** Élève déjà connu choisi (réinscription, homonyme reconnu, passage dans le groupe). */
     #[Locked]
@@ -94,6 +110,10 @@ class NouvelleInscription extends Component
     #[Locked]
     public ?int $inscriptionCreee = null;
 
+    /** Demande de préinscription reprise dans ce formulaire. */
+    #[Locked]
+    public ?int $preinscriptionId = null;
+
     /** @var list<string> */
     public array $avertissements = [];
 
@@ -119,12 +139,35 @@ class NouvelleInscription extends Component
         $this->authorize('inscriptions.creer');
         $this->nationalite = (string) config('talensys.general.nationalite');
         $this->responsables = [$this->responsableVide()];
+        $demande = request()->integer('preinscription');
+        if ($demande > 0 && $this->auteur()->can('preinscriptions.traiter')) {
+            $this->reprendre(Preinscription::query()->where('statut', StatutPreinscription::EnAttente)->findOrFail($demande));
+        }
+    }
+
+    /** « Inscrire » depuis Préinscriptions (30/12/2026) : le formulaire est rempli, tout reste modifiable. */
+    private function reprendre(Preinscription $demande): void
+    {
+        $this->preinscriptionId = $demande->id;
+        $this->nom = $demande->nom;
+        $this->prenoms = $demande->prenoms;
+        $this->sexe = $demande->sexe;
+        $this->dateNaissance = $demande->date_naissance->toDateString();
+        $this->lieuNaissance = (string) $demande->lieu_naissance;
+        $this->matriculeNational = (string) $demande->matricule_national;
+        $this->niveauId = $demande->niveau_id;
+        $this->responsables = [[
+            'telephone' => Telephone::formater($demande->responsable_telephone), 'nom' => $demande->responsable_nom, 'prenoms' => $demande->responsable_prenoms,
+            'email' => (string) $demande->responsable_email, 'lien' => $demande->responsable_lien->value,
+        ] + $this->responsableVide()];
+        $this->updatedResponsables(null, '0.telephone');
     }
 
     public function choisirEleve(int $id): void
     {
         $eleve = $this->eleveAccessible($id);
         $this->eleveId = $eleve->id;
+        $this->retirerPhoto();
         $this->autrePersonne = false;
 
         // Inscrit l'an dernier dans cet établissement : c'est une réinscription.
@@ -135,6 +178,73 @@ class NouvelleInscription extends Component
     {
         $this->eleveId = null;
         $this->type = 'nouvelle';
+        $this->retirerPhoto();
+    }
+
+    public function ouvrirPhoto(): void
+    {
+        $this->exigerDroitPhoto();
+        $this->resetErrorBag('photo');
+        $this->panneauPhoto = true;
+    }
+
+    public function fermerPanneau(): void
+    {
+        $this->panneauPhoto = false;
+    }
+
+    /** La photo attend l'inscription (l'élève n'existe pas encore) ; sans inscription, elle disparaît seule. */
+    public function enregistrerPhoto(string $image, Eleves $eleves): void
+    {
+        $this->exigerDroitPhoto();
+        try {
+            if (! preg_match('#^data:image/(jpeg|png|webp);base64,(.+)$#', $image, $m)) {
+                throw new RegleMetierException('Format de photo non reconnu : JPEG, PNG ou WebP.');
+            }
+            $photo = $eleves->photoRecadree((string) base64_decode($m[2], true));
+            $apercu = $eleves->photoRecadree($photo, 160, 200);
+        } catch (RegleMetierException $erreur) {
+            $this->addError('photo', $erreur->getMessage());
+
+            return;
+        }
+        $this->retirerPhoto();
+        $this->photoCle = 'photo-inscription:'.Str::uuid();
+        Cache::put($this->photoCle, base64_encode($photo), now()->addHours(12));
+        $this->photoApercu = base64_encode($apercu);
+        $this->panneauPhoto = false;
+    }
+
+    /** Élève déjà connu : sa photo se change comme sur sa fiche (eleves.modifier). */
+    private function exigerDroitPhoto(): void
+    {
+        $this->authorize($this->eleveId ? 'eleves.modifier' : 'inscriptions.creer');
+    }
+
+    public function retirerPhoto(): void
+    {
+        if ($this->photoCle !== null) {
+            Cache::forget($this->photoCle);
+        }
+        $this->reset('photoCle', 'photoApercu');
+    }
+
+    /** Après l'inscription : une photo refusée ou perdue n'empêche jamais d'inscrire, elle est signalée. */
+    private function rangerPhoto(Eleve $eleve): void
+    {
+        if ($this->photoCle === null) {
+            return;
+        }
+        $photo = Cache::get($this->photoCle);
+        try {
+            if (! is_string($photo)) {
+                throw new RegleMetierException('la photo n’est plus disponible');
+            }
+            app(Eleves::class)->enregistrerPhoto($eleve, (string) base64_decode($photo, true));
+        } catch (RegleMetierException) {
+            $this->avertissements[] = 'La photo n’a pas pu être enregistrée : ajoutez-la sur la fiche de l’élève.';
+        }
+        $this->retirerPhoto();
     }
 
     public function ajouterResponsable(): void
@@ -226,8 +336,24 @@ class NouvelleInscription extends Component
 
         $this->inscriptionCreee = $resultat['inscription']->id;
         $this->avertissements = $resultat['avertissements'];
+        $this->classerPreinscription($resultat['inscription']);
+        $this->rangerPhoto($resultat['inscription']->eleve);
         // Dès l'inscription (25/12/2026) : portail de l'élève (code sur la fiche) et des parents (lien par e-mail).
         ['codes' => $this->codesPortail, 'notes' => $this->notesPortail] = $acces->ouvrir($resultat['inscription'], $this->auteur());
+    }
+
+    /** La demande traitée entre-temps par quelqu'un d'autre ne remet pas en cause l'inscription : c'est signalé. */
+    private function classerPreinscription(Inscription $inscription): void
+    {
+        if ($this->preinscriptionId === null) {
+            return;
+        }
+        try {
+            app(Preinscriptions::class)->marquerInscrite(Preinscription::query()->findOrFail($this->preinscriptionId), $inscription, $this->auteur());
+        } catch (RegleMetierException $erreur) {
+            $this->avertissements[] = 'Préinscription : '.$erreur->getMessage();
+        }
+        $this->preinscriptionId = null;
     }
 
     /**
@@ -263,7 +389,8 @@ class NouvelleInscription extends Component
     /** « Inscrire un autre élève » : même année, même niveau, formulaire vidé. */
     public function inscrireUnAutre(): void
     {
-        $this->reset(['eleveId', 'nom', 'prenoms', 'sexe', 'dateNaissance', 'lieuNaissance', 'matriculeNational', 'quartier', 'autrePersonne', 'type', 'redoublant', 'refDecision', 'options', 'anterieur', 'inscriptionCreee', 'avertissements', 'classeId', 'ficheImprimee', 'codesPortail', 'notesPortail']);
+        $this->reset(['preinscriptionId', 'eleveId', 'nom', 'prenoms', 'sexe', 'dateNaissance', 'lieuNaissance', 'matriculeNational', 'quartier', 'autrePersonne', 'type', 'redoublant', 'refDecision', 'options', 'anterieur', 'inscriptionCreee', 'avertissements', 'classeId', 'ficheImprimee', 'codesPortail', 'notesPortail']);
+        $this->retirerPhoto();
         $this->nationalite = (string) config('talensys.general.nationalite');
         $this->responsables = [$this->responsableVide()];
         $this->resetErrorBag();

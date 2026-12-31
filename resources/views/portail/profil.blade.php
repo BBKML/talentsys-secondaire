@@ -5,7 +5,7 @@
         $champ = 'h-11 rounded-champ border border-trait-fort bg-white px-3 focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none';
         $secondaire = 'inline-flex min-h-11 w-fit items-center gap-2 rounded-champ border border-trait-fort bg-white px-4 font-semibold text-texte shadow-pose hover:bg-survol';
     @endphp
-    <div class="flex flex-col gap-1">
+    <div class="entete-portail flex flex-col gap-1">
         <h1 class="text-titre leading-8 font-semibold tracking-[-0.01em]">Mon profil</h1>
         <p class="text-courant text-texte-2">Votre photo et vos coordonnées. Votre nom est tenu par l’établissement : pour le corriger, adressez-vous au secrétariat.</p>
     </div>

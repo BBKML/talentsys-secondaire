@@ -33,6 +33,7 @@ use App\Domaine\Eleves\Modeles\MouvementClasse;
 use App\Domaine\Eleves\Modeles\ParcoursAnterieur;
 use App\Domaine\Eleves\Modeles\PieceFournie;
 use App\Domaine\Eleves\Modeles\PieceRequise;
+use App\Domaine\Eleves\Modeles\Preinscription;
 use App\Domaine\Eleves\Modeles\Responsabilite;
 use App\Domaine\Eleves\Modeles\RoleClasse;
 use App\Domaine\Eleves\Modeles\RoleEleve;
@@ -53,6 +54,7 @@ use App\Domaine\Evaluations\Modeles\ContributionConseil;
 use App\Domaine\Evaluations\Modeles\DecisionConseil;
 use App\Domaine\Evaluations\Modeles\DispenseMatiere;
 use App\Domaine\Evaluations\Modeles\Evaluation;
+use App\Domaine\Evaluations\Modeles\HoraireConseil;
 use App\Domaine\Evaluations\Modeles\MembreConseil;
 use App\Domaine\Evaluations\Modeles\MesureConseil;
 use App\Domaine\Evaluations\Modeles\MesureEleveConseil;
@@ -68,15 +70,19 @@ use App\Domaine\Finances\Modeles\GrilleTarifaire;
 use App\Domaine\Finances\Modeles\ModePaiement;
 use App\Domaine\Finances\Modeles\Obligation;
 use App\Domaine\Finances\Modeles\PlanPaiement;
+use App\Domaine\Finances\Modeles\Recette;
 use App\Domaine\Finances\Modeles\Relance;
 use App\Domaine\Finances\Modeles\Remise;
 use App\Domaine\Finances\Modeles\SessionCaisse;
+use App\Domaine\Finances\Modeles\TarifEtat;
 use App\Domaine\Finances\Modeles\TypeFrais;
 use App\Domaine\Forum\Modeles\GroupeForum;
 use App\Domaine\Forum\Modeles\MessageForum;
 use App\Domaine\Gestion\Modeles\Article;
 use App\Domaine\Gestion\Modeles\BulletinPaie;
+use App\Domaine\Gestion\Modeles\CongePersonnel;
 use App\Domaine\Gestion\Modeles\Contrat;
+use App\Domaine\Gestion\Modeles\Grade;
 use App\Domaine\Gestion\Modeles\Inventaire;
 use App\Domaine\Gestion\Modeles\Magasin;
 use App\Domaine\Gestion\Modeles\MouvementStock;
@@ -87,6 +93,7 @@ use App\Domaine\Pedagogie\Modeles\Matiere;
 use App\Domaine\Pedagogie\Modeles\Niveau;
 use App\Domaine\Pedagogie\Modeles\Option;
 use App\Domaine\Pedagogie\Modeles\Personnel;
+use App\Domaine\Pedagogie\Modeles\PiecePersonnel;
 use App\Domaine\Pedagogie\Modeles\Programme;
 use App\Domaine\Pedagogie\Modeles\Salle;
 use App\Domaine\Pedagogie\Modeles\Serie;
@@ -252,6 +259,10 @@ class AppServiceProvider extends ServiceProvider
             'forum_groupe' => GroupeForum::class,
             'forum_message' => MessageForum::class,
             'contrat' => Contrat::class,
+            'grade' => Grade::class,
+            'conge_personnel' => CongePersonnel::class,
+            'piece_personnel' => PiecePersonnel::class,
+            'preinscription' => Preinscription::class,
             'bulletin_paie' => BulletinPaie::class,
             'bourse' => Bourse::class,
             'bourse_etablissement' => BourseEtablissement::class,
@@ -289,6 +300,8 @@ class AppServiceProvider extends ServiceProvider
             'session_caisse' => SessionCaisse::class,
             'encaissement' => Encaissement::class,
             'depense' => Depense::class,
+            'recette' => Recette::class,
+            'tarif_etat' => TarifEtat::class,
             'relance' => Relance::class,
             'annonce' => Annonce::class,
             'fichier_annonce' => FichierAnnonce::class,
@@ -305,6 +318,7 @@ class AppServiceProvider extends ServiceProvider
             'absence_personnel' => AbsencePersonnel::class,
             'rattrapage' => Rattrapage::class,
             'membre_conseil' => MembreConseil::class,
+            'horaire_conseil' => HoraireConseil::class,
             'contribution_conseil' => ContributionConseil::class,
             'mesure_conseil' => MesureConseil::class,
             'mesure_eleve_conseil' => MesureEleveConseil::class,

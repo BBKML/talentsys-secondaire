@@ -8,5 +8,6 @@ enum TypeMouvementCaisse: string
     case Encaissement = 'encaissement';
     case Annulation = 'annulation';
     case Depense = 'depense';
+    case Recette = 'recette';
     case Ajustement = 'ajustement';
 }

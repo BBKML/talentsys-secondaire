@@ -5,7 +5,7 @@ roles: enseignant, censeur
 
 # 4-05 Imprimer le relevé de notes d'une classe
 
-**Qui peut le faire :** l'enseignant pour sa matière ; le censeur depuis **Suivi des notes** (fiche 4-06).
+**Qui peut le faire :** l'enseignant pour sa matière ; le censeur depuis **Notes des classes**, onglet **Avancement** (fiche 4-06).
 
 ## Avant de commencer
 

@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * Conseil de classe d'une période : sa validation verrouille la période pour la classe (EVA-06).
@@ -69,6 +70,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read Periode $periode
  * @property-read Classe $classe
  * @property-read Collection<int, MembreConseil> $membres
+ * @property-read HoraireConseil|null $horaire
  */
 class ConseilClasse extends Model
 {
@@ -110,6 +112,23 @@ class ConseilClasse extends Model
     public function classe(): BelongsTo
     {
         return $this->belongsTo(Classe::class);
+    }
+
+    /** @return HasOne<HoraireConseil, $this> */
+    public function horaire(): HasOne
+    {
+        return $this->hasOne(HoraireConseil::class, 'conseil_classe_id');
+    }
+
+    /** « de 15h00 à 16h00 », ou « à 15h00 » pour un conseil programmé sans heure de fin. */
+    public function creneau(): string
+    {
+        if ($this->date_prevue === null) {
+            return '';
+        }
+        $debut = $this->date_prevue->format('H\hi');
+
+        return $this->horaire === null ? 'à '.$debut : 'de '.$debut.' à '.$this->horaire->fin_prevue->format('H\hi');
     }
 
     /** @return HasMany<MembreConseil, $this> */

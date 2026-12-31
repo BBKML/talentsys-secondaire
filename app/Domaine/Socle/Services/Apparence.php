@@ -77,6 +77,12 @@ final class Apparence
         return (self::NOMS[$hex] ?? $famille.', nuance '.($rang + 1).' sur 5').' ('.strtoupper($hex).')';
     }
 
+    /**
+     * Couleur des écrans d'un espace qui n'a pas la sienne (nouveau design du 28/12/2026, approuvé par le
+     * client) : chacun reconnaît son espace dès la connexion. Les pages de connexion n'en tiennent pas compte.
+     */
+    public const SIGNATURES = ['enseignant' => '#0a7049', 'portail' => '#c2410c', 'eleve' => '#0b7c86'];
+
     /** Palette d'origine du thème « Encre & Craie » (resources/css/app.css). */
     private const ENCRE = [
         50 => '#eef3fb', 100 => '#dce6f7', 200 => '#b9ccef', 300 => '#8faee3', 400 => '#5f89d2',
@@ -143,6 +149,20 @@ final class Apparence
             return null;
         }
 
+        return self::variables($couleur);
+    }
+
+    /** Variables CSS des écrans intérieurs : couleur propre de l'espace, sinon sa couleur signature. */
+    public function cssInterieur(?int $entiteId, string $espace): ?string
+    {
+        $propre = $entiteId === null ? null : $this->propre($entiteId, $espace);
+        $signature = self::SIGNATURES[$espace] ?? null;
+
+        return $propre !== null || $signature === null ? $this->css($entiteId, $espace) : self::variables($signature);
+    }
+
+    private static function variables(string $couleur): string
+    {
         return ':root{'.collect(self::palette($couleur))->map(fn (string $hex, int $teinte) => "--color-encre-$teinte:$hex;")->implode('').'}';
     }
 

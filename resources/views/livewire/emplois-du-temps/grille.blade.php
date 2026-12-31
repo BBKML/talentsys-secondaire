@@ -233,7 +233,7 @@
                             <option value="{{ $affectation->matiere_id }}">{{ $affectation->matiere->libelle }} — {{ $affectation->personnel->nomComplet() }}</option>
                         @endforeach
                     </select>
-                    @if ($placables->isEmpty())<p class="text-sm text-attention">Aucune affectation pour cette classe : affectez d’abord les enseignants (Classes › Affectations).</p>@endif
+                    @if ($placables->isEmpty())<p class="text-sm text-attention">Aucune affectation pour cette classe : affectez d’abord les enseignants (page « Affectations »).</p>@endif
                 </div>
                 <fieldset class="flex flex-col gap-3">
                     <legend class="sr-only">Quand</legend>

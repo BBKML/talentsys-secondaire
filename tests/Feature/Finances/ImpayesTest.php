@@ -10,7 +10,7 @@ use App\Domaine\Finances\Modeles\Relance;
 use App\Domaine\Finances\Services\Impayes;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Services\EntiteCourante;
-use App\Livewire\Finances\Impayes as EcranImpayes;
+use App\Livewire\Finances\PaiementsEleves;
 use Carbon\CarbonImmutable;
 use Livewire\Livewire;
 use Tests\Feature\Eleves\ElevesTestCase;
@@ -98,7 +98,7 @@ class ImpayesTest extends ElevesTestCase
         $comptable = $this->creerUtilisateur($this->entite, 'comptable', ['doit_changer_mdp' => false]);
         $this->connecter($comptable, $this->entite);
 
-        Livewire::test(EcranImpayes::class)
+        Livewire::test(PaiementsEleves::class)
             ->assertSee('KOUASSI Aya')
             ->assertSee('Relancer par e-mail')
             ->assertDontSee('SMS')
@@ -123,7 +123,7 @@ class ImpayesTest extends ElevesTestCase
         $inscription = $this->inscriptionEchue();
         $this->connecter($this->creerUtilisateur($this->entite, 'comptable', ['doit_changer_mdp' => false]), $this->entite);
 
-        Livewire::test(EcranImpayes::class)
+        Livewire::test(PaiementsEleves::class)
             ->set('inscriptionsSelectionnees', [$inscription->id])
             ->call('previsualiser')
             ->call('envoyer')
@@ -137,7 +137,7 @@ class ImpayesTest extends ElevesTestCase
         $comptable = $this->creerUtilisateur($this->entite, 'comptable', ['doit_changer_mdp' => false]);
         $this->connecter($comptable, $this->entite);
 
-        $ecran = Livewire::test(EcranImpayes::class)
+        $ecran = Livewire::test(PaiementsEleves::class)
             ->set('inscriptionsSelectionnees', [$inscription->id])
             ->call('previsualiser')
             ->assertHasNoErrors()

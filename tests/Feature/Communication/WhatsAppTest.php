@@ -10,7 +10,7 @@ use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Livewire\Eleves\FicheEleve;
-use App\Livewire\Finances\Impayes;
+use App\Livewire\Finances\PaiementsEleves;
 use Livewire\Livewire;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\Feature\Eleves\ElevesTestCase;
@@ -109,7 +109,7 @@ class WhatsAppTest extends ElevesTestCase
     {
         $this->connecter($this->super, $this->entite);
 
-        Livewire::test(Impayes::class)
+        Livewire::test(PaiementsEleves::class)
             ->assertSee('aria-label="Rappel par WhatsApp à la famille de '.$this->aya->eleve->nomComplet().'"', false)
             ->assertSee('https://wa.me/2250707123456?text=', false)
             ->assertDontSee('Envoyer par WhatsApp');

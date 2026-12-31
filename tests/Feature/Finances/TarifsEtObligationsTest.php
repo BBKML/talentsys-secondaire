@@ -14,6 +14,7 @@ use App\Domaine\Finances\Modeles\Echeance;
 use App\Domaine\Finances\Modeles\GrilleTarifaire;
 use App\Domaine\Finances\Modeles\Obligation;
 use App\Domaine\Finances\Modeles\TypeFrais;
+use App\Domaine\Finances\Services\ApercuFrais;
 use App\Domaine\Finances\Services\Obligations;
 use App\Domaine\Finances\Services\PlansPaiement;
 use App\Domaine\Finances\Services\SessionsCaisse;
@@ -25,6 +26,7 @@ use App\Domaine\Socle\Support\Montant;
 use App\Livewire\Finances\Caisse;
 use App\Livewire\Finances\EcartsGrille;
 use App\Livewire\Finances\GrillesTarifaires;
+use App\Livewire\Finances\PlansPaiement as EcranPlans;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -231,7 +233,7 @@ class TarifsEtObligationsTest extends ElevesTestCase
 
         $this->connecter($this->creerUtilisateur($this->entite, 'comptable'), $this->entite);
         $ecran = Livewire::test(EcartsGrille::class)
-            ->assertSeeInOrder(['Frais obligatoires sans tarif dans la grille', 'Assurance', '6e 1 (2 élèves)', 'Compléter la grille tarifaire'])
+            ->assertSeeInOrder(['Frais obligatoires sans prix', 'Assurance', '6e 1 (2 élèves)', 'Saisir les prix manquants'])
             ->assertSee('1 élève à vérifier')
             ->assertSeeInOrder(['Ce qui change', 'Appliquer 3 changements',
                 'Inscription', $f(25000).' → '.$f(30000), '2', '+ '.$f(10000),
@@ -257,7 +259,7 @@ class TarifsEtObligationsTest extends ElevesTestCase
             ->call('appliquer')
             ->assertSee('2 changements appliqués à')
             ->assertSee('onglet Finances')
-            ->assertSee('La grille est appliquée à tous les élèves inscrits')
+            ->assertSee('Tous les élèves inscrits ont les bons prix')
             ->assertDontSee('Aucun écart')
             ->assertDontSee('laissé de côté');
     }
@@ -329,18 +331,18 @@ class TarifsEtObligationsTest extends ElevesTestCase
         $this->connecter($comptable, $this->entite);
 
         Livewire::test(GrillesTarifaires::class)
-            ->assertSee('1 élève inscrit n’a encore aucun frais')->assertSee('Réappliquer la grille');
+            ->assertSee('1 élève est inscrit sans frais')->assertSee('Voir et corriger');
         app(SessionsCaisse::class)->ouvrir($comptable, 0);
         Livewire::test(Caisse::class)->set('recherche', 'Kouassi')->assertSee('Aucun frais');
 
         $this->assertSame(['appliques' => 2, 'ecartes' => 0], app(Obligations::class)->reappliquerGrille($this->annee, $comptable));
         $this->assertSame(2, $inscription->obligations()->count());
-        Livewire::test(GrillesTarifaires::class)->assertDontSee('aucun frais');
+        Livewire::test(GrillesTarifaires::class)->assertDontSee('sans frais');
     }
 
     /**
      * Saisie « sous forme de formulaire » (demande du responsable, 26/12/2026), comme TalentSys Supérieur :
-     * la liste des tarifs de chaque frais ; « Ajouter un tarif » et « Modifier » ouvrent un formulaire
+     * la liste des tarifs de chaque frais ; « Ajouter un prix » et « Modifier » ouvrent un formulaire
      * (frais, niveaux, série, statut, régime, montant). Classes : 6e 1, 6e 2, Tle D.
      */
     public function test_les_tarifs_se_saisissent_dans_un_formulaire(): void
@@ -355,11 +357,11 @@ class TarifsEtObligationsTest extends ElevesTestCase
         // La liste : les tarifs de base pour tous les élèves ; un frais sans tarif le dit.
         $ecran = Livewire::test(GrillesTarifaires::class)
             ->assertSeeInOrder(['Inscription', 'Tous les élèves', Montant::formater(25000), 'Scolarité', 'Tous les élèves', Montant::formater(150000),
-                'Transport', 'Aucun tarif : personne ne paie ce frais.'])
+                'frais que vous n’utilisez pas', 'Transport'])
             ->assertDontSee('Variable')->assertDontSee('Change selon');
 
         // Nouveau tarif : tous les niveaux cochés d'avance ; tout coché, un seul tarif « tous les niveaux ».
-        $ecran->call('ajouter', $transport->id)->assertSee('Nouveau tarif')->assertSee('Affectés et non affectés')
+        $ecran->call('ajouter', $transport->id)->assertSee('Ajouter un prix')->assertSee('Affectés et non affectés')
             ->assertSet('frais', (string) $transport->id)->assertSet('niveaux', [(string) $sixieme->id, (string) $terminale->id])
             ->set('montant', '20 000')->call('enregistrer')->assertHasNoErrors()->assertSet('panneau', false);
         $this->assertSame([[null, null, 20000]], $resume($transport));
@@ -375,7 +377,7 @@ class TarifsEtObligationsTest extends ElevesTestCase
 
         // Modifier : le formulaire reprend le tarif, le nouveau montant remplace l'ancien.
         $ligne6e = $lignes($transport)->firstWhere('niveau_id', $sixieme->id);
-        $ecran->call('modifier', $transport->id, [$ligne6e->id])->assertSee('Modifier le tarif')
+        $ecran->call('modifier', $transport->id, [$ligne6e->id])->assertSee('Modifier le prix')
             ->assertSet('niveaux', [(string) $sixieme->id])->assertSet('statut', 'affecte')->assertSet('montant', '15 000')
             ->set('montant', '17000')->call('enregistrer')->assertHasNoErrors();
         $this->assertSame([[null, null, 20000], [$sixieme->id, 'affecte', 17000]], $resume($transport));
@@ -402,9 +404,9 @@ class TarifsEtObligationsTest extends ElevesTestCase
 
         // Refus : frais non choisi, montant vide, aucun niveau ; lignes d'un autre frais (requête forgée).
         $ecran->call('ajouter')->set('montant', '1000')->call('enregistrer')->assertHasErrors('frais')->assertSee('Choisissez le frais.');
-        $ecran->set('frais', (string) $cantine->id)->set('montant', '')->call('enregistrer')->assertSee('Saisissez le montant du tarif.');
+        $ecran->set('frais', (string) $cantine->id)->set('montant', '')->call('enregistrer')->assertSee('Écrivez le prix.');
         $ecran->set('montant', '1000')->set('niveaux', [])->call('enregistrer')->assertSee('Cochez au moins un niveau.')->assertSet('panneau', true);
-        $ecran->call('fermerPanneau')->call('retirer', $cantine->id, [$lignes($transport)->first()->id])->assertSee('Ce tarif a changé entre-temps');
+        $ecran->call('fermerPanneau')->call('retirer', $cantine->id, [$lignes($transport)->first()->id])->assertSee('Ce prix a changé entre-temps');
         $this->assertCount(1, $lignes($transport));
 
         // Une grille d'avant (« tous » et une exception de 6e) se lit telle quelle dans la liste.
@@ -417,7 +419,39 @@ class TarifsEtObligationsTest extends ElevesTestCase
         // Un frais obligatoire sans tarif : « à remplir », l'inscription y serait bloquée.
         $scolarite = $this->type('SCO');
         $ecran->call('retirer', $scolarite->id, $lignes($scolarite)->pluck('id')->all())
-            ->assertSee('Aucun tarif : à remplir, sinon les inscriptions sont bloquées.')->assertSee('Inscriptions bloquées faute de tarif obligatoire');
+            ->assertSee('Prix à saisir, sinon on ne peut inscrire personne.')->assertSee('On ne peut pas inscrire ces élèves, il manque un prix');
+    }
+
+    /** « Combien paie un élève de 6e ? » (31/12/2026) : le même total que l'inscription, et les dates. */
+    public function test_la_page_dit_combien_paie_un_eleve_et_quand(): void
+    {
+        $this->connecter($this->creerUtilisateur($this->entite, 'comptable'), $this->entite);
+        $sixieme = $this->niveau('6e');
+        $scolarite = $this->type('SCO');
+        app(Tarifs::class)->definir($this->annee, $scolarite, $sixieme->id, null, StatutAffectation::Affecte, null, '40000');
+        app(Tarifs::class)->definir($this->annee, $this->type('TRA'), null, null, null, null, '10000');
+
+        $ecran = Livewire::test(GrillesTarifaires::class)
+            ->assertSee('Combien paie un élève de 6e')->assertSee(Montant::formater(175000))
+            ->assertSee('En plus, si la famille le choisit')->assertSee('À l’inscription');
+        $ecran->set('apercuStatut', 'affecte')->assertSee(Montant::formater(65000))->assertDontSee(Montant::formater(175000));
+
+        // Le total annoncé est celui que l'inscription crée, aux mêmes dates.
+        $this->travelTo(CarbonImmutable::parse($this->annee->date_debut));
+        $inscription = $this->inscrire();
+        $prevu = app(ApercuFrais::class)->pour($this->annee, $sixieme, null, $inscription->statut_affectation, $inscription->regime);
+        $this->assertSame((int) $inscription->obligations()->sum('montant_brut'), $prevu['total']);
+        $this->assertSame($prevu['total'], array_sum(array_column($prevu['dates'], 'montant')));
+
+        // La phrase relit le prix avant d'enregistrer ; la page montre ensuite les élèves visés.
+        $ecran->call('ajouter', $scolarite->id)->set('niveaux', [(string) $sixieme->id])->set('statut', 'non_affecte')->set('montant', '180000')
+            ->assertSee('Les élèves non affectés de 6e paieront '.Montant::formater(180000).' pour « '.$scolarite->libelle.' ».')
+            ->call('enregistrer')->assertHasNoErrors()->assertSet('apercuStatut', 'non_affecte')
+            ->assertSee(Montant::formater(205000))->assertSee('L’appliquer aux élèves déjà inscrits');
+
+        // « Changer les dates » ouvre tout de suite les dates du niveau regardé.
+        Livewire::withQueryParams(['frais' => $scolarite->id, 'niveau' => $sixieme->id])->test(EcranPlans::class)
+            ->assertSet('panneau', true)->assertSee('Dates de paiement');
     }
 
     public function test_un_frais_ajoute_en_cours_d_annee_puis_annule(): void

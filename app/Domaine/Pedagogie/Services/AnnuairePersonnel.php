@@ -9,6 +9,7 @@ use App\Domaine\Pedagogie\Enums\StatutContrat;
 use App\Domaine\Pedagogie\Modeles\Affectation;
 use App\Domaine\Pedagogie\Modeles\Matiere;
 use App\Domaine\Pedagogie\Modeles\Personnel;
+use App\Domaine\Pedagogie\Modeles\PiecePersonnel;
 use App\Domaine\Socle\Documents\Pdf;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Modeles\Entite;
@@ -16,6 +17,7 @@ use App\Domaine\Socle\Services\EntiteCourante;
 use App\Domaine\Socle\Support\Classeur;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Auth;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -39,6 +41,9 @@ final class AnnuairePersonnel
         'desactive' => 'Compte désactivé',
     ];
 
+    /** Filtre « Dossier » (30/12/2026) : enseignants à qui il manque une pièce en cours de validité. */
+    public const DOSSIERS = ['autorisation_enseigner' => 'Sans autorisation d’enseigner', 'diplome' => 'Sans diplôme au dossier'];
+
     public function __construct(private readonly Pdf $pdf, private readonly EntiteCourante $entiteCourante) {}
 
     /** @return array<string, string> valeur du filtre => libellé */
@@ -54,7 +59,7 @@ final class AnnuairePersonnel
 
     /**
      * @param  array<string, mixed>  $saisie
-     * @return array{recherche: string, fonction: ?string, matiere: ?int, contrat: ?string, statut: string, compte: ?string}
+     * @return array{recherche: string, fonction: ?string, matiere: ?int, contrat: ?string, statut: string, compte: ?string, dossier: ?string}
      */
     public static function filtres(array $saisie): array
     {
@@ -62,6 +67,7 @@ final class AnnuairePersonnel
         $contrat = (string) ($saisie['contrat'] ?? '');
         $statut = (string) ($saisie['statut'] ?? '');
         $compte = (string) ($saisie['compte'] ?? '');
+        $dossier = (string) ($saisie['dossier'] ?? '');
 
         return [
             'recherche' => mb_substr(trim((string) ($saisie['recherche'] ?? '')), 0, 100),
@@ -70,6 +76,7 @@ final class AnnuairePersonnel
             'contrat' => StatutContrat::tryFrom($contrat)?->value,
             'statut' => array_key_exists($statut, self::STATUTS) ? $statut : 'actifs',
             'compte' => array_key_exists($compte, self::COMPTES) ? $compte : null,
+            'dossier' => array_key_exists($dossier, self::DOSSIERS) ? $dossier : null,
         ];
     }
 
@@ -97,6 +104,10 @@ final class AnnuairePersonnel
         }
         if ($filtres['contrat'] !== null) {
             $requete->where('statut_contrat', $filtres['contrat']);
+        }
+        if ($filtres['dossier'] !== null && Auth::user()?->can('personnel.dossier')) {
+            $requete->where('fonction', FonctionPersonnel::Enseignant)
+                ->whereNotIn('personnels.id', PiecePersonnel::query()->enCours()->where('type', $filtres['dossier'])->select('personnel_id'));
         }
         match ($filtres['compte']) {
             'aucun' => $requete->whereDoesntHave('compte'),
@@ -198,7 +209,7 @@ final class AnnuairePersonnel
         ];
     }
 
-    /** @param  array{recherche: string, fonction: ?string, matiere: ?int, contrat: ?string, statut: string, compte: ?string}  $filtres */
+    /** @param  array{recherche: string, fonction: ?string, matiere: ?int, contrat: ?string, statut: string, compte: ?string, dossier: ?string}  $filtres */
     private function description(array $filtres): string
     {
         $morceaux = [self::STATUTS[$filtres['statut']]];

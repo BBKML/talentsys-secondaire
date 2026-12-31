@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $montant
  * @property int|null $encaissement_id
  * @property int|null $depense_id
+ * @property int|null $recette_id
  * @property CarbonImmutable $survenu_le
  */
 class MouvementCaisse extends Model
@@ -25,7 +26,7 @@ class MouvementCaisse extends Model
 
     protected $fillable = [
         'session_caisse_id', 'type', 'mode_paiement_id', 'montant',
-        'encaissement_id', 'depense_id', 'survenu_le',
+        'encaissement_id', 'depense_id', 'recette_id', 'survenu_le',
     ];
 
     protected function casts(): array
@@ -53,6 +54,12 @@ class MouvementCaisse extends Model
     public function encaissement(): BelongsTo
     {
         return $this->belongsTo(Encaissement::class);
+    }
+
+    /** @return BelongsTo<Recette, $this> */
+    public function recette(): BelongsTo
+    {
+        return $this->belongsTo(Recette::class);
     }
 
     /** @return BelongsTo<Depense, $this> */

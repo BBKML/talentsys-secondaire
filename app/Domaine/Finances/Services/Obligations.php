@@ -46,11 +46,21 @@ final class Obligations
      */
     public function fraisApplicables(Classe $classe, StatutAffectation $statut, Regime $regime): array
     {
-        $lignes = GrilleTarifaire::query()->where('annee_scolaire_id', $classe->annee_scolaire_id)->get()->groupBy('type_frais_id');
+        return $this->fraisPour($classe->annee_scolaire_id, $classe->niveau_id, $classe->serie_id, $statut, $regime);
+    }
+
+    /**
+     * Les mêmes frais, pour un niveau (aperçu de l'écran « Frais de scolarité »).
+     *
+     * @return list<array{type: TypeFrais, montant: ?int, obligatoire: bool, propose: bool}>
+     */
+    public function fraisPour(int $anneeId, int $niveauId, ?int $serieId, StatutAffectation $statut, Regime $regime): array
+    {
+        $lignes = GrilleTarifaire::query()->where('annee_scolaire_id', $anneeId)->get()->groupBy('type_frais_id');
         $frais = [];
 
         foreach (TypeFrais::query()->actifs()->get() as $type) {
-            $ligne = $this->tarifs->ligneApplicable($lignes->get($type->id, []), $classe->niveau_id, $classe->serie_id, $statut, $regime);
+            $ligne = $this->tarifs->ligneApplicable($lignes->get($type->id, []), $niveauId, $serieId, $statut, $regime);
             if ($ligne === null && ! $type->obligatoire) {
                 continue;
             }
@@ -75,7 +85,7 @@ final class Obligations
                 $libelle = mb_strtolower($frais['type']->libelle);
                 $de = preg_match('/^[aeiouyéèêh]/u', $libelle) ? 'd’' : 'de ';
 
-                return sprintf('Tarif %s%s manquant pour %s%s %s : complétez la grille tarifaire avant d’inscrire.',
+                return sprintf('Tarif %s%s manquant pour %s%s %s : saisissez son prix dans Frais de scolarité avant d’inscrire.',
                     $de, $libelle, $classe->niveau->libelle, $classe->serie ? ' '.$classe->serie->code : '', mb_strtolower($statut->libelle()));
             }
         }
@@ -116,7 +126,7 @@ final class Obligations
         $ligne = $this->tarifs->ligneApplicable($this->tarifs->lignes($inscription->anneeScolaire, $type), $inscription->classe->niveau_id,
             $inscription->classe->serie_id, $inscription->statut_affectation, $inscription->regime);
         if ($ligne === null || $ligne->montant === 0) {
-            throw new RegleMetierException("Aucun tarif « {$type->libelle} » ne correspond à cet élève : complétez d’abord la grille tarifaire.");
+            throw new RegleMetierException("Aucun tarif « {$type->libelle} » ne correspond à cet élève : saisissez d’abord son prix dans Frais de scolarité.");
         }
 
         return DB::transaction(fn () => $this->creer($inscription, $type, $ligne->montant, OrigineObligation::Grille, $auteur,
@@ -131,11 +141,22 @@ final class Obligations
     public function echeancier(Inscription $inscription, TypeFrais $type, int $montant, CarbonImmutable $aPartirDu): array
     {
         $inscription->loadMissing(['anneeScolaire', 'classe']);
+
+        return $this->echeancesPrevues($inscription->anneeScolaire, $inscription->classe->niveau_id, $type, $montant, $aPartirDu, $inscription->entite_id);
+    }
+
+    /**
+     * Échéances d'un frais pour un niveau, à partir d'une date.
+     *
+     * @return list<array{ordre: int, libelle: string, date_limite: CarbonImmutable, montant: int}>
+     */
+    public function echeancesPrevues(AnneeScolaire $annee, int $niveauId, TypeFrais $type, int $montant, CarbonImmutable $aPartirDu, int $entiteId): array
+    {
         $unique = [['ordre' => 1, 'libelle' => $type->libelle, 'date_limite' => $aPartirDu, 'montant' => $montant]];
 
         return match ($type->periodicite) {
-            Periodicite::Mensuelle => $this->mensualites($inscription->anneeScolaire, $type, $montant, $aPartirDu, $inscription->entite_id),
-            Periodicite::Tranches => ($plan = $this->plans->planPour($inscription->annee_scolaire_id, $type->id, $inscription->classe->niveau_id))
+            Periodicite::Mensuelle => $this->mensualites($annee, $type, $montant, $aPartirDu, $entiteId),
+            Periodicite::Tranches => ($plan = $this->plans->planPour($annee->id, $type->id, $niveauId))
                 ? $this->plans->decouper($montant, $plan, $aPartirDu)
                 : $unique,
             Periodicite::Unique => $unique,

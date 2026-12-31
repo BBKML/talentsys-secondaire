@@ -1,6 +1,6 @@
 # Guide du censeur
 
-Vous pilotez la pédagogie. Votre menu : Accueil, Suivi des notes, Conseils de classe, Classes,
+Vous pilotez la pédagogie. Votre menu : Accueil, Notes des classes, Conseils de classe, Classes,
 Emplois du temps, Cahiers de textes, Résultats.
 
 ## À la rentrée
@@ -15,7 +15,7 @@ Emplois du temps, Cahiers de textes, Résultats.
 
 ## Pendant le trimestre
 
-- **Suivi des notes** : quelles classes et matières ont leurs notes, lesquelles sont en retard.
+- **Notes des classes** (onglet Avancement ; l'onglet Consulter montre les notes) : quelles classes et matières ont leurs notes, lesquelles sont en retard.
   Vous pouvez corriger une note, avec un motif.
 - **Cahiers de textes** : consultez et visez.
 - **Heures des enseignants** (dans « Aussi ») : confirmez les heures faites ; elles servent à la

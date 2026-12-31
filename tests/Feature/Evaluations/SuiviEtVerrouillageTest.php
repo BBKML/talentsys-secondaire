@@ -63,6 +63,61 @@ class SuiviEtVerrouillageTest extends EvaluationsTestCase
         $this->assertSame('Note oubliée signalée par l’enseignante', DB::table('journal_audit')->where('action', 'deverrouillage')->value('motif'));
     }
 
+    /** Dépôt des notes (décision du client, 28/12/2026) : l'enseignant ne modifie plus rien ; le censeur corrige ou rouvre, avec un motif. */
+    public function test_les_notes_deposees_ne_changent_plus_pour_l_enseignant(): void
+    {
+        $evaluation = $this->evaluation();
+        [$notes, $evaluations] = [app(Notes::class), app(Evaluations::class)];
+        $this->refus(fn () => $evaluations->deposer($evaluation, $this->professeur), 'Aucune note n’est saisie');
+        $notes->saisir($evaluation, $this->eleves[0], '10', $this->professeur);
+        $this->refus(fn () => $evaluations->deposer($evaluation, $this->professeur2), 'Vous n’enseignez pas');
+        $evaluations->deposer($evaluation, $this->professeur);
+
+        $this->refus(fn () => $notes->saisir($evaluation, $this->eleves[0], '12', $this->professeur), 'Ces notes sont déposées');
+        $this->refus(fn () => $notes->saisir($evaluation, $this->eleves[0], '', $this->professeur), 'Ces notes sont déposées');
+        $this->refus(fn () => $evaluations->changerBareme($evaluation, '40', $this->professeur), 'Ces notes sont déposées');
+        $this->refus(fn () => $evaluations->reprendre($evaluation, $this->professeur), 'Ces notes sont déposées');
+        $this->assertSame('10', $evaluation->notes()->sole()->affichage());
+        // Le censeur corrige une note sans rouvrir, avec un motif.
+        $this->refus(fn () => $notes->saisir($evaluation, $this->eleves[0], '11', $this->censeur), 'motif de la correction');
+        $this->assertTrue($notes->saisir($evaluation, $this->eleves[0], '11', $this->censeur, 'Erreur de report')->modifiee_apres_fin);
+        // Toujours montrées aux familles, comptées comme terminées dans le suivi.
+        $cellule = collect(app(SuiviSaisie::class)->tableau($this->trimestre()))->firstWhere('classe.id', $this->sixieme1->id)['cellules'];
+        $cellule = collect($cellule)->firstWhere('matiere.id', $this->maths->id);
+        $this->assertSame([1, 1], [$cellule['terminees'], $cellule['deposees']]);
+
+        $this->refus(fn () => $evaluations->rouvrir($evaluation, 'Je me suis trompé', $this->professeur), 'Seul le censeur');
+        $this->refus(fn () => $evaluations->rouvrir($evaluation, ' ', $this->censeur), 'motif de la réouverture');
+        $evaluations->rouvrir($evaluation, 'Copie retrouvée', $this->censeur);
+        $this->assertSame('Copie retrouvée', DB::table('journal_audit')->where('action', 'reouverture_notes')->value('motif'));
+        $this->assertSame(1, DB::table('journal_audit')->where('action', 'depot_notes')->count());
+        $this->assertStringContainsString('Notes rouvertes', (string) json_encode($this->professeur->notifications()->sole()->data, JSON_UNESCAPED_UNICODE));
+        $this->assertSame('12', $notes->saisir($evaluation, $this->eleves[0], '12', $this->professeur)->affichage());
+    }
+
+    public function test_ecran_du_depot_et_de_la_reouverture(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-10-05 10:00'));
+        $evaluation = $this->evaluation();
+        $this->connecter($this->professeur, $this->entite);
+        $ecran = Livewire::test(SaisieNotes::class, ['evaluation' => $evaluation->id])->assertSee('Déposer les notes');
+        $ecran->call('deposer')->assertHasErrors('evaluation');
+        $ecran->call('enregistrerNote', $this->eleves[0]->id, '12')->call('deposer')->assertHasNoErrors()->assertRedirect(route('notes.saisie', $evaluation->id));
+        $this->get(route('notes.saisie', $evaluation->id))->assertOk()->assertSee('Les notes sont déposées depuis le 05/10/2026')
+            ->assertDontSee('telechargerModele')->assertDontSee('Rouvrir les notes');
+        $ecran->call('enregistrerNote', $this->eleves[0]->id, '15');
+        $this->assertSame('12', $evaluation->notes()->sole()->affichage());
+        $ecran->set('motifReouverture', 'Essai')->call('rouvrir')->assertForbidden();
+        Livewire::test(MesNotes::class)->set('cours', $this->sixieme1->id.'-'.$this->maths->id)->assertSee('Déposée');
+
+        $this->connecter($this->censeur, $this->entite);
+        Livewire::test(SuiviNotes::class)->assertSee('dont 1 déposée');
+        Livewire::test(SaisieNotes::class, ['evaluation' => $evaluation->id])->assertSee('Rouvrir les notes')
+            ->call('rouvrir')->assertHasErrors('motifReouverture')
+            ->set('motifReouverture', 'Copie retrouvée')->call('rouvrir')->assertHasNoErrors()->assertRedirect(route('suivi-notes.correction', $evaluation->id));
+        $this->assertSame('terminee', $evaluation->refresh()->etat->value);
+    }
+
     public function test_composition_commune_a_un_niveau(): void
     {
         $sixieme3 = app(Classes::class)->creerGroupe($this->annee, Niveau::query()->where('code', '6e')->firstOrFail(), null, 1, 50)->first();

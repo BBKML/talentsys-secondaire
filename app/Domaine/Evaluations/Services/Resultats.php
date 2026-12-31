@@ -34,6 +34,7 @@ use Illuminate\Database\Eloquent\Collection;
  *     inscription: Inscription,
  *     matieres: array<int, LigneMatiere>,
  *     moyenne: ?string, exacte: ?string, rang: ?string, classe: bool,
+ *     moyenne_calculee: ?string, motif_moyenne: ?string,
  *     points: string, coefficients: string, dispenses: list<int>,
  *     note_conduite: ?string,
  *     distinction_proposee: Distinction, distinction: Distinction, distinction_decidee: bool,
@@ -210,7 +211,12 @@ final class Resultats
             $generale = $moteur->moyenneGenerale($pourMoyenne);
             $decision = $decisions->get($inscription->id);
             $conduite = $decision !== null ? $decision->sanction_conduite : Sanction::Aucune;
-            $affichee = $generale['exacte'] === null ? null : $moyennes->arrondir($generale['exacte']);
+            $calculee = $generale['exacte'] === null ? null : $moyennes->arrondir($generale['exacte']);
+            // Moyenne retenue par le conseil (29/12/2026) : elle remplace la moyenne calculée partout
+            // (rang, statistiques, propositions, bulletin, année) ; les moyennes des matières restent.
+            $retenue = $calculee === null || $decision?->moyenne_retenue === null ? null : (string) $decision->moyenne_retenue;
+            $exacteGenerale = $retenue ?? $generale['exacte'];
+            $affichee = $retenue ?? $calculee;
             $distinctionProposee = $generale['classe'] ? $moteur->distinction($affichee, $conduite) : Distinction::Aucune;
             $sanctionProposee = $generale['classe'] ? $moteur->sanctionTravail($affichee) : Sanction::Aucune;
 
@@ -218,7 +224,9 @@ final class Resultats
                 'inscription' => $inscription,
                 'matieres' => $sesMatieres,
                 'moyenne' => $affichee,
-                'exacte' => $generale['exacte'],
+                'exacte' => $exacteGenerale,
+                'moyenne_calculee' => $calculee,
+                'motif_moyenne' => $retenue === null ? null : (string) $decision->motif_moyenne,
                 'rang' => null,
                 'classe' => $generale['classe'],
                 'points' => $moyennes->arrondir($generale['points']),

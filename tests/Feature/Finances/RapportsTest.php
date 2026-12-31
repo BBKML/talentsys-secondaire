@@ -13,7 +13,7 @@ use App\Domaine\Finances\Services\RapportsFinanciers;
 use App\Domaine\Finances\Services\SessionsCaisse;
 use App\Domaine\Pedagogie\Modeles\Niveau;
 use App\Domaine\Socle\Support\Montant;
-use App\Livewire\Finances\Impayes;
+use App\Livewire\Finances\PaiementsEleves;
 use App\Livewire\Finances\Rapports;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
@@ -193,7 +193,7 @@ class RapportsTest extends ElevesTestCase
         $classeur = IOFactory::load($fichier);
         unlink($fichier);
         $this->assertSame(['Par classe', '6e 1', $this->terminaleD->nom], $classeur->getSheetNames());
-        Livewire::test(Impayes::class)->assertSee('Imprimer la liste')->assertSeeHtml('rapport=debiteurs');
+        Livewire::test(PaiementsEleves::class)->assertSee('Élèves qui doivent, à imprimer')->assertSeeHtml('rapport=debiteurs');
         Livewire::test(Rapports::class)->set('rapport', 'debiteurs')->assertSee('Tout le reste de l\'année', false)->assertSee('Par classe');
 
         // Par type de frais : seule Yao doit encore son inscription.
@@ -201,8 +201,8 @@ class RapportsTest extends ElevesTestCase
         $parFrais = $rapports->rapport('debiteurs', ['frais' => $inscription->id], $this->annee);
         $this->assertSame([['6e 1', 1, 3, 25000]], $parFrais['tableaux'][0]['lignes']);
         $this->assertStringContainsString('Frais : Inscription', $parFrais['sous_titre']);
-        Livewire::test(Impayes::class)->set('typeFraisId', (string) $inscription->id)
-            ->assertSee('Échu (Inscription)')->assertSee($c->eleve->nomComplet())->assertDontSee($b->eleve->nomComplet())
+        Livewire::test(PaiementsEleves::class)->set('frais', $inscription->id)
+            ->assertSee('Les montants comptent seulement « Inscription »')->assertSee($c->eleve->nomComplet())->assertDontSee($b->eleve->nomComplet())
             ->assertSeeHtml('frais='.$inscription->id);
     }
 }

@@ -2,19 +2,21 @@
     {{-- Menu latéral (ordinateur, tablette) : 7 entrées au plus pour un rôle (UX-04), par rubriques repliables au-delà ;
          ses autres écrans dessous, dans « Aussi » (déplié s'il est court, par rubriques s'il est long).
          Le menu occupe toute la hauteur ; le compte tient sur une ligne et ouvre ses actions au clic. --}}
-    <aside class="sticky top-0 hidden h-screen flex-col border-r border-trait bg-white md:flex {{ ($apparenceCss ?? null) ? 'menu-colore' : '' }}">
+    <aside class="sticky top-0 hidden h-screen flex-col border-r border-trait bg-white md:flex menu-colore">
         <div class="flex flex-col gap-4 px-4 pt-5 pb-4">
             <a href="{{ route('accueil') }}" class="flex items-center gap-2.5 px-1" wire:navigate>
                 @if ($apparenceLogo ?? null)
                     <img src="{{ $apparenceLogo }}" alt="" class="size-9 rounded-champ object-contain">
                 @else
-                    <span class="flex size-9 items-center justify-center rounded-champ bg-encre-600 text-white shadow-pose"><x-ui.icone nom="livre" taille="size-5" /></span>
+                    <span class="flex size-9 items-center justify-center rounded-champ bg-encre-600 text-white shadow-pose logo-menu"><x-ui.icone nom="livre" taille="size-5" /></span>
                 @endif
                 <span class="flex flex-col leading-tight">
                     <span class="text-intertitre font-bold tracking-[-0.01em] text-texte">TalentSys</span>
-                    <span class="text-sm text-texte-3">{{ ($espaceCoquille ?? 'administration') === 'enseignant' ? 'Espace enseignant' : 'Secondaire' }}</span>
+                    <span class="text-sm text-texte-3">Secondaire</span>
                 </span>
             </a>
+            {{-- Le nom de l'espace, en grand : chacun sait où il est dès la connexion (28/12/2026). --}}
+            <p class="menu-surface flex min-h-11 items-center gap-2.5 rounded-champ bg-white px-3 text-courant font-semibold text-encre-700"><x-ui.icone :nom="\App\View\Decor::icone($espaceCoquille ?? 'administration')" />{{ \App\View\Decor::nom($espaceCoquille ?? 'administration') }}</p>
             <x-coquille.campus :entites="$entitesCoquille" :active="$entiteActiveCoquille" :changer="$choixEtablissementCoquille ?? null" id="entite-coquille" />
             @can('entites.administrer')
                 <a href="{{ route('campus') }}" wire:navigate class="-mt-2 px-1 text-sm font-semibold text-encre-700 hover:underline">Tous les campus</a>

@@ -106,7 +106,7 @@ final class SuiviFamille
             return ['periode' => null, 'matieres' => []];
         }
         $evaluations = Evaluation::query()->with('matiere')->where('classe_id', $inscription->classe_id)->where('periode_id', $periode->id)
-            ->where('etat', EtatEvaluation::Terminee)->orderBy('date_evaluation')->orderBy('id')->get()->keyBy('id');
+            ->whereIn('etat', EtatEvaluation::publiees())->orderBy('date_evaluation')->orderBy('id')->get()->keyBy('id');
         if ($evaluations->isEmpty()) {
             return ['periode' => $periode, 'matieres' => []];
         }

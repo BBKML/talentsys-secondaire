@@ -29,7 +29,7 @@ roles: censeur, directeur
    ![Analyse des résultats](../images/partie-5/5-04-2b.png)
 
 6. Cliquez sur l'étape 3 **Examen individuel**.
-7. Pour suivre le barème pour toute la classe, cliquez sur **Retenir toutes les propositions**, puis sur **Retenir pour la classe**.
+7. Pour examiner tous les élèves d’un coup d’après leur moyenne, cliquez sur **Examiner toute la classe**, puis sur **Examiner la classe**. Chaque élève reçoit son appréciation et sa distinction ou sa sanction ; vous pouvez ensuite les modifier.
 8. Cliquez sur le nom du premier élève.
 
    ![Étape 3 : examen individuel](../images/partie-5/5-04-3.png)

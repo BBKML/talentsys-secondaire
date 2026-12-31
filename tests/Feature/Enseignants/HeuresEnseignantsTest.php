@@ -83,7 +83,7 @@ class HeuresEnseignantsTest extends EvaluationsTestCase
         $this->assertSame([['08', 'effectuee', 'appel'], ['15', 'effectuee', 'cahier'], ['22', 'effectuee', 'censeur'], ['29', 'non_confirmee', null]], $statuts);
 
         // CA-ENS-02 : 3 séances effectuées de 55 minutes.
-        $this->assertSame(['prevues' => 4, 'effectuees' => 3, 'minutes' => 165, 'non_confirmees' => 1, 'absences' => 0, 'retards' => 0], $this->ligne($this->bamba->id, true));
+        $this->assertSame(['prevues' => 4, 'effectuees' => 3, 'minutes' => 165, 'minutes_lycee' => 0, 'non_confirmees' => 1, 'absences' => 0, 'retards' => 0], $this->ligne($this->bamba->id, true));
         $this->assertSame([$this->bamba->id], array_map(fn (array $l) => $l['personnel']->id, $this->heures->etatMensuel($this->entite->id, '2026-09', true)));
         $this->assertSame('2 h 45', HeuresEnseignants::duree(165));
     }
@@ -110,7 +110,7 @@ class HeuresEnseignantsTest extends EvaluationsTestCase
         $futur = $this->absences->planifierRattrapage(['classe_id' => $this->sixieme1->id, 'matiere_id' => $this->espagnol->id, 'date_seance' => '2026-10-07', 'heure_debut' => '15:00'], $this->entite->id, $this->censeur, $absence);
 
         // Lundis 7, 14, 21 et 28 (2 séances chacun) et le rattrapage du 16 ; le 14, absente.
-        $this->assertSame(['prevues' => 9, 'effectuees' => 0, 'minutes' => 0, 'non_confirmees' => 7, 'absences' => 2, 'retards' => 1], $this->ligne($this->kouassi->id));
+        $this->assertSame(['prevues' => 9, 'effectuees' => 0, 'minutes' => 0, 'minutes_lycee' => 0, 'non_confirmees' => 7, 'absences' => 2, 'retards' => 1], $this->ligne($this->kouassi->id));
         $this->assertNotContains($this->kouassi->id, array_map(fn (array $l) => $l['personnel']->id, $this->heures->etatMensuel($this->entite->id, '2026-09', true)));
 
         // Annuler l'absence : ses séances redeviennent à confirmer, le rattrapage à venir est annulé.

@@ -338,10 +338,17 @@ class ProcesVerbauxTest extends EvaluationsTestCase
         $this->connecter($this->directeur, $this->entite);
         Livewire::test(SeanceConseil::class, ['conseil' => $conseil->id])->assertSee('Valider le procès-verbal')
             ->call('validerPv')->assertHasNoErrors()->assertSee('Procès-verbal validé')
+            ->assertSee('le censeur publie les bulletins')->assertDontSee('Publier les bulletins')
             ->set('correction.motif', 'Coquille')->set('correction.textes.observations_finales', 'Séance levée dans le calme.')
             ->call('corrigerPv')->assertHasNoErrors()->assertSee('version 2');
         $this->assertSame('Séance levée dans le calme.', $this->conseil($this->sixieme1)->observations_finales);
-        $this->get(route('conseils'))->assertSee('Validé');
+        $this->get(route('conseils'))->assertSee('Tenu')->assertSee('Bulletins à publier');
+
+        // Étape suivante (29/12/2026) : celui qui publie a le bouton vers la page des bulletins.
+        $this->connecter($this->censeur, $this->entite);
+        $page = route('conseils.classe', [$conseil->periode_id, $conseil->classe_id]);
+        $this->get(route('conseils.seance', $conseil->id))->assertOk()->assertSee('Publier les bulletins')->assertSee($page, false);
+        $this->get($page)->assertOk();
     }
 
     /** Demande du 20/12/2026 : les procès-verbaux d'une période en un seul PDF, et le procès-verbal d'une classe en Excel. */
@@ -364,7 +371,7 @@ class ProcesVerbauxTest extends EvaluationsTestCase
         $this->get(route('conseils.pv.excel', $conseil->id))->assertForbidden();
         $this->connecter($this->secretaire, $this->entite);
         Livewire::withQueryParams(['periode' => $this->trimestre->id])->test(Conseils::class)->assertSee('Procès-verbaux de la période (PDF)')
-            ->assertViewHas('compteurs', fn (array $c) => $c['sans'] === 2);
+            ->assertViewHas('compteurs', fn (array $c) => $c['a_programmer'] === 2);
         Livewire::withQueryParams(['periode' => $suivante->id])->test(Conseils::class)->assertDontSee('Procès-verbaux de la période (PDF)');
         $this->get(route('conseils.pv.periode', $this->trimestre->id))->assertOk()->assertHeader('content-type', 'application/pdf');
         $this->get(route('conseils.pv.periode', $suivante->id))->assertStatus(409);

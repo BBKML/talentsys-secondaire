@@ -323,12 +323,12 @@ async function seance(navigateur, mdp) {
 
     await etape(page, 3).click();
     await attendre(page, 1500);
-    await bouton(main, 'Retenir toutes les propositions').click();
+    await bouton(main, 'Examiner toute la classe').click();
     await attendre(page, 600);
-    await confirmer(page, 'Retenir pour la classe');
+    await confirmer(page, 'Examiner la classe');
     await capturer(page, `${P}/5-04-3.png`, { zone: HAUT(704), defiler: false, marques: [
         { cible: etape(page, 3), n: 6, pastille: 'haut' },
-        { cible: bouton(main, 'Retenir toutes les propositions'), n: 7, pastille: 'gauche' },
+        { cible: bouton(main, 'Examiner toute la classe'), n: 7, pastille: 'gauche' },
         { cible: main.locator('tbody tr').first().getByRole('button').first(), n: 8, pastille: 'droite' },
     ] });
     await main.locator('tbody tr').first().getByRole('button').first().click();

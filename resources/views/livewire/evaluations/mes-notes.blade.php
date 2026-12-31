@@ -10,7 +10,7 @@
                 <p class="max-w-xl text-courant text-texte-2">Cette page montre les classes de l’enseignant connecté. Un enseignant se connecte avec le compte créé depuis sa fiche (Classes › Personnel › « Créer son compte ») : il y retrouve ses affectations.</p>
                 @can('notes.suivre')
                     <p class="max-w-xl text-courant text-texte-2">Pour voir toutes les classes, ou corriger une note avec un motif, passez par le suivi des notes.</p>
-                    <x-ui.bouton :href="route('suivi-notes')" wire:navigate>Ouvrir le suivi des notes</x-ui.bouton>
+                    <x-ui.bouton :href="route('suivi-notes')" wire:navigate>Ouvrir « Notes des classes »</x-ui.bouton>
                 @endcan
             </div>
         </x-ui.panneau>
@@ -20,7 +20,7 @@
         @if ($toutesLesClasses)
             <x-ui.panneau><x-ui.etat-vide titre="Aucune matière au programme" texte="Le programme de cette classe est vide : renseignez-le dans Classes › Programme." /></x-ui.panneau>
         @else
-            <x-ui.panneau><x-ui.etat-vide titre="Aucune classe affectée" texte="Vos classes et vos matières apparaissent ici dès que le censeur vous les affecte (Classes › Affectations)." /></x-ui.panneau>
+            <x-ui.panneau><x-ui.etat-vide titre="Aucune classe affectée" texte="Vos classes et vos matières apparaissent ici dès que le censeur vous les affecte (page « Affectations »)." /></x-ui.panneau>
         @endif
     @else
         <div class="flex flex-wrap items-end gap-4">
@@ -71,7 +71,7 @@
         </div>
 
         @if ($toutesLesClasses && $choisi['enseignant'] === null)
-            <x-ui.alerte>Aucun enseignant n’est affecté en {{ $choisi['matiere']->libelle }} dans la {{ $choisi['classe']->nom }} : une évaluation appartient à un enseignant, faites d’abord l’affectation (Classes › Affectations).</x-ui.alerte>
+            <x-ui.alerte>Aucun enseignant n’est affecté en {{ $choisi['matiere']->libelle }} dans la {{ $choisi['classe']->nom }} : une évaluation appartient à un enseignant, faites d’abord l’affectation (page « Affectations »).</x-ui.alerte>
         @endif
 
         <x-ui.panneau :titre="$choisi['classe']->nom.' · '.$choisi['matiere']->libelle">
@@ -88,15 +88,17 @@
                                     <td class="principale font-medium">{{ $eval->type->libelle }}@if ($eval->titre)<span class="block text-sm font-normal text-texte-2">{{ $eval->titre }}</span>@endif</td>
                                     <td data-libelle="Barème" class="text-right tabular-nums">{{ \App\Domaine\Socle\Support\Nombre::decimal($eval->bareme) }}</td>
                                     {{-- Critique du 19/12 : l'ocre va aux notes qui manquent, pas à l'état « En saisie » de chaque ligne. --}}
-                                    <td data-libelle="Notes saisies" @class(['text-right tabular-nums', 'font-semibold text-ocre-700' => $effectif !== null && $eval->notes_count < $effectif && $eval->etat->value !== 'terminee'])>{{ $eval->notes_count }}{{ $effectif !== null ? ' / '.$effectif : '' }}</td>
+                                    <td data-libelle="Notes saisies" @class(['text-right tabular-nums', 'font-semibold text-ocre-700' => $effectif !== null && $eval->notes_count < $effectif && $eval->etat->value === 'en_saisie'])>{{ $eval->notes_count }}{{ $effectif !== null ? ' / '.$effectif : '' }}</td>
                                     <td data-libelle="État">
-                                        @if ($eval->etat->value === 'terminee')
+                                        @if ($eval->etat->value === 'deposee')
+                                            <x-ui.etiquette ton="info">Déposée</x-ui.etiquette>
+                                        @elseif ($eval->etat->value === 'terminee')
                                             <x-ui.etiquette ton="succes">Terminée</x-ui.etiquette>
                                         @else
                                             <x-ui.etiquette>En saisie</x-ui.etiquette>
                                         @endif
                                     </td>
-                                    <td class="actions"><x-ui.bouton variante="discret" :href="route('notes.saisie', $eval->id)" wire:navigate>Saisir</x-ui.bouton></td>
+                                    <td class="actions"><x-ui.bouton variante="discret" :href="route('notes.saisie', $eval->id)" wire:navigate>{{ $eval->etat->value === 'deposee' ? 'Voir' : 'Saisir' }}</x-ui.bouton></td>
                                 </tr>
                             @endforeach
                         </tbody>

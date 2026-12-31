@@ -1,3 +1,5 @@
+{{-- Couleur du campus (Paramètres › Apparence), comme les listes imprimées. --}}
+@php($teintes = app(\App\Domaine\Socle\Services\Apparence::class)->teintes($entite?->id))
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -10,14 +12,14 @@
         body { margin: 0; background: #f3f4f6; color: #172033; font: 14px/1.45 Arial, sans-serif; }
         .receipt { width: 148mm; min-height: 190mm; margin: 24px auto; padding: 14mm; background: #fff; border: 1px solid #dfe3e8; }
         .toolbar { width: 148mm; margin: 16px auto 0; display: flex; justify-content: flex-end; }
-        button { border: 0; border-radius: 6px; background: #2857a4; color: #fff; padding: 10px 18px; font: inherit; font-weight: 700; cursor: pointer; }
-        header { display: flex; justify-content: space-between; gap: 16px; border-bottom: 2px solid #2857a4; padding-bottom: 14px; }
+        button { border: 0; border-radius: 6px; background: {{ $teintes[600] }}; color: #fff; padding: 10px 18px; font: inherit; font-weight: 700; cursor: pointer; }
+        header { display: flex; justify-content: space-between; gap: 16px; border-bottom: 2px solid {{ $teintes[600] }}; padding-bottom: 14px; }
         h1 { margin: 0 0 4px; font-size: 22px; }
         h2 { margin: 20px 0 10px; font-size: 16px; }
         p { margin: 3px 0; }
         .number { text-align: right; font-weight: 700; }
         .status { margin-top: 16px; padding: 8px 12px; border-radius: 6px; background: #fff3da; color: #8a5700; font-weight: 800; text-align: center; }
-        .duplicate { background: #eef2fb; color: #2857a4; }
+        .duplicate { background: {{ $teintes[50] }}; color: {{ $teintes[600] }}; }
         dl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 20px; margin: 0; }
         dt { color: #586477; } dd { margin: 0; text-align: right; font-weight: 600; }
         table { width: 100%; border-collapse: collapse; }

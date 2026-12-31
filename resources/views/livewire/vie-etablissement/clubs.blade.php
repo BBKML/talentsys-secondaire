@@ -92,7 +92,7 @@
                         <option value="{{ $type->id }}">{{ $type->libelle }}</option>
                     @endforeach
                 </x-ui.selecteur>
-                <p class="text-sm text-texte-2">La cotisation est un type de frais « Activités » créé par la comptabilité, avec son montant dans la grille tarifaire.</p>
+                <p class="text-sm text-texte-2">La cotisation est un type de frais « Activités » créé par la comptabilité, avec son prix dans Frais de scolarité.</p>
                 <div class="flex flex-col gap-1.5">
                     <label for="description-club" class="text-sm font-semibold">Description <span class="font-normal text-texte-2">(facultatif)</span></label>
                     <textarea id="description-club" wire:model="saisie.description" rows="3" class="rounded-champ border border-trait-fort px-3 py-2 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>

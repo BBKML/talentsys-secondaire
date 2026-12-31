@@ -5,31 +5,49 @@ namespace App\Livewire\Finances;
 use App\Domaine\Eleves\Enums\Regime;
 use App\Domaine\Eleves\Enums\StatutAffectation;
 use App\Domaine\Eleves\Modeles\Inscription;
+use App\Domaine\Finances\Enums\Periodicite;
 use App\Domaine\Finances\Modeles\GrilleTarifaire;
 use App\Domaine\Finances\Modeles\TypeFrais;
+use App\Domaine\Finances\Services\ApercuFrais;
 use App\Domaine\Finances\Services\Tarifs;
 use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Pedagogie\Modeles\Niveau;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
+use App\Domaine\Socle\Support\Montant;
 use App\Livewire\Concerns\ChoisitUneAnnee;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /**
- * Grilles tarifaires (FIN-02). Demande du responsable (26/12/2026) : une saisie « sous forme de
- * formulaire », comme TalentSys Supérieur. La page liste les tarifs de chaque frais (pour quels
- * élèves, quel montant) ; « Ajouter un tarif » ou « Modifier » ouvre un formulaire : le frais, les
- * niveaux, la série, le statut, le régime et le montant.
+ * Frais de scolarité (FIN-02, FIN-03). Demande du responsable (31/12/2026) : une seule page qui dit
+ * d'abord combien paie un élève et à quelles dates, puis les prix, frais obligatoires et frais au
+ * choix. Saisie en formulaire (26/12/2026) : le frais, les niveaux, les élèves et le prix. Les
+ * dates, la correction des élèves déjà inscrits et les modes de paiement s'ouvrent depuis la page.
  */
-#[Title('Frais scolaires')]
+#[Title('Frais de scolarité')]
 class GrillesTarifaires extends Component
 {
     use ChoisitUneAnnee;
 
     public string $augmentation = '0';
+
+    /** « Combien paie un élève de… ? » : niveau, série, statut et régime regardés. */
+    #[Url(as: 'niveau', except: '')]
+    public string $apercuNiveau = '';
+
+    public string $apercuSerie = '';
+
+    public string $apercuStatut = 'non_affecte';
+
+    public string $apercuRegime = 'externe';
+
+    /** Un prix vient de changer : rappel que les élèves déjà inscrits gardent l'ancien. */
+    #[Locked]
+    public bool $prixChange = false;
 
     public bool $panneau = false;
 
@@ -79,7 +97,7 @@ class GrillesTarifaires extends Component
             ->whereIn('id', array_map('intval', $ids))->get();
         $premiere = $lignes->first();
         if ($premiere === null) {
-            $this->addError('liste', 'Ce tarif a changé entre-temps : rechargez la page.');
+            $this->addError('liste', 'Ce prix a changé entre-temps : rechargez la page.');
 
             return;
         }
@@ -95,6 +113,19 @@ class GrillesTarifaires extends Component
         $this->regime = $premiere->regime->value ?? '';
         $this->montant = number_format($premiere->montant, 0, ',', ' ');
         $this->panneau = true;
+    }
+
+    /** Un autre niveau n'a pas forcément la même série. */
+    public function updatedApercuNiveau(): void
+    {
+        $this->apercuSerie = '';
+    }
+
+    public function updatedAnneeId(): void
+    {
+        $this->anneeChoisie = null;
+        $this->prixChange = false;
+        $this->fermerPanneau();
     }
 
     /** Une série ne se choisit que pour un seul niveau coché. */
@@ -131,15 +162,23 @@ class GrillesTarifaires extends Component
             return;
         }
 
+        // La page montre tout de suite ce que paie un élève visé par ce prix.
+        if (! $tous && $coches !== []) {
+            $this->apercuNiveau = (string) $coches[0];
+            $this->apercuSerie = (string) ($serieId ?? '');
+        }
+        $this->apercuStatut = $this->statut !== '' ? $this->statut : $this->apercuStatut;
+        $this->apercuRegime = $this->regime !== '' ? $this->regime : $this->apercuRegime;
+        $this->prixChange = true;
         $this->fermerPanneau();
-        $this->dispatch('notifier', message: 'Tarif de « '.$type->libelle.' » enregistré.');
+        $this->dispatch('notifier', message: 'Prix de « '.$type->libelle.' » enregistré.');
     }
 
     /** @param  list<int>  $ids  lignes d'un tarif de la liste */
     public function retirer(int $typeId, array $ids, Tarifs $tarifs): void
     {
         $this->authorize('tarifs.modifier');
-        $this->resetErrorBag();
+        $this->fermerPanneau();
 
         try {
             $type = TypeFrais::query()->actifs()->find($typeId) ?? throw new RegleMetierException('Ce frais n’existe plus : rechargez la page.');
@@ -150,7 +189,8 @@ class GrillesTarifaires extends Component
             return;
         }
 
-        $this->dispatch('notifier', message: 'Tarif de « '.$type->libelle.' » retiré.');
+        $this->prixChange = true;
+        $this->dispatch('notifier', message: 'Prix de « '.$type->libelle.' » retiré.');
     }
 
     public function fermerPanneau(): void
@@ -166,7 +206,7 @@ class GrillesTarifaires extends Component
         $annee = $this->anneeExistante();
 
         try {
-            $source = $tarifs->anneeSource($annee) ?? throw new RegleMetierException('Aucune année précédente n’a de tarifs à reprendre.');
+            $source = $tarifs->anneeSource($annee) ?? throw new RegleMetierException('Aucune année précédente n’a de prix à reprendre.');
             $copie = $tarifs->reprendre($source, $annee, $this->augmentation);
         } catch (RegleMetierException $erreur) {
             $this->addError('augmentation', $erreur->getMessage());
@@ -174,7 +214,7 @@ class GrillesTarifaires extends Component
             return;
         }
 
-        $this->dispatch('notifier', message: "Tarifs de {$source->libelle} repris : {$copie['lignes']} lignes et {$copie['plans']} plans de paiement.");
+        $this->dispatch('notifier', message: "Prix de {$source->libelle} repris, avec les dates de paiement.");
     }
 
     private function anneeExistante(): AnneeScolaire
@@ -284,21 +324,84 @@ class GrillesTarifaires extends Component
         return array_values($messages);
     }
 
-    public function render(Tarifs $tarifs)
+    /**
+     * « Combien paie un élève de 6e ? » : le premier niveau tant qu'on n'en a pas choisi un autre.
+     *
+     * @param  Collection<int, Niveau>  $niveaux
+     * @param  Collection<int, GrilleTarifaire>  $grilles
+     * @return array<string, mixed>|null
+     */
+    private function apercu(?AnneeScolaire $annee, Collection $niveaux, Collection $grilles, ApercuFrais $service): ?array
+    {
+        $niveau = $niveaux->firstWhere('id', (int) $this->apercuNiveau) ?? $niveaux->first();
+        if ($annee === null || $niveau === null || $grilles->isEmpty()) {
+            return null;
+        }
+
+        // Série et régime ne se demandent que si un prix en dépend.
+        $series = $grilles->contains(fn (GrilleTarifaire $l) => $l->niveau_id === $niveau->id && $l->serie_id !== null) ? $niveau->series : collect();
+        $serie = $series->firstWhere('id', (int) $this->apercuSerie) ?? $series->first();
+        $parRegime = $grilles->contains(fn (GrilleTarifaire $l) => $l->regime !== null);
+        $statut = StatutAffectation::tryFrom($this->apercuStatut) ?? StatutAffectation::NonAffecte;
+        $regime = $parRegime ? (Regime::tryFrom($this->apercuRegime) ?? Regime::Externe) : Regime::Externe;
+
+        return [
+            'niveau' => $niveau, 'series' => $series, 'serie' => $serie, 'parRegime' => $parRegime, 'statut' => $statut, 'regime' => $regime,
+        ] + $service->pour($annee, $niveau, $serie?->id, $statut, $regime);
+    }
+
+    /**
+     * Le prix en une phrase, sous le formulaire : on relit ce qu'on va enregistrer.
+     *
+     * @param  Collection<int, Niveau>  $proposes
+     */
+    private function phrase(?TypeFrais $type, Collection $proposes): ?string
+    {
+        $montant = Montant::lire($this->montant);
+        $coches = $proposes->whereIn('id', array_map('intval', $this->niveaux));
+        if ($type === null || $montant === null || $coches->isEmpty()) {
+            return null;
+        }
+
+        $serie = $coches->count() === 1 ? $coches->first()->series->firstWhere('id', (int) $this->serie) : null;
+        $niveaux = $coches->count() === $proposes->count() && $serie === null ? 'de tous les niveaux' : 'de '.trim($coches->pluck('code')->join(', ', ' et ').' '.$serie?->code);
+        $qui = implode(' ', array_filter([
+            'Les élèves',
+            match ($this->statut) {
+                'affecte' => 'affectés par l’État',
+                'non_affecte' => 'non affectés',
+                default => null,
+            },
+            ($regime = Regime::tryFrom($this->regime)) ? mb_strtolower($regime->libelle()).'s' : null,
+            $niveaux,
+        ]));
+
+        return $qui.' paieront '.Montant::formater($montant).($type->periodicite === Periodicite::Mensuelle ? ' par mois' : '').' pour « '.$type->libelle.' ».';
+    }
+
+    public function render(Tarifs $tarifs, ApercuFrais $service)
     {
         $annee = $this->annee();
         $grilles = $annee ? GrilleTarifaire::query()->with(['niveau', 'serie'])->where('annee_scolaire_id', $annee->id)->get() : collect();
         $types = TypeFrais::query()->actifs()->get();
         $parType = $grilles->groupBy('type_frais_id');
-        $proposes = $this->panneau ? $this->niveauxProposes($annee) : collect();
+        $proposes = $this->niveauxProposes($annee);
+        $liste = $types->map(fn (TypeFrais $type) => ['type' => $type, 'tarifs' => $this->tarifs($parType->get($type->id, collect()))]);
+        // Un frais au choix que personne ne paie n'encombre pas la page.
+        [$utilises, $inutilises] = $liste->partition(fn (array $bloc) => $bloc['tarifs'] !== [] || $bloc['type']->obligatoire);
+        $typeChoisi = $types->firstWhere('id', (int) $this->frais);
         $niveauSeul = count($this->niveaux) === 1 ? $proposes->firstWhere('id', (int) $this->niveaux[0]) : null;
 
         return view('livewire.finances.grilles', [
             'annee' => $annee,
             'annees' => $this->anneesProposees(),
-            'liste' => $types->map(fn (TypeFrais $type) => ['type' => $type, 'tarifs' => $this->tarifs($parType->get($type->id, collect()))])->all(),
+            'obligatoires' => $utilises->filter(fn (array $bloc) => $bloc['type']->obligatoire)->values()->all(),
+            'facultatifs' => $utilises->reject(fn (array $bloc) => $bloc['type']->obligatoire)->values()->all(),
+            'inutilises' => $inutilises->pluck('type'),
+            'apercu' => $this->apercu($annee, $proposes, $grilles, $service),
+            'phrase' => $this->panneau ? $this->phrase($typeChoisi, $proposes) : null,
             'typesFrais' => $types,
-            'typeChoisi' => $types->firstWhere('id', (int) $this->frais),
+            'typeChoisi' => $typeChoisi,
             'niveauxProposes' => $proposes,
             'niveauSeul' => $niveauSeul,
             'manquants' => $this->manquants($annee, $parType, $tarifs),

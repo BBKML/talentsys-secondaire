@@ -29,15 +29,18 @@ roles: enseignant
 
 ## Résultat
 
-Le message « Saisie terminée : les notes restent modifiables jusqu'au verrouillage de la période. » s'affiche. Le cadre indique « Saisie terminée le » suivi de la date, avec la moyenne, la note la plus basse et la plus haute.
+Le message « Saisie terminée : les notes restent modifiables jusqu'à leur dépôt. » s'affiche. Le cadre indique « Saisie terminée le » suivi de la date, avec la moyenne, la note la plus basse et la plus haute.
 
 ![Saisie terminée](../images/partie-4/4-02-resultat.png)
+
+Quand vos notes sont définitives, touchez **Déposer les notes** et confirmez. Le cadre indique « Notes déposées le » suivi de la date : vous ne pouvez plus les modifier.
 
 ## ⚠️ Attention
 
 - Chaque note est enregistrée dès que vous passez à l'élève suivant : la mention « Enregistrée » s'affiche à côté (sur ordinateur).
 - Si la connexion coupe, un cadre jaune l'indique : les notes sont gardées sur l'appareil et repartent toutes seules au retour du réseau. Ne fermez pas la page.
-- Les parents voient les notes seulement quand vous avez touché **Terminer**.
+- Les parents voient les notes seulement quand vous avez touché **Terminer** ou **Déposer les notes**.
+- Après le dépôt, seul le censeur peut rouvrir les notes, avec un motif (fiche 4-06).
 
 ## 💡 Astuce
 

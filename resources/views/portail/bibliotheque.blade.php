@@ -9,7 +9,7 @@
             'emprunts' => $pourEleve ? 'Les livres que vous avez empruntés au CDI et la date où les rendre.' : 'Les livres empruntés au CDI par '.($plusieursEnfants ? 'vos enfants' : 'votre enfant').' et la date où les rendre.',
         ];
     @endphp
-    <div class="flex flex-col gap-1">
+    <div class="entete-portail flex flex-col gap-1">
         <h1 class="text-titre leading-8 font-semibold tracking-[-0.01em]">Bibliothèque</h1>
         <p class="text-courant text-texte-2">{{ $intro[$onglet] }}</p>
     </div>

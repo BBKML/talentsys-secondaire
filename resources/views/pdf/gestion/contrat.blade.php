@@ -47,7 +47,7 @@
     <p>Il a été convenu ce qui suit.</p>
 
     <h2>Article {{ ++$article }} — Engagement</h2>
-    <p>L’établissement engage {{ $contrat->personnel->nomComplet() }} en qualité {{ $qualite }}, à compter du {{ $date($contrat->date_debut) }}.</p>
+    <p>L’établissement engage {{ $contrat->personnel->nomComplet() }} en qualité {{ $qualite }}@if ($contrat->grade), au grade de « {{ $contrat->grade->libelle }} »@endif, à compter du {{ $date($contrat->date_debut) }}.</p>
 
     <h2>Article {{ ++$article }} — Durée</h2>
     @if ($contrat->type === \App\Domaine\Gestion\Enums\TypeContrat::Permanent)
@@ -60,7 +60,7 @@
 
     <h2>Article {{ ++$article }} — Rémunération</h2>
     @if ($vacation)
-        <p>{{ $Partie }} est rémunéré{{ $feminin ? 'e' : '' }} à l’heure effectuée, au taux de {{ $fcfa((int) $contrat->taux_horaire) }} par heure. Les heures sont relevées chaque mois sur l’emploi du temps et payées avec une fiche de vacation.</p>
+        <p>{{ $Partie }} est rémunéré{{ $feminin ? 'e' : '' }} à l’heure effectuée, au taux de {{ $fcfa((int) $contrat->taux_horaire) }} par heure{{ $contrat->taux_horaire_lycee ? ' au collège et de '.$fcfa($contrat->taux_horaire_lycee).' par heure au lycée' : '' }}. Les heures sont relevées chaque mois sur l’emploi du temps et payées avec une fiche de vacation.</p>
     @else
         <p>{{ $Partie }} perçoit un salaire de base mensuel brut de {{ $fcfa((int) $contrat->salaire_base) }}@if ($primes->isEmpty()).@else, auquel s’ajoutent chaque mois :@endif</p>
         @if ($primes->isNotEmpty())

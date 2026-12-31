@@ -37,7 +37,8 @@ roles: secretaire
 
     ![Cadre Scolarité](../images/partie-2/2-04-4.png)
 
-11. Vérifiez le résumé à droite : la classe et les frais de l'année. Cliquez sur **Inscrire**.
+11. Si vous avez la photo de l'élève, cliquez sur **Ajouter une photo** dans la **Carte d'élève**, à droite. Choisissez un fichier ou prenez-la avec la webcam, cadrez le visage, puis cliquez sur **Garder cette photo**. La photo est facultative : elle s'ajoute aussi plus tard sur la fiche, et l'élève peut mettre la sienne depuis son espace.
+12. Vérifiez le résumé à droite : la classe et les frais de l'année. Cliquez sur **Inscrire**.
 
     ![Résumé et bouton Inscrire](../images/partie-2/2-04-5.png)
 

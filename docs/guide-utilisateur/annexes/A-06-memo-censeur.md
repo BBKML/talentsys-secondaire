@@ -5,7 +5,7 @@ roles: censeur
 
 # A-06 Mémo du censeur
 
-**Votre menu :** Accueil · Suivi des notes · Conseils de classe · Classes · Emplois du temps · Cahiers de textes · Résultats.
+**Votre menu :** Accueil · Notes des classes · Conseils de classe · Classes · Emplois du temps · Cahiers de textes · Résultats.
 
 ## Avant la rentrée
 

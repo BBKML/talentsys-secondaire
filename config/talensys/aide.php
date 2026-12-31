@@ -12,7 +12,7 @@ return [
         'guide' => 'secretaire.md',
         'etapes' => [
             'Recherchez d’abord l’élève : il était peut-être déjà inscrit l’an passé.',
-            'Nouvel élève : saisissez son identité, puis un parent ou tuteur (téléphone obligatoire).',
+            'Nouvel élève : saisissez son identité, puis un parent ou tuteur (téléphone obligatoire). La photo est facultative.',
             'Choisissez la classe ; le numéro d’inscription et le matricule sont donnés automatiquement.',
             'Vérifiez le récapitulatif et les frais, puis cliquez sur « Inscrire ».',
             'L’élève apparaît aussitôt à la caisse pour le paiement des frais.',
@@ -37,7 +37,7 @@ return [
             'Saisissez les notes ; « absent » ou « dispensé » si l’élève n’a pas composé.',
             'Sur téléphone, les boutons « Abs. » et « Disp. » font la même chose ; un second appui annule.',
             'Sans connexion : « Modèle Excel », remplissez la colonne « Note », puis « Vérifier le fichier ».',
-            'Après le verrouillage de la période par le censeur, une note ne se corrige plus que par lui.',
+            'Notes complètes : « Déposer les notes ». Vous ne pouvez plus les modifier ; seul le censeur les rouvre.',
         ],
     ],
     'appel' => [

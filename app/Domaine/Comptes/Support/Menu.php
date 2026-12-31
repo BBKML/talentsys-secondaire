@@ -3,7 +3,11 @@
 namespace App\Domaine\Comptes\Support;
 
 use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Comptes\Services\Comptes;
 use App\Domaine\Comptes\Services\RolesEtPermissions;
+use App\Domaine\Evaluations\Modeles\ConseilClasse;
+use App\Domaine\Pedagogie\Modeles\Classe;
+use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Services\Modules;
 use Illuminate\Support\Facades\Route;
 
@@ -27,12 +31,14 @@ final class Menu
      */
     public const SECTIONS = [
         'pilotage' => null,
-        'eleves' => 'Élèves et familles',
-        'enseignement' => 'Enseignement',
+        'eleves' => 'Élèves',
+        'personnel' => 'Enseignants et personnel',
+        'classes' => 'Classes et cours',
+        'notes' => 'Notes et conseils',
         'vie-scolaire' => 'Vie scolaire',
-        'etablissement' => 'Vie de l’établissement',
+        'communication' => 'Communication',
         'finances' => 'Finances',
-        'gestion' => 'Gestion',
+        'materiel' => 'Matériel',
         'administration' => 'Administration',
     ];
 
@@ -64,7 +70,8 @@ final class Menu
         foreach (self::SECTIONS as $cle => $titre) {
             $dans = array_values(array_filter($entrees, fn (array $entree) => ($entree['section'] ?? 'pilotage') === $cle));
             if ($dans !== []) {
-                $groupes[] = ['titre' => $titre, 'entrees' => $dans];
+                // Sous le titre de sa rubrique, un écran peut porter un nom plus court (« Vie scolaire » › « Absences »).
+                $groupes[] = ['titre' => $titre, 'entrees' => array_map(fn (array $entree) => ['libelle' => $entree['libelle_rubrique'] ?? $entree['libelle']] + $entree, $dans)];
             }
         }
 
@@ -84,11 +91,15 @@ final class Menu
             return null;
         }
         $retenue = null;
+        $precision = 0;
         foreach ($entrees as $entree) {
-            $route = $entree['route'];
-            $convient = $routeCourante === $route || str_starts_with($routeCourante, $route.'.');
-            if ($convient && strlen($route) > strlen($retenue ?? '')) {
-                $retenue = $route;
+            // « couvre » : autre écran de la même entrée, ouvert par un onglet (« Notes des classes »).
+            foreach (array_filter([$entree['route'], $entree['couvre'] ?? null]) as $route) {
+                $convient = $routeCourante === $route || str_starts_with($routeCourante, $route.'.');
+                if ($convient && strlen($route) > $precision) {
+                    $retenue = $entree['route'];
+                    $precision = strlen($route);
+                }
             }
         }
 
@@ -138,6 +149,14 @@ final class Menu
             // Un rôle personnalisé n'a pas de menu fixé : 7 entrées au plus (UX-04), le reste dans « Aussi ».
             $personnalise = $utilisateur->attributions()->flatten()->contains(fn (string $role) => app(RolesEtPermissions::class)->estPersonnalise($role));
 
+            if ($personnalise) {
+                // Les onglets d'un écran déjà proposé ne se répètent pas ; les écrans ouverts à tous
+                // (forum, bibliothèque) passent après les écrans de travail du rôle.
+                $permises = self::sansOnglets($permises, $permises);
+                $ouverts = array_filter($permises, fn (array $entree) => $entree['permission'] === null && $entree['cle'] !== 'accueil');
+                $permises = array_diff_key($permises, $ouverts) + $ouverts;
+            }
+
             return $personnalise
                 ? [array_values(array_slice($permises, 0, self::MAXIMUM)), array_values(array_slice($permises, self::MAXIMUM))]
                 : [array_values($permises), []];
@@ -150,7 +169,44 @@ final class Menu
             }
         }
 
-        return [$principales, array_values(array_diff_key($permises, array_flip($ordre)))];
+        $autres = array_diff_key($permises, array_flip($ordre));
+
+        return [$principales, array_values(self::sansOnglets($autres, array_column($principales, null, 'cle')))];
+    }
+
+    /**
+     * Onglets à montrer en haut d'un écran (demande du client du 30/12/2026) : une page qui a sa propre ligne
+     * dans le menu du compte n'y est pas répétée. Restent la première page du groupe et celles qui n'ont pas de
+     * ligne (« Inscriptions », « Import Excel ») ; un menu court (secrétariat) garde donc tous ses onglets.
+     *
+     * @template T of array{route: string}
+     *
+     * @param  array<array-key, T>  $onglets
+     * @return list<T>
+     */
+    public static function onglets(User $utilisateur, array $onglets, ?string $actif): array
+    {
+        $auMenu = array_column(array_merge(...self::repartir($utilisateur)), 'route');
+        $onglets = array_values($onglets);
+        $premier = $onglets[0]['route'] ?? null;
+        $repete = fn (string $route) => $route !== $premier && in_array($route, $auMenu, true);
+        if ($actif !== null && $repete($actif)) {
+            return [];
+        }
+
+        return array_values(array_filter($onglets, fn (array $onglet) => ! $repete($onglet['route'])));
+    }
+
+    /**
+     * Retire les écrans déjà ouverts par un onglet d'une entrée présente (« dans »).
+     *
+     * @param  array<string, array<string, mixed>>  $entrees
+     * @param  array<string, array<string, mixed>>  $presentes
+     * @return array<string, array<string, mixed>>
+     */
+    private static function sansOnglets(array $entrees, array $presentes): array
+    {
+        return array_filter($entrees, fn (array $entree) => ! isset($entree['dans'], $presentes[$entree['dans']]));
     }
 
     /**
@@ -165,7 +221,32 @@ final class Menu
         return Route::has($entree['route'])
             && ($entree['permission'] === null || $utilisateur->can($entree['permission']))
             && (! ($entree['personnel'] ?? false) || $utilisateur->personnel_id !== null)
+            && self::concerne($entree, $utilisateur)
             && app(Modules::class)->moduleInactifDeRoute($entree['route']) === null;
+    }
+
+    /**
+     * « Ma classe » et « Mes conseils » (28/12/2026) : le super administrateur a tous les droits, mais ces
+     * écrans ne lui sont proposés que s'il est professeur principal ou membre d'un conseil de l'année.
+     * Il fait le même travail depuis « Conseils de classe ». Les autres rôles ne changent pas.
+     *
+     * @param  array<string, mixed>  $entree
+     */
+    private static function concerne(array $entree, User $utilisateur): bool
+    {
+        $lien = $entree['concerne'] ?? null;
+        if ($lien === null || ! app(Comptes::class)->estSuperAdministrateur($utilisateur)) {
+            return true;
+        }
+        if ($utilisateur->personnel_id === null) {
+            return false;
+        }
+        $annee = AnneeScolaire::active()?->id;
+
+        return $lien === 'professeur-principal'
+            ? Classe::query()->where('annee_scolaire_id', $annee)->where('archivee', false)->where('professeur_principal_id', $utilisateur->personnel_id)->exists()
+            : ConseilClasse::query()->whereHas('periode', fn ($q) => $q->where('annee_scolaire_id', $annee))
+                ->whereHas('membres', fn ($q) => $q->where('personnel_id', $utilisateur->personnel_id))->exists();
     }
 
     /**

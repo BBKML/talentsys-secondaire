@@ -51,6 +51,9 @@ final class Notes
                 throw new RegleMetierException('Indiquez le motif de la correction : il est inscrit au journal (RG-EVA-02).');
             }
             $correction = true;
+        } else {
+            // Notes déposées (28/12/2026) : qui note comme l'enseignant attend la réouverture par le censeur.
+            $this->evaluations->exigerNonDeposee($evaluation);
         }
         if (! $this->evaluations->eleves($evaluation)->contains('id', $inscription->id)) {
             throw new RegleMetierException('Cet élève n’est pas concerné par cette évaluation.');
@@ -88,7 +91,7 @@ final class Notes
             $note ??= new Note(['evaluation_id' => $evaluation->id, 'inscription_id' => $inscription->id]);
             $note->fill([
                 'etat' => $etat, 'valeur' => $valeur, 'saisie_par' => $auteur->id, 'saisie_le' => now(),
-                'modifiee_apres_fin' => $note->modifiee_apres_fin || ($note->exists && $evaluation->etat === EtatEvaluation::Terminee),
+                'modifiee_apres_fin' => $note->modifiee_apres_fin || ($note->exists && $evaluation->etat !== EtatEvaluation::EnSaisie),
             ])->save();
             if ($noteId !== null) {
                 $this->historique->enregistrer($evaluation, $inscription, $noteId, $ancienEtat, $ancienneValeur, $etat, $valeur, $auteur, $source, $motif);

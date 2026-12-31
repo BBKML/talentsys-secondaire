@@ -23,7 +23,7 @@
         $avecCopie = $questions->contains(fn ($q) => $q->type === 'copie');
         $iconesNatures = ['interrogation' => 'horloge', 'devoir' => 'document'];
     @endphp
-    <div class="flex flex-col gap-2">
+    <div class="entete-portail flex flex-col gap-2">
         <a href="{{ route('portail.enfant', ['eleve' => $eleve->id, 'rubrique' => 'en-ligne', 'matiere' => $exercice->matiere_id]) }}" class="inline-flex min-h-10 w-fit items-center gap-1.5 text-courant font-medium text-encre-700 no-underline hover:underline">
             <x-ui.icone nom="chevron-gauche" taille="size-4" />{{ $exercice->matiere->libelle }}
         </a>

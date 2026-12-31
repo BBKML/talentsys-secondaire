@@ -27,7 +27,7 @@ final class SuiviSaisie
     ) {}
 
     /**
-     * @return list<array{classe: Classe, verrouillee: bool, cellules: list<array{matiere: Matiere, enseignant: ?string, evaluations: int, terminees: int, attendues: int, saisies: int, taux: ?int}>}>
+     * @return list<array{classe: Classe, verrouillee: bool, cellules: list<array{matiere: Matiere, enseignant: ?string, evaluations: int, terminees: int, deposees: int, attendues: int, saisies: int, taux: ?int}>}>
      */
     public function tableau(Periode $periode, ?int $niveauId = null): array
     {
@@ -64,7 +64,8 @@ final class SuiviSaisie
                         'matiere' => $p->matiere,
                         'enseignant' => ($affectations[$classe->id.'|'.$p->matiere_id] ?? null)?->personnel?->nomComplet(),
                         'evaluations' => $liste->count(),
-                        'terminees' => $liste->where('etat', EtatEvaluation::Terminee)->count(),
+                        'terminees' => $liste->whereIn('etat', EtatEvaluation::publiees())->count(),
+                        'deposees' => $liste->where('etat', EtatEvaluation::Deposee)->count(),
                         'attendues' => $attendues,
                         'saisies' => $saisies,
                         'taux' => $attendues > 0 ? (int) min(100, round($saisies * 100 / $attendues)) : null,

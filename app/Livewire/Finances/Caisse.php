@@ -3,6 +3,7 @@
 namespace App\Livewire\Finances;
 
 use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Eleves\Enums\EtatInscription;
 use App\Domaine\Eleves\Modeles\Eleve;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Eleves\Services\RechercheEleves;
@@ -74,25 +75,31 @@ class Caisse extends Component
 
     public string $motifAnnulation = '';
 
-    public function mount(): void
+    public function mount(SessionsCaisse $sessions, Encaissements $encaissements): void
     {
         $this->authorize('caisse.gerer');
         $this->authorize('encaissements.creer');
         $this->cleIdempotence = (string) Str::uuid();
         // S3-05 : tuile « Clôturer la caisse du jour » de l'accueil.
         $this->clotureOuverte = request()->boolean('cloturer');
+        // « Encaisser » de la page Paiements des élèves (31/12/2026) : l'élève est déjà choisi ; caisse fermée, il attend
+        // dans la recherche, affichée dès l'ouverture.
+        if (($id = request()->integer('inscription')) > 0) {
+            $this->recherche = $this->inscriptionChoisie($id)->eleve->matricule;
+            if ($sessions->ouvertePour($this->auteur()) !== null) {
+                $this->selectionner($id, $encaissements);
+            }
+        }
     }
 
     public function selectionner(int $inscriptionId, Encaissements $encaissements): void
     {
-        $inscription = $this->inscriptionActive($inscriptionId);
+        $inscription = $this->inscriptionChoisie($inscriptionId);
         $this->inscriptionId = $inscription->id;
         $this->cleIdempotence = (string) Str::uuid();
         $this->recuCree = null;
         $this->repartitionAutomatique();
-        $this->montant = (string) $encaissements->echeancesDisponibles($inscription)
-            ->filter(fn ($echeance) => $echeance->estEchue())
-            ->sum(fn ($echeance) => $echeance->reste());
+        $this->montant = $this->montantEchu($encaissements, $inscription);
 
         $mode = ModePaiement::query()->actifs()->firstWhere('est_especes', true);
         $this->modePaiementId = (string) ($mode->id ?? '');
@@ -119,7 +126,7 @@ class Caisse extends Component
         }
     }
 
-    public function encaisser(Encaissements $encaissements, ComptesEleves $comptes): void
+    public function encaisser(Encaissements $encaissements): void
     {
         $this->authorize('encaissements.creer');
         if ($this->inscriptionId === null) {
@@ -143,7 +150,7 @@ class Caisse extends Component
 
         try {
             $recu = $encaissements->encaisser(
-                $this->inscriptionActive($this->inscriptionId),
+                $this->inscriptionChoisie($this->inscriptionId),
                 ModePaiement::query()->actifs()->findOrFail((int) $this->modePaiementId),
                 $montant,
                 $this->cleIdempotence,
@@ -168,15 +175,15 @@ class Caisse extends Component
         $this->reference = '';
         $this->banque = '';
         $this->dateValeur = '';
-        $this->montant = (string) $comptes->situation($this->inscriptionActive($this->inscriptionId))['echu'];
-        $this->dispatch('notifier', message: "Encaissement enregistré — reçu {$recu->numero_recu}.");
+        $this->montant = $this->montantEchu($encaissements, $this->inscriptionChoisie($this->inscriptionId));
+        $this->dispatch('notifier', message: "Paiement enregistré, reçu {$recu->numero_recu}.");
     }
 
     /** D10 : le caissier reprend la répartition proposée et la modifie avant de valider. */
     public function modifierRepartition(Encaissements $encaissements): void
     {
         $this->authorize('encaissements.creer');
-        $inscription = $this->inscriptionId !== null ? $this->inscriptionActive($this->inscriptionId) : null;
+        $inscription = $this->inscriptionId !== null ? $this->inscriptionChoisie($this->inscriptionId) : null;
         if ($inscription === null) {
             return;
         }
@@ -244,7 +251,7 @@ class Caisse extends Component
 
         $this->especesComptees = '';
         $this->commentaireEcart = '';
-        $this->dispatch('notifier', message: 'Caisse clôturée.');
+        $this->dispatch('notifier', message: 'Caisse fermée.');
     }
 
     public function ouvrirCloture(): void
@@ -273,13 +280,16 @@ class Caisse extends Component
         $utilisateur = $this->auteur();
         $session = $sessions->ouvertePour($utilisateur);
         $annee = AnneeScolaire::active();
-        $resultats = $this->resultats($rechercheEleves, $annee)->map(fn (array $trouve) => $trouve + [
-            'sansFrais' => ! $trouve['inscription']->obligations()->exists(),
-            'echu' => $encaissements->echeancesDisponibles($trouve['inscription'])
-                ->filter(fn ($echeance) => $echeance->estEchue())
-                ->sum(fn ($echeance) => $echeance->reste()),
-        ]);
-        $inscription = $this->inscriptionId !== null ? $this->inscriptionActive($this->inscriptionId) : null;
+        $resultats = $this->resultats($rechercheEleves, $encaissements, $annee)->map(function (array $trouve) use ($encaissements) {
+            $dues = $encaissements->echeancesDisponibles($trouve['inscription']);
+
+            return $trouve + [
+                'sansFrais' => ! $trouve['ancien'] && ! $trouve['inscription']->obligations()->exists(),
+                'reste' => (int) $dues->sum(fn ($echeance) => $echeance->reste()),
+                'echu' => (int) $dues->filter(fn ($echeance) => $echeance->estEchue())->sum(fn ($echeance) => $echeance->reste()),
+            ];
+        });
+        $inscription = $this->inscriptionId !== null ? $this->inscriptionChoisie($this->inscriptionId) : null;
         $echeances = $inscription ? $encaissements->echeancesDisponibles($inscription) : collect();
         $situation = $inscription ? $comptes->situation($inscription) : null;
         $idsEspeces = ModePaiement::query()->where('est_especes', true)->pluck('id');
@@ -307,6 +317,7 @@ class Caisse extends Component
             'annee' => $annee,
             'resultats' => $resultats,
             'inscription' => $inscription,
+            'ancien' => $inscription !== null && ($inscription->etat !== EtatInscription::Active || ($annee !== null && $inscription->anneeScolaire->date_debut->lt($annee->date_debut))),
             'echeances' => $echeances,
             'situation' => $situation,
             'modes' => ModePaiement::query()->actifs()->get(),
@@ -325,8 +336,8 @@ class Caisse extends Component
         ]);
     }
 
-    /** @return SupportCollection<int, array{inscription: Inscription, suggestion: bool}> */
-    private function resultats(RechercheEleves $rechercheEleves, ?AnneeScolaire $annee): SupportCollection
+    /** @return SupportCollection<int, array{inscription: Inscription, suggestion: bool, ancien: bool}> */
+    private function resultats(RechercheEleves $rechercheEleves, Encaissements $encaissements, ?AnneeScolaire $annee): SupportCollection
     {
         if ($annee === null || mb_strlen(trim($this->recherche)) < 2) {
             return collect();
@@ -341,8 +352,11 @@ class Caisse extends Component
             ->with(['eleve', 'classe'])
             ->orderBy('classe_id')->get();
 
-        $exactes = $trouvees->map(fn (Inscription $inscription) => ['inscription' => $inscription, 'suggestion' => false])->toBase();
-        if ($trouvees->count() >= RechercheEleves::SEUIL_SUGGESTIONS) {
+        $exactes = $trouvees->map(fn (Inscription $inscription) => ['inscription' => $inscription, 'suggestion' => false, 'ancien' => false])->toBase()
+            // Partis ou non réinscrits qui doivent encore de l'argent : ils peuvent venir payer (31/12/2026).
+            ->concat($encaissements->anciensDebiteurs($eleves->all(), $annee)
+                ->map(fn (Inscription $inscription) => ['inscription' => $inscription, 'suggestion' => false, 'ancien' => true])->toBase());
+        if ($exactes->count() >= RechercheEleves::SEUIL_SUGGESTIONS) {
             return $exactes;
         }
 
@@ -358,12 +372,23 @@ class Caisse extends Component
             ->with(['eleve', 'classe'])->get()
             ->sortBy(fn (Inscription $inscription) => array_search($inscription->eleve_id, $proches, true));
 
-        return $exactes->concat($suggestions->map(fn (Inscription $inscription) => ['inscription' => $inscription, 'suggestion' => true]))->values();
+        return $exactes->concat($suggestions->map(fn (Inscription $inscription) => ['inscription' => $inscription, 'suggestion' => true, 'ancien' => false]))->values();
     }
 
-    private function inscriptionActive(int $id): Inscription
+    /** L'inscription de l'année ou, pour un élève parti ou non réinscrit, sa dernière (31/12/2026). */
+    private function inscriptionChoisie(int $id): Inscription
     {
-        return Inscription::query()->actives()->with(['eleve', 'classe', 'anneeScolaire'])->findOrFail($id);
+        return app(Encaissements::class)->inscriptionAEncaisser(
+            Inscription::query()->with(['eleve', 'classe', 'anneeScolaire'])->findOrFail($id),
+        );
+    }
+
+    /** Montant proposé : tout ce qui est échu, dettes des années passées comprises. */
+    private function montantEchu(Encaissements $encaissements, Inscription $inscription): string
+    {
+        return (string) $encaissements->echeancesDisponibles($inscription)
+            ->filter(fn ($echeance) => $echeance->estEchue())
+            ->sum(fn ($echeance) => $echeance->reste());
     }
 
     private function sessionOuverte(): SessionCaisse

@@ -40,7 +40,6 @@
                             <tr>
                                 <th>Classe</th><th class="text-right">Classés</th><th class="text-right">Moyenne</th><th class="text-right">Plus forte</th><th class="text-right">Plus faible</th><th class="text-right">Moyenne ≥ 10</th>
                                 @foreach (array_keys($classes[0]['tranches']) as $tranche)<th class="text-right text-sm">{{ $tranche }}</th>@endforeach
-                                @if ($annuel)<th class="w-px"></th>@endif
                             </tr>
                         </thead>
                         <tbody>
@@ -53,9 +52,6 @@
                                     <td class="text-right tabular-nums">{{ str_replace('.', ',', (string) $ligne['plus_faible']) }}</td>
                                     <td class="text-right tabular-nums">{{ \App\Domaine\Socle\Support\Nombre::pourcentage($ligne['taux']) }}</td>
                                     @foreach ($ligne['tranches'] as $nombre)<td class="text-right tabular-nums">{{ $nombre }}</td>@endforeach
-                                    @if ($annuel)
-                                        <td>@if ($ligne['conseil'])<x-ui.bouton variante="discret" class="h-8 px-2.5" :href="route('resultats.recapitulatif', $ligne['conseil'])" target="_blank">Récapitulatif</x-ui.bouton>@endif</td>
-                                    @endif
                                 </tr>
                             @endforeach
                         </tbody>
@@ -104,6 +100,39 @@
                     </div>
                 </x-ui.panneau>
             @endif
+        @endif
+
+        @if ($pvNotes !== [])
+            <x-ui.panneau titre="PV de notes par classe">
+                <p class="px-5 pb-3 text-courant text-texte-2">{{ $annuel ? 'Toute la classe sur un tableau : moyenne de chaque période, moyenne annuelle, rang et décision.' : 'Toute la classe sur un tableau : la moyenne de chaque élève dans chaque matière, son total, sa moyenne et son rang.' }}</p>
+                <div class="overflow-x-auto">
+                    <table class="tableau">
+                        <thead><tr><th>Classe</th><th>État</th><th class="w-px"></th></tr></thead>
+                        <tbody>
+                            @foreach ($pvNotes as $ligne)
+                                <tr wire:key="pv-{{ $ligne['id'] }}">
+                                    <td class="font-medium">{{ $ligne['nom'] }}</td>
+                                    <td>
+                                        @if ($ligne['definitif'])
+                                            <x-ui.etiquette ton="succes">Définitif</x-ui.etiquette>
+                                        @elseif ($annuel)
+                                            <span class="text-sm text-texte-2">Après le conseil de fin d’année</span>
+                                        @else
+                                            <x-ui.etiquette ton="attention">Provisoire</x-ui.etiquette>
+                                        @endif
+                                    </td>
+                                    <td class="whitespace-nowrap text-right">
+                                        @if ($ligne['definitif'] || ! $annuel)
+                                            <x-ui.bouton variante="discret" class="h-8 px-2.5" :href="route('resultats.pv.pdf', [$ligne['id'], $parametresPdf['periode']])" target="_blank" aria-label="PV de notes de la {{ $ligne['nom'] }}, PDF">PDF</x-ui.bouton>
+                                            <x-ui.bouton variante="discret" class="h-8 px-2.5" :href="route('resultats.pv.excel', [$ligne['id'], $parametresPdf['periode']])" aria-label="PV de notes de la {{ $ligne['nom'] }}, Excel">Excel</x-ui.bouton>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </x-ui.panneau>
         @endif
     @endif
 </div>

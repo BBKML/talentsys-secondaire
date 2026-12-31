@@ -38,16 +38,16 @@
     @else
         <div class="grid grid-cols-4 gap-4 max-lg:grid-cols-2 max-sm:grid-cols-1">
             @foreach ($tuiles as [$libelle, $valeur, $detail, $teinte, $icone, $jauge])
-                <div class="flex flex-col gap-1 rounded-panneau px-5 py-4 shadow-pose transition-transform duration-200 hover:-translate-y-0.5 {{ CodeCouleur::fond($teinte) }}">
+                <div class="flex flex-col gap-1 rounded-panneau px-5 py-4 shadow-pose transition-transform duration-200 hover:-translate-y-0.5 {{ CodeCouleur::plein($teinte) }}">
                     <span class="flex items-start justify-between gap-3">
-                        <span class="text-sm font-medium text-texte-2">{{ $libelle }}</span>
-                        <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/80 {{ CodeCouleur::encre($teinte) }}"><x-ui.icone :nom="$icone" /></span>
+                        <span class="text-courant font-semibold">{{ $libelle }}</span>
+                        <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/20"><x-ui.icone :nom="$icone" /></span>
                     </span>
-                    <span class="text-chiffre leading-8 font-semibold tabular-nums {{ CodeCouleur::encre($teinte) }}">{{ $valeur }}</span>
+                    <span class="text-chiffre leading-8 font-semibold tabular-nums">{{ $valeur }}</span>
                     @if ($jauge !== null)
-                        <x-ui.jauge :valeur="$jauge" :ton="$teinte" fond="blanc" hauteur="h-2" class="my-1" />
+                        <x-ui.jauge :valeur="$jauge" ton="blanc" fond="voile" hauteur="h-2" class="my-1" />
                     @endif
-                    <span class="text-sm text-texte-2">{{ $detail }}</span>
+                    <span class="text-sm">{{ $detail }}</span>
                 </div>
             @endforeach
         </div>

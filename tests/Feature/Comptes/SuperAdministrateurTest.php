@@ -44,11 +44,11 @@ class SuperAdministrateurTest extends FeatureTestCase
 
         // Inscriptions, documents… : tout le menu, et les écrans s'ouvrent. L'E-learning et le forum sont
         // « sur demande » (18/12/2026) : activés ici pour que tous les modules le soient.
-        app(Parametres::class)->definir(Modules::ACTIVES, ['elearning', 'forum'], $this->college->id);
+        app(Parametres::class)->definir(Modules::ACTIVES, ['elearning', 'forum', 'preinscription'], $this->college->id);
         $this->connecter($this->admin, $this->college);
         // Une entrée par écran : deux entrées vers le même écran ou du même nom n'en font qu'une ; sans
         // fiche du personnel, pas d'écran propre à une personne (son cahier de textes).
-        $menus = collect(config('talensys.menus'))->reject(fn (array $entree) => $entree['personnel'] ?? false);
+        $menus = collect(config('talensys.menus'))->reject(fn (array $entree) => ($entree['personnel'] ?? false) || isset($entree['concerne']));
         $this->assertSame(array_column($menus->unique('route')->unique('libelle')->values()->all(), 'cle'), array_column(Menu::pour($this->admin), 'cle'));
         $this->get(route('inscriptions'))->assertOk();
         $this->get(route('inscriptions.nouvelle'))->assertOk();

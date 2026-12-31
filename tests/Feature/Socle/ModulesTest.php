@@ -51,7 +51,7 @@ class ModulesTest extends ElevesTestCase
      */
     public function test_tout_est_actif_par_defaut_sauf_l_elearning_et_le_forum(): void
     {
-        $this->assertSame(['elearning', 'forum', 'jeux'], $this->modules->desactives($this->entite->id), 'Établissements existants : rien ne change, l’E-learning, le forum et les jeux attendent le choix du super administrateur.');
+        $this->assertSame(['elearning', 'forum', 'preinscription', 'jeux'], $this->modules->desactives($this->entite->id), 'Établissements existants : rien ne change, l’E-learning, le forum et les jeux attendent le choix du super administrateur.');
         $this->assertTrue($this->super->can('infirmerie.voir'));
         $this->assertFalse($this->super->can('elearning.suivre'));
         $this->assertFalse($this->super->can('forum.moderer'));
@@ -224,7 +224,7 @@ class ModulesTest extends ElevesTestCase
         // Préréglage à la création seulement.
         $pilote = app(Entites::class)->creer(['code' => 'PIL', 'nom' => 'Collège pilote', 'type' => 'college'], demarragePilote: true);
         $this->assertEqualsCanonicalizing(
-            ['discipline', 'infirmerie', 'emplois-du-temps', 'cahier-textes', 'enseignants', 'portail', 'coges', 'reunions', 'clubs', 'stock', 'paie', 'bibliotheque', 'elearning', 'forum', 'jeux'],
+            ['discipline', 'infirmerie', 'emplois-du-temps', 'cahier-textes', 'enseignants', 'portail', 'coges', 'reunions', 'clubs', 'stock', 'paie', 'bibliotheque', 'elearning', 'forum', 'preinscription', 'jeux'],
             $this->modules->desactives($pilote->id),
         );
         foreach (['eleves', 'frais', 'caisse', 'notes', 'absences'] as $module) {
@@ -232,6 +232,6 @@ class ModulesTest extends ElevesTestCase
         }
         // Sprint 2.1 : sans emploi du temps, l'appel se fait par demi-journée.
         $this->assertSame('demi_journee', app(Parametres::class)->valeur('vie_scolaire.mode_appel', $pilote->id));
-        $this->assertEqualsCanonicalizing(['coges', 'elearning', 'forum', 'jeux'], $this->modules->desactives($this->entite->id), 'L’établissement existant ne change pas.');
+        $this->assertEqualsCanonicalizing(['coges', 'elearning', 'forum', 'jeux', 'preinscription'], $this->modules->desactives($this->entite->id), 'L’établissement existant ne change pas.');
     }
 }

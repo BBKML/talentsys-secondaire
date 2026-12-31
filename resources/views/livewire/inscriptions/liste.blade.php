@@ -9,6 +9,10 @@
                     @endforeach
                 </select>
             @endif
+            @if ($annee && auth()->user()?->can('eleves.exporter'))
+                <x-ui.bouton variante="secondaire" :href="route('inscriptions.excel', $exportParametres)">Excel</x-ui.bouton>
+                <x-ui.bouton variante="secondaire" :href="route('inscriptions.pdf', $exportParametres)" target="_blank">PDF</x-ui.bouton>
+            @endif
             @if ($annee && ! $annee->estCloturee())
                 <x-ui.bouton icone="plus" :href="route('inscriptions.nouvelle', ['annee' => $annee->id])" wire:navigate>Inscrire un élève</x-ui.bouton>
             @endif

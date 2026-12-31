@@ -115,7 +115,7 @@ class Apparence extends Component
             return null;
         }
         session()->flash('succes', $this->espace === 'administration'
-            ? 'Couleur principale enregistrée : l’administration et les espaces qui la suivent l’utilisent désormais.'
+            ? 'Couleur principale enregistrée : l’administration l’utilise désormais.'
             : 'Couleur enregistrée pour « '.ServiceApparence::ESPACES[$this->espace].' ».');
 
         return $this->redirectRoute('parametres.apparence', $this->espace === 'administration' ? [] : ['espace' => $this->espace]);
@@ -127,7 +127,7 @@ class Apparence extends Component
         $apparence->definirCouleur($this->entite(), null, $this->auteur(), $this->espace);
         session()->flash('succes', $this->espace === 'administration'
             ? 'Couleur d’origine rétablie.'
-            : '« '.ServiceApparence::ESPACES[$this->espace].' » reprend la couleur principale.');
+            : '« '.ServiceApparence::ESPACES[$this->espace].' » reprend sa couleur d’origine.');
 
         return $this->redirectRoute('parametres.apparence', $this->espace === 'administration' ? [] : ['espace' => $this->espace]);
     }

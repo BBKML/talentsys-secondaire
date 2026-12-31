@@ -3,6 +3,8 @@
 @import '@fontsource/source-sans-3/latin-500.css';
 @import '@fontsource/source-sans-3/latin-600.css';
 @import '@fontsource/source-sans-3/latin-700.css';
+@import '@fontsource/lexend/latin-600.css';
+@import '@fontsource/lexend/latin-700.css';
 @import 'tailwindcss';
 
 /* Sources : détection automatique de Tailwind (resources/views, app). Pas les vues compilées : le CSS dépendrait de l'état du poste. */
@@ -43,7 +45,7 @@
 
     /* Fonds des illustrations de matière (x-ui.illustration-matiere) : décor seulement, jamais un état. */
     --color-matiere-bleu: #dfeafb;
-    --color-matiere-corail: #fde6d8;
+    --color-matiere-corail: #fff1e6;
     --color-matiere-rose: #fbe3e8;
     --color-matiere-turquoise: #d9f1f0;
     --color-matiere-vert: #e0f3e4;
@@ -53,11 +55,21 @@
        couleur par sujet (page Groupe : élèves, classes, personnel, résultats, absences, argent), décor
        seulement : jamais un état (ni « bon », ni « mauvais »), jamais selon le sexe. Contraste AA testé. */
     --color-matiere-bleu-fonce: #1d428a;
-    --color-matiere-corail-fonce: #9a3f17;
+    --color-matiere-corail-fonce: #c2410c;
+    /* Jauges seulement (jamais un texte) : le corail foncé y paraissait trop sombre (28/12/2026). */
+    --color-matiere-corail-vif: #f07a35;
     --color-matiere-rose-fonce: #9c2f45;
     --color-matiere-turquoise-fonce: #17625c;
     --color-matiere-vert-fonce: #1d6b44;
     --color-matiere-violet-fonce: #5a3aa0;
+
+    /* Teintes pleines (nouveau design du 28/12/2026) : tuiles et bandeaux de couleur, texte blanc (AA testé). */
+    --color-matiere-bleu-plein: #1f5fe0;
+    --color-matiere-corail-plein: #c9480a;
+    --color-matiere-rose-plein: #d12d68;
+    --color-matiere-turquoise-plein: #0b7c86;
+    --color-matiere-vert-plein: #0a7f52;
+    --color-matiere-violet-plein: #7040d8;
 
     /* États : toujours accompagnés d'un mot. */
     --color-succes: #1e7a4c;
@@ -80,6 +92,9 @@
     --text-chiffre--line-height: 32px;
     --text-titre: 28px;
     --text-titre--line-height: 36px;
+    /* Bandeau d'accueil seulement. */
+    --text-affiche: 36px;
+    --text-affiche--line-height: 42px;
 
     /* Trois arrondis seulement : champ (et tout ce qui est dans un bloc), bloc, fenêtre (testé). */
     --radius-champ: 6px;
@@ -118,6 +133,15 @@
             opacity: 0;
         }
     }
+}
+
+/* Titres, onglets et en-têtes de tableau : la couleur choisie dans Paramètres › Apparence, la même sur toutes les
+   pages d'un espace (demande du client du 30/12/2026, au lieu d'une teinte par sujet). Le sujet garde son dessin,
+   et les tuiles leur code couleur (App\View\CodeCouleur). */
+@theme inline {
+    --color-sujet: var(--color-encre-600);
+    --color-sujet-fond: var(--color-encre-100);
+    --color-sujet-encre: var(--color-encre-700);
 }
 
 @layer base {
@@ -339,12 +363,13 @@
 
 .menu-colore {
     border-color: transparent;
-    background-color: var(--origine-encre-700);
+    /* La couleur choisie elle-même (600), plus claire que la nuance foncée : le blanc y est toujours lisible. */
+    background-color: var(--origine-encre-600);
     /* Texte hérité (nom du compte…) : la couleur du corps de page est déjà calculée, on la repose. */
     color: #ffffff;
     --color-texte: #ffffff;
-    --color-texte-2: rgb(255 255 255 / 0.9);
-    --color-texte-3: rgb(255 255 255 / 0.8);
+    --color-texte-2: #ffffff;
+    --color-texte-3: #ffffff;
     --color-trait: rgb(255 255 255 / 0.18);
     --color-trait-doux: rgb(255 255 255 / 0.14);
     --color-discret: rgb(255 255 255 / 0.12);
@@ -378,66 +403,20 @@
 
 /*
  * Décors des espaces (demandes du 25/12/2026), un thème par espace (App\View\Decor) :
- * - l'élève, « portail d'apprentissage » : papier quadrillé d'un cahier et bande de crayons de couleur ;
- * - les parents : carnet de liaison à pois et bande de pagne tissé ;
- * - l'enseignant : copie à lignes, bande de craies et tableau noir pour le bandeau d'accueil ;
- * - l'administration : bande d'intercalaires ; son fond ne change pas (écrans de travail denses).
- * Bandeau d'accueil illustré (x-decor.bandeau) et fournitures en bas de page (x-decor.bas-de-page) :
- * dessins de public/images/decor, produits par scripts/decor-portail.py. Décor seulement : les textes
- * restent sur fond clair, sauf sur le tableau noir (texte blanc, contraste supérieur à 9:1).
+ * - l'élève : crayons de couleur ; les parents : pagne tissé ; l'enseignant : craies ; l'administration :
+ *   intercalaires de classeur. Fond de page à la couleur de l'espace depuis le 28/12/2026.
+ * Fournitures en bas de page (x-decor.bas-de-page) : scripts/decor-portail.py ; scène du bandeau d'accueil
+ * (x-decor.bandeau), motifs et vignettes : scripts/scenes-decor.mjs. Décor seulement.
  */
-@utility fond-cahier {
-    background-color: #fbfbf8;
-    background-image:
-        linear-gradient(to right, rgb(62 142 208 / 0.09) 1px, transparent 1px),
-        linear-gradient(to bottom, rgb(62 142 208 / 0.09) 1px, transparent 1px);
-    background-size: 24px 24px;
-}
-
-@utility fond-cahier-marque {
-    background-color: #fffffc;
-    background-image:
-        linear-gradient(to right, rgb(62 142 208 / 0.16) 1px, transparent 1px),
-        linear-gradient(to bottom, rgb(62 142 208 / 0.16) 1px, transparent 1px);
-    background-size: 22px 22px;
-}
-
 @utility bande-crayons {
     background-image: linear-gradient(90deg, #e5484d 0 14.3%, #f5a524 14.3% 28.6%, #f2c94c 28.6% 42.9%, #46a758 42.9% 57.1%,
         #3e8ed0 57.1% 71.4%, #8e4ec6 71.4% 85.7%, #e93d82 85.7% 100%);
-}
-
-@utility fond-famille {
-    background-color: #fdfaf4;
-    background-image: radial-gradient(rgb(201 122 64 / 0.17) 1.2px, transparent 1.7px);
-    background-size: 22px 22px;
-}
-
-@utility fond-famille-marque {
-    background-color: #fffaf2;
-    background-image: radial-gradient(rgb(201 122 64 / 0.24) 1.3px, transparent 1.8px);
-    background-size: 20px 20px;
 }
 
 /* Pagne tissé : bandes d'orange, de jaune, de vert, de brun et de bleu qui se répètent. */
 @utility bande-pagne {
     background-image: repeating-linear-gradient(90deg, #d9822b 0 22px, #f2c94c 22px 30px, #2f8f5b 30px 46px,
         #f2c94c 46px 50px, #7a3e1d 50px 58px, #3e8ed0 58px 64px);
-}
-
-@utility fond-lignes {
-    background-color: #fbfcfd;
-    background-image: linear-gradient(to bottom, rgb(62 142 208 / 0.13) 1px, transparent 1px);
-    background-size: 100% 28px;
-}
-
-/* Tableau noir : ardoise verte, traces de craie effacée, cadre et rebord en bois. */
-@utility fond-ardoise {
-    background-color: #2f4a3e;
-    background-image:
-        radial-gradient(ellipse at 22% 30%, rgb(255 255 255 / 0.07), transparent 45%),
-        radial-gradient(ellipse at 78% 70%, rgb(255 255 255 / 0.05), transparent 50%);
-    box-shadow: inset 0 0 0 7px #b98a52, inset 0 0 0 9px #8f6436, inset 0 -20px 0 0 #a07443;
 }
 
 /* Craies posées sur le rebord vert du tableau. */
@@ -457,7 +436,228 @@
         #8e4ec6 240px 298px, #ffffff 298px 300px);
 }
 
-@utility fond-bureau-marque {
-    background-color: #fbf8f2;
-    background-image: radial-gradient(ellipse at 50% 0%, rgb(255 255 255 / 0.95), transparent 70%);
+/* Fonds de page semés de dessins scolaires, un par espace (scripts/scenes-decor.mjs). */
+@utility fond-bureau {
+    background: #eaf2ff url('../images/motifs/administration.svg');
+}
+
+@utility fond-classe {
+    background: #eef8ea url('../images/motifs/enseignant.svg');
+}
+
+@utility fond-cahier {
+    background: #e2f7f8 url('../images/motifs/eleve.svg');
+}
+
+@utility fond-famille {
+    background: #fff3e6 url('../images/motifs/famille.svg');
+}
+
+/*
+ * Habillage des écrans intérieurs (nouveau design du 28/12/2026, maquette approuvée par le client) :
+ * posé sur le corps des gabarits « app » et « portail » seulement. La page d'accueil publique garde les
+ * jetons du thème : le client la veut telle quelle. Les pages de connexion ont leur dessin par espace
+ * (30/12/2026) et la police des titres, sans cet habillage.
+ */
+@utility font-espace {
+    font-family: 'Lexend', var(--font-sans);
+}
+
+.habillage {
+    --sujet: var(--color-encre-600);
+    --sujet-fond: var(--color-encre-100);
+    --sujet-encre: var(--color-encre-700);
+    --color-discret: #edf2fb;
+    --color-survol: #f5f8fe;
+    --color-trait-doux: #e6ecf7;
+    --color-trait: #d6e0f1;
+    --color-trait-fort: #a9bbdb;
+    --color-texte: #14213d;
+    --color-texte-2: #43506b;
+    --color-texte-3: #596581;
+    --radius-champ: 10px;
+    --radius-panneau: 16px;
+    --radius-fenetre: 20px;
+    --shadow-pose: 0 1px 0 rgb(20 33 61 / 0.05), 0 6px 18px rgb(20 33 61 / 0.07);
+    --origine-texte: var(--color-texte);
+    --origine-texte-2: var(--color-texte-2);
+    --origine-texte-3: var(--color-texte-3);
+    --origine-trait: var(--color-trait);
+    --origine-trait-doux: var(--color-trait-doux);
+    --origine-discret: var(--color-discret);
+
+    :is(h1, h2, h3) {
+        font-family: 'Lexend', var(--font-sans);
+    }
+
+    .tableau thead th {
+        border-bottom-color: transparent;
+        background-color: var(--sujet-fond);
+        color: var(--sujet-encre);
+    }
+
+    aside.menu-colore {
+        background-image: url('../images/motifs/menu.svg');
+    }
+
+    /* Écran ouvert, dans le menu : jaune soleil, texte foncé (12:1). */
+    aside.menu-colore a[aria-current='page'],
+    nav.menu-colore a[aria-current='page'] > span:first-child {
+        background-color: #ffd23f;
+        color: #14213d;
+        --color-encre-600: #14213d;
+    }
+
+    aside.menu-colore a[aria-current='page']::before {
+        display: none;
+    }
+
+    .menu-colore .logo-menu {
+        background-color: #ffd23f;
+        color: #14213d;
+    }
+
+    /* Pages du portail : en-tête à la couleur du sujet, avec sa vignette ; titres des blocs de la même encre. */
+    .entete-portail {
+        border-radius: var(--radius-panneau);
+        background-color: var(--sujet-fond);
+        padding: 1rem 1.25rem;
+        box-shadow: var(--shadow-pose);
+
+        h1 {
+            color: var(--sujet-encre);
+        }
+
+        @media (width >= 48rem) {
+            min-height: 7rem;
+            justify-content: center;
+            padding-right: 11rem;
+            background-image: var(--sujet-dessin);
+            background-position: right 1.25rem center;
+            background-size: 8rem auto;
+            background-repeat: no-repeat;
+        }
+
+        &.items-center,
+        &.items-start {
+            justify-content: flex-start;
+        }
+    }
+
+    &[data-espace='famille'] main section h2:not(.sr-only) {
+        color: var(--sujet-encre);
+    }
+
+    /* Grand formulaire (inscription) : champs hauts et bien marqués, comme sur la maquette. */
+    .grand-formulaire {
+        :is(input:not([type='checkbox'], [type='radio']), select).rounded-champ {
+            height: 3rem;
+            border-width: 2px;
+        }
+
+        :is(label.text-sm, legend.text-sm) {
+            font-size: var(--text-courant);
+        }
+    }
+
+    /* Onglets internes des écrans (boutons à filet bas) : même barre que x-ui.onglets. */
+    :has(> .-mb-px.border-b-2:not(.lg\:mb-0)):not(li),
+    ul:has(> li > .-mb-px.border-b-2) {
+        gap: 0.25rem;
+        margin-inline: 0;
+        border: 1px solid var(--color-trait);
+        border-radius: var(--radius-panneau);
+        background-color: #ffffff;
+        padding: 0.375rem;
+        box-shadow: var(--shadow-pose);
+    }
+
+    .-mb-px.border-b-2:not(.lg\:mb-0) {
+        margin-bottom: 0;
+        border-bottom-width: 0;
+        border-radius: var(--radius-champ);
+        padding: 0.5rem 0.875rem;
+
+        &:hover {
+            background-color: var(--sujet-fond);
+        }
+
+        &.border-encre-600 {
+            background-color: var(--sujet);
+            color: #ffffff;
+        }
+    }
+
+    /* Titre d'un bloc sur sa bande : une liste ou un tableau la touche, un autre contenu s'en écarte. */
+    .bande-titre:not(:has(+ :is(ul, ol, table, .overflow-x-auto, .divide-y))) {
+        margin-bottom: 0.75rem;
+    }
+}
+
+/* Dessin du sujet de l'écran ; ses couleurs sont celles de l'espace (« habillage »). */
+.sujet-bleu {
+    --sujet-dessin: url('../images/sujets/bleu.svg');
+}
+
+.sujet-vert {
+    --sujet-dessin: url('../images/sujets/vert.svg');
+}
+
+.sujet-turquoise {
+    --sujet-dessin: url('../images/sujets/turquoise.svg');
+}
+
+.sujet-violet {
+    --sujet-dessin: url('../images/sujets/violet.svg');
+}
+
+.sujet-rose {
+    --sujet-dessin: url('../images/sujets/rose.svg');
+}
+
+.sujet-corail {
+    --sujet-dessin: url('../images/sujets/corail.svg');
+}
+
+/* Vignette du sujet de l'écran, dans l'en-tête et les états vides : décor seulement. */
+@utility dessin-sujet {
+    background: var(--sujet-dessin) center / contain no-repeat;
+}
+
+/* Fenêtre de saisie au centre (x-ui.panneau-lateral, demande du 30/12/2026) : large quand le formulaire a
+   des champs qui se suivent, plus étroite pour un détail ou un champ seul. Hors couche : ces règles passent
+   avant les classes « flex flex-col » des formulaires. */
+@media (width >= 40rem) {
+    /* « Agrandir » (fenetre-grande) : pas de limite, tout l'écran. */
+    .fenetre-saisie:not(.fenetre-grande) {
+        max-width: 37.5rem;
+    }
+
+    .fenetre-saisie:not(.fenetre-grande):has(form.flex-col .champ-saisie + .champ-saisie) {
+        max-width: 50rem;
+    }
+
+    /* Champs et listes sur deux colonnes ; le reste (zone de texte, cases, encadré) garde toute la largeur. */
+    .fenetre-saisie form.flex-col:has(> .champ-saisie + .champ-saisie) {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+        column-gap: 1rem;
+
+        > * {
+            grid-column: 1 / -1;
+        }
+
+        > .champ-saisie {
+            grid-column: auto;
+        }
+
+        /* Dernier champ d'une suite impaire (1, 3, 5, 7) : toute la ligne, sans trou à droite. */
+        > .champ-saisie:is(:first-child, :not(.champ-saisie) + *):not(:has(+ .champ-saisie)),
+        > :is(:first-child, :not(.champ-saisie) + *).champ-saisie + .champ-saisie + .champ-saisie:not(:has(+ .champ-saisie)),
+        > :is(:first-child, :not(.champ-saisie) + *).champ-saisie + .champ-saisie + .champ-saisie + .champ-saisie + .champ-saisie:not(:has(+ .champ-saisie)),
+        > :is(:first-child, :not(.champ-saisie) + *).champ-saisie + .champ-saisie + .champ-saisie + .champ-saisie + .champ-saisie + .champ-saisie + .champ-saisie:not(:has(+ .champ-saisie)) {
+            grid-column: 1 / -1;
+        }
+    }
 }

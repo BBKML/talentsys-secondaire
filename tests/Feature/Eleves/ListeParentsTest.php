@@ -216,6 +216,32 @@ class ListeParentsTest extends ElevesTestCase
         $this->assertStringStartsWith('%PDF', (string) $pdf->getContent());
     }
 
+    /** 30/12/2026 : la liste des inscriptions s'exporte, avec les filtres de l'écran. */
+    public function test_les_inscriptions_s_exportent_en_excel_et_en_pdf(): void
+    {
+        $this->connecter($this->secretaire, $this->entite);
+        $this->get(route('inscriptions', ['classe' => $this->terminaleD->id]))->assertOk()
+            ->assertSee('/inscriptions/excel?', false)->assertSee('/inscriptions/pdf?', false)->assertSee('classe='.$this->terminaleD->id, false);
+
+        $reponse = $this->get(route('inscriptions.excel', ['classe' => $this->terminaleD->id]))->assertOk();
+        $fichier = tempnam(sys_get_temp_dir(), 'inscriptions').'.xlsx';
+        file_put_contents($fichier, $reponse->getContent());
+        $lignes = IOFactory::load($fichier)->getActiveSheet()->toArray();
+        @unlink($fichier);
+        $this->assertSame(['Matricule', 'Nom', 'Prénoms'], array_slice($lignes[0], 1, 3));
+        $this->assertCount(2, $lignes, 'En-tête et le seul élève de la classe choisie.');
+        $this->assertSame(['KOUASSI', 'Marc', 'Tle D1'], [$lignes[1][2], $lignes[1][3], $lignes[1][6]]);
+
+        $pdf = $this->get(route('inscriptions.pdf', ['incomplets' => 1]))->assertOk();
+        $this->assertStringStartsWith('%PDF', (string) $pdf->getContent());
+        $this->assertSame(2, DB::table('journal_audit')->where('action', 'export')->count());
+
+        // Le censeur exporte des listes d'élèves, mais ne voit pas les inscriptions.
+        $this->connecter($this->creerUtilisateur($this->entite, 'censeur'), $this->entite);
+        $this->get(route('inscriptions.excel'))->assertForbidden();
+        $this->get(route('inscriptions.pdf'))->assertForbidden();
+    }
+
     /** Audit B-04 : chaque export laisse au journal qui l'a fait, quand et avec quels filtres. */
     public function test_chaque_export_est_note_au_journal(): void
     {

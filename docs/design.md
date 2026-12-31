@@ -43,6 +43,23 @@ Pas de 4 px. Entre panneaux d'une page : `gap-6` (24 px). Dans un panneau : marg
 `pt-1 pb-5`, champs espacés de `gap-4` (16 px). Libellé et champ : `gap-1.5`. Lignes de tableau :
 48 px de haut environ (`.tableau td`).
 
+## Habillage des écrans intérieurs (28/12/2026)
+
+Maquette approuvée par le client : couleurs franches et fonds scolaires. La classe `habillage`, posée sur le
+corps de `layouts/app` et `layouts/portail`, redéfinit neutres, arrondis et ombres ; **la page d'accueil
+publique et les pages de connexion ne la portent pas**. La page d'accueil publique reste telle quelle (décision du
+client). Chaque page de connexion a le dessin, la phrase et la couleur de son espace (maquette approuvée le 30/12/2026 :
+`Connexion::PRESENTATIONS`, `layouts/invite`, dessins `connexion*.svg` de `scripts/scenes-decor.mjs`, testé).
+
+- **Un espace, une couleur** : administration (couleur principale), enseignant vert, parents orange, élève
+  turquoise (`Apparence::SIGNATURES`), sauf couleur choisie dans Paramètres › Apparence. Son nom est en tête du menu.
+- **Une teinte par sujet** : la classe `sujet-…` du corps (`CodeCouleur::pourRoute`, `pourPortail`) donne
+  `bg-sujet` (plein, texte blanc), `bg-sujet-fond`, `text-sujet-encre` et `dessin-sujet` (vignette).
+- **Dessins** : `node scripts/scenes-decor.mjs` (scènes, motifs, vignettes).
+- Grand formulaire : `x-decor.bandeau-formulaire`, `x-ui.barre-etapes`, `x-ui.etape` (icône, explication), classe
+  `grand-formulaire` (champs de 48 px) ; voir la nouvelle inscription.
+- Titres en Lexend ; un formulaire en étapes a une couleur par étape (`x-ui.etape`).
+
 ## Couleurs et états
 
 | Jeton | Rôle |
@@ -67,7 +84,7 @@ Pas de 4 px. Entre panneaux d'une page : `gap-6` (24 px). Dans un panneau : marg
 
 Jeu unique `x-ui.icone` : grille de 24, trait de 1,6, bouts arrondis, sans remplissage. **Une
 icône par écran du menu, une par rubrique du portail (testé)** : deux écrans différents ne
-partagent pas la même (« Rapports » en barres, « Résultats » en podium, « Suivi des notes » en
+partagent pas la même (« Rapports » en barres, « Résultats » en podium, « Notes des classes » en
 disque d'avancement, « Rapports au ministère » en édifice). `livre` est réservé au logo
 TalentSys et aux livres de la bibliothèque ; toute icône nommée dans un menu doit exister
 (testé). Une tuile de l'accueil (« Que voulez-vous faire ? ») qui reprend l'icône d'un écran du

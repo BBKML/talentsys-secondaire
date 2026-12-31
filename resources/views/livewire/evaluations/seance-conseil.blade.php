@@ -1,5 +1,5 @@
 <div class="flex flex-col gap-6">
-    <x-ui.en-tete :titre="'Séance du conseil · '.$conseil->classe->nom" :sous-titre="$conseil->periode->libelle.($conseil->date_prevue ? ' · '.$conseil->date_prevue->translatedFormat('l j F').' à '.$conseil->date_prevue->format('H\hi') : '').($conseil->lieu ? ' · '.$conseil->lieu : '')">
+    <x-ui.en-tete :titre="'Séance du conseil · '.$conseil->classe->nom" :sous-titre="$conseil->periode->libelle.($conseil->date_prevue ? ' · '.$conseil->date_prevue->translatedFormat('l j F').' '.$conseil->creneau() : '').($conseil->lieu ? ' · '.$conseil->lieu : '')">
         <x-slot:actions>
             <x-ui.etiquette :ton="$conseil->statut->ton()">{{ $conseil->statut->libelle() }}</x-ui.etiquette>
             <x-ui.bouton variante="secondaire" icone="telecharger" wire:click="telechargerFiche" chargement="telechargerFiche">Fiche Excel du conseil</x-ui.bouton>
@@ -55,7 +55,10 @@
     {{-- ── Étape 1 : ouverture ── --}}
     @if ($etape === 1)
         <div class="grid gap-6 lg:grid-cols-3">
-            <x-ui.panneau titre="Présences et émargement" class="lg:col-span-2">
+            <x-ui.panneau titre="Présences" class="lg:col-span-2">
+                @if ($peutRediger && ! $close)
+                    <p class="px-5 pb-2 text-sm text-texte-2">{{ $membres->isEmpty() ? 'Les membres habituels de la classe s’inscrivent à l’ouverture de la séance.' : 'Tout le monde est présent d’office : ne signalez que les absents.' }}</p>
+                @endif
                 <ul class="flex flex-col divide-y divide-trait px-5 pb-3">
                     @foreach ($membres as $membre)
                         <li class="flex flex-wrap items-center justify-between gap-3 py-2.5" wire:key="membre-{{ $membre->id }}">
@@ -65,10 +68,14 @@
                             </span>
                             @if ($peutRediger && ! $close)
                                 <span class="flex flex-wrap items-center gap-2">
-                                    <input type="text" wire:model="motifs.{{ $membre->id }}" placeholder="Motif d’absence (facultatif)" aria-label="Motif d’absence de {{ $membre->nom() }}"
-                                        class="h-8 w-48 rounded-champ border border-trait-fort px-2 text-sm">
-                                    <x-ui.bouton :variante="$membre->present === true ? 'principal' : 'secondaire'" class="h-8 px-2.5" wire:click="pointer({{ $membre->id }}, true)">Présent</x-ui.bouton>
-                                    <x-ui.bouton :variante="$membre->present === false ? 'principal' : 'secondaire'" class="h-8 px-2.5" wire:click="pointer({{ $membre->id }}, false)">Absent</x-ui.bouton>
+                                    @if ($membre->present === false)
+                                        <x-ui.etiquette ton="attention">Absent</x-ui.etiquette>
+                                        <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="pointer({{ $membre->id }}, true)">Remettre présent</x-ui.bouton>
+                                    @else
+                                        <input type="text" wire:model="motifs.{{ $membre->id }}" placeholder="Motif d’absence (facultatif)" aria-label="Motif d’absence de {{ $membre->nom() }}"
+                                            class="h-8 w-48 rounded-champ border border-trait-fort px-2 text-sm">
+                                        <x-ui.bouton variante="secondaire" class="h-8 px-2.5" wire:click="pointer({{ $membre->id }}, false)">Marquer absent</x-ui.bouton>
+                                    @endif
                                 </span>
                             @else
                                 <x-ui.etiquette :ton="$membre->present === true ? 'succes' : ($membre->present === false ? 'attention' : 'neutre')">{{ $membre->present === true ? 'Présent' : ($membre->present === false ? 'Absent' : 'Non pointé') }}</x-ui.etiquette>
@@ -83,7 +90,7 @@
                     <div class="border-t border-trait px-5 py-4">
                         <x-ui.confirmation titre="Ouvrir la séance ?" confirmer="Ouvrir la séance" action="ouvrir">
                             <x-slot:declencheur><x-ui.bouton>Ouvrir la séance</x-ui.bouton></x-slot:declencheur>
-                            L’heure d’ouverture est notée. Il faut le président ou son adjoint, et le secrétaire de séance, présents.
+                            L’heure d’ouverture est notée. Tous les membres que vous n’avez pas marqués absents sont notés présents.
                         </x-ui.confirmation>
                     </div>
                 @elseif ($conseil->seance_ouverte_le)
@@ -134,9 +141,16 @@
         </div>
         <x-ui.panneau titre="Analyse des résultats et difficultés générales">
             <div class="flex flex-col gap-3 px-5 pb-4">
-                <textarea wire:model="textes.bilan_general" rows="5" aria-label="Analyse des résultats" @disabled(! $editable)
+                @if ($bilanManquant)<x-ui.alerte ton="attention">Ce texte est obligatoire pour soumettre le procès-verbal. Écrivez-le ou cliquez sur « Proposer un texte », relisez, puis enregistrez : vous reviendrez à la clôture.</x-ui.alerte>@endif
+                <textarea wire:model="textes.bilan_general" rows="6" aria-label="Analyse des résultats" @disabled(! $editable)
+                    @if ($bilanManquant) x-data x-init="$nextTick(() => { $el.scrollIntoView({ block: 'center' }); $el.focus({ preventScroll: true }) })" @endif
                     class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-courant disabled:bg-discret focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
-                @if ($editable)<div><x-ui.bouton variante="secondaire" wire:click="enregistrerTextes">Enregistrer</x-ui.bouton></div>@endif
+                @if ($editable)
+                    <div class="flex flex-wrap gap-3">
+                        <x-ui.bouton variante="secondaire" wire:click="proposerBilan" chargement="proposerBilan">Proposer un texte</x-ui.bouton>
+                        <x-ui.bouton wire:click="enregistrerTextes">Enregistrer</x-ui.bouton>
+                    </div>
+                @endif
             </div>
         </x-ui.panneau>
     @endif
@@ -145,7 +159,7 @@
     @if ($etape === 3 && $synthese && $enCours && $peutTenir)
         <x-ui.panneau titre="Conseil tenu sur papier">
             <form wire:submit="analyserFiche" class="flex flex-col gap-3 px-5 pb-5 sm:flex-row sm:flex-wrap sm:items-end">
-                <p class="w-full text-courant text-texte-2">Sans connexion pendant la réunion : imprimez la « Fiche Excel du conseil » (en haut), notez-y les décisions, recopiez-les dans le fichier, puis déposez-le ici. Vous verrez chaque décision avant de l’enregistrer ; les élèves concernés sont notés « examinés ». Une case vide ne change rien.</p>
+                <p class="w-full text-courant text-texte-2">Sans connexion pendant la réunion : imprimez la « Fiche Excel du conseil » (en haut), notez-y les décisions, recopiez-les dans le fichier, puis déposez-le ici. Vous verrez chaque décision avant de l’enregistrer ; les élèves concernés sont notés « examinés ». Une case vide ne change rien. Pour changer une moyenne, remplissez « Moyenne retenue » et « Motif du changement ».</p>
                 <div class="flex flex-col gap-1.5">
                     <label for="fichier-conseil" class="text-sm font-semibold">Fiche remplie (.xlsx)</label>
                     <input id="fichier-conseil" type="file" accept=".xlsx" wire:model="fichier" class="text-sm file:mr-3 file:min-h-10 file:rounded-champ file:border file:border-trait-fort file:bg-white file:px-3 file:font-medium">
@@ -159,9 +173,9 @@
         <x-ui.panneau>
             <x-slot:actions>
                 @if ($enCours && $peutTenir)
-                    <x-ui.confirmation titre="Retenir les propositions du barème ?" confirmer="Retenir pour la classe" action="retenirToutes">
-                        <x-slot:declencheur><x-ui.bouton variante="secondaire">Retenir toutes les propositions</x-ui.bouton></x-slot:declencheur>
-                        Les distinctions et sanctions de travail encore non décidées prennent la valeur proposée par le barème. L’action est notée au journal ; chaque décision reste modifiable pendant la séance.
+                    <x-ui.confirmation titre="Examiner toute la classe ?" confirmer="Examiner la classe" action="examinerClasse">
+                        <x-slot:declencheur><x-ui.bouton>Examiner toute la classe</x-ui.bouton></x-slot:declencheur>
+                        D’après sa moyenne, chaque élève reçoit son appréciation générale, sa distinction (tableau d’honneur, encouragements, félicitations) ou sa sanction de travail, et il est noté « examiné ». Ce que vous avez déjà décidé ou écrit ne change pas. Vous pourrez encore tout modifier, élève par élève, jusqu’à la clôture.
                     </x-ui.confirmation>
                 @endif
             </x-slot:actions>
@@ -174,11 +188,18 @@
                             @php($d = $decisions->get($id))
                             <tr wire:key="examen-{{ $id }}">
                                 <td><button type="button" wire:click="choisirEleve({{ $id }})" class="text-left font-medium text-encre-700 hover:underline">{{ $ligne['inscription']->eleve->nomComplet() }}</button></td>
-                                <td class="text-right tabular-nums">{{ \App\Domaine\Socle\Support\Nombre::virgule($ligne['moyenne']) }}</td>
+                                <td class="text-right tabular-nums">{{ \App\Domaine\Socle\Support\Nombre::virgule($ligne['moyenne']) }}@if ($ligne['motif_moyenne'] !== null)<span class="block text-sm text-texte-2">calculée : {{ \App\Domaine\Socle\Support\Nombre::virgule($ligne['moyenne_calculee']) }}</span>@endif</td>
                                 <td class="text-right tabular-nums">{{ $ligne['classe'] ? $ligne['rang'] : 'NC' }}</td>
-                                <td class="text-sm text-texte-2">{{ $ligne['distinction_proposee']->court() }} · {{ $ligne['sanction_travail_proposee']->court() }}</td>
                                 <td class="text-sm">
-                                    {{ $d?->distinction ? $d->distinction->court() : 'non décidée' }} · {{ $d?->sanction_travail ? $d->sanction_travail->court() : 'non décidée' }}@if ($d && $d->sanction_conduite->value !== 'aucune') · {{ $d->sanction_conduite->court() }} de conduite @endif
+                                    @if ($ligne['classe'])
+                                        @include('livewire.evaluations.partials.recompense-sanction', ['distinction' => $ligne['distinction_proposee'], 'travail' => $ligne['sanction_travail_proposee'], 'conduite' => null])
+                                    @else
+                                        <span class="text-texte-2">Non classé</span>
+                                    @endif
+                                </td>
+                                <td class="text-sm">
+                                    @include('livewire.evaluations.partials.recompense-sanction', ['distinction' => $d?->distinction, 'travail' => $d?->sanction_travail, 'conduite' => $d?->sanction_conduite])
+                                    @if ($ligne['appreciation'])<span class="mt-1 block text-texte-2">{{ $ligne['appreciation'] }}</span>@endif
                                 </td>
                                 <td>@if ($d?->examine_le)<x-ui.etiquette ton="succes">Oui</x-ui.etiquette>@else<x-ui.etiquette>Non</x-ui.etiquette>@endif</td>
                             </tr>
@@ -219,7 +240,7 @@
                         <x-ui.alerte>À examiner avant de clore : {{ implode(', ', $bilan['non_examines']) }}.</x-ui.alerte>
                     @endif
                     @if ($bilan['non_decidees'] > 0 && ! $close)
-                        <x-ui.alerte ton="info">{{ $bilan['non_decidees'] }} élève(s) sans décision explicite de distinction ou de sanction de travail : à la clôture, aucune mention ne leur sera portée. Pour suivre le barème, retenez les propositions à l’étape 3.</x-ui.alerte>
+                        <x-ui.alerte ton="info">{{ $bilan['non_decidees'] }} élève(s) sans décision explicite de distinction ou de sanction de travail : à la clôture, aucune mention ne leur sera portée. Pour suivre le barème, cliquez sur « Examiner toute la classe » à l’étape 3.</x-ui.alerte>
                     @endif
                 </div>
             </x-ui.panneau>
@@ -259,9 +280,23 @@
                 <p class="rounded-champ border border-trait px-3 py-2 text-courant"><span class="block text-sm text-texte-2">{{ $signalement->membre->nom() }} · {{ $signalement->rubrique?->libelle() }}</span>{{ $signalement->texte }}</p>
             @endforeach
 
+            @if ($l['motif_moyenne'] !== null || ($modifiable && $l['moyenne_calculee'] !== null))
+                <section aria-label="Moyenne retenue" class="flex flex-col gap-3">
+                    <h3 class="font-semibold">Moyenne retenue par le conseil</h3>
+                    <p class="text-sm text-texte-2">Moyenne calculée : {{ \App\Domaine\Socle\Support\Nombre::virgule($l['moyenne_calculee']) }}. @if ($modifiable)Pour la changer, écrivez la nouvelle moyenne et le motif. Case vide : la moyenne calculée s’applique.@endif</p>
+                    @if ($modifiable)
+                        <x-ui.champ libelle="Nouvelle moyenne sur 20" nom="moyenne" wire:model="moyenne" inputmode="decimal" :facultatif="true" />
+                        <x-ui.champ libelle="Motif du changement" nom="motifMoyenne" wire:model="motifMoyenne" maxlength="255" />
+                        <div><x-ui.bouton variante="secondaire" wire:click="enregistrerMoyenne">Enregistrer la moyenne</x-ui.bouton></div>
+                    @else
+                        <p class="text-courant">Motif : {{ $l['motif_moyenne'] }}</p>
+                    @endif
+                </section>
+            @endif
+
             <section aria-label="Décisions" class="flex flex-col gap-3">
                 <h3 class="font-semibold">Décisions du conseil</h3>
-                <p class="text-sm text-texte-2">Proposition du barème : {{ $l['distinction_proposee']->libelle() }} · {{ $l['sanction_travail_proposee']->libelle('de travail') }}.</p>
+                <p class="text-sm text-texte-2">Proposition du barème : récompense : {{ mb_strtolower($l['distinction_proposee']->libelle()) }} ; sanction de travail : {{ $l['sanction_travail_proposee']->court() }}.</p>
                 <x-ui.selecteur libelle="Distinction" nom="decision-distinction" wire:change="decider('distinction', $event.target.value)" :disabled="! $modifiable">
                     <option value="">Non décidée</option>
                     @foreach ($distinctions as $choix)<option value="{{ $choix->value }}" @selected($d?->distinction === $choix)>{{ $choix->libelle() }}</option>@endforeach

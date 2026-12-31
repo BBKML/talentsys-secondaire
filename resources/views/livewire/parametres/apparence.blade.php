@@ -41,12 +41,12 @@
                     @endforeach
                 </nav>
                 @if ($espace === 'administration')
-                    <p class="text-courant text-texte-2"><span class="font-semibold text-texte">Couleur principale</span> : boutons, menu, liens de l’administration, page de connexion générale et en-têtes des listes imprimées. L’espace enseignant et le portail des familles la suivent, sauf si vous leur donnez leur propre couleur : elle s’applique alors aussi à leur page de connexion. Le texte blanc doit rester lisible : une couleur trop claire est refusée.</p>
+                    <p class="text-courant text-texte-2"><span class="font-semibold text-texte">Couleur principale</span> : boutons, menu, liens de l’administration, page de connexion générale et en-têtes des listes imprimées. L’espace enseignant (vert), le portail des parents (orange) et celui des élèves (turquoise) ont chacun leur couleur ; si vous leur en choisissez une autre, elle s’applique aussi à leur page de connexion. Le texte blanc doit rester lisible : une couleur trop claire est refusée.</p>
                 @else
                     <p class="text-courant text-texte-2">
                         Couleur de « {{ $espaces[$espace] }} », jusque sur sa page de connexion.
                         @if ($suitPrincipale)
-                            <x-ui.etiquette ton="neutre">Suit la couleur principale</x-ui.etiquette>
+                            <x-ui.etiquette ton="neutre">Couleur d’origine de l’espace</x-ui.etiquette>
                         @else
                             <x-ui.etiquette ton="info">Couleur propre</x-ui.etiquette>
                         @endif
@@ -118,7 +118,7 @@
                     @if ($espace === 'administration')
                         <x-ui.bouton variante="discret" wire:click="retablir">Rétablir la couleur d’origine</x-ui.bouton>
                     @elseif (! $suitPrincipale)
-                        <x-ui.bouton variante="discret" wire:click="retablir">Reprendre la couleur principale</x-ui.bouton>
+                        <x-ui.bouton variante="discret" wire:click="retablir">Reprendre la couleur d’origine</x-ui.bouton>
                     @endif
                 </div>
             </form>

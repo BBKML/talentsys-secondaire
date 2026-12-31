@@ -5,8 +5,6 @@ namespace App\Livewire\Comptes;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Comptes\Services\Connexion as ServiceConnexion;
 use App\Domaine\Comptes\Services\DoubleAuthentification;
-use App\Domaine\Socle\Services\Apparence;
-use App\Domaine\Socle\Services\PageAccueil;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Layout;
@@ -22,12 +20,24 @@ class Connexion extends Component
 
     /**
      * Couleur de chaque page de connexion (demande du client du 20/12/2026, à la manière du Supérieur) : celle de
-     * l'espace dans Paramètres › Apparence ; /connexion, sans espace, prend celle de l'administration. La mise en
-     * page suit la maquette validée par le client le 20/12/2026 (layouts/invite).
+     * l'espace dans Paramètres › Apparence ; /connexion, sans espace, prend celle de l'administration.
      *
      * @var array<string, string>
      */
     public const APPARENCES = ['' => 'administration', 'administration' => 'administration', 'enseignant' => 'enseignant', 'parent' => 'portail', 'eleve' => 'eleve'];
+
+    /**
+     * Dessin (App\View\Decor), titre et phrase de chaque page (maquette approuvée par le client le 30/12/2026).
+     *
+     * @var array<string, array{string, string, string}>
+     */
+    public const PRESENTATIONS = [
+        '' => ['administration', 'Bienvenue', 'Connectez-vous pour retrouver votre espace.'],
+        'administration' => ['administration', 'Toute l’école sur un seul écran', 'Élèves, finances, emplois du temps et conseils de classe.'],
+        'enseignant' => ['enseignant', 'Votre classe vous attend', 'Appel, notes, cahier de textes et cours en ligne.'],
+        'parent' => ['famille', 'Suivez la scolarité de vos enfants', 'Notes, absences, paiements et messages de l’école.'],
+        'eleve' => ['eleve', 'Prêts à apprendre ?', 'Vos cours, vos notes et vos exercices au même endroit.'],
+    ];
 
     /** Fixé par l'adresse (/administration, /enseignant, /eleve, /parent) ; vide sur /connexion. */
     public string $espace = '';
@@ -88,23 +98,12 @@ class Connexion extends Component
         return $this->redirectIntended(route('accueil'));
     }
 
-    public function render(PageAccueil $pageAccueil, Apparence $apparence)
+    public function render()
     {
-        $devise = trim($pageAccueil->textes()['accroche']);
-        $siege = $apparence->siege();
-        $type = $siege?->type?->libelle();
-        // « Collège Les Flamboyants » n'a pas besoin de « Collège » répété dessous.
-        if ($type !== null && str_contains(mb_strtolower((string) $siege->nom), mb_strtolower($type))) {
-            $type = null;
-        }
+        [$decor, $titre, $phrase] = self::PRESENTATIONS[$this->espace];
 
         return view('livewire.comptes.connexion')->layoutData([
-            'connexion' => [
-                'apparence' => self::APPARENCES[$this->espace],
-                'photo' => $pageAccueil->photo(),
-                'type' => $type,
-                'devise' => $devise !== '' ? $devise : null,
-            ],
+            'connexion' => ['apparence' => self::APPARENCES[$this->espace], 'decor' => $decor, 'titre' => $titre, 'phrase' => $phrase],
         ]);
     }
 }

@@ -8,7 +8,7 @@
 @section('contenu')
     {{-- Cours en ligne (E-learning, demande du 17/12/2026) : texte de la leçon, puis chaque support (PDF, vidéo,
          son, image, liens : demande du 18/12/2026) avec le lecteur commun à la bibliothèque. --}}
-    <div class="flex flex-col gap-2">
+    <div class="entete-portail flex flex-col gap-2">
         <a href="{{ route('portail.enfant', ['eleve' => $eleve->id, 'rubrique' => 'en-ligne', 'matiere' => $cours->matiere_id]) }}" class="inline-flex min-h-10 w-fit items-center gap-1.5 text-courant font-medium text-encre-700 no-underline hover:underline">
             <x-ui.icone nom="chevron-gauche" taille="size-4" />{{ $cours->matiere->libelle }}
         </a>

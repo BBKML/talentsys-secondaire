@@ -7,7 +7,7 @@
     {{-- Jeux éducatifs (demande du 25/12/2026) : les jeux que l'établissement propose, rangés en deux
          familles, avec les records de l'élève cette année. Rien n'a été préparé par un enseignant : tout
          est fourni avec le logiciel. Lot 2 : les heures de jeu et les parties entre camarades. --}}
-    <div class="flex flex-col gap-1">
+    <div class="entete-portail flex flex-col gap-1">
         <h1 class="text-titre leading-8 font-semibold tracking-[-0.01em]">Jeux</h1>
         <p class="text-courant text-texte-2">Des jeux pour réviser et pour réfléchir, seul, contre l’ordinateur ou contre un camarade. Ils ne comptent pas dans vos notes : jouez autant que vous voulez et battez vos records.</p>
         @if ($horaires && $ouvert)

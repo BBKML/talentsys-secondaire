@@ -32,4 +32,4 @@ roles: enseignant
 
 ## ⚠️ Attention
 
-- Vos notes restent modifiables jusqu'au verrouillage de la période. Après, adressez-vous au censeur (fiche 4-04).
+- Vos notes restent modifiables tant que vous ne les avez pas déposées (**Déposer les notes**) et que la période n'est pas verrouillée. Après, adressez-vous au censeur (fiche 4-04).

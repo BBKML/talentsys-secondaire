@@ -7,8 +7,10 @@ use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Comptes\Services\Comptes;
 use App\Domaine\Comptes\Support\Taches;
 use App\Domaine\Comptes\Support\Telephone;
+use App\Domaine\Eleves\Enums\StatutPreinscription;
 use App\Domaine\Eleves\Modeles\DepotPiece;
 use App\Domaine\Eleves\Modeles\Inscription;
+use App\Domaine\Eleves\Modeles\Preinscription;
 use App\Domaine\Eleves\Modeles\Tuteur;
 use App\Domaine\Eleves\Services\DemandesDocuments;
 use App\Domaine\Eleves\Services\PiecesEnLigne;
@@ -28,6 +30,7 @@ use App\Domaine\Socle\Services\DemandesValidation;
 use App\Domaine\Socle\Services\DemarrageServeur;
 use App\Domaine\Socle\Services\EntiteCourante;
 use App\Domaine\Socle\Services\EtatSysteme;
+use App\Domaine\Socle\Services\Modules;
 use App\Domaine\VieEtablissement\Enums\StatutReunion;
 use App\Domaine\VieEtablissement\Modeles\Club;
 use App\Domaine\VieEtablissement\Modeles\Reunion;
@@ -69,6 +72,7 @@ class Accueil extends Component
 
         return view('livewire.accueil', [
             'utilisateur' => $utilisateur,
+            'superAdministrateur' => $superAdministrateur,
             // Décor du bandeau (25/12/2026) : tableau noir pour l'enseignant, bureau pour l'administration.
             'espace' => Coquille::espace($utilisateur->attributions()->get(app(EntiteCourante::class)->principale(), [])),
             // S3-05 : « Que voulez-vous faire ? », les tâches fréquentes du rôle.
@@ -85,6 +89,9 @@ class Accueil extends Component
             'assiduite' => $utilisateur->can('absences.voir') ? $this->assiduite() : null,
             'saisie' => $utilisateur->can('notes.suivre') ? $this->saisie() : null,
             'inscriptions' => $utilisateur->can('inscriptions.creer') ? $this->inscriptions() : null,
+            // Demandes de préinscription envoyées par les familles, pas encore traitées (module ouvert).
+            'preinscriptions' => $utilisateur->can('preinscriptions.voir') && app(Modules::class)->actif('preinscription')
+                ? Preinscription::query()->where('statut', StatutPreinscription::EnAttente)->count() : 0,
             // GES-06, GES-07 : contrats qui finissent dans 30 jours, fiches de paie à valider.
             'paie' => $utilisateur->can('contrats.voir') ? [
                 'echeances' => app(Contrats::class)->aEcheance($utilisateur)->count(),

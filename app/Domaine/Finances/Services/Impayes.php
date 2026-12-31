@@ -128,7 +128,7 @@ final class Impayes
     {
         $annee = AnneeScolaire::active() ?? throw new RegleMetierException('Aucune année scolaire active. Activez une année dans Paramètres avant de relancer.');
         $inscription = Inscription::query()->actives()->where('annee_scolaire_id', $annee->id)->with(['eleve', 'classe'])->findOrFail($inscription->id);
-        $ligne = $this->liste($inscription->classe_id)->firstWhere('inscription.id', $inscription->id)
+        $ligne = $this->liste($inscription->classe_id, eleveId: $inscription->eleve_id)->firstWhere('inscription.id', $inscription->id)
             ?? throw new RegleMetierException($inscription->eleve->nomComplet().' n’a plus de somme échue à relancer. Actualisez la liste.');
 
         return [$inscription, $ligne];
@@ -157,7 +157,7 @@ final class Impayes
      *     inscription: Inscription
      * }>
      */
-    public function liste(?int $classeId = null, string $anciennete = 'toutes', ?int $typeFraisId = null): Collection
+    public function liste(?int $classeId = null, string $anciennete = 'toutes', ?int $typeFraisId = null, ?int $eleveId = null): Collection
     {
         $cleTranche = match ($anciennete) {
             'toutes' => null,
@@ -174,6 +174,7 @@ final class Impayes
         $inscrits = fn () => Inscription::query()
             ->actives()
             ->where('annee_scolaire_id', $annee->id)
+            ->when($eleveId, fn (Builder $requete) => $requete->where('eleve_id', $eleveId))
             ->when($classeId, fn (Builder $requete) => $requete->where('classe_id', $classeId));
 
         // Calcul dans la base (une requête groupée) : charger chaque échéance échue de 2 000 élèves

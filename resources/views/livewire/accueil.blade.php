@@ -6,6 +6,10 @@
     // absent), ils ne s'affichent que sur smartphone, où la barre du bas n'en montre que quatre.
     $routesTaches = array_column($taches, 'route');
     $frequents = ['eleves', 'inscriptions', 'caisse', 'notes', 'appel', 'classes', 'conseils', 'conseils-classe', 'suivi-notes', 'vie-scolaire', 'emplois-du-temps', 'mon-emploi-du-temps', 'impayes', 'documents', 'rapports', 'utilisateurs', 'parametres'];
+    if ($superAdministrateur) {
+        // 30/12/2026 : il pilote ; les mêmes écrans que ses chiffres et ses alertes appellent, pas la caisse ni l'appel.
+        $frequents = ['rapports', 'recettes', 'contrats', 'salaires', 'utilisateurs', 'parametres'];
+    }
     $horsMenu = \App\Domaine\Comptes\Support\Menu::secondaires($utilisateur);
     $sourceAcces = $horsMenu === [] ? \App\Domaine\Comptes\Support\Menu::pour($utilisateur) : $horsMenu;
     // Plus de 7 écrans : rangés en rubriques repliées dans le menu latéral (« Aussi » long, super administrateur).
@@ -13,19 +17,21 @@
     $acces = collect($sourceAcces)
         ->reject(fn (array $entree) => $entree['cle'] === 'accueil' || in_array($entree['route'], $routesTaches, true))
         ->unique('route')
+        ->when($superAdministrateur, fn ($liste) => $liste->whereIn('cle', $frequents))
         ->sortBy(fn (array $entree) => ($rang = array_search($entree['cle'], $frequents, true)) === false ? 100 : $rang)
         ->take(8)
         ->values();
     $aTraiter = collect([
         $aValider ? ['texte' => $aValider.' demande'.($aValider > 1 ? 's' : '').' à valider (remises…)', 'lien' => route('validations'), 'action' => 'Ouvrir « À valider »'] : null,
-        $paie && $paie['echeances'] ? ['texte' => $paie['echeances'].' contrat'.($paie['echeances'] > 1 ? 's' : '').' du personnel se termine'.($paie['echeances'] > 1 ? 'nt' : '').' dans 30 jours ou moins', 'lien' => route('personnel-paie', ['onglet' => 'echeances']), 'action' => 'Ouvrir « Personnel et paie »'] : null,
-        $paie && $paie['aValider'] ? ['texte' => $paie['aValider'].' fiche'.($paie['aValider'] > 1 ? 's' : '').' de paie à valider', 'lien' => route('personnel-paie', ['onglet' => 'vacations']), 'action' => 'Ouvrir « Personnel et paie »'] : null,
+        $paie && $paie['echeances'] ? ['texte' => $paie['echeances'].' contrat'.($paie['echeances'] > 1 ? 's' : '').' du personnel se termine'.($paie['echeances'] > 1 ? 'nt' : '').' dans 30 jours ou moins', 'lien' => route('personnel-paie', ['onglet' => 'echeances']), 'action' => 'Voir les contrats'] : null,
+        $paie && $paie['aValider'] ? ['texte' => $paie['aValider'].' fiche'.($paie['aValider'] > 1 ? 's' : '').' de paie à valider', 'lien' => route('personnel-paie.salaires', ['onglet' => 'vacations']), 'action' => 'Ouvrir « Salaires »'] : null,
         $assiduite && $assiduite['non_faits'] !== [] ? ['texte' => count($assiduite['non_faits']).' appel'.(count($assiduite['non_faits']) > 1 ? 's' : '').' non fait'.(count($assiduite['non_faits']) > 1 ? 's' : '').' aujourd’hui', 'detail' => implode(' · ', array_slice($assiduite['non_faits'], 0, 4)).(count($assiduite['non_faits']) > 4 ? '…' : ''), 'lien' => route('vie-scolaire'), 'action' => 'Ouvrir « Vie scolaire »'] : null,
         $assiduite && $assiduite['en_ligne'] > 0 ? ['texte' => $assiduite['en_ligne'].' justification'.($assiduite['en_ligne'] > 1 ? 's' : '').' envoyée'.($assiduite['en_ligne'] > 1 ? 's' : '').' en ligne par les familles', 'lien' => route('vie-scolaire'), 'action' => 'Vérifier'] : null,
         $assiduite && $assiduite['en_attente'] > 0 ? ['texte' => $assiduite['en_attente'].' absence'.($assiduite['en_attente'] > 1 ? 's' : '').' à justifier (30 derniers jours)', 'lien' => route('vie-scolaire'), 'action' => 'Voir les absences'] : null,
         $bibliotheque && $bibliotheque['enRetard'] > 0 ? ['texte' => $bibliotheque['enRetard'].' livre'.($bibliotheque['enRetard'] > 1 ? 's' : '').' en retard à la bibliothèque', 'lien' => route('bibliotheque', ['onglet' => 'prets']), 'action' => 'Voir les prêts'] : null,
         $demandesDocuments && $demandesDocuments['a_traiter'] > 0 ? ['texte' => $demandesDocuments['a_traiter'].' document'.($demandesDocuments['a_traiter'] > 1 ? 's' : '').' demandé'.($demandesDocuments['a_traiter'] > 1 ? 's' : '').' par les familles', 'detail' => $demandesDocuments['en_retard'] > 0 ? 'dont '.$demandesDocuments['en_retard'].' en retard sur le délai annoncé' : null, 'lien' => route('documents', ['onglet' => 'demandes']), 'action' => 'Ouvrir les demandes'] : null,
-        $inscriptions && $inscriptions['incomplets'] > 0 ? ['texte' => $inscriptions['incomplets'].' dossier'.($inscriptions['incomplets'] > 1 ? 's' : '').' d’inscription incomplet'.($inscriptions['incomplets'] > 1 ? 's' : ''), 'lien' => route('eleves'), 'action' => 'Voir les élèves'] : null,
+        $preinscriptions > 0 ? ['texte' => $preinscriptions.' demande'.($preinscriptions > 1 ? 's' : '').' de préinscription à traiter', 'lien' => route('inscriptions.preinscriptions'), 'action' => 'Voir les demandes'] : null,
+        $inscriptions && $inscriptions['incomplets'] > 0 ? ['texte' => $inscriptions['incomplets'].' dossier'.($inscriptions['incomplets'] > 1 ? 's' : '').' d’inscription incomplet'.($inscriptions['incomplets'] > 1 ? 's' : ''), 'lien' => route('inscriptions', ['incomplets' => 1]), 'action' => 'Voir les dossiers'] : null,
         $inscriptions && $inscriptions['nonConfirmees'] > 0 ? ['texte' => $inscriptions['nonConfirmees'].' inscription'.($inscriptions['nonConfirmees'] > 1 ? 's' : '').' non confirmée'.($inscriptions['nonConfirmees'] > 1 ? 's' : '').' : frais d’inscription à payer', 'lien' => route('inscriptions', ['nonConfirmees' => 1]), 'action' => 'Voir les inscriptions'] : null,
     ])->filter()
         // Pièces envoyées en ligne : une ligne par élève (5 au plus), qui ouvre sa fiche.
@@ -77,17 +83,23 @@
         $effectif !== null ? ['libelle' => 'Élèves inscrits', 'valeur' => number_format($effectif, 0, ',', ' '), 'detail' => $inscriptions ? $inscriptions['semaine'].' cette semaine' : null, 'lien' => route('eleves'), 'teinte' => 'bleu', 'icone' => 'eleves'] : null,
         $absentsJour ? ['libelle' => 'Élèves absents aujourd’hui', 'lien' => route('vie-scolaire'), 'teinte' => 'rose', 'icone' => 'appel'] + $absentsJour : null,
         $saisie && $saisie['taux'] !== null ? ['libelle' => 'Notes saisies · '.$saisie['periode']->libelle, 'valeur' => \App\Domaine\Socle\Support\Nombre::pourcentage($saisie['taux']), 'barre' => $saisie['taux'], 'lien' => route('suivi-notes'), 'teinte' => 'violet', 'icone' => 'crayon'] : null,
-        $numerosAVerifier !== [] ? ['libelle' => 'Numéros à vérifier', 'valeur' => count($numerosAVerifier), 'detail' => 'pas de SMS automatique avant confirmation', 'lien' => null, 'ton' => 'attention', 'teinte' => 'turquoise', 'icone' => 'telephone'] : null,
-        $bibliotheque ? ['libelle' => 'Livres prêtés', 'valeur' => $bibliotheque['enCours'], 'detail' => $bibliotheque['enRetard'] ? $bibliotheque['enRetard'].' en retard' : 'aucun retard', 'lien' => route('bibliotheque', ['onglet' => 'prets']), 'ton' => $bibliotheque['enRetard'] > 0 ? 'attention' : null, 'teinte' => 'vert', 'icone' => 'bibliotheque'] : null,
+        // Déjà ligne par ligne dans « À traiter » ; le super administrateur n'a pas besoin du compte en plus.
+        $numerosAVerifier !== [] && ! $superAdministrateur ? ['libelle' => 'Numéros à vérifier', 'valeur' => count($numerosAVerifier), 'detail' => 'pas de SMS automatique avant confirmation', 'lien' => null, 'ton' => 'attention', 'teinte' => 'turquoise', 'icone' => 'telephone'] : null,
+        $bibliotheque && ! $superAdministrateur ? ['libelle' => 'Livres prêtés', 'valeur' => $bibliotheque['enCours'], 'detail' => $bibliotheque['enRetard'] ? $bibliotheque['enRetard'].' en retard' : 'aucun retard', 'lien' => route('bibliotheque', ['onglet' => 'prets']), 'ton' => $bibliotheque['enRetard'] > 0 ? 'attention' : null, 'teinte' => 'vert', 'icone' => 'bibliotheque'] : null,
         // « Recouvrement de l’année » : dans le bloc Finances seulement (il était répété ici, critique du 19/12).
     ])->filter()->values();
     $lienRapports = auth()->user()->can('rapports.finances') ? route('rapports') : null;
     $chiffresFinances = $finances ? [
         ['libelle' => 'Encaissé aujourd’hui', 'valeur' => \App\Domaine\Socle\Support\Montant::formater($finances['jour']), 'lien' => null, 'teinte' => 'corail', 'icone' => 'caisse'],
-        ['libelle' => 'Encaissé ce mois', 'valeur' => \App\Domaine\Socle\Support\Montant::formater($finances['mois']), 'lien' => null, 'teinte' => 'corail', 'icone' => 'calendrier'],
-        ['libelle' => 'Recouvrement de l’année', 'valeur' => \App\Domaine\Socle\Support\Nombre::pourcentage($finances['taux']), 'barre' => $finances['taux'] !== null ? (float) $finances['taux'] : null, 'lien' => $lienRapports, 'teinte' => 'corail', 'icone' => 'progression'],
-        ['libelle' => 'Dépenses payées ce mois', 'valeur' => \App\Domaine\Socle\Support\Montant::formater($finances['depenses']), 'lien' => null, 'teinte' => 'corail', 'icone' => 'depenses'],
+        ['libelle' => 'Encaissé ce mois', 'valeur' => \App\Domaine\Socle\Support\Montant::formater($finances['mois']), 'lien' => null, 'teinte' => 'vert', 'icone' => 'calendrier'],
+        ['libelle' => 'Recouvrement de l’année', 'valeur' => \App\Domaine\Socle\Support\Nombre::pourcentage($finances['taux']), 'barre' => $finances['taux'] !== null ? (float) $finances['taux'] : null, 'lien' => $lienRapports, 'teinte' => 'bleu', 'icone' => 'progression'],
+        // Direction : ce qui reste, recettes moins dépenses (30/12/2026) ; la caisse et la comptabilité gardent les dépenses.
+        $utilisateur->can('validations.voir') && $utilisateur->can('recettes.voir')
+            ? ['libelle' => 'Résultat du mois', 'valeur' => \App\Domaine\Socle\Support\Montant::formater($finances['resultat']), 'detail' => \App\Domaine\Socle\Support\Montant::formater($finances['recettes']).' reçus, '.\App\Domaine\Socle\Support\Montant::formater($finances['depenses']).' dépensés', 'lien' => $lienRapports ? route('rapports', ['rapport' => 'resultat']) : null, 'ton' => $finances['resultat'] < 0 ? 'attention' : null, 'teinte' => 'violet', 'icone' => $finances['resultat'] < 0 ? 'baisse' : 'hausse']
+            : ['libelle' => 'Dépenses payées ce mois', 'valeur' => \App\Domaine\Socle\Support\Montant::formater($finances['depenses']), 'lien' => null, 'teinte' => 'violet', 'icone' => 'depenses'],
     ] : [];
+    // Liste de travail du secrétariat : pas sur l'accueil du super administrateur (30/12/2026).
+    $recentes = ! $superAdministrateur && $inscriptions && $inscriptions['recentes']->isNotEmpty();
     $nombreATraiter = $aTraiter->count();
     $sousTitre = match (true) {
         $journee !== null => 'Votre journée en un coup d’œil.',
@@ -137,7 +149,7 @@
                 @foreach ($aTraiter as $element)
                     <li class="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
                         <span class="flex min-w-0 items-start gap-3">
-                            <span class="mt-2 size-2.5 shrink-0 rounded-full bg-ocre-500" aria-hidden="true"></span>
+                            <span class="flex size-11 shrink-0 items-center justify-center rounded-champ bg-ocre-100 text-ocre-700" aria-hidden="true"><x-ui.icone nom="alerte" /></span>
                             <span class="flex min-w-0 flex-col">
                                 <span class="text-courant font-semibold">{{ $element['texte'] }}</span>
                                 @if ($element['detail'] ?? null)<span class="text-sm text-texte-2">{{ $element['detail'] }}</span>@endif
@@ -158,9 +170,9 @@
                 @foreach ($taches as $tache)
                     <li>
                         <a href="{{ $tache['lien'] }}" wire:navigate
-                            class="flex min-h-28 flex-col items-center justify-center gap-2.5 rounded-panneau border border-trait bg-white px-4 py-5 text-center text-courant font-semibold text-texte shadow-pose transition-[border-color,box-shadow] duration-150 hover:border-encre-200 hover:shadow-[0_4px_14px_rgb(23_28_38/0.07)] focus-visible:ring-3 focus-visible:ring-encre-100 focus-visible:outline-none">
+                            class="flex min-h-28 flex-col items-center justify-center gap-2.5 rounded-panneau border border-transparent px-4 py-5 text-center text-courant font-semibold {{ \App\View\CodeCouleur::pastille(\App\View\CodeCouleur::pourRoute($tache['route'])) }} shadow-pose transition-[border-color,box-shadow] duration-150 hover:border-encre-200 hover:shadow-[0_4px_14px_rgb(23_28_38/0.07)] focus-visible:ring-3 focus-visible:ring-encre-100 focus-visible:outline-none">
                             {{-- Pastille à la couleur du sujet de l'écran (code couleur des tableaux de bord, 26/12/2026). --}}
-                            <span class="flex size-12 items-center justify-center rounded-full {{ \App\View\CodeCouleur::pastille(\App\View\CodeCouleur::pourRoute($tache['route'])) }}"><x-ui.icone :nom="$tache['icone']" taille="size-6" /></span>
+                            <span class="flex size-12 items-center justify-center rounded-full {{ \App\View\CodeCouleur::plein(\App\View\CodeCouleur::pourRoute($tache['route'])) }}"><x-ui.icone :nom="$tache['icone']" taille="size-6" /></span>
                             {{ $tache['libelle'] }}
                         </a>
                     </li>
@@ -169,24 +181,10 @@
         </section>
     @endif
 
-    {{-- Accès rapides en haut de l'accueil, avant la journée de l'enseignant et les chiffres du jour (demande du client). --}}
-    @if ($acces->isNotEmpty())
-        <section aria-labelledby="titre-acces" @class(['flex flex-col gap-3', 'md:hidden' => $accesTelephoneSeul])>
-            <h2 id="titre-acces" class="text-intertitre font-semibold">Accès rapides</h2>
-            <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                @foreach ($acces as $entree)
-                    <li>
-                        <a href="{{ route($entree['route']) }}" wire:navigate
-                            class="group flex h-full items-center gap-3 rounded-panneau border border-trait bg-white px-4 py-3.5 shadow-pose transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-px hover:border-encre-200 hover:shadow-[0_4px_14px_rgb(23_28_38/0.07)]">
-                            <span class="flex size-10 shrink-0 items-center justify-center rounded-champ transition-colors group-hover:bg-encre-600 group-hover:text-white {{ \App\View\CodeCouleur::pastille(\App\View\CodeCouleur::pourRoute($entree['route'])) }}">
-                                <x-ui.icone :nom="$entree['icone']" />
-                            </span>
-                            <span class="min-w-0 text-courant leading-5 font-semibold text-texte">{{ $entree['libelle'] }}</span>
-                        </a>
-                    </li>
-                @endforeach
-            </ul>
-        </section>
+    {{-- Accès rapides : sous les tâches du rôle (demande du client). Sans tâches (super administrateur,
+         comptable…), ils suivent les chiffres : d'abord ce qui se passe, puis où aller (30/12/2026). --}}
+    @if ($taches !== [] || $journee)
+        @include('livewire.partiels.acces-rapides')
     @endif
 
     {{-- Espace Enseignant : la journée d'abord (séances et appels), puis les notes encore en saisie. --}}
@@ -296,9 +294,13 @@
         </section>
     @endif
 
+    @if ($taches === [] && ! $journee)
+        @include('livewire.partiels.acces-rapides')
+    @endif
+
     {{-- Censeur : les classes les moins avancées dans la saisie ; secrétariat : les dernières inscriptions. --}}
-    @if (($saisie && $saisie['classes']->isNotEmpty()) || ($inscriptions && $inscriptions['recentes']->isNotEmpty()))
-        <div class="grid gap-6 {{ $saisie && $saisie['classes']->isNotEmpty() && $inscriptions && $inscriptions['recentes']->isNotEmpty() ? 'lg:grid-cols-2' : '' }}">
+    @if (($saisie && $saisie['classes']->isNotEmpty()) || ($recentes))
+        <div class="grid gap-6 {{ $saisie && $saisie['classes']->isNotEmpty() && $recentes ? 'lg:grid-cols-2' : '' }}">
             @if ($saisie && $saisie['classes']->isNotEmpty())
                 <section aria-labelledby="titre-saisie" class="flex flex-col gap-3">
                     <div class="flex items-baseline justify-between gap-3">
@@ -316,7 +318,7 @@
                     </ul>
                 </section>
             @endif
-            @if ($inscriptions && $inscriptions['recentes']->isNotEmpty())
+            @if ($recentes)
                 <section aria-labelledby="titre-inscriptions" class="flex flex-col gap-3">
                     <div class="flex items-baseline justify-between gap-3">
                         <h2 id="titre-inscriptions" class="text-intertitre font-semibold">Dernières inscriptions</h2>

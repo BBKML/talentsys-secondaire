@@ -1366,11 +1366,25 @@ Table contrats {
   date_fin date
   salaire_base "bigint unsigned"
   taux_horaire "bigint unsigned"
+  taux_horaire_lycee "bigint unsigned" [note: 'taux du second cycle, vide = le même (30/12/2026)']
+  grade_id bigint [ref: > grades.id]
   numero_cnps varchar(30)
   declare_cnps_le date
   piece_chemin varchar(255)
   statut varchar(10) [not null, note: 'actif | termine | resilie']
   indexes { (personnel_id, statut)  (entite_id, date_fin) }
+}
+
+// Grades du personnel (30/12/2026) : tarifs proposés au contrat, qui garde ses propres montants.
+Table grades {
+  id bigint [pk, increment]
+  entite_id bigint [not null, ref: > entites.id]
+  libelle varchar(80) [not null]
+  salaire_base "bigint unsigned"
+  taux_horaire "bigint unsigned"
+  taux_horaire_lycee "bigint unsigned"
+  actif boolean [not null, default: true]
+  indexes { (entite_id, libelle) [unique] }
 }
 
 Table bulletins_paie {
@@ -1957,3 +1971,15 @@ erDiagram
 | GES-01 à GES-08 (L9) | magasins, articles, mouvements_stock, prets, pret_lignes, inventaires, inventaire_lignes, contrats, bulletins_paie, depenses, parametres |
 
 Chaque exigence des lots L0 à L5 et L7 à L9 a au moins une table. Aucune table n'existe sans exigence.
+
+## Compléments du 30/12/2026 : écoles privées
+
+Migrations additives 000095 à 000097. Rien n'y est supprimé : une erreur s'annule, une pièce se retire.
+
+- `recettes` (par établissement) : recettes hors frais des élèves (catégorie, payeur, montant, mode de règlement), annulées avec un motif. `mouvements_caisse.recette_id` les relie au journal de caisse.
+- `tarifs_etat` (par établissement) : montant dû par l'État pour un élève affecté, base du rapport « Dû par l'État ».
+- `pieces_personnel` (sans `entite_id` : la fiche du personnel est commune au groupe) : diplôme, autorisation d'enseigner et autres pièces, avec fin de validité et document facultatif. On n'y accède qu'à partir d'une personne de l'établissement courant.
+- `conges_personnel` (par établissement) : congés pris sur un contrat, par année scolaire. Les jours gagnés sont calculés (`paie.conges_par_mois`), jamais enregistrés.
+- `preinscriptions` (par établissement) : demandes envoyées par les familles depuis la page publique. Une demande ne crée ni élève ni compte ; le secrétariat inscrit, et `inscription_id` garde le lien.
+
+Paramètres : `paie.anciennete` (prime désactivée par défaut) et `paie.conges_par_mois`. Leurs valeurs sont proposées et restent à vérifier par un expert-comptable. Module « sur demande » : `preinscription`.

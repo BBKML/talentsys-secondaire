@@ -20,7 +20,7 @@ use Livewire\Component;
  * Plans de paiement (FIN-03) : pour un frais payable par tranches, un plan
  * pour tous les niveaux et, au besoin, un plan propre à un niveau.
  */
-#[Title('Plans de paiement')]
+#[Title('Dates de paiement')]
 class PlansPaiement extends Component
 {
     use ChoisitUneAnnee;
@@ -40,10 +40,17 @@ class PlansPaiement extends Component
     /** @var list<array{libelle: string, date_limite: string, valeur: string}> */
     public array $tranches = [];
 
-    public function mount(): void
+    /** « Changer les dates » (Frais de scolarité) : ouvre tout de suite les dates suivies par ce niveau. */
+    public function mount(ServicePlans $plans): void
     {
         $this->authorize('tarifs.modifier');
         $this->typeId ??= TypeFrais::query()->actifs()->where('periodicite', Periodicite::Tranches)->value('id');
+
+        $niveau = request()->integer('niveau');
+        $annee = $this->annee();
+        if ($niveau > 0 && $this->typeId !== null && $annee !== null && ! $annee->estCloturee()) {
+            $this->editer($plans->planPour($annee->id, $this->typeId, $niveau)?->niveau_id);
+        }
     }
 
     public function editer(?int $niveauId = null): void
@@ -101,7 +108,7 @@ class PlansPaiement extends Component
         }
 
         $this->panneau = false;
-        $this->dispatch('notifier', message: 'Plan de paiement enregistré. Il s’applique aux prochaines inscriptions.');
+        $this->dispatch('notifier', message: 'Dates de paiement enregistrées. Elles valent pour les prochaines inscriptions.');
     }
 
     public function supprimer(int $planId, ServicePlans $plans): void
@@ -116,7 +123,7 @@ class PlansPaiement extends Component
             return;
         }
 
-        $this->dispatch('notifier', message: 'Plan supprimé.');
+        $this->dispatch('notifier', message: 'Dates supprimées.');
     }
 
     public function fermerPanneau(): void

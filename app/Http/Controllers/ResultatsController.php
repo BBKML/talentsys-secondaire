@@ -2,11 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Domaine\Evaluations\Modeles\ConseilClasse;
-use App\Domaine\Evaluations\Services\Bulletins;
+use App\Domaine\Evaluations\Services\PvNotes;
 use App\Domaine\Evaluations\Services\StatistiquesResultats;
+use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Pedagogie\Modeles\Niveau;
 use App\Domaine\Socle\Documents\Pdf;
+use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Modeles\Periode;
@@ -15,7 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Tableau d'honneur, palmarès par niveau et récapitulatif annuel imprimables (EVA-13). */
+/** Tableau d'honneur et palmarès par niveau imprimables (EVA-13), PV de notes d'une classe (PDF, Excel). */
 class ResultatsController extends Controller
 {
     public function tableauHonneur(Request $requete, string $periode, StatistiquesResultats $statistiques, Pdf $pdf, EntiteCourante $entite): Response
@@ -28,19 +29,23 @@ class ResultatsController extends Controller
         return $this->classement($requete, $periode, $statistiques, $pdf, $entite, false);
     }
 
-    /** Récapitulatif annuel d'une classe : moyennes des périodes, moyenne et rang annuels, décisions. */
-    public function recapitulatif(int $conseil, Bulletins $bulletins, Pdf $pdf): Response
+    /** PV de notes d'une classe (28/12/2026), d'une période ou de l'année ; droit et journal sur la route. */
+    public function pvNotes(int $classe, string $periode, string $format, PvNotes $pv): Response
     {
-        $fiche = ConseilClasse::query()->with(['classe.anneeScolaire'])->findOrFail($conseil);
-        $annuels = $bulletins->enVigueur($fiche, true);
-        abort_if($annuels->isEmpty(), 409, 'Le récapitulatif annuel s’édite après le conseil de fin d’année.');
+        // Le cloisonnement rend introuvable la classe d'une autre entité.
+        $fiche = Classe::query()->findOrFail($classe);
+        $choix = $periode === 'annee' ? null : Periode::query()->where('annee_scolaire_id', $fiche->annee_scolaire_id)->findOrFail((int) $periode);
+        try {
+            $contenu = $format === 'excel' ? $pv->excel($fiche, $choix) : $pv->pdf($fiche, $choix);
+        } catch (RegleMetierException $erreur) {
+            abort(409, $erreur->getMessage());
+        }
+        $nom = 'pv de notes '.$fiche->nom.' '.($choix->libelle ?? 'annuel');
 
-        return $this->reponse($pdf->depuisVue('pdf.evaluations.recapitulatif', [
-            'entite' => Entite::query()->findOrFail($fiche->entite_id),
-            'annee' => $fiche->classe->anneeScolaire,
-            'classe' => $fiche->classe,
-            'annuels' => $annuels->sortBy(fn ($b) => [$b->non_classe ? 1 : 0, $b->rang ?? PHP_INT_MAX])->values(),
-        ], 'landscape'), 'recapitulatif annuel '.$fiche->classe->nom);
+        return $format === 'excel' ? response($contenu, 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="'.Str::slug($nom).'.xlsx"',
+        ]) : $this->reponse($contenu, $nom);
     }
 
     private function classement(Request $requete, string $choix, StatistiquesResultats $statistiques, Pdf $pdf, EntiteCourante $entite, bool $honneur): Response

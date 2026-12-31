@@ -11,7 +11,7 @@
         <x-ui.icone nom="chevron-gauche" taille="size-4" />Tous les jeux
     </a>
 
-    <div class="flex items-start gap-4">
+    <div class="entete-portail flex items-start gap-4">
         <x-jeux.vignette :jeu="$defi->jeu" taille="size-14" />
         <div class="flex min-w-0 flex-col gap-1">
             <h1 class="text-titre leading-8 font-semibold tracking-[-0.01em]">{{ $jeu['libelle'] }} contre {{ $adversaire }}</h1>

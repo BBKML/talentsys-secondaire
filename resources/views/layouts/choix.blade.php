@@ -13,7 +13,7 @@
     @endif
 </head>
 {{-- Page détachée du tableau de bord (choix du campus du super administrateur) : ni menu ni coquille. --}}
-<body class="bg-fond">
+<body class="habillage sujet-bleu {{ \App\View\Decor::fond('administration') }}">
 <header class="border-b border-trait bg-white">
     <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4">
         <div class="flex items-center gap-2.5">

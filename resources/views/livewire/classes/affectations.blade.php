@@ -2,7 +2,7 @@
     use App\Domaine\Socle\Support\Nombre;
 @endphp
 <div class="flex flex-col gap-6">
-    <x-ui.en-tete titre="Classes">
+    <x-ui.en-tete titre="Affectations">
         <x-slot:actions>
             @if ($annees->isNotEmpty())
                 <label for="annee-affectations" class="sr-only">Année scolaire</label>

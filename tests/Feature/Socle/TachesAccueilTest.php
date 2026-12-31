@@ -50,7 +50,7 @@ class TachesAccueilTest extends FeatureTestCase
     {
         $attendues = [
             'secretaire' => ['Inscrire un élève', 'Réinscrire', 'Chercher un élève', 'Imprimer un certificat'],
-            'caissier' => ['Encaisser un paiement', 'Voir les impayés', 'Clôturer la caisse du jour'],
+            'caissier' => ['Encaisser un paiement', 'Voir qui n’a pas payé', 'Clôturer la caisse du jour'],
             'enseignant' => ['Saisir des notes', 'Faire l’appel', 'Remplir le cahier de textes'],
             'surveillant' => ['Faire l’appel', 'Absences du jour', 'Sanctions'],
             'censeur' => ['Conseils de classe', 'Consulter les notes', 'Bulletins'],
@@ -68,7 +68,7 @@ class TachesAccueilTest extends FeatureTestCase
 
         Livewire::test(Accueil::class)
             ->assertSee('Que voulez-vous faire ?')
-            ->assertSeeInOrder(['Encaisser un paiement', 'Voir les impayés', 'Clôturer la caisse du jour'])
+            ->assertSeeInOrder(['Encaisser un paiement', 'Voir qui n’a pas payé', 'Clôturer la caisse du jour'])
             ->assertSee(route('caisse', ['cloturer' => 1]), false)
             ->assertSee(route('impayes'), false);
 

@@ -43,10 +43,10 @@ return [
     ],
     'caisse' => [
         'libelle' => 'Caisse, impayés et dépenses',
-        'description' => 'Encaissements et reçus, relances des impayés, dépenses et rapports financiers.',
+        'description' => 'Encaissements et reçus, relances des impayés, autres recettes, dépenses et rapports financiers.',
         'pilote' => true,
         'dependances' => ['frais'],
-        'permissions' => ['encaissements.*', 'caisse.*', 'impayes.*', 'depenses.*', 'rapports.finances', 'exports.finances'],
+        'permissions' => ['encaissements.*', 'caisse.*', 'impayes.*', 'depenses.*', 'recettes.*', 'rapports.finances', 'exports.finances'],
         'routes' => [],
     ],
     'notes' => [
@@ -192,6 +192,16 @@ return [
         'permissions' => ['forum.gerer', 'forum.moderer'],
         // Écrans du personnel et pages du portail : chacun vérifie ensuite que le compte voit le groupe.
         'routes' => ['forum', 'portail.forum'],
+    ],
+    'preinscription' => [
+        'libelle' => 'Préinscription en ligne',
+        'description' => 'Un lien sur la page d’accueil : les familles envoient une demande, le secrétariat la vérifie et inscrit l’élève.',
+        'dependances' => [],
+        // 30/12/2026 (écoles privées) : page publique, donc fermée tant que l'établissement ne l'ouvre pas.
+        // La page elle-même (route « preinscription ») vérifie quels établissements l'ont activée.
+        'sur_demande' => true,
+        'permissions' => ['preinscriptions.*'],
+        'routes' => [],
     ],
     'jeux' => [
         'libelle' => 'Jeux éducatifs',

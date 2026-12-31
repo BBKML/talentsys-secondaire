@@ -113,10 +113,11 @@ final class ProcesVerbaux
         if (mb_strlen($motif) < 5) {
             throw new RegleMetierException('Indiquez ce que le secrétaire doit reprendre.');
         }
+        $redacteur = User::query()->find($conseil->pv_soumis_par);
         $conseil->update(['pv_soumis_le' => null, 'pv_soumis_par' => null, 'pv_retour' => mb_substr($motif, 0, 500)]);
         $this->journal->noter($conseil, 'pv_renvoye', $motif);
         $this->notifier($conseil, [QualiteMembre::Secretaire], 'Procès-verbal à reprendre',
-            'Le président a renvoyé le procès-verbal de la '.$conseil->classe->nom.' : '.mb_substr($motif, 0, 200), 'conseils');
+            'Le président a renvoyé le procès-verbal de la '.$conseil->classe->nom.' : '.mb_substr($motif, 0, 200), 'conseils', $redacteur);
     }
 
     /**
@@ -373,6 +374,8 @@ final class ProcesVerbaux
                 'rang' => $l['classe'] ? $l['rang'] : 'NC',
                 'nom' => $l['inscription']->eleve->nomComplet(),
                 'moyenne' => $l['moyenne'] === null ? 'NC' : str_replace('.', ',', $l['moyenne']),
+                'moyenne_calculee' => str_replace('.', ',', (string) $l['moyenne_calculee']),
+                'motif_moyenne' => $l['motif_moyenne'],
                 'distinction' => $l['distinction'] === Distinction::Aucune ? null : $l['distinction']->libelle(),
                 'sanctions' => implode(' · ', array_filter([$sanction($l['sanction_travail'], 'de travail'), $sanction($l['sanction_conduite'], 'de conduite')])),
                 'mesures' => $visibles->get($l['inscription']->id, collect())->map(fn (MesureEleveConseil $m) => $m->mesure->libelle)->implode(' · '),
@@ -398,6 +401,7 @@ final class ProcesVerbaux
                 ->where('conseil_classe_id', $conseil->id)->whereNull('inscription_id')->orderBy('id')->get()
                 ->sortBy(fn (ContributionConseil $c) => [$c->membre->qualite->rang(), $c->membre->matiere->libelle ?? ''])->values(),
             'eleves' => $eleves,
+            'moyennesModifiees' => array_values(array_filter($eleves, fn (array $e) => $e['motif_moyenne'] !== null)),
             'distinctions' => collect($eleves)->pluck('distinction')->filter()->countBy()->all(),
             'mesuresVisibles' => $mesures->where('visible_parents', true)->countBy(fn (MesureEleveConseil $m) => $m->mesure->libelle)->all(),
             'mesuresInternes' => $mesures->where('visible_parents', false)->count(),
@@ -438,10 +442,10 @@ final class ProcesVerbaux
     }
 
     /** @param  list<QualiteMembre>  $qualites */
-    private function notifier(ConseilClasse $conseil, array $qualites, string $titre, string $texte, string $route): void
+    private function notifier(ConseilClasse $conseil, array $qualites, string $titre, string $texte, string $route, ?User $aussi = null): void
     {
         $membres = MembreConseil::query()->with('personnel.compte')->where('conseil_classe_id', $conseil->id)->whereIn('qualite', $qualites)->get();
-        foreach ($membres->map(fn (MembreConseil $m) => $m->personnel?->compte)->filter()->unique('id') as $compte) {
+        foreach ($membres->map(fn (MembreConseil $m) => $m->personnel?->compte)->toBase()->push($aussi)->filter()->unique('id') as $compte) {
             if ($compte->actif) {
                 $compte->notify(new NotificationInterne($titre, $texte, $route));
             }

@@ -11,6 +11,7 @@ use App\Domaine\Finances\Services\Depenses;
 use App\Domaine\Gestion\Enums\TypeContrat;
 use App\Domaine\Gestion\Modeles\BulletinPaie;
 use App\Domaine\Gestion\Modeles\Contrat;
+use App\Domaine\Gestion\Paie\Anciennete;
 use App\Domaine\Gestion\Paie\Calcul;
 use App\Domaine\Socle\Documents\Pdf;
 use App\Domaine\Socle\Enums\DocumentSigne;
@@ -210,6 +211,7 @@ final class Paie
             if ($saisies['vacation']) {
                 $ligne = collect($this->heures->etatMensuel($fiche->entite_id, $fiche->mois))->first(fn (array $l) => $l['personnel']->id === $fiche->personnel_id);
                 $saisies['minutes'] = (int) ($ligne['minutes'] ?? 0);
+                $saisies['minutes_lycee'] = (int) ($ligne['minutes_lycee'] ?? 0);
                 $saisies['seances'] = (int) ($ligne['effectuees'] ?? 0);
             }
 
@@ -243,6 +245,7 @@ final class Paie
             ->groupBy('mois')->map(fn (Collection $fiches) => $fiches->sortByDesc('version')->first());
 
         foreach ($dernieres as $fiche) {
+            $fiche->setRelation('contrat', $contrat);
             $apresLaFin = $fiche->mois > $moisFin;
             if ($fiche->estFige()) {
                 $joursPayes = $fiche->elements['jours'] ?? null;
@@ -345,8 +348,9 @@ final class Paie
                     continue;
                 }
                 $saisies = ($courante ? $this->saisies($courante) : ['retenues' => [], 'primes' => []])
-                    + ['vacation' => $vacations, 'minutes' => (int) ($ligne['minutes'] ?? 0), 'seances' => (int) ($ligne['effectuees'] ?? 0)];
+                    + ['vacation' => $vacations, 'minutes' => 0, 'minutes_lycee' => 0, 'seances' => 0];
                 $saisies['minutes'] = (int) ($ligne['minutes'] ?? 0);
+                $saisies['minutes_lycee'] = (int) ($ligne['minutes_lycee'] ?? 0);
                 $saisies['seances'] = (int) ($ligne['effectuees'] ?? 0);
                 $valeurs = $this->valeurs($contrat, $mois, $saisies);
                 if ($courante === null) {
@@ -377,7 +381,7 @@ final class Paie
     /**
      * Ce qui a été saisi sur le bulletin et se garde d'un calcul à l'autre.
      *
-     * @return array{vacation: bool, retenues: list<array{libelle: string, montant: int}>, primes: list<array{libelle: string, montant: int, type: string}>, minutes: int, seances: int}
+     * @return array{vacation: bool, retenues: list<array{libelle: string, montant: int}>, primes: list<array{libelle: string, montant: int, type: string}>, minutes: int, minutes_lycee: int, seances: int}
      */
     private function saisies(BulletinPaie $fiche): array
     {
@@ -391,14 +395,15 @@ final class Paie
 
         return [
             'vacation' => $fiche->estVacation(), 'retenues' => $fiche->retenues(), 'primes' => $primes,
-            'minutes' => (int) ($elements['minutes'] ?? 0), 'seances' => (int) ($elements['seances'] ?? 0),
+            'minutes' => (int) ($elements['minutes'] ?? 0), 'minutes_lycee' => (int) ($elements['minutes_lycee'] ?? $this->minutesLycee($fiche)),
+            'seances' => (int) ($elements['seances'] ?? 0),
         ];
     }
 
     /**
      * Montants du bulletin d'après le contrat, le mois et les saisies.
      *
-     * @param  array{vacation: bool, retenues: list<array{libelle: string, montant: int}>, primes: list<array{libelle: string, montant: int, type: string}>, minutes: int, seances: int}  $saisies
+     * @param  array{vacation: bool, retenues: list<array{libelle: string, montant: int}>, primes: list<array{libelle: string, montant: int, type: string}>, minutes: int, minutes_lycee: int, seances: int}  $saisies
      * @return array<string, mixed>
      */
     private function valeurs(Contrat $contrat, string $mois, array $saisies): array
@@ -407,7 +412,11 @@ final class Paie
             // CA-GES-03 : brut = heures effectuées × taux horaire, arrondi au franc ; net = brut − retenues.
             $taux = (int) $contrat->taux_horaire;
             $minutes = $saisies['minutes'];
-            $brut = BigDecimal::of($minutes)->multipliedBy($taux)->dividedBy(60, 0, RoundingMode::HalfUp)->toInt();
+            // Taux du lycée (30/12/2026) : chaque partie est arrondie, la fiche montre leur somme exacte.
+            $tauxLycee = $contrat->taux_horaire_lycee;
+            $minutesLycee = $tauxLycee === null ? 0 : min($minutes, $saisies['minutes_lycee']);
+            $montant = fn (int $duree, int $prix) => BigDecimal::of($duree)->multipliedBy($prix)->dividedBy(60, 0, RoundingMode::HalfUp)->toInt();
+            $brut = $montant($minutes - $minutesLycee, $taux) + $montant($minutesLycee, (int) $tauxLycee);
             $total = array_sum(array_column($saisies['retenues'], 'montant'));
             if ($total > $brut) {
                 throw new RegleMetierException('Les retenues ('.Montant::formater($total).') dépassent le montant brut de la fiche ('.Montant::formater($brut).').');
@@ -415,16 +424,47 @@ final class Paie
 
             return [
                 'heures' => (string) BigDecimal::of($minutes)->dividedBy(60, 2, RoundingMode::HalfUp), 'brut' => $brut, 'net' => $brut - $total,
-                'elements' => ['nature' => 'vacation', 'minutes' => $minutes, 'seances' => $saisies['seances'], 'taux_horaire' => $taux, 'retenues' => $saisies['retenues']],
+                'elements' => ['nature' => 'vacation', 'minutes' => $minutes, 'seances' => $saisies['seances'], 'taux_horaire' => $taux, 'retenues' => $saisies['retenues']]
+                    + ($tauxLycee === null ? [] : ['minutes_lycee' => $minutesLycee, 'taux_horaire_lycee' => $tauxLycee, 'brut_lycee' => $montant($minutesLycee, $tauxLycee)]),
             ];
         }
 
         $fin = $this->heures->bornes($mois)[1];
         $elements = $this->calcul->bulletin($this->taux->taux($contrat->entite_id), (int) $contrat->salaire_base, $this->joursDus($contrat, $mois), $fin->day,
-            $contrat->primes_fixes ?? [], $saisies['primes'], (string) $contrat->parts_fiscales, $saisies['retenues']);
+            $this->primesFixes($contrat, $fin), $saisies['primes'], (string) $contrat->parts_fiscales, $saisies['retenues']);
         $elements['taux_valides'] = $this->taux->valides($contrat->entite_id);
 
         return ['heures' => null, 'brut' => $elements['brut'], 'net' => $elements['net'], 'elements' => $elements];
+    }
+
+    /**
+     * Primes fixes du contrat, et prime d'ancienneté calculée si l'école l'a activée (30/12/2026). Une prime
+     * d'ancienneté déjà saisie au contrat fait foi : elle n'est jamais comptée deux fois.
+     *
+     * @return list<array{libelle: string, montant: int, type: string}>
+     */
+    private function primesFixes(Contrat $contrat, CarbonImmutable $finDuMois): array
+    {
+        $primes = $contrat->primes_fixes ?? [];
+        if (collect($primes)->contains(fn (array $p) => str_contains(Str::lower(Str::ascii($p['libelle'])), 'anciennete'))) {
+            return $primes;
+        }
+        $entree = $contrat->loadMissing('personnel')->personnel->date_entree;
+        $prime = Anciennete::prime($this->taux->anciennete($contrat->entite_id), (int) $contrat->salaire_base,
+            $entree === null ? $contrat->date_debut : $entree->min($contrat->date_debut), $finDuMois);
+
+        return $prime === null ? $primes : [...$primes, $prime];
+    }
+
+    /** Minutes du lycée d'une fiche préparée avant que le contrat ait un taux du lycée : recomptées. */
+    private function minutesLycee(BulletinPaie $fiche): int
+    {
+        if ($fiche->contrat->taux_horaire_lycee === null) {
+            return 0;
+        }
+        $ligne = collect($this->heures->etatMensuel($fiche->entite_id, $fiche->mois))->first(fn (array $l) => $l['personnel']->id === $fiche->personnel_id);
+
+        return (int) ($ligne['minutes_lycee'] ?? 0);
     }
 
     /** Jours du mois couverts par le contrat, de son début à sa fin (clôture, sinon date de fin prévue). */
@@ -438,7 +478,7 @@ final class Paie
         return $au->lt($du) ? 0 : (int) $du->diffInDays($au) + 1;
     }
 
-    /** @param  callable(array{vacation: bool, retenues: list<array{libelle: string, montant: int}>, primes: list<array{libelle: string, montant: int, type: string}>, minutes: int, seances: int}): array{vacation: bool, retenues: list<array{libelle: string, montant: int}>, primes: list<array{libelle: string, montant: int, type: string}>, minutes: int, seances: int}  $modifier */
+    /** @param  callable(array{vacation: bool, retenues: list<array{libelle: string, montant: int}>, primes: list<array{libelle: string, montant: int, type: string}>, minutes: int, minutes_lycee: int, seances: int}): array{vacation: bool, retenues: list<array{libelle: string, montant: int}>, primes: list<array{libelle: string, montant: int, type: string}>, minutes: int, minutes_lycee: int, seances: int}  $modifier */
     private function modifierBrouillon(BulletinPaie $fiche, callable $modifier): BulletinPaie
     {
         return DB::transaction(function () use ($fiche, $modifier) {
@@ -522,7 +562,7 @@ final class Paie
     /** @return array<string, mixed> */
     private function donneesPdf(BulletinPaie $fiche, User $directeur): array
     {
-        $fiche->loadMissing(['personnel', 'contrat', 'remplace']);
+        $fiche->loadMissing(['personnel', 'contrat.grade', 'remplace']);
 
         $entite = Entite::query()->findOrFail($fiche->entite_id);
 

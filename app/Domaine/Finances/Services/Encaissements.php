@@ -5,6 +5,7 @@ namespace App\Domaine\Finances\Services;
 use App\Domaine\Communication\Services\AvisFamilles;
 use App\Domaine\Communication\Services\MessagesFamilles;
 use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Eleves\Enums\EtatInscription;
 use App\Domaine\Eleves\Modeles\Eleve;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Finances\Enums\EtatEcheance;
@@ -22,6 +23,7 @@ use App\Domaine\Socle\Contrats\TraitementDemande;
 use App\Domaine\Socle\Enums\StatutDemande;
 use App\Domaine\Socle\Enums\TypeDemande;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
+use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Modeles\DemandeValidation;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Services\DemandesValidation;
@@ -173,7 +175,7 @@ final class Encaissements implements TraitementDemande
                 }
 
                 $allocations = $this->repartir($echeances, $montant, $repartition);
-                $annee = $inscriptionVerrouillee->anneeScolaire()->firstOrFail();
+                $annee = $this->anneeDuRecu($inscriptionVerrouillee);
                 $numero = 'R-'.substr($annee->libelle, 0, 4).'-'.str_pad(
                     (string) $this->sequences->suivant('recu', $entiteId, $annee->libelle),
                     6,
@@ -275,6 +277,57 @@ final class Encaissements implements TraitementDemande
             ->update(['premiere_impression_le' => now()]);
 
         return $premiere === 0;
+    }
+
+    /**
+     * Inscription sur laquelle la caisse encaisse pour cet élève (31/12/2026) : celle de l'année active ;
+     * sinon, pour un élève parti ou non réinscrit, la dernière. Ses dettes des autres années suivent
+     * (echeancesDisponibles les réunit).
+     */
+    public function inscriptionAEncaisser(Inscription $inscription): Inscription
+    {
+        $annee = AnneeScolaire::active();
+        if ($inscription->etat === EtatInscription::Active && ($annee === null || $inscription->annee_scolaire_id === $annee->id)) {
+            return $inscription;
+        }
+        $toutes = Inscription::query()->where('eleve_id', $inscription->eleve_id)->where('entite_id', $inscription->entite_id)
+            ->with(['eleve', 'classe', 'anneeScolaire'])->get();
+
+        return $toutes->first(fn (Inscription $i) => $i->etat === EtatInscription::Active && $i->annee_scolaire_id === $annee?->id)
+            ?? $toutes->sortBy(fn (Inscription $i) => [$i->anneeScolaire->date_debut->timestamp, $i->id])->last()
+            ?? $inscription;
+    }
+
+    /**
+     * Parmi ces élèves, ceux qui ne sont plus inscrits cette année mais doivent encore de l'argent :
+     * leur dernière inscription, que la caisse propose aussi (31/12/2026).
+     *
+     * @param  list<int>  $eleveIds
+     * @return Collection<int, Inscription>
+     */
+    public function anciensDebiteurs(array $eleveIds, AnneeScolaire $annee): Collection
+    {
+        if ($eleveIds === []) {
+            return new Collection;
+        }
+        $inscrits = Inscription::query()->actives()->where('annee_scolaire_id', $annee->id)->whereIn('eleve_id', $eleveIds)->pluck('eleve_id')->all();
+
+        return Inscription::query()->whereIn('eleve_id', array_diff($eleveIds, $inscrits))->with(['eleve', 'classe', 'anneeScolaire'])->get()
+            ->sortByDesc(fn (Inscription $i) => [$i->anneeScolaire->date_debut->timestamp, $i->id])->unique('eleve_id')
+            ->filter(fn (Inscription $i) => $this->echeancesDisponibles($i)->isNotEmpty())
+            ->sortBy(fn (Inscription $i) => $i->eleve->nomComplet())->values();
+    }
+
+    /**
+     * Un reçu suit la numérotation de l'année où l'argent entre : la dette d'un ancien élève, payée
+     * aujourd'hui, ne rouvre pas la série d'une année passée.
+     */
+    private function anneeDuRecu(Inscription $inscription): AnneeScolaire
+    {
+        $annee = $inscription->anneeScolaire()->firstOrFail();
+        $active = AnneeScolaire::active();
+
+        return $active !== null && $annee->date_debut->lt($active->date_debut) ? $active : $annee;
     }
 
     /** @return Collection<int, Echeance> */

@@ -12,7 +12,7 @@
     <table style="width: 100%; margin-bottom: 10pt;"><tr>
         <td>
             <strong>{{ $fiche->personnel->nomComplet() }}</strong><br>
-            <span class="discret">Matricule {{ $fiche->personnel->matricule }} · {{ $fiche->personnel->fonction->libelle() }}</span><br>
+            <span class="discret">Matricule {{ $fiche->personnel->matricule }} · {{ $fiche->personnel->fonction->libelle() }}@if ($fiche->contrat->grade) · Grade : {{ $fiche->contrat->grade->libelle }}@endif</span><br>
             <span class="discret">Contrat de vacation du {{ $fiche->contrat->date_debut->format('d/m/Y') }}@if ($fiche->contrat->numero_cnps) · N° CNPS {{ $fiche->contrat->numero_cnps }}@endif</span>
         </td>
         <td style="text-align: right; vertical-align: top;">
@@ -26,12 +26,14 @@
     <table class="liste">
         <thead><tr><th>Élément</th><th class="nombre">Base</th><th class="nombre">Taux</th><th class="nombre">Montant</th></tr></thead>
         <tbody>
-            <tr>
-                <td>Heures de cours effectuées ({{ \App\Domaine\Socle\Support\Redaction::nombre((int) ($fiche->elements['seances'] ?? 0), 'séance') }})</td>
-                <td class="nombre">{{ \App\Domaine\Socle\Support\Redaction::duree((string) $fiche->heures) }}</td>
-                <td class="nombre">{{ $fcfa((int) ($fiche->elements['taux_horaire'] ?? 0)) }} / h</td>
-                <td class="nombre">{{ $fcfa($fiche->brut) }}</td>
-            </tr>
+            @foreach ($fiche->lignesHeures() as $ligne)
+                <tr>
+                    <td>{{ $ligne['libelle'] }}@if ($loop->count === 1) ({{ \App\Domaine\Socle\Support\Redaction::nombre((int) ($fiche->elements['seances'] ?? 0), 'séance') }})@endif</td>
+                    <td class="nombre">{{ \App\Domaine\Socle\Support\Redaction::duree($ligne['heures']) }}</td>
+                    <td class="nombre">{{ $fcfa($ligne['taux']) }} / h</td>
+                    <td class="nombre">{{ $fcfa($ligne['montant']) }}</td>
+                </tr>
+            @endforeach
             <tr><th colspan="3">Montant brut</th><th class="nombre">{{ $fcfa($fiche->brut) }}</th></tr>
             @foreach ($fiche->retenues() as $r)
                 <tr><td colspan="3">Retenue : {{ $r['libelle'] }}</td><td class="nombre">− {{ $fcfa($r['montant']) }}</td></tr>

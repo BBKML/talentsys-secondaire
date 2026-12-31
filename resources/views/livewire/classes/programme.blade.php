@@ -3,7 +3,7 @@
     $modes = ['coefficients' => 'Coefficients', 'heures' => 'Heures par semaine', 'options' => 'Options'];
 @endphp
 <div class="flex flex-col gap-6">
-    <x-ui.en-tete titre="Classes">
+    <x-ui.en-tete titre="Programme">
         <x-slot:actions>
             @if ($annees->isNotEmpty())
                 <label for="annee-programme" class="sr-only">Année scolaire</label>

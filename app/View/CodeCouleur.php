@@ -18,12 +18,12 @@ final class CodeCouleur
 
     /** Sujet de chaque écran, par le début du nom de sa route (« notes.consulter » → notes). */
     public const ECRANS = [
-        'bleu' => ['eleves', 'inscriptions', 'documents', 'courriers'],
+        'bleu' => ['eleves', 'parents', 'inscriptions', 'preinscriptions', 'documents', 'courriers'],
         'vert' => ['classes', 'ma-classe', 'emplois-du-temps', 'mon-emploi-du-temps', 'cahier-textes', 'cahiers-textes', 'elearning', 'bibliotheque', 'calendrier', 'clubs'],
-        'turquoise' => ['utilisateurs', 'roles', 'roles-classe', 'personnel-paie', 'heures-enseignants', 'absences-enseignants', 'annonces', 'forum', 'reunions', 'mes-reunions', 'parametres', 'audit', 'groupe', 'campus'],
+        'turquoise' => ['utilisateurs', 'roles', 'roles-classe', 'personnel-paie', 'classes.personnel', 'classes.affectations', 'heures-enseignants', 'absences-enseignants', 'annonces', 'forum', 'reunions', 'mes-reunions', 'parametres', 'audit', 'groupe', 'campus'],
         'violet' => ['notes', 'suivi-notes', 'conseils', 'conseils-classe', 'mes-conseils', 'resultats', 'rapports-ministere'],
         'rose' => ['appel', 'appels-passes', 'vie-scolaire', 'discipline', 'infirmerie'],
-        'corail' => ['caisse', 'frais', 'impayes', 'depenses', 'bourses', 'coges', 'rapports', 'validations', 'stock', 'prets', 'mes-prets'],
+        'corail' => ['caisse', 'frais', 'impayes', 'recettes', 'depenses', 'bourses', 'coges', 'rapports', 'validations', 'stock', 'prets', 'mes-prets'],
     ];
 
     /** Fond pastel d'une tuile ou d'une pastille ; une teinte inconnue donne le bleu. */
@@ -52,19 +52,49 @@ final class CodeCouleur
         };
     }
 
+    /** Teinte pleine d'une tuile ou d'un bandeau, texte blanc (nouveau design du 28/12/2026). */
+    public static function plein(string $teinte): string
+    {
+        return match ($teinte) {
+            'vert' => 'bg-matiere-vert-plein text-white',
+            'turquoise' => 'bg-matiere-turquoise-plein text-white',
+            'violet' => 'bg-matiere-violet-plein text-white',
+            'rose' => 'bg-matiere-rose-plein text-white',
+            'corail' => 'bg-matiere-corail-plein text-white',
+            default => 'bg-matiere-bleu-plein text-white',
+        };
+    }
+
     /** Pastille d'icône : fond et encre ensemble. */
     public static function pastille(string $teinte): string
     {
         return self::fond($teinte).' '.self::encre($teinte);
     }
 
+    /** Teinte d'une page du portail, par la clé de son menu ; l'accueil et le reste prennent celle de l'espace. */
+    public static function pourPortail(string $cle, string $espace): string
+    {
+        return match ($cle) {
+            'notes' => 'violet',
+            'cours', 'en-ligne', 'clubs', 'bibliotheque', 'calendrier' => 'vert',
+            'vie-scolaire' => 'rose',
+            'paiements' => 'corail',
+            'dossier', 'documents' => 'bleu',
+            'forum', 'contacts' => 'turquoise',
+            'jeux' => 'violet',
+            default => $espace,
+        };
+    }
+
     /** Teinte du sujet d'un écran, d'après le nom de sa route ; un écran sans sujet connu est en bleu. */
     public static function pourRoute(string $route): string
     {
-        $debut = explode('.', $route)[0];
-        foreach (self::ECRANS as $teinte => $ecrans) {
-            if (in_array($debut, $ecrans, true)) {
-                return $teinte;
+        // Le nom entier d'abord : « Personnel » (classes.personnel) a le sujet du personnel, pas des classes.
+        foreach ([$route, explode('.', $route)[0]] as $nom) {
+            foreach (self::ECRANS as $teinte => $ecrans) {
+                if (in_array($nom, $ecrans, true)) {
+                    return $teinte;
+                }
             }
         }
 

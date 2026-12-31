@@ -73,6 +73,13 @@ final class ProcesVerbalExcel
         $this->tableau($classeur->createSheet(), 'Élèves', 'Décisions du conseil pour chaque élève · '.$objet, $etat, $etablissement,
             ['Rang', 'Nom et prénoms', 'Moyenne', 'Distinction', 'Sanction', 'Mesures'], $eleves, ['Moyenne' => Classeur::DECIMAL]);
 
+        if ($d['moyennesModifiees'] !== []) {
+            $this->tableau($classeur->createSheet(), 'Moyennes modifiées', 'Moyennes modifiées par le conseil · '.$objet, $etat, $etablissement,
+                ['Nom et prénoms', 'Moyenne calculée', 'Moyenne retenue', 'Motif'],
+                array_map(fn (array $e) => [$e['nom'], $e['moyenne_calculee'], $e['moyenne'], $e['motif_moyenne']], $d['moyennesModifiees']),
+                ['Moyenne calculée' => Classeur::DECIMAL, 'Moyenne retenue' => Classeur::DECIMAL]);
+        }
+
         if ($d['annuels']->isNotEmpty()) {
             $annuels = $d['annuels']->map(function (Bulletin $b) {
                 $contenu = $b->donnees['contenu'];

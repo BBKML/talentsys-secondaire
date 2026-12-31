@@ -25,7 +25,7 @@
                 </div>
             </div>
         @else
-            <div class="flex flex-wrap items-center gap-4">
+            <div class="entete-portail flex flex-wrap items-center gap-4">
                 <x-ui.photo-eleve :eleve="$eleve" :portail="true" taille="size-12" texte="text-intertitre" />
                 <div class="flex min-w-0 flex-col gap-0.5">
                     <p class="text-sm font-medium text-texte-2">{{ $eleve->prenoms }} {{ $eleve->nom }} · {{ $inscription->classe->nom }}@if ($rubrique !== 'en-ligne') · {{ $inscription->anneeScolaire->libelle }} · matricule {{ $eleve->matricule }}@endif</p>

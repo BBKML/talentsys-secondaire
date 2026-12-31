@@ -22,6 +22,8 @@
 
     @if ($verrouillee)
         <x-ui.alerte ton="info">Le {{ $evaluation->periode->libelle }} est verrouillé pour la {{ $evaluation->classe->nom }} : le conseil de classe l’a validé, les notes sont consultables mais ne changent plus.</x-ui.alerte>
+    @elseif ($deposee && ! $correction)
+        <x-ui.alerte ton="info">Les notes sont déposées depuis le {{ $evaluation->terminee_le?->format('d/m/Y') }} : elles ne changent plus. Pour une correction, demandez au censeur de les rouvrir.</x-ui.alerte>
     @elseif ($correction)
         <div class="rounded-panneau border border-attention/40 bg-attention-fond px-5 py-4">
             <x-ui.champ libelle="Motif de la correction (obligatoire, inscrit au journal)" nom="motif" wire:model.blur="motif" aide="Vous corrigez les notes d’un enseignant : {{ $evaluation->enseignant->nomComplet() }}." />
@@ -33,7 +35,7 @@
         <span><strong x-text="nbAttente"></strong> note(s) pas encore envoyée(s) : connexion interrompue. Elles sont gardées sur ce poste et repartent toutes seules au retour du réseau.</span>
     </div>
 
-    @unless ($verrouillee)
+    @unless ($figee)
         {{-- Aide-mémoire du clavier. --}}
         <p class="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-panneau bg-encre-50 px-4 py-2.5 text-courant text-encre-800">
             <span class="flex items-center gap-1.5"><kbd class="touche">Entrée</kbd> élève suivant</span>
@@ -78,11 +80,11 @@
                                     <input type="text" inputmode="decimal" autocomplete="off" value="{{ $valeur }}" data-initiale="{{ $valeur }}"
                                         data-ligne="{{ $i }}" data-colonne="0" data-inscription="{{ $inscription->id }}"
                                         aria-label="Note de {{ $inscription->eleve->nom }} {{ $inscription->eleve->prenoms }}"
-                                        @disabled($verrouillee)
+                                        @disabled($figee)
                                         x-on:change="quitter($event)" x-on:keydown.enter.prevent="suivante($event)" x-on:paste="coller($event)"
                                         :class="{ 'border-erreur text-erreur': etats[{{ $inscription->id }}] === 'erreur', 'border-attention': etats[{{ $inscription->id }}] === 'attente', 'border-succes': etats[{{ $inscription->id }}] === 'ok' }"
                                         class="h-11 w-24 rounded-champ border border-trait-fort bg-white text-center text-courant font-semibold tabular-nums transition-[border-color,box-shadow] duration-150 focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none disabled:bg-discret disabled:font-normal">
-                                    @unless ($verrouillee)
+                                    @unless ($figee)
                                         {{-- S2-03 : sur téléphone, un appui pour absent ou dispensé ; un second appui annule. --}}
                                         <span class="flex justify-center gap-1.5">
                                             @foreach (['a' => ['Abs.', 'Absent'], 'd' => ['Disp.', 'Dispensé']] as $code => [$court, $long])
@@ -135,14 +137,33 @@
                 <div class="flex items-baseline justify-between border-t border-trait-doux py-2.5"><dt class="text-texte-2">Sans note</dt><dd class="font-semibold tabular-nums {{ $stats['manquantes'] > 0 ? 'text-attention' : '' }}">{{ $stats['manquantes'] }}</dd></div>
             </dl>
 
-            @unless ($verrouillee)
+            @if ($deposee && ! $verrouillee)
+                <div class="flex flex-col gap-3 border-t border-trait-doux pt-4">
+                    <x-ui.etiquette ton="succes" class="self-start">Notes déposées le {{ $evaluation->terminee_le?->format('d/m/Y') }}</x-ui.etiquette>
+                    @can('notes.corriger')
+                        <form wire:submit="rouvrir" class="flex flex-col gap-3">
+                            <x-ui.champ libelle="Motif pour rouvrir" nom="motifReouverture" wire:model="motifReouverture" aide="L’enseignant pourra de nouveau modifier ces notes. Le motif est inscrit au journal." />
+                            <x-ui.bouton type="submit" variante="secondaire" class="w-full" chargement="rouvrir">Rouvrir les notes</x-ui.bouton>
+                        </form>
+                    @endcan
+                </div>
+            @elseif (! $verrouillee)
                 <div class="flex flex-col gap-3 border-t border-trait-doux pt-4">
                     @if ($evaluation->etat->value !== 'terminee')
                         <x-ui.bouton class="w-full" wire:click="terminer" chargement="terminer">Terminer</x-ui.bouton>
-                        <p class="text-sm text-texte-2">Les parents voient ces notes quand vous avez terminé la saisie. Vous pourrez encore les corriger jusqu’au conseil de classe.</p>
+                        <p class="text-sm text-texte-2">Les parents voient ces notes quand vous avez terminé la saisie. Vous pourrez encore les corriger tant que vous ne les avez pas déposées.</p>
                     @else
                         <x-ui.etiquette ton="succes" class="self-start">Saisie terminée le {{ $evaluation->terminee_le?->format('d/m/Y') }}</x-ui.etiquette>
                     @endif
+                    {{-- Dépôt (28/12/2026) : caché tant que des notes attendent le retour du réseau. --}}
+                    <div x-show="nbAttente === 0" class="flex flex-col gap-2 [&>div]:w-full [&>div>span]:w-full">
+                        <x-ui.confirmation titre="Déposer ces notes ?" confirmer="Déposer les notes" action="deposer">
+                            <x-slot:declencheur><x-ui.bouton :variante="$evaluation->etat->value === 'terminee' ? 'principal' : 'secondaire'" icone="valider" class="w-full">Déposer les notes</x-ui.bouton></x-slot:declencheur>
+                            @if ($stats['manquantes'] > 0)<strong class="text-attention">{{ $stats['manquantes'] }} {{ $stats['manquantes'] > 1 ? 'élèves n’ont' : 'élève n’a' }} pas encore de note.</strong>@endif
+                            Après le dépôt, vous ne pourrez plus modifier ces notes : seul le censeur pourra les rouvrir. Les parents les verront.
+                        </x-ui.confirmation>
+                        <p class="text-sm text-texte-2">Une fois déposées, les notes ne changent plus.</p>
+                    </div>
                     @if ($absentsJustifies > 0)
                         <x-ui.bouton variante="secondaire" class="h-auto min-h-10 w-full py-2 whitespace-normal" wire:click="reporterAbsences" chargement="reporterAbsences">Noter « aj » les {{ $absentsJustifies }} absent(s) justifié(s) à l’appel</x-ui.bouton>
                     @endif
@@ -171,7 +192,7 @@
                         </x-ui.confirmation>
                     @endif
                 </div>
-            @endunless
+            @endif
         </aside>
     </div>
 

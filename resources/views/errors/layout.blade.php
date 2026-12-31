@@ -7,6 +7,7 @@
     <title>@yield('titre') · TalentSys</title>
     @include('layouts.icone-onglet')
     @vite(['resources/css/app.css'])
+    @include('layouts.couleur-campus')
 </head>
 <body>
 {{-- Pages d'erreur en français : sans Livewire, pour s'afficher même quand l'application est en difficulté. --}}

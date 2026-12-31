@@ -64,6 +64,7 @@ return [
     'personnel.voir' => ['module' => 'classes', 'libelle' => 'Voir le personnel et les charges horaires'],
     'personnel.creer' => ['module' => 'classes', 'libelle' => 'Ajouter un membre du personnel'],
     'personnel.modifier' => ['module' => 'classes', 'libelle' => 'Modifier une fiche du personnel, enregistrer un départ'],
+    'personnel.dossier' => ['module' => 'classes', 'libelle' => 'Voir et tenir le dossier du personnel (diplômes, autorisation d’enseigner)'],
     'personnel.exporter' => ['module' => 'classes', 'libelle' => 'Exporter la liste du personnel (Excel, PDF)'],
 
     'eleves.voir' => ['module' => 'eleves', 'libelle' => 'Voir la liste et les fiches des élèves'],
@@ -77,6 +78,8 @@ return [
     'parents.exporter' => ['module' => 'eleves', 'libelle' => 'Exporter la liste des parents (Excel, PDF)'],
 
     'inscriptions.creer' => ['module' => 'inscriptions', 'libelle' => 'Inscrire un élève'],
+    'preinscriptions.voir' => ['module' => 'inscriptions', 'libelle' => 'Voir la liste des préinscriptions envoyées en ligne par les familles'],
+    'preinscriptions.traiter' => ['module' => 'inscriptions', 'libelle' => 'Traiter les préinscriptions : inscrire l’élève ou classer sans suite (avec « Voir la liste »)'],
     'inscriptions.modifier' => ['module' => 'inscriptions', 'libelle' => 'Corriger une inscription, cocher les pièces du dossier'],
     'inscriptions.changer_serie' => ['module' => 'inscriptions', 'libelle' => 'Demander le changement de série d’un élève'],
     'bourses.voir' => ['module' => 'eleves', 'libelle' => 'Consulter le registre des bourses'],
@@ -93,7 +96,7 @@ return [
     'documents.regler' => ['module' => 'documents', 'libelle' => 'Choisir les documents que les familles demandent en ligne, leur délai, leurs frais et leur remise'],
 
     // L3 — Finances (matrice des droits §3 : comptable É, direction L + V, secrétariat solde seul).
-    'tarifs.modifier' => ['module' => 'frais', 'libelle' => 'Paramétrer les frais : grilles tarifaires, plans de paiement, types de frais et modes de paiement'],
+    'tarifs.modifier' => ['module' => 'frais', 'libelle' => 'Paramétrer les frais : prix, dates de paiement, liste des frais et modes de paiement'],
     'finances.voir' => ['module' => 'eleves', 'libelle' => "Voir les frais, échéances et remises d'un élève"],
     'finances.voir_solde' => ['module' => 'eleves', 'libelle' => "Voir le solde d'un élève (sans le détail)"],
     'obligations.modifier' => ['module' => 'eleves', 'libelle' => "Ajouter ou annuler un frais d'un élève, réappliquer la grille"],
@@ -110,6 +113,9 @@ return [
     'impayes.relancer' => ['module' => 'impayes', 'libelle' => 'Enregistrer une relance d’impayé'],
     'depenses.voir' => ['module' => 'depenses', 'libelle' => 'Consulter les dépenses'],
     'depenses.creer' => ['module' => 'depenses', 'libelle' => 'Enregistrer une dépense'],
+    'recettes.voir' => ['module' => 'depenses', 'libelle' => 'Consulter les recettes hors frais des élèves et ce que l’État doit'],
+    'recettes.creer' => ['module' => 'depenses', 'libelle' => 'Enregistrer une recette (location, don, versement de l’État…)'],
+    'recettes.annuler' => ['module' => 'depenses', 'libelle' => 'Annuler une recette, avec un motif'],
     'depenses.valider' => ['module' => 'accueil', 'libelle' => 'Valider ou refuser une dépense'],
     'echeanciers.valider' => ['module' => 'accueil', 'libelle' => 'Valider ou refuser un échéancier personnalisé'],
     'rapports.ministere' => ['module' => 'rapports', 'libelle' => 'Produire les rapports au ministère (élèves affectés, statistiques d’effectifs)'],
@@ -120,6 +126,8 @@ return [
     'notes.saisir' => ['module' => 'notes', 'libelle' => 'Créer ses évaluations et saisir les notes de ses classes'],
     'notes.suivre' => ['module' => 'suivi-notes', 'libelle' => 'Suivre l’avancement de la saisie des notes et relancer les enseignants'],
     'notes.consulter' => ['module' => 'suivi-notes', 'libelle' => 'Consulter les notes en lecture seule (sans pouvoir les modifier)'],
+    // Demande du 28/12/2026 : un droit à part, à cocher par rôle ; il s'ajoute à notes.consulter, qui ouvre l'écran.
+    'notes.exporter' => ['module' => 'suivi-notes', 'libelle' => 'Télécharger la liste des notes d’une matière (PDF, Excel), depuis « Notes des classes »'],
     'notes.historique' => ['module' => 'suivi-notes', 'libelle' => 'Voir l’historique complet des modifications de notes (tous les auteurs)'],
     'notes.corriger' => ['module' => 'suivi-notes', 'libelle' => 'Corriger une note avec un motif, créer une composition commune à un niveau'],
     'periodes.verrouiller' => ['module' => 'suivi-notes', 'libelle' => 'Verrouiller et déverrouiller une période pour une classe'],
@@ -137,6 +145,8 @@ return [
     // L4-c — Professeur principal (« Ma classe ») et résultats officiels (EVA-13, EVA-14).
     'conseils.apprecier' => ['module' => 'ma-classe', 'libelle' => 'Suivre sa classe de professeur principal et y saisir l’appréciation générale'],
     'resultats.voir' => ['module' => 'resultats', 'libelle' => 'Consulter les statistiques, le palmarès et le tableau d’honneur'],
+    // Demande du 28/12/2026 : le tableau de toute la classe, une colonne par matière ; un droit à cocher par rôle.
+    'resultats.exporter' => ['module' => 'resultats', 'libelle' => 'Télécharger le PV de notes d’une classe (PDF, Excel), par trimestre et pour l’année'],
 
     // L5 — Vie scolaire (matrice §3 : enseignant É sur ses séances, surveillant É + V, autres L).
     'appels.faire' => ['module' => 'appel', 'libelle' => 'Faire l’appel de ses classes'],

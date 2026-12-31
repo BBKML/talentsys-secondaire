@@ -10,6 +10,7 @@
     <title>{{ $reunion->titre }} · TalentSys</title>
     @include('layouts.icone-onglet')
     @vite(['resources/css/app.css', 'resources/js/salle-reunion.js'])
+    @include('layouts.couleur-campus')
 </head>
 <body class="flex h-full flex-col bg-texte text-white">
     <header class="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-2.5">

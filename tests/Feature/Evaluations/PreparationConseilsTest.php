@@ -172,8 +172,7 @@ class PreparationConseilsTest extends EvaluationsTestCase
         $suivi = collect($this->preparation->suiviContributions($this->conseil()));
         $this->assertSame([true, false, false], $suivi->map(fn ($s) => $s['observation'] !== null)->all());
         $this->assertSame(1, $suivi->first()['signalements']);
-        $this->refus(fn () => $this->preparation->relancer($this->conseil(), $this->censeur), 'pendant la préparation');
-        $this->programmation->lancerPreparation($this->conseil(), $this->censeur);
+        // La relance s'ouvre dès la convocation : plus besoin de « lancer la préparation ».
         $this->assertSame(1, $this->preparation->relancer($this->conseil(), $this->censeur), 'Seule Mme Kouassi a un compte.');
         $this->assertSame('mes-conseils', $this->professeur->notifications()->where('data->titre', 'Rappel : conseil de classe')->sole()->data['route']);
         $this->refus(fn () => $this->preparation->relancer($this->conseil(), $this->professeur), 'Votre rôle');
@@ -187,6 +186,7 @@ class PreparationConseilsTest extends EvaluationsTestCase
         $this->preparation->contribuer($pp, $this->eleves[2]->id, 'difficulte', '', $this->professeur);
         $this->assertSame(0, ContributionConseil::query()->whereNotNull('inscription_id')->count());
         $this->conseil()->update(['statut' => StatutConseil::EnCours]);
+        $this->refus(fn () => $this->preparation->relancer($this->conseil(), $this->censeur), 'l’ouverture de la séance');
         $this->refus(fn () => $this->preparation->contribuer($educateur, null, null, 'Texte', $this->professeur), 'qu’en votre nom');
         $this->refus(fn () => $this->preparation->contribuer($pp, null, null, 'Texte', $this->professeur), 'de vive voix');
     }
@@ -215,7 +215,7 @@ class PreparationConseilsTest extends EvaluationsTestCase
             ->set('onglet', 'contributions')->assertSee('Bonne dynamique de groupe.')->assertSee('En attente')
             ->set('onglet', 'eleves')->call('ouvrirFiche', $this->eleves[2]->id)->assertSee('Absente aux deux derniers devoirs.')
             ->assertSee('Le conseil décide en séance.');
-        $this->get(route('conseils'))->assertSee(route('conseils.preparation', $this->conseil()->id), false);
+        $this->get(route('conseils.seance', $this->conseil()->id))->assertSee(route('conseils.preparation', $this->conseil()->id), false);
 
         // Secrétariat et surveillance générale consultent ; un compte sans rôle de conseil, non.
         foreach (['secretaire', 'surveillant'] as $role) {

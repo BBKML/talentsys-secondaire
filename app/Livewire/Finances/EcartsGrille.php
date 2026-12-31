@@ -28,7 +28,7 @@ use Livewire\Component;
  * par frais (quelques lignes quel que soit l'effectif) ; puis une ligne par élève, avec recherche,
  * filtres et pages, le détail de ses frais à la demande.
  */
-#[Title('Réappliquer la grille')]
+#[Title('Corriger les élèves déjà inscrits')]
 class EcartsGrille extends Component
 {
     use ChoisitUneAnnee;

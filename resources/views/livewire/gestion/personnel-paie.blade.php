@@ -1,14 +1,18 @@
 @php
-    $onglets = ['contrats' => 'Contrats', 'echeances' => 'Fins de contrat', 'salaires' => 'Salaires du mois', 'vacations' => 'Vacations du mois', 'cnps' => 'Déclarés à la CNPS', 'taux' => 'Taux de paie'];
+    $onglets = $page['onglets'];
     $fcfa = fn (?int $montant) => \App\Domaine\Socle\Support\Montant::formater((int) $montant);
     $tonFiche = ['brouillon' => 'attention', 'valide' => 'info', 'paye' => 'succes', 'remplace' => 'neutre'];
 @endphp
 <div class="flex flex-col gap-6">
-    <x-ui.en-tete titre="Personnel et paie" sous-titre="Contrats du personnel, fins de contrat à prévoir et fiches de rémunération des vacataires. Ces informations ne sont visibles que du comptable et du directeur.">
+    <x-ui.en-tete :titre="$page['titre']" :sous-titre="$page['texte'].' Visible du comptable et du directeur seulement.'">
         <x-slot:actions>
             @if ($onglet === 'contrats')
                 @can('contrats.gerer')
                     <x-ui.bouton icone="plus" wire:click="nouveauContrat">Nouveau contrat</x-ui.bouton>
+                @endcan
+            @elseif ($onglet === 'grades')
+                @can('contrats.gerer')
+                    <x-ui.bouton icone="plus" wire:click="nouveauGrade">Nouveau grade</x-ui.bouton>
                 @endcan
             @elseif (in_array($onglet, ['vacations', 'salaires'], true))
                 @if ($onglet === 'salaires' && preg_match('/^\d{4}-\d{2}$/', $mois))
@@ -28,6 +32,7 @@
         </x-slot:actions>
     </x-ui.en-tete>
 
+    @if (count($onglets) > 1)
     <nav aria-label="Sections du personnel et de la paie" class="-mx-4 flex gap-1 overflow-x-auto border-b border-trait px-4 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0">
         @foreach ($onglets as $cle => $libelle)
             <button type="button" wire:click="$set('onglet', '{{ $cle }}')" @if ($onglet === $cle) aria-current="page" @endif
@@ -36,6 +41,7 @@
             </button>
         @endforeach
     </nav>
+    @endif
 
     @if ($onglet === 'contrats')
         <div class="grid grid-cols-3 gap-4 max-sm:grid-cols-1">
@@ -58,10 +64,10 @@
                             @foreach ($contrats as $c)
                                 <tr wire:key="contrat-{{ $c->id }}">
                                     <td class="principale min-w-48"><span class="flex flex-col"><span class="font-semibold whitespace-nowrap">{{ $c->personnel->nomComplet() }}</span><span class="text-sm text-texte-2 tabular-nums">{{ $c->personnel->matricule }}</span></span></td>
-                                    <td data-libelle="Type">{{ $c->type->libelle() }}</td>
+                                    <td data-libelle="Type">{{ $c->type->libelle() }}@if ($c->grade)<span class="block text-sm text-texte-2">{{ $c->grade->libelle }}</span>@endif</td>
                                     <td data-libelle="Début" class="whitespace-nowrap tabular-nums">{{ $c->date_debut->format('d/m/Y') }}</td>
                                     <td data-libelle="Fin" class="whitespace-nowrap tabular-nums">{{ $c->cloture_le?->format('d/m/Y') ?? $c->date_fin?->format('d/m/Y') ?? '—' }}</td>
-                                    <td data-libelle="Salaire ou taux" class="text-right whitespace-nowrap tabular-nums">{{ $c->type->estVacation() ? $fcfa($c->taux_horaire).' / h' : $fcfa($c->salaire_base).' / mois' }}</td>
+                                    <td data-libelle="Salaire ou taux" class="text-right whitespace-nowrap tabular-nums">{{ $c->type->estVacation() ? $fcfa($c->taux_horaire).' / h' : $fcfa($c->salaire_base).' / mois' }}@if ($c->taux_horaire_lycee)<span class="block text-sm text-texte-2">{{ $fcfa($c->taux_horaire_lycee) }} / h au lycée</span>@endif</td>
                                     <td data-libelle="CNPS" class="text-sm whitespace-nowrap">{{ $c->numero_cnps ?? '—' }}@if ($c->declare_cnps_le)<span class="block text-texte-2">déclaré le {{ $c->declare_cnps_le->format('d/m/Y') }}</span>@endif</td>
                                     <td data-libelle="Statut">
                                         <x-ui.etiquette :ton="$c->statut === 'actif' ? 'succes' : 'neutre'">{{ $c->statutEnTexte() }}</x-ui.etiquette>
@@ -79,6 +85,74 @@
                                                 <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="ouvrirCloture({{ $c->id }})">Clôturer</x-ui.bouton>
                                             @endcan
                                         @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </x-ui.panneau>
+    @elseif ($onglet === 'conges')
+        <p class="text-courant text-texte-2">Congés payés du personnel payé au mois{{ $anneeConges ? ', année '.$anneeConges->libelle : '' }}. Le salaire est maintenu pendant le congé. Les vacataires ne sont pas dans cette liste : seules leurs heures sont payées.</p>
+        <x-ui.panneau class="overflow-hidden">
+            @if ($conges->isEmpty())
+                <x-ui.etat-vide titre="Aucun contrat payé au mois" texte="Les congés se comptent sur les contrats permanents et temporaires en cours." />
+            @else
+                <div class="overflow-x-auto">
+                    <table class="tableau tableau-adaptatif">
+                        <thead><tr><th>Personne</th><th class="text-right">Jours gagnés</th><th class="text-right">Jours pris</th><th class="text-right">Reste</th><th>Congés notés</th><th class="text-right"><span class="sr-only">Actions</span></th></tr></thead>
+                        <tbody>
+                            @foreach ($conges as $ligne)
+                                <tr wire:key="conges-{{ $ligne['contrat']->id }}">
+                                    <td class="principale font-semibold">{{ $ligne['contrat']->personnel->nomComplet() }}</td>
+                                    <td data-libelle="Jours gagnés" class="text-right tabular-nums">{{ str_replace('.', ',', $ligne['acquis']) }}</td>
+                                    <td data-libelle="Jours pris" class="text-right tabular-nums">{{ $ligne['pris'] }}</td>
+                                    <td data-libelle="Reste" @class(['text-right font-semibold tabular-nums', 'text-erreur' => str_starts_with($ligne['reste'], '-')])>{{ str_replace('.', ',', $ligne['reste']) }}</td>
+                                    <td data-libelle="Congés notés" class="text-sm">
+                                        @forelse ($ligne['conges'] as $pris)
+                                            <span class="block" wire:key="conge-{{ $pris->id }}">Du {{ $pris->du->format('d/m/Y') }} au {{ $pris->au->format('d/m/Y') }} ({{ $pris->jours }} j)
+                                                @can('contrats.gerer')<button type="button" class="ml-1 text-sm font-semibold text-erreur" wire:click="annulerConge({{ $pris->id }})">Annuler</button>@endcan
+                                            </span>
+                                        @empty
+                                            <span class="text-texte-2">—</span>
+                                        @endforelse
+                                    </td>
+                                    <td class="actions text-right">
+                                        @can('contrats.gerer')<x-ui.bouton variante="secondaire" class="h-8 px-2.5" wire:click="ouvrirConge({{ $ligne['contrat']->id }})">Noter un congé</x-ui.bouton>@endcan
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </x-ui.panneau>
+    @elseif ($onglet === 'grades')
+        <p class="text-courant text-texte-2">Chaque grade a son salaire et son taux horaire. Quand vous choisissez le grade dans un contrat, le montant se remplit tout seul. Une école qui ne paie pas selon le grade peut laisser cette liste vide.</p>
+        <x-ui.panneau class="overflow-hidden">
+            @if ($grades->isEmpty())
+                <x-ui.etat-vide titre="Aucun grade" texte="Ajoutez les grades de votre établissement, par exemple « Professeur certifié », avec leur salaire de base et leur taux horaire." />
+            @else
+                <div class="overflow-x-auto">
+                    <table class="tableau tableau-adaptatif">
+                        <thead><tr><th>Grade</th><th class="text-right">Salaire par mois</th><th class="text-right">Taux horaire</th><th class="text-right">Taux au lycée</th><th class="text-right">Contrats en cours</th><th class="text-right"><span class="sr-only">Actions</span></th></tr></thead>
+                        <tbody>
+                            @foreach ($grades as $g)
+                                <tr wire:key="grade-{{ $g->id }}">
+                                    <td class="principale font-semibold">{{ $g->libelle }}@unless ($g->actif) <x-ui.etiquette class="ml-1">Retiré</x-ui.etiquette>@endunless</td>
+                                    <td data-libelle="Salaire par mois" class="text-right whitespace-nowrap tabular-nums">{{ $g->salaire_base ? $fcfa($g->salaire_base) : '—' }}</td>
+                                    <td data-libelle="Taux horaire" class="text-right whitespace-nowrap tabular-nums">{{ $g->taux_horaire ? $fcfa($g->taux_horaire) : '—' }}</td>
+                                    <td data-libelle="Taux au lycée" class="text-right whitespace-nowrap tabular-nums">{{ $g->taux_horaire_lycee ? $fcfa($g->taux_horaire_lycee) : ($g->taux_horaire ? 'Le même' : '—') }}</td>
+                                    <td data-libelle="Contrats en cours" class="text-right tabular-nums">{{ $g->contrats_count }}</td>
+                                    <td class="actions text-right whitespace-nowrap">
+                                        @can('contrats.gerer')
+                                            <x-ui.bouton variante="secondaire" class="h-8 px-2.5" wire:click="modifierGrade({{ $g->id }})">Modifier</x-ui.bouton>
+                                            @if ($g->contrats_count > 0)
+                                                <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="ouvrirEcarts({{ $g->id }})">Vérifier les contrats</x-ui.bouton>
+                                            @endif
+                                            <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="basculerGrade({{ $g->id }})">{{ $g->actif ? 'Retirer' : 'Remettre' }}</x-ui.bouton>
+                                        @endcan
                                     </td>
                                 </tr>
                             @endforeach
@@ -221,7 +295,7 @@
                                 <tr wire:key="fiche-{{ $f->id }}">
                                     <td class="font-semibold">{{ $f->personnel->nomComplet() }}@if ($f->version > 1) <span class="text-sm font-normal text-texte-2">rectificatif n° {{ $f->version - 1 }}</span>@endif</td>
                                     <td class="text-right tabular-nums">{{ str_replace('.', ',', (string) $f->heures) }}</td>
-                                    <td class="text-right tabular-nums">{{ $fcfa($f->elements['taux_horaire'] ?? 0) }}</td>
+                                    <td class="text-right tabular-nums">{{ $fcfa($f->elements['taux_horaire'] ?? 0) }}@if (isset($f->elements['taux_horaire_lycee']))<span class="block text-sm text-texte-2">lycée : {{ $fcfa($f->elements['taux_horaire_lycee']) }}</span>@endif</td>
                                     <td class="text-right tabular-nums">{{ $fcfa($f->brut) }}</td>
                                     <td class="text-right tabular-nums">{{ $fcfa($f->brut - $f->net) }}</td>
                                     <td class="text-right font-semibold tabular-nums">{{ $fcfa($f->net) }}</td>
@@ -307,6 +381,25 @@
                 @endcan
             </div>
         </form>
+        <form wire:submit="enregistrerAnciennete" class="flex flex-col gap-4">
+            <x-ui.panneau titre="Prime d’ancienneté et congés">
+                <div class="flex flex-col gap-4 px-5 pt-1 pb-5">
+                    @error('anciennete')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
+                    <label class="flex items-start gap-3 text-courant"><input type="checkbox" wire:model="anciennete.active" @disabled($lectureSeule) class="mt-0.5 size-[18px] accent-encre-600"> <span>Ajouter la prime d’ancienneté aux bulletins <span class="block text-sm text-texte-2">Calculée sur le salaire de base, d’après la date d’entrée de la fiche du personnel. Si le contrat a déjà une prime d’ancienneté, c’est elle qui compte.</span></span></label>
+                    <div class="grid grid-cols-4 gap-4 max-lg:grid-cols-2 max-sm:grid-cols-1">
+                        <x-ui.champ libelle="Commence après (années)" nom="anciennete.apres" inputmode="numeric" wire:model="anciennete.apres" :disabled="$lectureSeule" />
+                        <x-ui.champ libelle="Premier pourcentage (%)" nom="anciennete.taux" wire:model="anciennete.taux" :disabled="$lectureSeule" />
+                        <x-ui.champ libelle="En plus chaque année (%)" nom="anciennete.par_an" wire:model="anciennete.par_an" :disabled="$lectureSeule" />
+                        <x-ui.champ libelle="Maximum (%)" nom="anciennete.max" wire:model="anciennete.max" :disabled="$lectureSeule" />
+                        <x-ui.champ libelle="Congés gagnés par mois (jours)" nom="congesParMois" wire:model="congesParMois" :disabled="$lectureSeule" />
+                    </div>
+                    <p class="text-sm text-texte-2">Valeurs proposées, à faire vérifier par votre expert-comptable.</p>
+                    @can('paie.parametrer')
+                        <div><x-ui.bouton type="submit" variante="secondaire" chargement="enregistrerAnciennete">Enregistrer l’ancienneté et les congés</x-ui.bouton></div>
+                    @endcan
+                </div>
+            </x-ui.panneau>
+        </form>
     @else
         <x-ui.panneau class="overflow-hidden">
             @if ($declares->isEmpty())
@@ -355,8 +448,20 @@
                     <x-ui.champ libelle="Début" nom="contrat.date_debut" type="date" wire:model="contrat.date_debut" />
                     <x-ui.champ libelle="Fin" nom="contrat.date_fin" type="date" wire:model="contrat.date_fin" :facultatif="($contrat['type'] ?? '') !== 'temporaire'" />
                 </div>
+                @if ($gradesProposes->isNotEmpty() || $contratCible?->grade)
+                    <x-ui.selecteur libelle="Grade" nom="contrat.grade_id" wire:model.live="contrat.grade_id" facultatif aide="Le grade remplit le montant ci-dessous ; vous pouvez le changer pour cette personne.">
+                        <option value="">Sans grade</option>
+                        @if ($contratCible?->grade && ! $contratCible->grade->actif)
+                            <option value="{{ $contratCible->grade->id }}">{{ $contratCible->grade->libelle }} (retiré)</option>
+                        @endif
+                        @foreach ($gradesProposes as $g)
+                            <option value="{{ $g->id }}">{{ $g->libelle }}</option>
+                        @endforeach
+                    </x-ui.selecteur>
+                @endif
                 @if (($contrat['type'] ?? '') === 'vacation')
                     <x-ui.champ libelle="Taux horaire (FCFA)" nom="contrat.taux_horaire" inputmode="numeric" wire:model="contrat.taux_horaire" aide="Montant payé par heure de cours effectuée." />
+                    <x-ui.champ libelle="Taux horaire au lycée (FCFA)" nom="contrat.taux_horaire_lycee" inputmode="numeric" wire:model="contrat.taux_horaire_lycee" facultatif aide="De la 2nde à la Terminale. Laissez vide si l’heure est payée pareil au collège et au lycée." />
                 @else
                     <x-ui.champ libelle="Salaire de base mensuel (FCFA)" nom="contrat.salaire_base" inputmode="numeric" wire:model="contrat.salaire_base" />
                 @endif
@@ -397,6 +502,79 @@
         </x-ui.panneau-lateral>
     @endif
 
+    @if ($panneau === 'conge' && $contratCible)
+        <x-ui.panneau-lateral :titre="'Congé de '.$contratCible->personnel->nomComplet()">
+            <form id="form-conge" wire:submit="noterConge" class="flex flex-col gap-5">
+                @error('panneau')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
+                <div class="grid grid-cols-2 gap-4">
+                    <x-ui.champ libelle="Premier jour" nom="conge.du" type="date" wire:model.live="conge.du" />
+                    <x-ui.champ libelle="Dernier jour" nom="conge.au" type="date" wire:model.live="conge.au" />
+                </div>
+                <x-ui.champ libelle="Nombre de jours" nom="conge.jours" inputmode="numeric" wire:model="conge.jours" aide="Compté du lundi au samedi. Enlevez les jours fériés s’il y en a." />
+            </form>
+            <x-slot:pied>
+                <x-ui.bouton variante="secondaire" wire:click="fermerPanneau">Annuler</x-ui.bouton>
+                <x-ui.bouton type="submit" form="form-conge" chargement="noterConge">Noter le congé</x-ui.bouton>
+            </x-slot:pied>
+        </x-ui.panneau-lateral>
+    @endif
+
+    @if ($panneau === 'grade')
+        <x-ui.panneau-lateral :titre="$gradeCible ? 'Modifier le grade' : 'Nouveau grade'">
+            <form id="form-grade" wire:submit="enregistrerGrade" class="flex flex-col gap-5">
+                @error('panneau')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
+                <x-ui.champ libelle="Nom du grade" nom="grade.libelle" wire:model="grade.libelle" aide="Par exemple : Professeur certifié." />
+                <x-ui.champ libelle="Salaire de base par mois (FCFA)" nom="grade.salaire_base" inputmode="numeric" wire:model="grade.salaire_base" facultatif aide="Pour le personnel payé au mois." />
+                <x-ui.champ libelle="Taux horaire (FCFA)" nom="grade.taux_horaire" inputmode="numeric" wire:model="grade.taux_horaire" facultatif aide="Pour les vacataires, payés à l’heure." />
+                <x-ui.champ libelle="Taux horaire au lycée (FCFA)" nom="grade.taux_horaire_lycee" inputmode="numeric" wire:model="grade.taux_horaire_lycee" facultatif aide="De la 2nde à la Terminale. Laissez vide si l’heure est payée pareil au collège et au lycée." />
+                @if ($gradeCible)
+                    <p class="text-sm text-texte-2">Les contrats en cours ne changent pas tout seuls : après l’enregistrement, vous choisissez à qui appliquer le nouveau tarif.</p>
+                @endif
+            </form>
+            <x-slot:pied>
+                <x-ui.bouton variante="secondaire" wire:click="fermerPanneau">Annuler</x-ui.bouton>
+                <x-ui.bouton type="submit" form="form-grade" chargement="enregistrerGrade">Enregistrer le grade</x-ui.bouton>
+            </x-slot:pied>
+        </x-ui.panneau-lateral>
+    @endif
+
+    @if ($panneau === 'ecarts' && $gradeCible)
+        <x-ui.panneau-lateral :titre="'Contrats au grade « '.$gradeCible->libelle.' »'">
+            <form id="form-ecarts" wire:submit="appliquerGrade" class="flex flex-col gap-5">
+                @error('panneau')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
+                @if ($ecarts->isEmpty())
+                    <x-ui.alerte ton="succes">Tous les contrats en cours sont au tarif du grade.</x-ui.alerte>
+                @else
+                    <p class="text-courant text-texte-2">Ces personnes ne sont pas au tarif du grade. Cochez celles à mettre au tarif ; les autres gardent leur montant. Les fiches de paie déjà validées ne changent pas.</p>
+                    <div data-cases class="flex flex-col gap-2">
+                        <x-ui.tout-cocher :nombre="$ecarts->count()" class="-ml-1.5 self-start" />
+                        @foreach ($ecarts as $c)
+                            <label wire:key="ecart-{{ $c->id }}" class="flex items-start gap-3 rounded-champ border border-trait p-3 text-courant">
+                                <input type="checkbox" value="{{ $c->id }}" wire:model="aAligner" class="mt-0.5 size-[18px] accent-encre-600">
+                                <span class="flex flex-col">
+                                    <span class="font-semibold">{{ $c->personnel->nomComplet() }}</span>
+                                    @if ($c->type->estVacation())
+                                        <span class="text-sm text-texte-2 tabular-nums">Aujourd’hui : {{ $fcfa($c->taux_horaire) }} / h{{ $c->taux_horaire_lycee ? ', '.$fcfa($c->taux_horaire_lycee).' au lycée' : '' }}</span>
+                                        <span class="text-sm tabular-nums">Tarif du grade : {{ $fcfa($gradeCible->taux_horaire) }} / h{{ $gradeCible->taux_horaire_lycee ? ', '.$fcfa($gradeCible->taux_horaire_lycee).' au lycée' : '' }}</span>
+                                    @else
+                                        <span class="text-sm text-texte-2 tabular-nums">Aujourd’hui : {{ $fcfa($c->salaire_base) }} / mois</span>
+                                        <span class="text-sm tabular-nums">Tarif du grade : {{ $fcfa($gradeCible->salaire_base) }} / mois</span>
+                                    @endif
+                                </span>
+                            </label>
+                        @endforeach
+                    </div>
+                @endif
+            </form>
+            <x-slot:pied>
+                <x-ui.bouton variante="secondaire" wire:click="fermerPanneau">Fermer</x-ui.bouton>
+                @if ($ecarts->isNotEmpty())
+                    <x-ui.bouton type="submit" form="form-ecarts" chargement="appliquerGrade">Appliquer le tarif</x-ui.bouton>
+                @endif
+            </x-slot:pied>
+        </x-ui.panneau-lateral>
+    @endif
+
     @if ($panneau === 'cloture' && $contratCible)
         <x-ui.panneau-lateral :titre="'Clôturer le contrat de '.$contratCible->personnel->nomComplet()">
             <form id="form-cloture" wire:submit="cloturer" class="flex flex-col gap-5">
@@ -431,7 +609,13 @@
                 <dl class="grid grid-cols-[1fr_auto] gap-x-6 gap-y-2 text-courant">
                     @if ($fiche->estVacation())
                         <dt class="text-texte-2">Heures effectuées ({{ $fiche->elements['seances'] ?? 0 }} séance(s))</dt><dd class="text-right tabular-nums">{{ str_replace('.', ',', (string) $fiche->heures) }} h</dd>
-                        <dt class="text-texte-2">Taux horaire</dt><dd class="text-right tabular-nums">{{ $fcfa($fiche->elements['taux_horaire'] ?? 0) }}</dd>
+                        @if (isset($fiche->elements['taux_horaire_lycee']))
+                            @foreach ($fiche->lignesHeures() as $ligne)
+                                <dt class="text-texte-2">{{ $ligne['libelle'] }} ({{ str_replace('.', ',', $ligne['heures']) }} h × {{ $fcfa($ligne['taux']) }})</dt><dd class="text-right tabular-nums">{{ $fcfa($ligne['montant']) }}</dd>
+                            @endforeach
+                        @else
+                            <dt class="text-texte-2">Taux horaire</dt><dd class="text-right tabular-nums">{{ $fcfa($fiche->elements['taux_horaire'] ?? 0) }}</dd>
+                        @endif
                         <dt class="font-semibold">Brut</dt><dd class="text-right font-semibold tabular-nums">{{ $fcfa($fiche->brut) }}</dd>
                     @else
                         <dt class="text-texte-2">Salaire de base @if ($fiche->elements['jours'] < $fiche->elements['jours_mois'])({{ $fiche->elements['jours'] }} jour(s) sur {{ $fiche->elements['jours_mois'] }})@endif</dt>

@@ -51,7 +51,7 @@ class CaisseGuichetTest extends ElevesTestCase
         $ecran = Livewire::test(Caisse::class)
             ->call('selectionner', $inscription->id)
             ->set('montant', '30 000')
-            ->assertSee('Répartition du paiement')
+            ->assertSee('Ce que ce paiement règle')
             ->assertSee(Montant::formater(25000, false))->assertSee(Montant::formater(5000, false));
         $this->assertSame([[$ins->id, 25000], [$sco->id, 5000]], array_map(fn ($l) => [$l['echeance']->id, $l['part']],
             app(Encaissements::class)->apercuRepartition($inscription, 30000)));

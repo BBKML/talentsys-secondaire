@@ -234,8 +234,10 @@ class FinDAnneeTest extends EvaluationsTestCase
             ->assertSee('Par classe')->assertSee('6e 1')->assertSee('Par matière')->assertSee('Mathématiques')->assertSee('KOUASSI Awa');
         $this->get(route('resultats.tableau-honneur', ['periode' => $this->trimestres[0]->id]))->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->get(route('resultats.palmares', ['periode' => 'annee']))->assertOk();
-        $this->get(route('resultats', ['periode' => 'annee']))->assertOk()->assertSee('Récapitulatif');
-        $this->get(route('resultats.recapitulatif', $this->conseil(3)->id))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->get(route('resultats', ['periode' => 'annee']))->assertOk()->assertSee('PV de notes par classe')
+            ->assertSee(route('resultats.pv.pdf', [$this->sixieme1->id, 'annee']), false)->assertSee(route('resultats.pv.excel', [$this->sixieme1->id, 'annee']), false);
+        $this->get(route('resultats.pv.pdf', [$this->sixieme1->id, 'annee']))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->get(route('resultats.pv.excel', [$this->sixieme1->id, 'annee']))->assertOk();
 
         $parClasse = app(StatistiquesResultats::class)->parClasse(
             app(StatistiquesResultats::class)->bulletins($this->annee, $this->trimestres[0]), $this->entite->id);

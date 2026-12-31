@@ -35,6 +35,7 @@ class PersonnelController extends Controller
             'contrat' => $requete->query('contrat'),
             'statut' => $requete->query('statut'),
             'compte' => $requete->query('compte'),
+            'dossier' => $requete->query('dossier'),
         ]);
     }
 }

@@ -6,6 +6,7 @@ use App\Domaine\Comptes\Support\Telephone;
 use App\Domaine\Eleves\Enums\EtatInscription;
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Eleves\Modeles\Responsabilite;
+use App\Domaine\Finances\Enums\CategorieRecette;
 use App\Domaine\Finances\Enums\EtatEcheance;
 use App\Domaine\Finances\Enums\EtatObligation;
 use App\Domaine\Finances\Enums\StatutDepense;
@@ -16,6 +17,7 @@ use App\Domaine\Finances\Modeles\Echeance;
 use App\Domaine\Finances\Modeles\Encaissement;
 use App\Domaine\Finances\Modeles\MouvementCaisse;
 use App\Domaine\Finances\Modeles\Obligation;
+use App\Domaine\Finances\Modeles\Recette;
 use App\Domaine\Finances\Modeles\SessionCaisse;
 use App\Domaine\Finances\Modeles\TypeFrais;
 use App\Domaine\Pedagogie\Modeles\Classe;
@@ -42,9 +44,14 @@ final class RapportsFinanciers
         'echeances' => 'Échéances à venir',
         'debiteurs' => 'Élèves qui doivent',
         'depenses' => 'Dépenses par catégorie',
+        'resultat' => 'Recettes et dépenses',
+        'etat' => 'Dû par l’État',
     ];
 
-    public function __construct(private readonly ComptesEleves $comptes) {}
+    public function __construct(
+        private readonly ComptesEleves $comptes,
+        private readonly CreancesEtat $creances,
+    ) {}
 
     /** Somme encaissée sur les relevés des élèves de la classe. */
     public function recouvrementClasse(Classe $classe): int
@@ -134,6 +141,11 @@ final class RapportsFinanciers
             'debiteurs' => $this->debiteurs($annee, $filtres['classe'] ?? null, ($filtres['dette'] ?? 'echu') === 'reste',
                 isset($filtres['frais']) ? TypeFrais::query()->find($filtres['frais']) : null),
             'depenses' => ['titre' => self::RAPPORTS['depenses'], 'sous_titre' => $periode, 'tableaux' => $this->depenses($du, $au)],
+            'resultat' => ['titre' => self::RAPPORTS['resultat'], 'sous_titre' => $periode, 'tableaux' => $this->resultat($du, $au)],
+            'etat' => [
+                'titre' => self::RAPPORTS['etat'], 'sous_titre' => $annee ? 'Année '.$annee->libelle.', à ce jour' : 'Aucune année active',
+                'tableaux' => $annee ? $this->duParLEtat($annee) : [],
+            ],
             default => throw new \InvalidArgumentException("Rapport inconnu : $cle"),
         };
     }
@@ -158,12 +170,19 @@ final class RapportsFinanciers
         $valides = fn () => Encaissement::query()->where('statut', StatutEncaissement::Valide);
         $classes = $annee ? collect($this->recouvrement($annee)) : collect();
         $attendu = $classes->sum('attendu');
+        $debutMois = CarbonImmutable::today()->startOfMonth();
+        $mois = (int) $valides()->where('encaisse_le', '>=', $debutMois)->sum('montant');
+        $recettes = $mois + (int) Recette::query()->valides()->where('date_recette', '>=', $debutMois->toDateString())->sum('montant');
+        $depenses = (int) Depense::query()->where('statut', StatutDepense::Payee)->where('date_depense', '>=', $debutMois)->sum('montant');
 
         return [
             'jour' => (int) $valides()->where('encaisse_le', '>=', CarbonImmutable::today())->where('encaisse_le', '<', CarbonImmutable::tomorrow())->sum('montant'),
-            'mois' => (int) $valides()->where('encaisse_le', '>=', CarbonImmutable::today()->startOfMonth())->sum('montant'),
+            'mois' => $mois,
             'taux' => $attendu > 0 ? bcdiv(bcmul((string) $classes->sum('encaisse'), '100', 2), (string) $attendu, 1) : null,
-            'depenses' => (int) Depense::query()->where('statut', StatutDepense::Payee)->where('date_depense', '>=', CarbonImmutable::today()->startOfMonth())->sum('montant'),
+            'depenses' => $depenses,
+            // Même calcul que le rapport « Recettes et dépenses » : frais des élèves et autres recettes, moins les dépenses payées.
+            'recettes' => $recettes,
+            'resultat' => $recettes - $depenses,
         ];
     }
 
@@ -222,12 +241,13 @@ final class RapportsFinanciers
             return ['titre' => self::RAPPORTS['journal'], 'sous_titre' => 'Choisissez une session de caisse.', 'tableaux' => []];
         }
 
-        $mouvements = MouvementCaisse::query()->with(['modePaiement', 'encaissement.inscription.eleve', 'depense'])
+        $mouvements = MouvementCaisse::query()->with(['modePaiement', 'encaissement.inscription.eleve', 'depense', 'recette'])
             ->where('session_caisse_id', $session->id)->orderBy('survenu_le')->orderBy('id')->get();
         $libelle = fn (MouvementCaisse $m) => match ($m->type) {
             TypeMouvementCaisse::Encaissement => 'Reçu '.$m->encaissement?->numero_recu.' — '.$m->encaissement?->inscription->eleve->nomComplet(),
             TypeMouvementCaisse::Annulation => 'Annulation du reçu '.$m->encaissement?->numero_recu,
             TypeMouvementCaisse::Depense => 'Dépense — '.$m->depense?->libelle,
+            TypeMouvementCaisse::Recette => ($m->montant < 0 ? 'Annulation de la recette — ' : 'Recette — ').$m->recette?->libelle,
             default => ucfirst($m->type->value),
         };
         $especes = $mouvements->filter(fn (MouvementCaisse $m) => $m->modePaiement->est_especes)->sum('montant');
@@ -428,6 +448,64 @@ final class RapportsFinanciers
                 'lignes' => $depenses->map(fn ($d) => [$d->date_depense->format('d/m/Y'), $d->categorie->libelle, $d->libelle, $d->beneficiaire, $d->mode_reglement->libelle(), $d->montant])->all(),
                 'total' => ['Total', null, null, null, null, $total],
             ],
+        ];
+    }
+
+    /**
+     * Résultat de la période (30/12/2026) : argent reçu (frais des élèves et autres recettes) moins dépenses
+     * payées, mois par mois puis par origine.
+     *
+     * @return list<array{titre: string, colonnes: list<array{libelle: string, montant?: bool}>, lignes: list<list<int|string|null>>, total: ?list<int|string|null>}>
+     */
+    private function resultat(CarbonImmutable $du, CarbonImmutable $au): array
+    {
+        $frais = Encaissement::query()->where('statut', StatutEncaissement::Valide)->whereBetween('encaisse_le', [$du->startOfDay(), $au->endOfDay()])->get(['encaisse_le', 'montant']);
+        $recettes = Recette::query()->valides()->whereBetween('date_recette', [$du->toDateString(), $au->toDateString()])->get();
+        $depenses = Depense::query()->with('categorie')->where('statut', StatutDepense::Payee)->whereBetween('date_depense', [$du->toDateString(), $au->toDateString()])->get();
+
+        $mois = [];
+        for ($jour = $du->startOfMonth(); $jour->lte($au); $jour = $jour->addMonth()) {
+            $cle = $jour->format('Y-m');
+            $recu = (int) $frais->filter(fn (Encaissement $e) => $e->encaisse_le->format('Y-m') === $cle)->sum('montant')
+                + (int) $recettes->filter(fn (Recette $r) => $r->date_recette->format('Y-m') === $cle)->sum('montant');
+            $paye = (int) $depenses->filter(fn (Depense $d) => $d->date_depense->format('Y-m') === $cle)->sum('montant');
+            if ($recu !== 0 || $paye !== 0) {
+                $mois[] = [ucfirst($jour->translatedFormat('F Y')), $recu, $paye, $recu - $paye];
+            }
+        }
+        $origines = collect($frais->isEmpty() ? [] : [['Frais des élèves', (int) $frais->sum('montant')]])
+            ->concat($recettes->groupBy(fn (Recette $r) => $r->categorie->libelle())->map(fn ($g, $libelle) => [$libelle, (int) $g->sum('montant')])->values())
+            ->sortByDesc(1)->values()->all();
+        $totalRecu = (int) $frais->sum('montant') + (int) $recettes->sum('montant');
+        $totalPaye = (int) $depenses->sum('montant');
+        $montant = fn (string $libelle) => ['libelle' => $libelle, 'montant' => true];
+
+        return [
+            ['titre' => 'Résultat par mois', 'colonnes' => [['libelle' => 'Mois'], $montant('Recettes'), $montant('Dépenses'), $montant('Résultat')],
+                'lignes' => $mois, 'total' => ['Total', $totalRecu, $totalPaye, $totalRecu - $totalPaye]],
+            ['titre' => 'Recettes', 'colonnes' => [['libelle' => 'Origine'], $montant('Montant')], 'lignes' => $origines, 'total' => ['Total', $totalRecu]],
+            ['titre' => 'Dépenses payées', 'colonnes' => [['libelle' => 'Catégorie'], $montant('Montant')],
+                'lignes' => $depenses->groupBy(fn (Depense $d) => $d->categorie->libelle)->map(fn ($g, $libelle) => [$libelle, (int) $g->sum('montant')])->sortByDesc(1)->values()->all(),
+                'total' => ['Total', $totalPaye]],
+        ];
+    }
+
+    /** @return list<array{titre: string, colonnes: list<array{libelle: string, montant?: bool}>, lignes: list<list<int|string|null>>, total: ?list<int|string|null>}> */
+    private function duParLEtat(AnneeScolaire $annee): array
+    {
+        $bilan = $this->creances->bilan($annee);
+        $versements = Recette::query()->valides()->where('categorie', CategorieRecette::Etat)->where('annee_scolaire_id', $annee->id)->orderBy('date_recette')->get();
+        $montant = fn (string $libelle) => ['libelle' => $libelle, 'montant' => true];
+
+        return [
+            ['titre' => 'Élèves affectés', 'colonnes' => [['libelle' => 'Cycle'], ['libelle' => 'Élèves affectés'], $montant('Montant par élève'), $montant('Attendu')],
+                'lignes' => array_map(fn (array $l) => [$l['cycle']->libelle, $l['eleves'], $l['montant'], $l['attendu']], $bilan['cycles']),
+                'total' => ['Total', $bilan['eleves'], null, $bilan['attendu']]],
+            ['titre' => 'Versements reçus', 'colonnes' => [['libelle' => 'Date'], ['libelle' => 'Référence'], $montant('Montant')],
+                'lignes' => $versements->map(fn (Recette $r) => [$r->date_recette->format('d/m/Y'), $r->reference, $r->montant])->values()->all(),
+                'total' => ['Total', null, $bilan['recu']]],
+            ['titre' => 'Situation', 'colonnes' => [['libelle' => 'Poste'], $montant('Montant')],
+                'lignes' => [['Attendu de l’État', $bilan['attendu']], ['Déjà reçu', $bilan['recu']], [$bilan['reste'] < 0 ? 'Reçu en plus' : 'Reste dû par l’État', abs($bilan['reste'])]], 'total' => null],
         ];
     }
 

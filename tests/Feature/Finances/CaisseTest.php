@@ -4,6 +4,7 @@ namespace Tests\Feature\Finances;
 
 use App\Domaine\Finances\Modeles\Encaissement;
 use App\Domaine\Finances\Services\SessionsCaisse;
+use App\Domaine\Socle\Support\Montant;
 use App\Livewire\Finances\Caisse;
 use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
@@ -22,9 +23,9 @@ class CaisseTest extends ElevesTestCase
             ->call('ouvrirCaisse')
             ->assertHasNoErrors()
             ->set('recherche', 'Kouassi')
-            ->assertSee('KOUASSI Aya')
+            ->assertSee('KOUASSI Aya')->assertSee('Doit '.Montant::formater(175000))
             ->call('selectionner', $inscription->id)
-            ->set('montant', '10000')
+            ->set('montant', '10000')->assertSee('Après ce paiement, il restera '.Montant::formater(165000))
             ->call('encaisser')
             ->assertHasNoErrors()
             ->assertSee('Encaissement enregistré')
@@ -78,9 +79,9 @@ class CaisseTest extends ElevesTestCase
 
         Livewire::test(Caisse::class)
             ->assertSee('Ouvrir votre caisse')
-            ->assertDontSee('Encaisser un élève')->assertDontSee("Encaissé aujourd'hui", false)->assertDontSee('Derniers reçus')
+            ->assertDontSee('Qui vient payer')->assertDontSee('Reçu aujourd’hui')->assertDontSee('Derniers reçus')
             ->set('fondInitial', '0')->call('ouvrirCaisse')->assertHasNoErrors()
             ->assertDontSee('Ouvrir votre caisse')
-            ->assertSee('Encaisser un élève')->assertSee("Encaissé aujourd'hui", false)->assertSee('Derniers reçus');
+            ->assertSee('Qui vient payer')->assertSee('Reçu aujourd’hui')->assertSee('Derniers reçus');
     }
 }

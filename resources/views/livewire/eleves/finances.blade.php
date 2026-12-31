@@ -37,7 +37,7 @@
             @endcan
         </x-slot:actions>
         @if ($situation['obligations']->isEmpty())
-            <x-ui.etat-vide titre="Aucun frais" texte="Les frais sont créés à l'inscription d'après la grille tarifaire. Pour un élève inscrit avant la saisie des tarifs : Frais scolaires › Réappliquer la grille." />
+            <x-ui.etat-vide titre="Aucun frais" texte="Les frais sont créés à l'inscription d'après les prix de Frais de scolarité. Pour un élève inscrit avant la saisie des prix : Frais de scolarité › Corriger les élèves déjà inscrits." />
         @else
             <div class="overflow-x-auto">
                 <table class="tableau">
@@ -256,7 +256,7 @@
             <form id="form-ajout" wire:submit="ajouterFrais" class="flex flex-col gap-5">
                 @error('finances')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
                 @if ($ajoutables->isEmpty())
-                    <p class="text-courant text-texte-2">Aucun frais facultatif tarifé pour cet élève, ou tous sont déjà dus. Les tarifs se saisissent dans Frais scolaires.</p>
+                    <p class="text-courant text-texte-2">Aucun autre frais n’a de prix pour cet élève, ou tous sont déjà dus. Les prix se saisissent dans Frais de scolarité.</p>
                 @else
                     <p class="text-sm text-texte-2">Par exemple le transport choisi en cours d'année : les échéances commencent aujourd'hui.</p>
                     <fieldset class="flex flex-col gap-2">

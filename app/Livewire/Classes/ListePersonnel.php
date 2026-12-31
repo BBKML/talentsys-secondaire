@@ -6,6 +6,7 @@ use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Comptes\Services\Comptes;
 use App\Domaine\Comptes\Services\Invitations;
 use App\Domaine\Comptes\Support\Telephone;
+use App\Domaine\Gestion\Modeles\Contrat;
 use App\Domaine\Pedagogie\Enums\FonctionPersonnel;
 use App\Domaine\Pedagogie\Enums\StatutContrat;
 use App\Domaine\Pedagogie\Modeles\Matiere;
@@ -50,6 +51,9 @@ class ListePersonnel extends Component
 
     #[Url(as: 'compte', except: '')]
     public string $filtreCompte = '';
+
+    #[Url(as: 'dossier', except: '')]
+    public string $filtreDossier = '';
 
     /** Fiche consultée (lecture seule), dans l'adresse. */
     #[Url(as: 'fiche', except: null)]
@@ -99,7 +103,7 @@ class ListePersonnel extends Component
 
     public function updated(string $propriete): void
     {
-        if (in_array($propriete, ['recherche', 'filtreFonction', 'filtreMatiere', 'filtreContrat', 'filtreStatut', 'filtreCompte'], true)) {
+        if (in_array($propriete, ['recherche', 'filtreFonction', 'filtreMatiere', 'filtreContrat', 'filtreStatut', 'filtreCompte', 'filtreDossier'], true)) {
             $this->resetPage();
         }
     }
@@ -288,7 +292,7 @@ class ListePersonnel extends Component
     {
         return [
             'recherche' => $this->recherche, 'fonction' => $this->filtreFonction, 'matiere' => $this->filtreMatiere,
-            'contrat' => $this->filtreContrat, 'statut' => $this->filtreStatut, 'compte' => $this->filtreCompte,
+            'contrat' => $this->filtreContrat, 'statut' => $this->filtreStatut, 'compte' => $this->filtreCompte, 'dossier' => $this->filtreDossier,
         ];
     }
 
@@ -301,12 +305,15 @@ class ListePersonnel extends Component
         return view('livewire.classes.personnel', [
             'personnel' => $personnel,
             'consulte' => $consulte,
+            // Grade du contrat en cours : réservé à ceux qui voient les contrats (RG-GES-06).
+            'gradeConsulte' => $consulte && Auth::user()?->can('contrats.voir')
+                ? Contrat::query()->with('grade')->where('personnel_id', $consulte->id)->where('statut', Contrat::ACTIF)->first()?->grade : null,
             'enseignements' => $consulte ? $annuaire->enseignements($consulte) : collect(),
             'etatsCompte' => $personnel->getCollection()->mapWithKeys(fn (Personnel $p) => [$p->id => AnnuairePersonnel::etatCompte($p->compte)]),
             'filtresFonction' => AnnuairePersonnel::fonctions(),
             'exportParametres' => array_filter([
                 'q' => $this->recherche, 'fonction' => $this->filtreFonction, 'matiere' => $this->filtreMatiere,
-                'contrat' => $this->filtreContrat, 'statut' => $this->filtreStatut === 'actifs' ? null : $this->filtreStatut, 'compte' => $this->filtreCompte,
+                'contrat' => $this->filtreContrat, 'statut' => $this->filtreStatut === 'actifs' ? null : $this->filtreStatut, 'compte' => $this->filtreCompte, 'dossier' => $this->filtreDossier,
             ]),
             'charges' => $annee ? $affectations->charges($annee)->keyBy(fn (array $ligne) => $ligne['personnel']->id) : collect(),
             'annee' => $annee,

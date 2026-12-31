@@ -1,6 +1,6 @@
 @props(['annee' => null])
 @php
-    // Les onglets apparaissent avec les écrans de leur lot (programme, affectations, personnel).
+    // Pour un menu court (secrétariat, censeur) : une page qui a sa ligne dans le menu n'est pas répétée (x-ui.onglets).
     $onglets = array_filter([
         ['route' => 'classes', 'libelle' => 'Classes', 'permission' => 'classes.voir'],
         ['route' => 'classes.programme', 'libelle' => 'Programme', 'permission' => 'classes.voir'],

@@ -10,6 +10,7 @@ use App\Domaine\Eleves\Modeles\Tuteur;
 use App\Domaine\Evaluations\Enums\QualiteMembre;
 use App\Domaine\Evaluations\Enums\StatutConseil;
 use App\Domaine\Evaluations\Modeles\ConseilClasse;
+use App\Domaine\Evaluations\Modeles\HoraireConseil;
 use App\Domaine\Evaluations\Modeles\MembreConseil;
 use App\Domaine\Pedagogie\Enums\FonctionPersonnel;
 use App\Domaine\Pedagogie\Modeles\Affectation;
@@ -24,10 +25,11 @@ use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
- * Programmation d'un conseil de classe (CC-1) : date, lieu, ordre du jour, composition et
- * convocation des membres. La composition habituelle (chef d'établissement, censeur, professeur
- * principal, professeurs de la classe, éducateur de niveau) se propose en un clic à partir des
- * rôles et des affectations ; l'administration l'ajuste.
+ * Programmation des conseils de classe (CC-1). Depuis le 29/12/2026 (demande du client), on ne donne
+ * que la date, l'heure de début et l'heure de fin (`planifier`) : tout le monde est attendu, donc la
+ * composition habituelle (chef d'établissement, censeur, professeur principal, professeurs de la
+ * classe, éducateur de niveau) s'inscrit d'office et reçoit la convocation. L'ajuster (délégué,
+ * parent, secrétaire de séance) reste possible, jamais obligatoire.
  */
 final class ProgrammationConseils
 {
@@ -37,6 +39,89 @@ final class ProgrammationConseils
         private readonly ConseilsClasse $conseils,
         private readonly JournalAudit $journal,
     ) {}
+
+    /**
+     * Programme un ou plusieurs conseils le même jour : date, début et fin suffisent. Les membres
+     * habituels sont inscrits d'office et prévenus ; un conseil dont l'horaire n'a pas changé ne
+     * prévient personne de nouveau. Tout ou rien : une ligne refusée n'enregistre aucune classe.
+     *
+     * @param  array<int|string, array{debut?: mixed, fin?: mixed}>  $lignes  par classe ; une ligne vide est ignorée
+     * @return array{conseils: int, prevenus: int, chevauchements: list<string>}
+     */
+    public function planifier(Periode $periode, mixed $date, array $lignes, User $auteur): array
+    {
+        $this->exigerDroit($auteur);
+        $lignes = array_filter($lignes, fn (array $l) => trim((string) ($l['debut'] ?? '')) !== '' || trim((string) ($l['fin'] ?? '')) !== '');
+        if ($lignes === []) {
+            throw new RegleMetierException('Indiquez l’heure de début et l’heure de fin du conseil.');
+        }
+
+        return DB::transaction(function () use ($periode, $date, $lignes, $auteur) {
+            $planifies = new Collection;
+            $prevenus = 0;
+            foreach ($lignes as $classeId => $ligne) {
+                $classe = Classe::query()->findOrFail((int) $classeId);
+                $debut = $this->dateHeure($date, $ligne['debut'] ?? null);
+                $fin = $this->dateHeure($date, $ligne['fin'] ?? null);
+                if ($debut === null || $fin === null) {
+                    throw new RegleMetierException("{$classe->nom} : indiquez la date, l’heure de début et l’heure de fin (par exemple 15:00 et 16:00).");
+                }
+                if ($fin->lte($debut)) {
+                    throw new RegleMetierException("{$classe->nom} : l’heure de fin vient après l’heure de début.");
+                }
+                $existant = ConseilClasse::query()->with('horaire')->where('periode_id', $periode->id)->where('classe_id', $classe->id)->first();
+                if ($existant?->statut === StatutConseil::EnCours) {
+                    throw new RegleMetierException("{$classe->nom} : la séance est ouverte, son horaire ne change plus.");
+                }
+                $inchange = $existant?->convoque_le !== null && $existant->date_prevue?->eq($debut) && $existant->horaire?->fin_prevue->eq($fin);
+                $conseil = $this->programmer($periode, $classe, [
+                    'date' => $date, 'heure' => $ligne['debut'], 'lieu' => $existant?->lieu, 'ordre_du_jour' => $existant?->ordre_du_jour,
+                ], $auteur)['conseil'];
+                HoraireConseil::query()->updateOrCreate(['conseil_classe_id' => $conseil->id], ['entite_id' => $conseil->entite_id, 'fin_prevue' => $fin]);
+                $planifies->push($conseil->id);
+                if ($inchange) {
+                    continue;
+                }
+                $this->inscrireSiVide($conseil, $auteur);
+                $prevenus += $this->convoquer(ConseilClasse::query()->findOrFail($conseil->id), $auteur)['notifies'];
+            }
+
+            return ['conseils' => $planifies->count(), 'prevenus' => $prevenus, 'chevauchements' => $this->chevauchements($planifies)];
+        });
+    }
+
+    /** Conseil sans aucun membre : la composition habituelle s'inscrit (programmation, ouverture de la séance). */
+    public function inscrireSiVide(ConseilClasse $conseil, User $auteur): void
+    {
+        if (! MembreConseil::query()->where('conseil_classe_id', $conseil->id)->exists()) {
+            $this->inscrireHabituels($conseil, $auteur);
+        }
+    }
+
+    /**
+     * Conseils qui se tiennent en même temps : la direction siège à tous, elle ne peut pas être à deux
+     * endroits. On prévient sans refuser (l'adjoint peut présider l'un des deux).
+     *
+     * @param  Collection<int, int>  $planifies
+     * @return list<string> « 6e 1 et 6e 2 »
+     */
+    private function chevauchements(Collection $planifies): array
+    {
+        $conseils = ConseilClasse::query()->with(['classe', 'horaire'])->whereIn('id', $planifies)->get();
+        $paires = [];
+        foreach ($conseils as $conseil) {
+            $autres = ConseilClasse::query()->with('classe')->whereKeyNot($conseil->id)->whereIn('statut', StatutConseil::modifiables())
+                ->where('date_prevue', '<', $conseil->horaire?->fin_prevue)
+                ->whereHas('horaire', fn ($q) => $q->where('fin_prevue', '>', $conseil->date_prevue))->get();
+            foreach ($autres as $autre) {
+                $noms = [$conseil->classe->nom, $autre->classe->nom];
+                sort($noms, SORT_NATURAL);
+                $paires[min($conseil->id, $autre->id).'-'.max($conseil->id, $autre->id)] = implode(' et ', $noms);
+            }
+        }
+
+        return array_values($paires);
+    }
 
     /**
      * Crée (en brouillon) ou modifie la programmation du conseil d'une classe pour une période.
@@ -83,7 +168,13 @@ final class ProgrammationConseils
     {
         $this->exigerDroit($auteur);
         $this->exigerModifiable($conseil);
-        $conseil->loadMissing(['classe', 'periode', 'membres']);
+
+        return $this->inscrireHabituels($conseil, $auteur);
+    }
+
+    private function inscrireHabituels(ConseilClasse $conseil, User $auteur): int
+    {
+        $conseil->loadMissing(['classe', 'periode']);
         $classe = $conseil->classe;
         $ajouts = 0;
 
@@ -173,15 +264,10 @@ final class ProgrammationConseils
         $this->exigerModifiable($conseil);
         $conseil->loadMissing(['classe', 'periode', 'membres.personnel.compte']);
         if ($conseil->date_prevue === null) {
-            throw new RegleMetierException('Fixez d’abord la date, l’heure et le lieu du conseil.');
+            throw new RegleMetierException('Fixez d’abord la date et l’heure du conseil.');
         }
         if ($conseil->date_prevue->isPast()) {
-            throw new RegleMetierException('La date du conseil est passée : reprogrammez-le avant de convoquer.');
-        }
-        foreach ([QualiteMembre::President, QualiteMembre::Secretaire] as $requise) {
-            if (! $this->aQualite($conseil, $requise)) {
-                throw new RegleMetierException('Désignez le '.mb_strtolower($requise->libelle()).' avant de convoquer.');
-            }
+            throw new RegleMetierException('La date du conseil est passée : choisissez une date à venir.');
         }
 
         return DB::transaction(function () use ($conseil, $auteur) {
@@ -309,7 +395,7 @@ final class ProgrammationConseils
      */
     public function notifierMembres(Collection $membres, ConseilClasse $conseil, string $titre, ?string $complement = null): int
     {
-        $texte = $conseil->classe->nom.' · '.$conseil->periode->libelle.' : le '.$conseil->date_prevue?->translatedFormat('l j F').' à '.$conseil->date_prevue?->format('H\hi')
+        $texte = $conseil->classe->nom.' · '.$conseil->periode->libelle.' : le '.$conseil->date_prevue?->translatedFormat('l j F').' '.$conseil->creneau()
             .($conseil->lieu ? ', '.$conseil->lieu : '').'.'.($complement ? ' '.$complement : '');
         $envoyes = 0;
         foreach ($membres as $membre) {

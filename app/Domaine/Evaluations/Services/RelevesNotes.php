@@ -14,9 +14,13 @@ use App\Domaine\Socle\Documents\Pdf;
 use App\Domaine\Socle\Modeles\Entite;
 use App\Domaine\Socle\Modeles\Periode;
 use App\Domaine\Socle\Services\Parametres;
+use App\Domaine\Socle\Support\Classeur;
 use App\Domaine\Socle\Support\Nombre;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 /**
  * Relevé des notes d'une matière (EVA-07, à titre provisoire) : pour une classe et une
@@ -149,6 +153,41 @@ final class RelevesNotes
             'releve' => $this->releve($classe, $matiere, $periode),
             'verrouillee' => $this->verrouillages->estVerrouillee($periode, $classe),
         ], 'landscape');
+    }
+
+    /** Le même relevé en Excel (28/12/2026) : une ligne par élève, une colonne par évaluation, en vrais nombres. */
+    public function excel(Classe $classe, Matiere $matiere, Periode $periode): string
+    {
+        $classe->loadMissing('anneeScolaire');
+        $releve = $this->releve($classe, $matiere, $periode);
+        $colonnes = array_map(fn (Evaluation $e) => $e->type->libelle.' '.$e->date_evaluation->format('d/m').' /'.Nombre::decimal((string) $e->bareme), $releve['evaluations']);
+
+        $classeur = new Spreadsheet;
+        $feuille = $classeur->getActiveSheet();
+        $feuille->setTitle('Notes');
+        $feuille->setCellValueExplicit('A1', 'Notes de '.$matiere->libelle.' · '.$classe->nom.' · '.$periode->libelle, DataType::TYPE_STRING);
+        $feuille->setCellValueExplicit('A2', 'Année scolaire '.$classe->anneeScolaire->libelle.' · Enseignant : '.($releve['enseignant'] ?? '—')
+            .' · a : absent, aj : absent justifié, d : dispensé', DataType::TYPE_STRING);
+        $lignes = [['N°', 'Nom et prénoms', ...$colonnes, 'Moyenne /20', 'Rang']];
+        foreach ($releve['lignes'] as $i => $ligne) {
+            $notes = array_map(fn (Evaluation $e) => $ligne['cases'][$e->id] ?? '', $releve['evaluations']);
+            $lignes[] = [(string) ($i + 1), $ligne['inscription']->eleve->nomComplet(), ...$notes, $ligne['moyenne'] ?? '', $ligne['rang'] ?? ''];
+        }
+        // En texte d'abord : un nom qui commence par « = » ne devient jamais une formule.
+        foreach ($lignes as $l => $cellules) {
+            foreach ($cellules as $c => $valeur) {
+                if ($valeur !== '') {
+                    $feuille->setCellValueExplicit([$c + 1, $l + 4], $valeur, DataType::TYPE_STRING);
+                }
+            }
+        }
+        Classeur::presenter($feuille, 4, ['N°' => Classeur::ENTIER, 'Moyenne /20' => Classeur::DECIMAL] + array_fill_keys($colonnes, Classeur::DECIMAL),
+            $matiere->libelle.' · '.$classe->nom, Entite::query()->findOrFail($classe->entite_id)->nom);
+
+        ob_start();
+        (new Xlsx($classeur))->save('php://output');
+
+        return (string) ob_get_clean();
     }
 
     /**

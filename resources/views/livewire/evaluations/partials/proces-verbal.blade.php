@@ -51,6 +51,22 @@
             @endif
         @else
             <p>Procès-verbal validé le {{ $conseil->pv_valide_le?->translatedFormat('j F Y') }} · version {{ $conseil->pv_version }}.</p>
+            {{-- Étape suivante (29/12/2026) : la page des bulletins, où l'on relit avant de publier. --}}
+            @if ($conseil->statut->value === 'valide')
+                @can('conseils.gerer')
+                    <div class="flex flex-col items-start gap-2 rounded-champ border border-trait bg-encre-50 px-4 py-3">
+                        <p><strong>Étape suivante : publier les bulletins.</strong> Vous pourrez les relire avant de les montrer aux familles.</p>
+                        <x-ui.bouton :href="route('conseils.classe', [$conseil->periode_id, $conseil->classe_id])" wire:navigate>Publier les bulletins</x-ui.bouton>
+                    </div>
+                @else
+                    <x-ui.alerte ton="info">Étape suivante : le censeur publie les bulletins.</x-ui.alerte>
+                @endcan
+            @elseif ($conseil->publie_le)
+                <p>Bulletins publiés le {{ $conseil->publie_le->translatedFormat('j F Y') }}.</p>
+                @can('conseils.gerer')
+                    <div><x-ui.bouton variante="secondaire" :href="route('conseils.classe', [$conseil->periode_id, $conseil->classe_id])" wire:navigate>Voir les bulletins</x-ui.bouton></div>
+                @endcan
+            @endif
             @if ($peutValider)
                 <div class="flex flex-wrap gap-3">
                     <x-ui.bouton variante="secondaire" wire:click="ouvrirCorrection">Corriger le procès-verbal</x-ui.bouton>

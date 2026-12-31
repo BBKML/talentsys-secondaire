@@ -104,9 +104,9 @@ Colonnes :
 | 4-02 | [Saisir les notes](partie-4/4-02-saisir-les-notes.md) | Enseignant | **Notes** > Saisir | 📱 | ✅ |
 | 4-03 | [Élève absent ou dispensé : que noter ?](partie-4/4-03-absent-ou-dispense.md) | Enseignant | **Notes** > Saisir | 📱 🖥️ | ✅ |
 | 4-04 | [Corriger une note déjà enregistrée](partie-4/4-04-corriger-une-note.md) | Enseignant, censeur | **Notes** > Saisir | 🖥️ | ✅ |
-| 4-05 | [Imprimer le relevé de notes d'une classe](partie-4/4-05-releve-de-notes.md) | Enseignant, censeur | **Notes**, **Suivi des notes** | 🖥️ | ✅ |
-| 4-06 | [Suivre la saisie des notes et relancer un enseignant](partie-4/4-06-suivi-des-notes.md) | Censeur | **Suivi des notes** | 🖥️ | ✅ |
-| 4-07 | [Consulter les notes d'une classe](partie-4/4-07-consulter-les-notes.md) | Directeur, censeur | **Consulter les notes** | 🖥️ | ✅ |
+| 4-05 | [Imprimer le relevé de notes d'une classe](partie-4/4-05-releve-de-notes.md) | Enseignant, censeur | **Notes**, **Notes des classes** | 🖥️ | ✅ |
+| 4-06 | [Suivre la saisie des notes et relancer un enseignant](partie-4/4-06-suivi-des-notes.md) | Censeur | **Notes des classes** | 🖥️ | ✅ |
+| 4-07 | [Consulter les notes d'une classe](partie-4/4-07-consulter-les-notes.md) | Directeur, censeur | **Notes des classes** | 🖥️ | ✅ |
 
 ## Partie 5 — La fin de période (trimestre ou semestre)
 
@@ -119,7 +119,7 @@ Colonnes :
 | 5-05 | [Clore la séance et valider le procès-verbal](partie-5/5-05-valider-le-conseil.md) | Censeur, directeur | **Conseils de classe** > Séance (étape 5) | 🖥️ | ✅ |
 | 5-06 | [Produire et imprimer les bulletins](partie-5/5-06-produire-les-bulletins.md) | Censeur, secrétaire | **Conseils de classe** > Ouvrir ; fiche élève > Documents | 🖥️ | ✅ |
 | 5-07 | [Publier les bulletins sur le portail des familles](partie-5/5-07-publier-les-bulletins.md) | Censeur | **Conseils de classe** > Ouvrir | 🖥️ | ✅ |
-| 5-08 | [Résultats et statistiques de la période](partie-5/5-08-resultats-de-la-periode.md) | Directeur, censeur | **Résultats** | 🖥️ | ✅ |
+| 5-08 | [Résultats, statistiques et PV de notes](partie-5/5-08-resultats-de-la-periode.md) | Directeur, censeur | **Résultats** | 🖥️ | ✅ |
 
 ## Partie 6 — La fin d'année
 

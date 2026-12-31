@@ -17,7 +17,7 @@ use App\Domaine\Pedagogie\Modeles\Niveau;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Services\EntiteCourante;
 use App\Domaine\Socle\Support\Montant;
-use App\Livewire\Finances\Impayes as EcranImpayes;
+use App\Livewire\Finances\PaiementsEleves;
 use App\Livewire\Inscriptions\NouvelleInscription;
 use Carbon\CarbonImmutable;
 use Livewire\Livewire;
@@ -61,7 +61,7 @@ class RelancesEtInscriptionTest extends ElevesTestCase
         $inscription = $this->inscrire();
         $this->connecter($this->comptable, $this->entite);
 
-        Livewire::test(EcranImpayes::class)
+        Livewire::test(PaiementsEleves::class)
             ->set('inscriptionsSelectionnees', [$inscription->id])
             ->call('telechargerLettres')
             ->assertHasNoErrors()

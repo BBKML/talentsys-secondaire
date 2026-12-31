@@ -7,7 +7,7 @@
     $marges = ($icone ? ($grand ? 'pl-10 sm:pl-12' : 'pl-10') : 'pl-3').' '.($motDePasse ? ($grand ? 'pr-[6.5rem] sm:pr-32' : 'pr-28') : 'pr-3');
     $tailleIcone = $grand ? 'size-4 sm:size-5' : 'size-4';
 @endphp
-<div class="flex min-w-0 flex-col {{ $grand ? 'gap-2' : 'gap-1.5' }}">
+<div class="champ-saisie flex min-w-0 flex-col {{ $grand ? 'gap-2' : 'gap-1.5' }}">
     <label for="{{ $id }}" class="{{ $grand ? 'text-courant font-semibold text-encre-900 sm:text-intertitre' : 'text-sm font-semibold text-texte' }}">
         {{ $libelle }} @if ($facultatif)<span class="font-normal text-texte-2">(facultatif)</span>@endif
     </label>

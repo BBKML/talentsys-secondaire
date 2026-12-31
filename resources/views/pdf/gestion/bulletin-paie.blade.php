@@ -28,7 +28,7 @@
     <table style="width: 100%; margin-bottom: 6pt;"><tr>
         <td>
             <strong>{{ $fiche->personnel->nomComplet() }}</strong><br>
-            <span class="discret">Matricule {{ $fiche->personnel->matricule }} · {{ $fiche->personnel->fonction->libelle() }}</span><br>
+            <span class="discret">Matricule {{ $fiche->personnel->matricule }} · {{ $fiche->personnel->fonction->libelle() }}@if ($fiche->contrat->grade) · Grade : {{ $fiche->contrat->grade->libelle }}@endif</span><br>
             <span class="discret">Contrat {{ mb_strtolower($fiche->contrat->type->libelle()) }} du {{ $fiche->contrat->date_debut->format('d/m/Y') }}@if ($fiche->contrat->numero_cnps) · N° CNPS {{ $fiche->contrat->numero_cnps }}@endif · {{ \App\Domaine\Socle\Support\Nombre::decimal($parts) }} {{ bccomp($parts, '1', 2) > 0 ? 'parts' : 'part' }}</span>
         </td>
         <td style="text-align: right; vertical-align: top;">

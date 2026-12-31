@@ -14,8 +14,8 @@
             // Code couleur des tableaux de bord (App\View\CodeCouleur, 26/12/2026) : élèves en bleu, argent en corail.
             ['Campus', number_format($totaux['campus'], 0, ',', ' '), number_format($totaux['eleves'], 0, ',', ' ').' élèves · '.$totaux['classes'].' classes', 'bleu', 'groupe', null],
             ['Encaissé cette année', \App\Domaine\Socle\Support\Montant::formater($totaux['encaisse']), 'sur '.\App\Domaine\Socle\Support\Montant::formater($totaux['attendu']).' attendus'.($taux !== null ? ' · '.\App\Domaine\Socle\Support\Nombre::pourcentage($taux) : ''), 'corail', 'caisse', $taux],
-            ['Reste à percevoir', \App\Domaine\Socle\Support\Montant::formater($totaux['reste']), 'tous campus', 'corail', 'portefeuille', null],
-            ['Encaissé ce mois', \App\Domaine\Socle\Support\Montant::formater($totaux['mois']), 'tous campus', 'corail', 'calendrier', null],
+            ['Reste à percevoir', \App\Domaine\Socle\Support\Montant::formater($totaux['reste']), 'tous campus', 'rose', 'portefeuille', null],
+            ['Encaissé ce mois', \App\Domaine\Socle\Support\Montant::formater($totaux['mois']), 'tous campus', 'vert', 'calendrier', null],
         ];
         // Le siège et le dernier campus actif ne se désactivent pas (Entites::desactiver le refuse aussi).
         $administrer = auth()->user()?->can('entites.administrer') ?? false;
@@ -26,16 +26,16 @@
     @endphp
     <dl class="grid grid-cols-4 gap-4 max-lg:grid-cols-2 max-sm:grid-cols-1">
         @foreach ($tuiles as [$libelle, $valeur, $detail, $teinte, $icone, $jauge])
-            <div class="flex flex-col gap-1 rounded-panneau px-5 py-4 shadow-pose {{ \App\View\CodeCouleur::fond($teinte) }}">
-                <dt class="flex items-start justify-between gap-3 text-sm font-medium text-texte-2">
+            <div class="flex flex-col gap-1 rounded-panneau px-5 py-4 shadow-pose {{ \App\View\CodeCouleur::plein($teinte) }}">
+                <dt class="flex items-start justify-between gap-3 text-courant font-semibold">
                     {{ $libelle }}
-                    <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/80 {{ \App\View\CodeCouleur::encre($teinte) }}" aria-hidden="true"><x-ui.icone :nom="$icone" /></span>
+                    <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/20" aria-hidden="true"><x-ui.icone :nom="$icone" /></span>
                 </dt>
-                <dd class="text-chiffre leading-8 font-semibold tabular-nums {{ \App\View\CodeCouleur::encre($teinte) }}">{{ $valeur }}</dd>
+                <dd class="text-chiffre leading-8 font-semibold tabular-nums">{{ $valeur }}</dd>
                 @if ($jauge !== null)
-                    <dd><x-ui.jauge :valeur="$jauge" :ton="$teinte" fond="blanc" hauteur="h-2" class="my-1" /></dd>
+                    <dd><x-ui.jauge :valeur="$jauge" ton="blanc" fond="voile" hauteur="h-2" class="my-1" /></dd>
                 @endif
-                <dd class="text-sm text-texte-2 tabular-nums">{{ $detail }}</dd>
+                <dd class="text-sm tabular-nums">{{ $detail }}</dd>
             </div>
         @endforeach
     </dl>

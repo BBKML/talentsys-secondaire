@@ -248,7 +248,7 @@ class ConseilEtBulletinsTest extends EvaluationsTestCase
     public function test_ecrans_et_droits(): void
     {
         $conseil = $this->conseil();
-        $this->get(route('conseils'))->assertOk()->assertSee('6e 1')->assertSee('En préparation');
+        $this->get(route('conseils'))->assertOk()->assertSee('6e 1')->assertSee('À programmer');
         $this->get(route('conseils.classe', [$this->trimestre->id, $this->sixieme1->id]))->assertOk()
             ->assertSee('Grille du conseil')->assertSee('ADOU Marc')->assertSee('Non décidée (proposée : TH)', false)->assertSee('Conduire la séance');
         Livewire::test(ConseilDeClasse::class, ['periode' => $this->trimestre->id, 'classe' => $this->sixieme1->id])

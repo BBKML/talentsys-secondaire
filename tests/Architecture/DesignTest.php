@@ -75,12 +75,12 @@ class DesignTest extends TestCase
     /** Lot 2 du design : six crans de taille au-dessus de text-sm, déclarés dans le thème (docs/design.md). */
     public function test_les_tailles_de_texte_suivent_l_echelle(): void
     {
-        // Page d'accueil publique et pages de connexion (maquette validée par le client le 20/12/2026) : nom de
+        // Page d'accueil publique et pages de connexion (maquette approuvée par le client le 30/12/2026) : nom de
         // l'établissement, accroche et « Connexion » en titres d'affiche, mise en page éditoriale assumée.
         $exceptions = [
             'resources/views/vitrine/bienvenue.blade.php' => ['text-[34px]', 'text-5xl', 'text-xl', 'text-2xl'],
-            'resources/views/layouts/invite.blade.php' => ['text-6xl', 'text-5xl', 'text-4xl', 'text-3xl'],
-            'resources/views/livewire/comptes/connexion.blade.php' => ['text-4xl', 'text-5xl'],
+            'resources/views/layouts/invite.blade.php' => ['text-5xl', 'text-4xl'],
+            'resources/views/livewire/comptes/connexion.blade.php' => ['text-3xl', 'text-4xl'],
         ];
         $fautifs = [];
         foreach (self::vuesEcrans() as $chemin => $contenu) {
@@ -196,6 +196,28 @@ class DesignTest extends TestCase
             // Tuiles colorées des accueils : un chiffre en attention ou en erreur, un lien en encre, s'y posent.
             array_push($paires, ['attention', $fond], ['erreur', $fond], ['encre-700', $fond]);
         }
+        // Teintes pleines (28/12/2026) : tuiles et bandeaux de couleur, texte blanc dessus.
+        $pleines = array_filter(array_keys($couleurs), fn (string $c) => str_ends_with($c, '-plein'));
+        $this->assertCount(6, $pleines, 'Chaque fond de matière a sa teinte pleine.');
+        foreach ($pleines as $pleine) {
+            $paires[] = ['blanc', $pleine];
+        }
+        // Habillage des écrans intérieurs : ses textes, sur le blanc et sur les fonds scolaires des espaces.
+        preg_match('/\.habillage\s*\{(.*?)\n\}/s', $css, $habillage);
+        preg_match_all('/--color-([\w-]+):\s*(#[0-9a-f]{6});/i', explode('.menu-colore', $habillage[1] ?? '')[0], $jetonsInternes);
+        foreach (array_combine($jetonsInternes[1], $jetonsInternes[2]) as $nom => $hex) {
+            $couleurs['interieur-'.$nom] = $hex;
+        }
+        preg_match_all('/@utility fond-(\w+) \{\s*background: (#[0-9a-f]{6}) url/i', $css, $fonds);
+        $this->assertCount(4, $fonds[1], 'Un fond de page par espace.');
+        foreach (array_combine($fonds[1], $fonds[2]) as $nom => $hex) {
+            $couleurs['page-'.$nom] = $hex;
+        }
+        foreach (['texte', 'texte-2', 'texte-3'] as $texte) {
+            foreach (['blanc', 'interieur-discret', 'interieur-survol', ...array_map(fn (string $f) => 'page-'.$f, $fonds[1])] as $fond) {
+                $paires[] = ['interieur-'.$texte, $fond];
+            }
+        }
         $this->assertCount(6, array_filter(array_keys($couleurs), fn (string $c) => str_ends_with($c, '-fonce')), 'Chaque fond de matière a son encre.');
         $faibles = [];
         foreach ($paires as [$texte, $fond]) {
@@ -242,10 +264,12 @@ class DesignTest extends TestCase
 
         // Une tuile de l'accueil qui reprend l'icône d'un écran du menu mène à cet écran.
         $routes = array_map(fn (array $libelles) => array_key_first($libelles), $ecrans);
+        // Une entrée à deux onglets (« Notes des classes ») : la tuile peut ouvrir le second.
+        $couvertes = array_column(require self::racine().'/config/talensys/menus.php', 'couvre', 'route');
         $fautives = [];
         foreach (self::tuiles() as $tuile) {
             $route = $routes[$tuile['icone']] ?? null;
-            if ($route !== null && $tuile['route'] !== $route && ! str_starts_with($tuile['route'], $route.'.')) {
+            if ($route !== null && $tuile['route'] !== ($couvertes[$route] ?? null) && $tuile['route'] !== $route && ! str_starts_with($tuile['route'], $route.'.')) {
                 $fautives[] = $tuile['libelle'].' : icône de l’écran « '.$ecrans[$tuile['icone']][$route].' »';
             }
         }

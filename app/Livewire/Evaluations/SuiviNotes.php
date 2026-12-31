@@ -22,11 +22,11 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /**
- * « Suivi des notes » du censeur (P-CEN-1, EVA-05, EVA-06) : avancement classes ×
+ * « Notes des classes », onglet Avancement, du censeur (P-CEN-1, EVA-05, EVA-06) : avancement classes ×
  * matières, relance de l'enseignant, consultation et correction des évaluations,
  * composition commune à un niveau, verrouillage de la période pour une classe.
  */
-#[Title('Suivi des notes')]
+#[Title('Notes des classes')]
 class SuiviNotes extends Component
 {
     #[Url(except: null)]

@@ -32,13 +32,7 @@
 @endphp
 {{-- Même coquille que les autres espaces (refonte UX) : menu latéral sur ordinateur, onglets en bas sur
      smartphone. Le panneau « Plus » s'ouvre par une ancre (:target), sans JavaScript. --}}
-<body class="coquille {{ \App\View\Decor::fond($decor) }}" data-espace="famille">
-@if ($eleveConnecte)
-    {{-- Portail élève (demande du 25/12/2026) : sur grand écran, la marge libre à droite reçoit deux dessins
-         du décor, derrière le contenu. --}}
-    <img src="{{ \App\View\Decor::image('eleve', 'marge-haut') }}" alt="" class="pointer-events-none fixed top-12 right-8 -z-10 hidden w-44 opacity-90 select-none 2xl:block print:hidden">
-    <img src="{{ \App\View\Decor::image('eleve', 'marge-bas') }}" alt="" class="pointer-events-none fixed right-4 bottom-2 -z-10 hidden w-56 opacity-90 select-none 2xl:block print:hidden">
-@endif
+<body class="coquille habillage sujet-{{ \App\View\CodeCouleur::pourPortail((string) (collect($menu['entrees'])->firstWhere('actif', true)['cle'] ?? ''), $eleveConnecte ? 'turquoise' : 'corail') }} {{ \App\View\Decor::fond($decor) }}" data-espace="famille">
 @if (session(\App\Domaine\Portail\Services\Portail::APERCU) && auth()->user()?->tuteur_id === null)
     <div class="bg-encre-700 px-4 py-2 text-center text-courant text-white">
         Aperçu du super administrateur : le portail tel que ce parent le voit.
@@ -49,19 +43,21 @@
     </div>
 @endif
 <div class="min-h-screen md:grid md:grid-cols-[264px_minmax(0,1fr)]">
-    <aside class="sticky top-0 hidden h-screen flex-col border-r border-trait bg-white md:flex {{ ($apparenceCss ?? null) ? 'menu-colore' : '' }}">
+    <aside class="sticky top-0 hidden h-screen flex-col border-r border-trait bg-white md:flex menu-colore">
         <div class="flex flex-col gap-4 px-4 pt-5 pb-4">
             <a href="{{ route('portail') }}" class="flex items-center gap-2.5 px-1">
                 @if ($apparenceLogo ?? null)
                     <img src="{{ $apparenceLogo }}" alt="" class="size-9 rounded-champ object-contain">
                 @else
-                    <span class="flex size-9 items-center justify-center rounded-champ bg-encre-600 text-white shadow-pose"><x-ui.icone nom="livre" taille="size-5" /></span>
+                    <span class="flex size-9 items-center justify-center rounded-champ bg-encre-600 text-white shadow-pose logo-menu"><x-ui.icone nom="livre" taille="size-5" /></span>
                 @endif
                 <span class="flex flex-col leading-tight">
                     <span class="text-intertitre font-bold tracking-[-0.01em] text-texte">TalentSys</span>
-                    <span class="text-sm text-texte-3">{{ $espace }}</span>
+                    <span class="text-sm text-texte-3">Secondaire</span>
                 </span>
             </a>
+            {{-- Le nom de l'espace, en grand : chacun sait où il est dès la connexion (28/12/2026). --}}
+            <p class="menu-surface flex min-h-11 items-center gap-2.5 rounded-champ bg-white px-3 text-courant font-semibold text-encre-700"><x-ui.icone :nom="\App\View\Decor::icone($decor)" />{{ \App\View\Decor::nom($decor) }}</p>
         </div>
 
         <nav aria-label="Menu principal" class="min-h-0 flex-1 overflow-y-auto border-t border-trait-doux px-3 pt-3 pb-4 [scrollbar-width:thin]">
@@ -146,7 +142,7 @@
             <div class="{{ \App\View\Decor::bande($decor) }} h-1.5" aria-hidden="true"></div>
         </header>
 
-        <main class="box-border flex w-full max-w-[1040px] flex-col gap-6 px-4 pt-6 pb-[calc(var(--barre-mobile,0px)+2.5rem)] md:px-8 md:pt-8 md:pb-14 xl:px-10 flex-1">
+        <main class="box-border flex w-full max-w-[1180px] flex-col gap-6 px-4 pt-6 pb-[calc(var(--barre-mobile,0px)+2.5rem)] md:px-8 md:pt-8 md:pb-14 xl:px-10 flex-1">
             @if (session('erreur'))
                 <div role="alert" class="rounded-panneau border border-erreur/30 bg-erreur-fond px-4 py-3 text-courant text-erreur">{{ session('erreur') }}</div>
             @endif
@@ -165,7 +161,7 @@
 </div>
 
 {{-- Smartphone : barre d'onglets du bas, comme les autres espaces. --}}
-<nav aria-label="Menu principal" class="fixed inset-x-0 bottom-0 z-40 border-t border-trait bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden {{ ($apparenceCss ?? null) ? 'menu-colore' : '' }}">
+<nav aria-label="Menu principal" class="fixed inset-x-0 bottom-0 z-40 border-t border-trait bg-white pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden menu-colore">
     <ul class="flex h-16">
         @foreach ($menu['barre'] as $entree)
             <li class="min-w-0 flex-1">

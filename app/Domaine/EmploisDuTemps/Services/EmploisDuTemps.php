@@ -736,7 +736,7 @@ final class EmploisDuTemps
             throw new RegleMetierException('Choisissez la matière.');
         }
         $affectation = $this->enseignant($classe, $matiereId, $emploi)
-            ?? throw new RegleMetierException('Aucun enseignant n’est affecté à cette matière en '.$classe->nom.' : faites l’affectation d’abord (Classes › Affectations).');
+            ?? throw new RegleMetierException('Aucun enseignant n’est affecté à cette matière en '.$classe->nom.' : faites l’affectation d’abord (page « Affectations »).');
         $jour = (int) ($donnees['jour'] ?? 0);
         if (! isset(CoursPlanifie::JOURS[$jour])) {
             throw new RegleMetierException('Choisissez le jour.');

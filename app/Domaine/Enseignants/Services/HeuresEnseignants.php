@@ -53,7 +53,7 @@ final class HeuresEnseignants
             ->where('valide_du', '<=', $fin->toDateString())
             ->where(fn (Builder $q) => $q->whereNull('valide_au')->orWhere('valide_au', '>=', $debut->toDateString()))
             ->orderByDesc('valide_du')->get();
-        $coursParEmploi = $emplois->isEmpty() ? collect() : CoursPlanifie::query()->with(['classe', 'matiere', 'personnel', 'creneau'])
+        $coursParEmploi = $emplois->isEmpty() ? collect() : CoursPlanifie::query()->with(['classe.niveau.cycle', 'matiere', 'personnel', 'creneau'])
             ->whereIn('emploi_du_temps_id', $emplois->modelKeys())
             ->when($personnelId, fn ($q) => $q->where('personnel_id', $personnelId))
             ->orderBy('id')->get()->groupBy(fn (CoursPlanifie $c) => $c->emploi_du_temps_id.'|'.$c->jour);
@@ -74,7 +74,7 @@ final class HeuresEnseignants
                     'classe' => $c->classe, 'matiere' => $c->matiere, 'rattrapage' => false];
             }
         }
-        $rattrapages = Rattrapage::query()->enVigueur()->with(['classe', 'matiere', 'personnel'])
+        $rattrapages = Rattrapage::query()->enVigueur()->with(['classe.niveau.cycle', 'matiere', 'personnel'])
             ->whereBetween('date_seance', [$debut->toDateString(), $fin->toDateString()])
             ->when($personnelId, fn ($q) => $q->where('personnel_id', $personnelId))->get();
         foreach ($rattrapages as $r) {
@@ -122,7 +122,7 @@ final class HeuresEnseignants
     /**
      * Bilan d'un mois par enseignant (« 2026-09 »).
      *
-     * @return list<array{personnel: Personnel, prevues: int, effectuees: int, minutes: int, non_confirmees: int, absences: int, retards: int}>
+     * @return list<array{personnel: Personnel, prevues: int, effectuees: int, minutes: int, minutes_lycee: int, non_confirmees: int, absences: int, retards: int}>
      */
     public function etatMensuel(int $entiteId, string $mois, bool $vacatairesSeulement = false): array
     {
@@ -130,7 +130,7 @@ final class HeuresEnseignants
         $lignes = [];
         foreach ($this->seances($entiteId, $debut, $fin) as $s) {
             $id = $s['personnel']->id;
-            $lignes[$id] ??= ['personnel' => $s['personnel'], 'prevues' => 0, 'effectuees' => 0, 'minutes' => 0, 'non_confirmees' => 0, 'absences' => 0, 'retards' => 0];
+            $lignes[$id] ??= ['personnel' => $s['personnel'], 'prevues' => 0, 'effectuees' => 0, 'minutes' => 0, 'minutes_lycee' => 0, 'non_confirmees' => 0, 'absences' => 0, 'retards' => 0];
             if ($s['statut'] === self::A_VENIR) {
                 continue;
             }
@@ -138,6 +138,10 @@ final class HeuresEnseignants
             if ($s['statut'] === self::EFFECTUEE) {
                 $lignes[$id]['effectuees']++;
                 $lignes[$id]['minutes'] += $s['minutes'];
+                // Part du second cycle : payée à un autre taux quand le contrat le prévoit (30/12/2026).
+                if ($s['classe']->niveau->cycle->ordre >= 2) {
+                    $lignes[$id]['minutes_lycee'] += $s['minutes'];
+                }
             } elseif ($s['statut'] === self::ABSENT) {
                 $lignes[$id]['absences']++;
             } else {

@@ -7,6 +7,8 @@ use App\Domaine\Finances\Modeles\Depense;
 use App\Domaine\Pedagogie\Modeles\Personnel;
 use App\Domaine\Socle\Concerns\AppartientAUneEntite;
 use App\Domaine\Socle\Concerns\Journalise;
+use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -62,6 +64,26 @@ class BulletinPaie extends Model
     }
 
     /** Fiche de vacation (GES-07) ou bulletin de salaire (GES-08). */
+    /**
+     * Heures d'une fiche de vacation, à l'écran et sur le PDF : une ligne, ou deux quand le lycée a son taux.
+     *
+     * @return list<array{libelle: string, heures: string, taux: int, montant: int}>
+     */
+    public function lignesHeures(): array
+    {
+        $e = $this->elements;
+        $heures = fn (int $minutes) => (string) BigDecimal::of($minutes)->dividedBy(60, 2, RoundingMode::HalfUp);
+        $taux = (int) ($e['taux_horaire'] ?? 0);
+        if (! isset($e['taux_horaire_lycee'])) {
+            return [['libelle' => 'Heures de cours effectuées', 'heures' => (string) $this->heures, 'taux' => $taux, 'montant' => $this->brut]];
+        }
+
+        return [
+            ['libelle' => 'Heures au collège', 'heures' => $heures($e['minutes'] - $e['minutes_lycee']), 'taux' => $taux, 'montant' => $this->brut - $e['brut_lycee']],
+            ['libelle' => 'Heures au lycée', 'heures' => $heures($e['minutes_lycee']), 'taux' => (int) $e['taux_horaire_lycee'], 'montant' => (int) $e['brut_lycee']],
+        ];
+    }
+
     public function estVacation(): bool
     {
         return ($this->elements['nature'] ?? 'vacation') === 'vacation';

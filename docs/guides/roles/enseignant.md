@@ -17,7 +17,9 @@ Le professeur principal a en plus « Ma classe » (ses « Annonces » sont alors
    les boutons « Abs. » et « Disp. » font la même chose (un second appui annule). Un élève dispensé
    de la matière par l'administration (certificat médical, par exemple) affiche « Dispensé de la
    matière » : il n'a pas de note et la matière ne compte pas dans sa moyenne.
-3. Après le verrouillage de la période par le censeur, une note ne se corrige plus que par lui.
+3. Notes définitives : **Déposer les notes**. Vous ne pouvez plus les modifier ; seul le censeur les
+   rouvre, avec un motif.
+4. Après le verrouillage de la période par le censeur, une note ne se corrige plus que par lui.
 
 Sans connexion : dans l'évaluation, **Modèle Excel** télécharge la liste de vos élèves ; remplissez la
 colonne « Note » (12,5 ; a ; aj ; d), puis **Vérifier le fichier** : vous voyez chaque note avant de

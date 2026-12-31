@@ -7,21 +7,27 @@ use App\Domaine\Evaluations\Enums\Distinction;
 use App\Domaine\Evaluations\Enums\QualiteMembre;
 use App\Domaine\Evaluations\Enums\Sanction;
 use App\Domaine\Evaluations\Enums\StatutConseil;
+use App\Domaine\Evaluations\Modeles\BanqueAppreciation;
 use App\Domaine\Evaluations\Modeles\Bulletin;
 use App\Domaine\Evaluations\Modeles\ConseilClasse;
 use App\Domaine\Evaluations\Modeles\DecisionConseil;
 use App\Domaine\Evaluations\Modeles\MembreConseil;
 use App\Domaine\Evaluations\Modeles\MesureConseil;
+use App\Domaine\Evaluations\Modeles\Note;
 use App\Domaine\Evaluations\Modeles\TypeEvaluation;
+use App\Domaine\Evaluations\Services\Bulletins;
 use App\Domaine\Evaluations\Services\ImportConseil;
 use App\Domaine\Evaluations\Services\Notes;
+use App\Domaine\Evaluations\Services\ProcesVerbaux;
 use App\Domaine\Evaluations\Services\ProgrammationConseils;
 use App\Domaine\Evaluations\Services\Resultats;
+use App\Domaine\Evaluations\Services\ResultatsAnnuels;
 use App\Domaine\Evaluations\Services\SeancesConseil;
 use App\Domaine\Evaluations\Services\Verrouillages;
 use App\Domaine\Pedagogie\Services\Personnels;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\Periode;
+use App\Domaine\Socle\Services\Parametres;
 use App\Livewire\Evaluations\SeanceConseil;
 use App\Livewire\Parametres\Evaluations as ParametresEvaluations;
 use Carbon\CarbonImmutable;
@@ -114,7 +120,6 @@ class SeancesConseilTest extends EvaluationsTestCase
 
     public function test_ouverture_presences_president_et_secretaire(): void
     {
-        $this->refus(fn () => $this->seances->ouvrir($this->conseil(), $this->directeur), 'Pointez d’abord');
         $this->refus(fn () => $this->seances->ouvrir($this->conseil(), $this->professeur), 'chef d’établissement et son adjoint');
 
         // Sans le chef d'établissement ni son adjoint, le conseil ne siège pas.
@@ -124,16 +129,27 @@ class SeancesConseilTest extends EvaluationsTestCase
 
         $this->seances->pointer($this->membre(QualiteMembre::President), true, null, $this->censeur);
         $this->seances->pointer($this->membre(QualiteMembre::Secretaire), false, 'Malade', $this->censeur);
-        $this->refus(fn () => $this->seances->ouvrir($this->conseil(), $this->directeur), 'secrétaire de séance présent');
-
-        $this->seances->pointer($this->membre(QualiteMembre::Secretaire), true, null, $this->censeur);
+        // Sans secrétaire présent, la séance s'ouvre ; ceux qu'on n'a pas notés absents sont présents.
+        $this->membre(QualiteMembre::ProfesseurPrincipal)->update(['present' => null, 'emarge_le' => null]);
         $this->seances->ouvrir($this->conseil(), $this->directeur);
+        $this->assertTrue($this->membre(QualiteMembre::ProfesseurPrincipal)->present);
+        $this->assertFalse($this->membre(QualiteMembre::Secretaire)->present);
+        $this->seances->pointer($this->membre(QualiteMembre::Secretaire), true, null, $this->censeur);
         $conseil = $this->conseil();
         $this->assertSame([StatutConseil::EnCours, 2, '2026-12-10 15:05'], [$conseil->statut, $conseil->etape, $conseil->seance_ouverte_le->format('Y-m-d H:i')]);
         $this->assertNotNull($this->membre(QualiteMembre::Secretaire)->emarge_le);
         $this->assertNull($this->membre(QualiteMembre::Secretaire)->motif_absence);
         // En séance, les notes restent modifiables : la période n'est verrouillée qu'à la clôture.
         $this->assertFalse(app(Verrouillages::class)->estVerrouillee($this->trimestre, $this->sixieme1));
+    }
+
+    /** Conseil ouvert depuis la grille, jamais programmé : les membres s'inscrivent à l'ouverture. */
+    public function test_sans_membre_inscrit_la_seance_s_ouvre_avec_la_composition_habituelle(): void
+    {
+        MembreConseil::query()->where('conseil_classe_id', $this->conseil()->id)->delete();
+        $this->seances->ouvrir($this->conseil(), $this->directeur);
+        $this->assertTrue($this->membre(QualiteMembre::President)->present);
+        $this->assertTrue($this->membre(QualiteMembre::ProfesseurPrincipal)->present);
     }
 
     public function test_rien_n_est_retenu_d_office(): void
@@ -230,15 +246,15 @@ class SeancesConseilTest extends EvaluationsTestCase
 
         // Le secrétariat pointe et rédige, sans ouvrir ni décider.
         $this->connecter($this->secretaire, $this->entite);
-        $this->get(route('conseils.seance', $this->conseil()->id))->assertOk()->assertSee('Présences et émargement')->assertDontSee('Ouvrir la séance');
+        $this->get(route('conseils.seance', $this->conseil()->id))->assertOk()->assertSee('Tout le monde est présent d’office')->assertDontSee('Ouvrir la séance');
 
         $this->connecter($this->directeur, $this->entite);
-        $this->toutPointer();
         $composant = Livewire::test(SeanceConseil::class, ['conseil' => $this->conseil()->id])
             ->assertSee('YAO Konan')->assertSee('Ouvrir la séance')
             ->call('ouvrir')->assertSet('etape', 2)->assertSee('Analyse des résultats et difficultés générales')
-            ->call('aller', 3)->assertSee('Retenir toutes les propositions')
-            ->call('choisirEleve', $this->eleves[2]->id)->assertSee('Proposition du barème : Aucune · Blâme de travail')
+            ->call('aller', 3)->assertSee('Examiner toute la classe')
+            ->assertSee('Tableau d’honneur')->assertSee('Blâme de travail')->assertSee('Non décidé')->assertDontSee('TH ·')
+            ->call('choisirEleve', $this->eleves[2]->id)->assertSee('Proposition du barème : récompense : aucune ; sanction de travail : blâme.')
             ->call('decider', 'sanction_travail', 'avertissement')
             ->set('mesure.mesure_conseil_id', (string) MesureConseil::query()->where('code', 'rencontre_parents')->value('id'))
             ->set('mesure.motif', 'Résultats en baisse')->call('ajouterMesure')->assertHasNoErrors()->assertSee('Rencontre avec les parents')
@@ -253,11 +269,11 @@ class SeancesConseilTest extends EvaluationsTestCase
 
         $this->assertSame('Classe disciplinée.', $this->conseil()->points_forts);
         $this->assertSame(StatutConseil::Termine, $this->conseil()->statut);
-        $this->get(route('conseils'))->assertSee('Terminé');
+        $this->get(route('conseils'))->assertSee('Tenu');
     }
 
     /**
-     * Fiche du conseil remplie : matricule => [colonne (F distinction … K observation) => valeur].
+     * Fiche du conseil remplie : matricule => [colonne (D moyenne retenue … M observation) => valeur].
      *
      * @param  array<string, array<string, string>>  $cases
      */
@@ -286,13 +302,13 @@ class SeancesConseilTest extends EvaluationsTestCase
 
         // La fiche porte moyennes, rangs et propositions du barème.
         $relu = IOFactory::load($this->ficheRemplie([]))->getSheet(0)->toArray();
-        $this->assertSame(array_values(ImportConseil::COLONNES), array_slice($relu[3], 0, 11));
-        $this->assertSame([$adou, '13,33', '1er', 'TH · aucune'], array_map('strval', [$relu[4][0], $relu[4][2], $relu[4][3], $relu[4][4]]));
+        $this->assertSame(array_values(ImportConseil::COLONNES), array_slice($relu[3], 0, 13));
+        $this->assertSame([$adou, '13,33', '1er', 'TH · aucune'], array_map('strval', [$relu[4][0], $relu[4][2], $relu[4][5], $relu[4][6]]));
 
         $fiche = $this->ficheRemplie([
-            $adou => ['F' => 'TH', 'J' => 'Bon trimestre.'],
-            $brou => ['G' => 'blame', 'I' => '15'],
-            $coulibaly => ['F' => 'médaille'],
+            $adou => ['H' => 'TH', 'L' => 'Bon trimestre.'],
+            $brou => ['I' => 'blame', 'K' => '15'],
+            $coulibaly => ['H' => 'médaille'],
         ]);
         $lignes = $import->analyser($this->conseil(), $fiche);
         $this->assertSame(['Distinction : TH', 'Appréciation générale : Bon trimestre.'], $lignes[0]['libelles']);
@@ -316,7 +332,7 @@ class SeancesConseilTest extends EvaluationsTestCase
         Livewire::test(SeanceConseil::class, ['conseil' => $this->conseil()->id])
             ->call('aller', 3)->assertSee('Conseil tenu sur papier')
             ->call('telechargerFiche')->assertFileDownloaded()
-            ->set('fichier', UploadedFile::fake()->createWithContent('conseil.xlsx', (string) file_get_contents($this->ficheRemplie([$coulibaly => ['G' => 'avertissement']]))))
+            ->set('fichier', UploadedFile::fake()->createWithContent('conseil.xlsx', (string) file_get_contents($this->ficheRemplie([$coulibaly => ['I' => 'avertissement']]))))
             ->call('analyserFiche')->assertHasNoErrors()->assertSee('Décisions de la fiche')->assertSee('Sanction de travail : avertissement')
             ->call('importerFiche')->assertHasNoErrors()->assertSet('apercu', null);
         $this->assertSame(Sanction::Avertissement, DecisionConseil::query()->where('conseil_classe_id', $this->conseil()->id)->where('inscription_id', $this->eleves[2]->id)->value('sanction_travail'));
@@ -337,11 +353,11 @@ class SeancesConseilTest extends EvaluationsTestCase
         $this->seances->retenirPropositions($this->conseil(), null, $this->directeur);
 
         $relu = IOFactory::load($this->ficheRemplie([]))->getSheet(0)->toArray();
-        $this->assertSame(['TH', 'aucune'], [$relu[4][5], $relu[6][5]], 'la distinction « aucune » s’écrit comme dans la liste déroulante');
+        $this->assertSame(['TH', 'aucune'], [$relu[4][7], $relu[6][7]], 'la distinction « aucune » s’écrit comme dans la liste déroulante');
 
         $lignes = $import->analyser($this->conseil(), $this->ficheRemplie([
-            $adou => ['J' => "Bon   trimestre,\nà poursuivre."],
-            $coulibaly => ['F' => 'médaille', 'G' => 'avertissement'],
+            $adou => ['L' => "Bon   trimestre,\nà poursuivre."],
+            $coulibaly => ['H' => 'médaille', 'I' => 'avertissement'],
         ]));
         $this->assertSame(['Appréciation générale : Bon trimestre, à poursuivre.'], $lignes[0]['libelles']);
         $this->assertSame([[], ['Cases inchangées : élève noté « examiné ».'], true], [$lignes[1]['valeurs'], $lignes[1]['libelles'], $lignes[1]['examiner']]);
@@ -354,12 +370,174 @@ class SeancesConseilTest extends EvaluationsTestCase
 
         // Fiche retéléchargée : même texte recopié avec un retour à la ligne, rien de nouveau pour Adou ;
         // la ligne de Coulibaly reprend ses propositions retenues et le note « examiné ».
-        $relue = $import->analyser($this->conseil(), $this->ficheRemplie([$adou => ['J' => "Bon trimestre,\nà poursuivre."]]));
+        $relue = $import->analyser($this->conseil(), $this->ficheRemplie([$adou => ['L' => "Bon trimestre,\nà poursuivre."]]));
         $this->assertSame([[], [], false], [$relue[0]['valeurs'], $relue[0]['libelles'], $relue[0]['examiner']]);
         $this->assertFalse($relue[1]['examiner'], 'Brou est déjà examiné');
         $this->assertTrue($relue[2]['examiner']);
         $this->assertSame(1, $import->importer($this->conseil(), $relue, $this->censeur));
         $this->assertSame([], $this->seances->bilan($this->conseil())['non_examines'], 'la clôture peut se faire');
         $this->refus(fn () => $import->importer($this->conseil(), [$relue[0]], $this->censeur), 'Rien à enregistrer');
+    }
+
+    /** @return array<string, mixed> ligne de résultats de l'élève */
+    private function resultat(int $indice): array
+    {
+        return collect(app(Resultats::class)->classe($this->sixieme1, $this->trimestre, $this->conseil())['eleves'])
+            ->first(fn (array $l) => $l['inscription']->id === $this->eleves[$indice]->id);
+    }
+
+    /** Demande du 29/12/2026 : le conseil change la moyenne générale d'un élève, avec un motif. */
+    public function test_moyenne_retenue_par_le_conseil(): void
+    {
+        $this->stockageIsole();
+        [$adou, $brou, $coulibaly] = $this->eleves;
+        $this->refus(fn () => $this->seances->retenirMoyenne($this->conseil(), $brou, '14', 'Progrès réguliers', $this->directeur), 'Ouvrez d’abord la séance');
+        $this->ouvrir();
+        $this->refus(fn () => $this->seances->retenirMoyenne($this->conseil(), $brou, '14', 'Progrès réguliers', $this->professeur), 'chef d’établissement et son adjoint');
+        $this->refus(fn () => $this->seances->retenirMoyenne($this->conseil(), $brou, '14', ' ', $this->directeur), 'Indiquez le motif');
+        foreach (['20,5', '-1', 'dix', '10,555'] as $saisie) {
+            $this->refus(fn () => $this->seances->retenirMoyenne($this->conseil(), $brou, $saisie, 'Progrès réguliers', $this->directeur), 'nombre de 0 à 20');
+        }
+        $this->assertSame(['13.00', '2e'], [$this->resultat(1)['moyenne'], $this->resultat(1)['rang']]);
+        $avant = app(Resultats::class)->classe($this->sixieme1, $this->trimestre, $this->conseil())['statistiques']['moyenne'];
+
+        // Par l'écran : le rang, la moyenne de la classe et la proposition suivent.
+        $this->connecter($this->directeur, $this->entite);
+        Livewire::test(SeanceConseil::class, ['conseil' => $this->conseil()->id])
+            ->call('aller', 3)->call('choisirEleve', $brou->id)->assertSee('Moyenne retenue par le conseil')
+            ->set('moyenne', '16,5')->set('motifMoyenne', 'Progrès réguliers')->call('enregistrerMoyenne')
+            ->assertHasNoErrors()->assertSet('moyenne', '16,50')->assertSee('calculée : 13,00');
+        $ligne = $this->resultat(1);
+        $this->assertSame(['16.50', '13.00', '1er'], [$ligne['moyenne'], $ligne['moyenne_calculee'], $ligne['rang']]);
+        $this->assertSame('2e', $this->resultat(0)['rang']);
+        $this->assertNotSame(Distinction::TableauHonneur, $ligne['distinction_proposee']);
+        $resultats = app(Resultats::class)->classe($this->sixieme1, $this->trimestre, $this->conseil());
+        $this->assertSame(1, bccomp((string) $resultats['statistiques']['moyenne'], (string) $avant, 2));
+        $decision = DecisionConseil::query()->where('conseil_classe_id', $this->conseil()->id)->where('inscription_id', $brou->id)->firstOrFail();
+        $this->assertSame([$this->directeur->id, 'Progrès réguliers'], [$decision->moyenne_retenue_par, $decision->motif_moyenne]);
+        $this->assertNotNull($decision->examine_le);
+
+        // Bulletin : nouvelle moyenne et mention ; les autres bulletins n'en portent pas.
+        app(Bulletins::class)->figer($this->conseil(), $resultats, $this->directeur);
+        $bulletin = fn ($eleve) => Bulletin::query()->where('inscription_id', $eleve->id)->firstOrFail();
+        $this->assertSame(['16,50', true], [$bulletin($brou)->donnees['contenu']['moyenne'], $bulletin($brou)->donnees['contenu']['moyenne_du_conseil']]);
+        $this->assertArrayNotHasKey('moyenne_du_conseil', $bulletin($adou)->donnees['contenu']);
+
+        // Procès-verbal : les deux moyennes et le motif.
+        $donnees = app(ProcesVerbaux::class)->donnees($this->conseil());
+        $this->assertSame([['13,00', '16,50', 'Progrès réguliers']], array_map(fn (array $e) => [$e['moyenne_calculee'], $e['moyenne'], $e['motif_moyenne']], $donnees['moyennesModifiees']));
+        $this->assertStringContainsString('Moyennes modifiées par le conseil', view('pdf.evaluations.partiels.pv-conseil-corps', $donnees)->render());
+
+        // Année : la moyenne retenue compte, quelle que soit la méthode de calcul.
+        foreach (['periodes', 'matieres'] as $methode) {
+            app(Parametres::class)->definir('evaluations.annuelle.methode', $methode, $this->entite->id);
+            $annuelle = collect(app(ResultatsAnnuels::class)->classe($this->sixieme1)['eleves'])->first(fn (array $l) => $l['inscription']->id === $brou->id);
+            $this->assertSame('16.50', $annuelle['moyenne'], $methode);
+        }
+
+        // Case vide : la moyenne calculée s'applique de nouveau.
+        $this->seances->retenirMoyenne($this->conseil(), $brou, '', '', $this->directeur);
+        $this->assertSame(['13.00', null], [$this->resultat(1)['moyenne'], $this->resultat(1)['motif_moyenne']]);
+    }
+
+    public function test_moyenne_retenue_par_la_fiche_excel(): void
+    {
+        $this->stockageIsole();
+        [$adou, $brou, $coulibaly] = array_map(fn ($i) => $i->eleve->matricule, $this->eleves);
+        $import = app(ImportConseil::class);
+        $this->ouvrir();
+
+        $lignes = $import->analyser($this->conseil(), $this->ficheRemplie([
+            $adou => ['C' => '18'],
+            $brou => ['D' => 14.5, 'E' => 'Progrès réguliers'],
+            $coulibaly => ['D' => '10'],
+        ]));
+        $this->assertStringContainsString('Ce chiffre n’est pas repris', $lignes[0]['libelles'][0]);
+        $this->assertSame([], $lignes[0]['valeurs']);
+        $this->assertSame(['Moyenne : 13,00 → 14,50 (Progrès réguliers)'], $lignes[1]['libelles']);
+        $this->assertStringContainsString('écrivez le motif', $lignes[2]['erreurs'][0]);
+        $this->assertSame(1, $import->importer($this->conseil(), $lignes, $this->directeur));
+        $this->assertSame(['14.50', '1er'], [$this->resultat(1)['moyenne'], $this->resultat(1)['rang']]);
+        $this->assertSame('13.33', $this->resultat(0)['moyenne']);
+
+        // Fiche retéléchargée : la moyenne retenue y figure ; y recopier la moyenne calculée l'annule.
+        $relu = IOFactory::load($this->ficheRemplie([]))->getSheet(0)->toArray();
+        $this->assertSame(['13,00', '14,50', 'Progrès réguliers'], array_map('strval', array_slice($relu[5], 2, 3)));
+        $retour = $import->analyser($this->conseil(), $this->ficheRemplie([$brou => ['D' => '13']]));
+        $this->assertSame(['Moyenne : retour à la moyenne calculée, 13,00'], $retour[1]['libelles']);
+        $import->importer($this->conseil(), [$retour[1]], $this->directeur);
+        $this->assertSame('13.00', $this->resultat(1)['moyenne']);
+    }
+
+    /** Demande du 29/12/2026 : toute la classe examinée d'un clic d'après les moyennes, tout reste modifiable. */
+    public function test_examiner_toute_la_classe_d_apres_les_moyennes(): void
+    {
+        [$adou, $brou, $coulibaly] = $this->eleves;
+        BanqueAppreciation::query()->where('portee', 'conseil')->update(['actif' => false]);
+        foreach ([['Bon travail.', '12', '20'], ['Travail insuffisant.', '0', '11.99']] as [$texte, $min, $max]) {
+            BanqueAppreciation::query()->create(['texte' => $texte, 'portee' => 'conseil', 'moyenne_min' => $min, 'moyenne_max' => $max, 'actif' => true]);
+        }
+        $this->refus(fn () => $this->seances->examinerClasse($this->conseil(), $this->directeur), 'Ouvrez d’abord la séance');
+        $this->ouvrir();
+        $this->refus(fn () => $this->seances->examinerClasse($this->conseil(), $this->professeur), 'chef d’établissement et son adjoint');
+
+        // Déjà décidé et écrit pour Brou : le bouton n'y touche pas.
+        $this->seances->decider($this->conseil(), $brou, 'distinction', 'aucune', $this->directeur);
+        $this->seances->decider($this->conseil(), $brou, 'appreciation', 'Doit participer davantage.', $this->directeur);
+
+        $this->connecter($this->directeur, $this->entite);
+        $ecran = Livewire::test(SeanceConseil::class, ['conseil' => $this->conseil()->id])
+            ->call('aller', 3)->call('examinerClasse')->assertHasNoErrors()->assertSee('Bon travail.')->assertSee('Travail insuffisant.')
+            ->assertSee('Rien à signaler')->assertDontSee('Non décidé');
+        $this->assertSame([], $this->seances->bilan($this->conseil())['non_examines']);
+        $lu = fn (int $i) => [$this->resultat($i)['distinction'], $this->resultat($i)['sanction_travail'], $this->resultat($i)['appreciation']];
+        $this->assertSame([Distinction::TableauHonneur, Sanction::Aucune, 'Bon travail.'], $lu(0));
+        $this->assertSame([Distinction::Aucune, Sanction::Aucune, 'Doit participer davantage.'], $lu(1));
+        $this->assertSame([Distinction::Aucune, Sanction::Blame, 'Travail insuffisant.'], $lu(2));
+        $this->refus(fn () => $this->seances->examinerClasse($this->conseil(), $this->directeur), 'déjà examinée');
+
+        // Tout se modifie ensuite, élève par élève.
+        $ecran->call('choisirEleve', $coulibaly->id)->call('decider', 'sanction_travail', 'avertissement')
+            ->set('appreciation', 'Des efforts à poursuivre.')->call('enregistrerAppreciation')->assertHasNoErrors();
+        $this->assertSame([Distinction::Aucune, Sanction::Avertissement, 'Des efforts à poursuivre.'], $lu(2));
+    }
+
+    public function test_examiner_la_classe_exige_des_notes(): void
+    {
+        $this->ouvrir();
+        Note::query()->whereIn('inscription_id', array_map(fn ($i) => $i->id, $this->eleves))->delete();
+        $this->refus(fn () => $this->seances->examinerClasse($this->conseil(), $this->directeur), 'saisissez d’abord les notes');
+        $this->assertCount(3, $this->seances->bilan($this->conseil())['non_examines']);
+    }
+
+    /** 29/12/2026 : bilan général proposé d'après les chiffres ; le procès-verbal sans bilan y mène. */
+    public function test_bilan_propose_et_proces_verbal_sans_bilan(): void
+    {
+        $this->stockageIsole();
+        $this->ouvrir();
+        $this->seances->examinerClasse($this->conseil(), $this->directeur);
+        $this->seances->cloturer($this->conseil(), $this->directeur);
+
+        $this->connecter($this->directeur, $this->entite);
+        $ecran = Livewire::test(SeanceConseil::class, ['conseil' => $this->conseil()->id])
+            ->assertSet('etape', 5)->call('soumettrePv')
+            ->assertSet('etape', 2)->assertSet('bilanManquant', true)->assertSee('Ce texte est obligatoire');
+        $this->assertNull($this->conseil()->pv_soumis_le);
+
+        $ecran->call('proposerBilan')->assertHasNoErrors();
+        $texte = $ecran->get('textes')['bilan_general'];
+        $this->assertStringStartsWith('Au 1er trimestre, la '.$this->sixieme1->nom.' compte 3 élèves.', $texte);
+        $this->assertStringContainsString('la plus forte est de 13,33 et la plus faible de 6,66', str_replace('6,67', '6,66', $texte));
+        $this->assertStringContainsString('2 élèves sur 3 ont la moyenne', $texte);
+        $this->assertStringContainsString('Le conseil accorde le tableau d’honneur à 2 élèves.', $texte);
+        $this->assertStringContainsString('1 élève reçoit un avertissement ou un blâme de travail.', $texte);
+        $this->assertSame('', (string) $this->conseil()->bilan_general, 'proposé, pas enregistré');
+
+        // Un texte déjà écrit n'est pas remplacé.
+        $ecran->set('textes.bilan_general', 'Classe agréable.')->call('proposerBilan')->assertSet('textes.bilan_general', 'Classe agréable.')
+            ->call('enregistrerTextes')->assertHasNoErrors()->assertSet('etape', 5)->assertSet('bilanManquant', false)
+            ->call('soumettrePv')->assertHasNoErrors();
+        $this->assertSame('Classe agréable.', $this->conseil()->bilan_general);
+        $this->assertNotNull($this->conseil()->pv_soumis_le);
     }
 }

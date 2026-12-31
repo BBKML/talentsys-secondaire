@@ -177,7 +177,7 @@ final class Tarifs
     {
         $annee->exigerModifiable();
         if (trim((string) $saisie) === '') {
-            throw new RegleMetierException('Saisissez le montant du tarif.');
+            throw new RegleMetierException('Écrivez le prix.');
         }
         if (Montant::lire($saisie) === null) {
             throw new RegleMetierException('Montant invalide : « '.$saisie.' ». Saisissez un nombre entier, sans décimale.');
@@ -222,7 +222,7 @@ final class Tarifs
         $annee->exigerModifiable();
         $lignes = $this->lignesDuTarif($annee, $type, $ids);
         if ($lignes->isEmpty()) {
-            throw new RegleMetierException('Ce tarif a changé entre-temps : rechargez la page.');
+            throw new RegleMetierException('Ce prix a changé entre-temps : rechargez la page.');
         }
         DB::transaction(fn () => $lignes->each->delete());
 
@@ -240,7 +240,7 @@ final class Tarifs
         $ids = array_values(array_unique(array_map('intval', $ids)));
         $lignes = GrilleTarifaire::query()->where('annee_scolaire_id', $annee->id)->where('type_frais_id', $type->id)->whereIn('id', $ids)->get();
         if ($lignes->count() !== count($ids)) {
-            throw new RegleMetierException('Ce tarif a changé entre-temps : rechargez la page.');
+            throw new RegleMetierException('Ce prix a changé entre-temps : rechargez la page.');
         }
 
         return $lignes;

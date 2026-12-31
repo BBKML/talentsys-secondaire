@@ -26,6 +26,14 @@ roles: comptable, directeur
 
    ![Nouveau contrat](../images/partie-8/8-06-2.png)
 
+## Payer selon le grade (facultatif)
+
+1. Ouvrez l'onglet **Grades**, puis cliquez sur **Nouveau grade**.
+2. Donnez le nom du grade, son salaire de base par mois et son taux horaire. Remplissez **Taux horaire au lycée** seulement s'il est différent.
+3. Dans le contrat, choisissez le **Grade** : le montant se remplit tout seul. Vous pouvez le changer pour une personne.
+
+Si le tarif d'un grade change, les contrats en cours ne bougent pas tout seuls : cochez les personnes à mettre au nouveau tarif, puis cliquez sur **Appliquer le tarif**.
+
 ## Résultat
 
 Le contrat apparaît dans la liste. L'onglet **Fins de contrat** prévient des contrats qui se terminent bientôt.

@@ -16,7 +16,7 @@ return [
             'communication.voir', 'communication.modifier', 'communication.tester', 'communication.parametrer',
             'referentiels.modifier', 'salles.modifier',
             'classes.voir', 'classes.creer', 'classes.modifier', 'programme.modifier', 'affectations.modifier',
-            'personnel.voir', 'personnel.creer', 'personnel.modifier', 'personnel.exporter',
+            'personnel.voir', 'personnel.creer', 'personnel.modifier', 'personnel.dossier', 'personnel.exporter',
             // Élèves et inscriptions : consultation (matrice des droits, §3) ; l'inscription revient au secrétariat.
             'eleves.voir', 'eleves.corriger_matricule', 'parents.voir',
             // Finances : lecture, et réglage des seuils (matrice §3 : administrateur L).
@@ -40,12 +40,12 @@ return [
     'directeur' => [
         'libelle' => 'Directeur',
         'permissions' => [
-            'parametres.voir', 'etablissement.entete', 'signatures.voir', 'signatures.gerer', 'modules.gerer', 'jeux.suivre', 'eleves.dispenser', 'rapports.ministere', 'utilisateurs.voir', 'communication.voir', 'classes.voir', 'personnel.voir', 'personnel.exporter',
+            'parametres.voir', 'etablissement.entete', 'signatures.voir', 'signatures.gerer', 'modules.gerer', 'jeux.suivre', 'eleves.dispenser', 'rapports.ministere', 'utilisateurs.voir', 'communication.voir', 'classes.voir', 'personnel.voir', 'personnel.dossier', 'personnel.exporter',
             'eleves.voir', 'eleves.voir_sante', 'eleves.exporter', 'eleves.donnees_personnelles', 'parents.voir', 'parents.exporter', 'documents.annuler', 'audit.voir',
             // Finances : lecture et validation (remises, plus tard annulations et dépenses).
             'finances.voir', 'remises.valider', 'validations.voir',
-            'encaissements.valider_annulation', 'depenses.voir', 'depenses.valider', 'echeanciers.valider',
-            'bulletins.imprimer', 'resultats.voir', 'notes.consulter', 'notes.historique', 'impayes.voir', 'rapports.finances', 'exports.finances', 'absences.voir', 'elearning.suivre',
+            'encaissements.valider_annulation', 'depenses.voir', 'depenses.valider', 'recettes.voir', 'recettes.annuler', 'echeanciers.valider',
+            'bulletins.imprimer', 'resultats.voir', 'resultats.exporter', 'notes.consulter', 'notes.exporter', 'notes.historique', 'impayes.voir', 'rapports.finances', 'exports.finances', 'absences.voir', 'elearning.suivre',
             'infirmerie.voir',
             'sanctions.voir', 'sanctions.valider', 'annonces.publier', 'emplois-du-temps.voir', 'cahier-textes.voir', 'cahier-textes.observer', 'heures.voir', 'heures.exporter',
             'conseils.voir', 'conseils.tenir', 'conseils.programmer', 'conseils.valider', 'conseils.exporter',
@@ -65,8 +65,8 @@ return [
     // Pilotage pédagogique : classes, programme, affectations (§3 du cahier des charges).
     'censeur' => ['libelle' => 'Censeur', 'permissions' => [
         'classes.voir', 'classes.creer', 'classes.modifier', 'programme.modifier', 'affectations.modifier',
-        'personnel.voir', 'personnel.creer', 'personnel.modifier', 'personnel.exporter', 'eleves.voir', 'eleves.exporter', 'parents.voir', 'parents.exporter',
-        'notes.suivre', 'notes.corriger', 'notes.consulter', 'eleves.dispenser', 'notes.historique', 'periodes.verrouiller', 'conseils.gerer', 'bulletins.imprimer', 'resultats.voir', 'rapports.ministere', 'absences.voir', 'sanctions.voir', 'annonces.publier',
+        'personnel.voir', 'personnel.creer', 'personnel.modifier', 'personnel.dossier', 'personnel.exporter', 'eleves.voir', 'eleves.exporter', 'parents.voir', 'parents.exporter',
+        'notes.suivre', 'notes.corriger', 'notes.consulter', 'notes.exporter', 'eleves.dispenser', 'notes.historique', 'periodes.verrouiller', 'conseils.gerer', 'bulletins.imprimer', 'resultats.voir', 'resultats.exporter', 'rapports.ministere', 'absences.voir', 'sanctions.voir', 'annonces.publier',
         'emplois-du-temps.voir', 'emplois-du-temps.gerer', 'cahier-textes.voir', 'cahier-textes.viser', 'cahier-textes.observer', 'progressions.modifier', 'elearning.suivre',
         'heures.voir', 'heures.confirmer', 'heures.exporter', 'absences-personnel.gerer', 'conseils.voir', 'conseils.tenir', 'conseils.programmer', 'conseils.exporter',
         'calendrier.voir', 'calendrier.gerer', 'inscriptions.changer_serie', 'roles-classe.gerer', 'reunions.voir', 'reunions.gerer', 'clubs.voir', 'clubs.gerer',
@@ -79,7 +79,7 @@ return [
         'menu' => ['accueil', 'suivi-notes', 'conseils', 'classes', 'emplois-du-temps', 'cahiers-textes', 'resultats'],
     ],
     'secretaire' => ['libelle' => 'Secrétaire', 'permissions' => [
-        'classes.voir', 'eleves.voir', 'eleves.modifier', 'eleves.exporter', 'parents.voir', 'parents.exporter', 'inscriptions.creer', 'inscriptions.modifier', 'inscriptions.changer_serie',
+        'classes.voir', 'eleves.voir', 'eleves.modifier', 'eleves.exporter', 'parents.voir', 'parents.exporter', 'inscriptions.creer', 'inscriptions.modifier', 'inscriptions.changer_serie', 'preinscriptions.voir', 'preinscriptions.traiter',
         'documents.delivrer', 'documents.annuler', 'documents.regler', 'eleves.donnees_personnelles', 'finances.voir_solde', 'bulletins.imprimer', 'absences.voir',
         'portail.ouvrir', 'annonces.publier', 'courriers.imprimer', 'mots-parents.creer',
         // Secrétariat des conseils de classe : programmation, convocations.
@@ -92,7 +92,7 @@ return [
     'comptable' => ['libelle' => 'Comptable', 'permissions' => [
         'eleves.voir', 'parents.voir', 'finances.voir', 'tarifs.modifier', 'obligations.modifier', 'remises.demander',
         'encaissements.creer', 'encaissements.annuler', 'caisse.gerer', 'impayes.voir', 'impayes.relancer',
-        'depenses.voir', 'depenses.creer', 'rapports.finances', 'exports.finances',
+        'depenses.voir', 'depenses.creer', 'recettes.voir', 'recettes.creer', 'rapports.finances', 'exports.finances',
         // Paie des vacataires (ENS-04).
         'heures.voir', 'heures.exporter',
         'bourses.voir', 'bourses.gerer', 'bourses.exporter', 'coges.voir', 'stock.voir', 'stock.exporter',
@@ -104,7 +104,7 @@ return [
     ],
     'caissier' => ['libelle' => 'Caissier', 'permissions' => [
         'eleves.voir', 'finances.voir', 'encaissements.creer', 'encaissements.annuler', 'caisse.gerer',
-        'impayes.voir', 'impayes.relancer', 'depenses.voir', 'depenses.creer', 'rapports.finances', 'exports.finances',
+        'impayes.voir', 'impayes.relancer', 'depenses.voir', 'depenses.creer', 'recettes.voir', 'recettes.creer', 'rapports.finances', 'exports.finances',
     ],
         // Menu fixé le 18/12/2026, à l'arrivée du forum (8e écran) : ses sept écrans d'avant, le forum dans « Aussi ».
         'menu' => ['accueil', 'eleves', 'caisse', 'impayes', 'depenses', 'rapports', 'bibliotheque'],

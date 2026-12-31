@@ -20,7 +20,7 @@
     </nav>
 
     <div class="flex flex-wrap items-end gap-4">
-        @if (in_array($rapport, ['encaissements', 'depenses'], true))
+        @if (in_array($rapport, ['encaissements', 'depenses', 'resultat'], true))
             <div class="w-44"><x-ui.champ libelle="Du" nom="du" type="date" wire:model.live="du" /></div>
             <div class="w-44"><x-ui.champ libelle="Au" nom="au" type="date" wire:model.live="au" /></div>
         @elseif ($rapport === 'journal')

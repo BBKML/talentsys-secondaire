@@ -239,6 +239,9 @@
                     </tr>
                 </tbody>
             </table>
+            @if ($c['moyenne_du_conseil'] ?? false)
+                <table class="ligne"><tr><td>Moyenne retenue par le conseil de classe.</td></tr></table>
+            @endif
             @if ($c['non_classe'])
                 <table class="ligne"><tr><td><strong>Non classé</strong> : {{ $c['non_classe_motif'] ?? 'trop peu de matières notées' }}.</td></tr></table>
             @endif

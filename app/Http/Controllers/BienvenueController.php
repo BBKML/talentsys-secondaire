@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domaine\Eleves\Services\Preinscriptions;
 use App\Domaine\Socle\Services\PageAccueil;
 use Illuminate\Http\Response;
 
@@ -11,11 +12,12 @@ use Illuminate\Http\Response;
  */
 class BienvenueController extends Controller
 {
-    public function __invoke(PageAccueil $page): Response
+    public function __invoke(PageAccueil $page, Preinscriptions $preinscriptions): Response
     {
         return response()->view('vitrine.bienvenue', [
             'textes' => $page->textes(),
             'photo' => $page->photo(),
+            'preinscription' => $preinscriptions->etablissements()->isNotEmpty(),
         ]);
     }
 }

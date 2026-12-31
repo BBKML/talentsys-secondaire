@@ -35,10 +35,13 @@ class CodeCouleurTest extends TestCase
         $this->assertSame('corail', CodeCouleur::pourRoute('caisse'));
         $this->assertSame('bleu', CodeCouleur::pourRoute('inscriptions.nouvelle'));
         $this->assertSame('bleu', CodeCouleur::pourRoute('ecran-inconnu'));
+        $this->assertSame('violet', CodeCouleur::pourPortail('notes', 'turquoise'));
+        $this->assertSame('corail', CodeCouleur::pourPortail('tableau', 'corail'));
         $this->assertSame('bg-matiere-rose text-matiere-rose-fonce', CodeCouleur::pastille('rose'));
         foreach (CodeCouleur::TEINTES as $teinte) {
             $this->assertSame('bg-matiere-'.$teinte, CodeCouleur::fond($teinte));
             $this->assertSame('text-matiere-'.$teinte.'-fonce', CodeCouleur::encre($teinte));
+            $this->assertSame('bg-matiere-'.$teinte.'-plein text-white', CodeCouleur::plein($teinte));
         }
     }
 }

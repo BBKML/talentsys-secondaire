@@ -1,11 +1,12 @@
 <div class="flex flex-col gap-6">
-    <x-ui.en-tete titre="Suivi des notes" sous-titre="Avancement de la saisie par classe et par matière.">
+    <x-ui.en-tete titre="Notes des classes" sous-titre="Avancement de la saisie par classe et par matière.">
         <x-slot:actions>
             @can('notes.corriger')
                 @if ($periodeChoisie)<x-ui.bouton variante="secondaire" icone="plus" wire:click="ouvrirComposition">Composition commune</x-ui.bouton>@endif
             @endcan
         </x-slot:actions>
     </x-ui.en-tete>
+    <x-notes.onglets />
 
     @if (! $annee || $periodes->isEmpty())
         <x-ui.panneau><x-ui.etat-vide titre="Aucune période" texte="Les périodes de l’année active se règlent dans Paramètres › Années scolaires." /></x-ui.panneau>
@@ -57,7 +58,7 @@
                                     <tr wire:key="cellule-{{ $ligne['classe']->id }}-{{ $cellule['matiere']->id }}">
                                         <td class="font-medium">{{ $cellule['matiere']->libelle }}</td>
                                         <td class="text-sm {{ $cellule['enseignant'] ? '' : 'text-attention' }}">{{ $cellule['enseignant'] ?? 'Non affecté' }}</td>
-                                        <td class="text-right tabular-nums">{{ $cellule['evaluations'] }}@if ($cellule['evaluations'] > 0)<span class="text-sm text-texte-2"> ({{ $cellule['terminees'] }} terminée{{ $cellule['terminees'] > 1 ? 's' : '' }})</span>@endif</td>
+                                        <td class="text-right tabular-nums">{{ $cellule['evaluations'] }}@if ($cellule['evaluations'] > 0)<span class="text-sm text-texte-2"> ({{ $cellule['terminees'] }} terminée{{ $cellule['terminees'] > 1 ? 's' : '' }}@if ($cellule['deposees'] > 0), dont {{ $cellule['deposees'] }} déposée{{ $cellule['deposees'] > 1 ? 's' : '' }}@endif)</span>@endif</td>
                                         <td>
                                             @if ($cellule['taux'] === null)
                                                 <span class="text-sm text-texte-3">—</span>

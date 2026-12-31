@@ -17,6 +17,8 @@ use App\Domaine\Evaluations\Modeles\MembreConseil;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\Periode;
 use App\Domaine\Socle\Services\JournalAudit;
+use App\Domaine\Socle\Support\Nombre;
+use App\Domaine\Socle\Support\Redaction;
 use App\Domaine\VieScolaire\Enums\StatutSanction;
 use App\Domaine\VieScolaire\Modeles\Sanction as SanctionDisciplinaire;
 use App\Domaine\VieScolaire\Services\Absences;
@@ -160,6 +162,50 @@ final class PreparationConseils
             'resultats' => $donnees,
             'precedentes' => $precedentes,
         ];
+    }
+
+    /**
+     * « Proposer un texte » (29/12/2026) : bilan général écrit d'après les chiffres de la classe, à
+     * relire et à corriger. Rien n'est enregistré ici.
+     */
+    public function bilanPropose(ConseilClasse $conseil): string
+    {
+        $s = $this->synthese($conseil);
+        $g = $s['general'];
+        if ($s['classes'] === 0) {
+            throw new RegleMetierException('Aucun élève n’a de moyenne pour cette période : il n’y a pas encore de chiffres à résumer.');
+        }
+        $phrases = ['Au '.$conseil->periode->libelle.', la '.$conseil->classe->nom.' compte '.Redaction::nombre($s['effectif'], 'élève')
+            .($s['classes'] < $s['effectif'] ? ', dont '.Redaction::nombre($s['classes'], 'classé') : '').'.'];
+        $phrases[] = 'La moyenne de la classe est de '.Nombre::virgule($g['moyenne']).' sur 20 ; la plus forte est de '.Nombre::virgule($g['plus_forte']).' et la plus faible de '.Nombre::virgule($g['plus_faible']).'.';
+        $phrases[] = Redaction::nombre($g['au_moins_10'], 'élève').' sur '.$s['classes'].' '.($g['au_moins_10'] > 1 ? 'ont' : 'a').' la moyenne, soit un taux de réussite de '.Nombre::pourcentage($g['taux']).'.';
+        if ($s['moyenne_precedente'] !== null) {
+            $sens = bccomp((string) $g['moyenne'], (string) $s['moyenne_precedente'], 2);
+            $phrases[] = 'La moyenne de la classe est '.($sens === 0 ? 'stable' : ($sens > 0 ? 'en hausse' : 'en baisse'))
+                .' par rapport à la période précédente ('.Nombre::virgule($s['moyenne_precedente']).').';
+        }
+        $faibles = array_column(array_filter($s['matieres'], fn (array $m) => $m['faible']), 'matiere');
+        $phrases[] = $faibles === [] ? 'Aucune discipline ne compte une majorité d’élèves sous la moyenne.'
+            : 'Les difficultés portent surtout sur : '.implode(', ', $faibles).' (plus de la moitié des élèves sous la moyenne).';
+        // Décisions déjà prises par le conseil, pas les propositions du barème.
+        $eleves = collect($s['resultats']['eleves']);
+        $distinctions = $eleves->map(fn (array $l) => $l['distinction'])->filter(fn (Distinction $d) => $d !== Distinction::Aucune);
+        if ($distinctions->isNotEmpty()) {
+            $detail = [];
+            foreach ([[Distinction::Encouragements, 'avec encouragements'], [Distinction::Felicitations, 'avec félicitations']] as [$cas, $libelle]) {
+                $nombre = $distinctions->filter(fn (Distinction $d) => $d === $cas)->count();
+                if ($nombre > 0) {
+                    $detail[] = $nombre.' '.$libelle;
+                }
+            }
+            $phrases[] = 'Le conseil accorde le tableau d’honneur à '.Redaction::nombre($distinctions->count(), 'élève').($detail === [] ? '' : ', dont '.implode(' et ', $detail)).'.';
+        }
+        $sanctions = $eleves->filter(fn (array $l) => $l['sanction_travail'] !== Sanction::Aucune)->count();
+        if ($sanctions > 0) {
+            $phrases[] = Redaction::nombre($sanctions, 'élève').' '.($sanctions > 1 ? 'reçoivent' : 'reçoit').' un avertissement ou un blâme de travail.';
+        }
+
+        return implode(' ', $phrases);
     }
 
     /**
@@ -309,8 +355,8 @@ final class PreparationConseils
         if (! $auteur->can('conseils.programmer') && ! $auteur->can('conseils.gerer')) {
             throw new RegleMetierException('Votre rôle ne permet pas de relancer les membres du conseil.');
         }
-        if ($conseil->statut !== StatutConseil::Preparation) {
-            throw new RegleMetierException('On relance pendant la préparation du conseil seulement.');
+        if ($conseil->date_prevue === null || ! in_array($conseil->statut, [StatutConseil::Programme, StatutConseil::Preparation], true)) {
+            throw new RegleMetierException('On relance entre la programmation du conseil et l’ouverture de la séance.');
         }
         $enRetard = collect($this->suiviContributions($conseil))->filter(fn (array $s) => $s['observation'] === null)->pluck('membre');
         $conseil->loadMissing(['classe', 'periode']);

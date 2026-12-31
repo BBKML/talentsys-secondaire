@@ -1,19 +1,14 @@
-{{-- Carte de connexion (maquette validée par le client le 20/12/2026) : bouclier entre deux filets, « Connexion »,
-     l'espace, champs agrandis avec icône, « Afficher » dans le mot de passe, grand bouton, filet « TalentSys ».
-     Gardés de la page précédente : le retour à l'accueil (changer d'espace) et la conduite à tenir en cas d'oubli. --}}
-<div class="relative flex flex-col gap-6 rounded-fenetre bg-white px-5 pt-12 pb-8 shadow-flottant sm:px-11 sm:pt-10 sm:pb-8">
-    <a href="{{ route('accueil') }}" class="absolute top-4 left-5 inline-flex items-center gap-1 text-sm font-semibold text-encre-700 no-underline hover:underline"><x-ui.icone nom="chevron-gauche" taille="size-4" /> Accueil</a>
-
-    <div class="flex flex-col items-center gap-2 text-center">
-        <div class="mb-2 flex w-full items-center gap-6" aria-hidden="true">
-            <span class="h-px flex-1 bg-encre-100"></span>
-            <x-ui.icone nom="bouclier-profil" taille="size-14" class="text-encre-600" />
-            <span class="h-px flex-1 bg-encre-100"></span>
+{{-- Carte de connexion (maquette approuvée le 30/12/2026) : l'espace, « ‹ Accueil » pour en changer, « Connexion »,
+     champs avec icône, « Afficher » dans le mot de passe, grand bouton, conduite à tenir en cas d'oubli. --}}
+<div class="flex flex-col gap-5 rounded-fenetre bg-white px-5 py-6 shadow-flottant sm:px-9 sm:py-8">
+    <div class="flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-3">
+            @if ($titreEspace = \App\Livewire\Comptes\Connexion::ESPACES[$espace] ?? null)
+                <span class="inline-flex h-7 items-center rounded-full bg-encre-600 px-3.5 text-sm font-semibold text-white">{{ $titreEspace }}</span>
+            @endif
+            <a href="{{ route('accueil') }}" class="ml-auto inline-flex min-h-7 items-center gap-1 text-sm font-semibold text-encre-700 no-underline hover:underline"><x-ui.icone nom="chevron-gauche" taille="size-4" /> Accueil</a>
         </div>
-        <h1 class="text-4xl leading-tight font-bold text-encre-900 sm:text-5xl">Connexion</h1>
-        @if ($titreEspace = \App\Livewire\Comptes\Connexion::ESPACES[$espace] ?? null)
-            <p class="text-intertitre text-texte-2 sm:text-valeur">{{ $titreEspace }}</p>
-        @endif
+        <h1 class="font-espace text-3xl leading-tight font-bold text-encre-900 sm:text-4xl">Connexion</h1>
     </div>
 
     @if (session('message_connexion'))
@@ -48,9 +43,5 @@
     {{-- Aucune réinitialisation par e-mail (demande du responsable, 17/12/2026) : on se présente à l'administration. --}}
     <p class="-mt-2 text-center text-sm text-texte-2">Mot de passe oublié ? Présentez-vous à l’administration de l’établissement.</p>
 
-    <div class="flex items-center gap-5">
-        <span class="h-px flex-1 bg-encre-100" aria-hidden="true"></span>
-        <span class="text-intertitre font-semibold text-encre-600">TalentSys</span>
-        <span class="h-px flex-1 bg-encre-100" aria-hidden="true"></span>
-    </div>
+    <p class="border-t border-trait pt-4 text-center text-sm text-texte-2">© {{ now()->year }} TalentSys • Tous droits réservés</p>
 </div>

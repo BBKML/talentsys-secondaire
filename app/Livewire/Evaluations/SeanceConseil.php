@@ -63,10 +63,19 @@ class SeanceConseil extends Component
 
     public string $appreciation = '';
 
+    /** Moyenne générale retenue par le conseil, et son motif (vide : moyenne calculée). */
+    public string $moyenne = '';
+
+    public string $motifMoyenne = '';
+
     /** Renvoi du procès-verbal au secrétaire : ce qu'il faut reprendre. */
     public string $motifRetour = '';
 
     public bool $correctionOuverte = false;
+
+    /** Procès-verbal refusé faute de bilan général : l'écran mène à la case, puis revient à la clôture. */
+    #[Locked]
+    public bool $bilanManquant = false;
 
     /** @var array{motif: string, textes: array<string, string>} correction exceptionnelle après validation */
     public array $correction = ['motif' => '', 'textes' => []];
@@ -90,6 +99,7 @@ class SeanceConseil extends Component
         // Avant l'ouverture, les étapes se consultent ; pendant la séance, l'étape est partagée.
         if ($this->executer(fn () => $seances->allerA($this->conseil(), $etape, $this->auteur()))) {
             $this->etape = $etape;
+            $this->bilanManquant = false;
         }
     }
 
@@ -112,7 +122,29 @@ class SeanceConseil extends Component
         $champs = SeancesConseil::TEXTES[$this->etape] ?? [];
         $valeurs = array_intersect_key($this->textes, array_flip($champs));
         if ($this->executer(fn () => $seances->rediger($this->conseil(), $valeurs, $this->auteur()))) {
+            if ($this->bilanManquant && trim($valeurs['bilan_general'] ?? '') !== '') {
+                $this->aller(5, $seances);
+                $this->dispatch('notifier', message: 'Bilan enregistré : vous pouvez soumettre le procès-verbal au président.');
+
+                return;
+            }
             $this->dispatch('notifier', message: 'Texte enregistré.');
+        }
+    }
+
+    /** Remplit la case sans rien enregistrer ; un texte déjà écrit n'est jamais remplacé. */
+    public function proposerBilan(PreparationConseils $preparation, SeancesConseil $seances): void
+    {
+        abort_unless($seances->peutRediger($this->conseil(), $this->auteur()), 403);
+        if (trim($this->textes['bilan_general'] ?? '') !== '') {
+            $this->dispatch('notifier', ton: 'erreur', message: 'Un texte est déjà écrit : effacez-le d’abord pour recevoir une proposition.');
+
+            return;
+        }
+        if ($this->executer(function () use ($preparation) {
+            $this->textes['bilan_general'] = $preparation->bilanPropose($this->conseil());
+        })) {
+            $this->dispatch('notifier', message: 'Texte proposé d’après les chiffres de la classe : relisez-le, corrigez-le, puis enregistrez.');
         }
     }
 
@@ -122,6 +154,8 @@ class SeanceConseil extends Component
         $this->eleveId = $inscriptionId;
         $decision = DecisionConseil::query()->where('conseil_classe_id', $this->conseilId)->where('inscription_id', $inscriptionId)->first();
         $this->observation = (string) $decision?->observation_conseil;
+        $this->moyenne = str_replace('.', ',', (string) $decision?->moyenne_retenue);
+        $this->motifMoyenne = (string) $decision?->motif_moyenne;
         $this->appreciation = '';
         $this->mesure = ['mesure_conseil_id' => '', 'motif' => '', 'recommandation' => '', 'visible_parents' => true];
     }
@@ -129,6 +163,14 @@ class SeanceConseil extends Component
     public function decider(string $champ, string $valeur, SeancesConseil $seances): void
     {
         $this->executer(fn () => $seances->decider($this->conseil(), $this->eleve(), $champ, $valeur, $this->auteur()));
+    }
+
+    public function enregistrerMoyenne(SeancesConseil $seances): void
+    {
+        if ($this->executer(fn () => $seances->retenirMoyenne($this->conseil(), $this->eleve(), $this->moyenne, $this->motifMoyenne, $this->auteur()))) {
+            $this->choisirEleve((int) $this->eleveId);
+            $this->dispatch('notifier', message: $this->moyenne === '' ? 'La moyenne calculée s’applique.' : 'Moyenne retenue : '.$this->moyenne.'. Le rang et les propositions sont recalculés.');
+        }
     }
 
     public function enregistrerObservation(SeancesConseil $seances): void
@@ -151,13 +193,14 @@ class SeanceConseil extends Component
         $this->executer(fn () => $seances->retenirPropositions($this->conseil(), $this->eleve(), $this->auteur()));
     }
 
-    public function retenirToutes(SeancesConseil $seances): void
+    public function examinerClasse(SeancesConseil $seances): void
     {
-        $retenues = 0;
-        if ($this->executer(function () use ($seances, &$retenues) {
-            $retenues = $seances->retenirPropositions($this->conseil(), null, $this->auteur());
+        $compte = [];
+        if ($this->executer(function () use ($seances, &$compte) {
+            $compte = $seances->examinerClasse($this->conseil(), $this->auteur());
         })) {
-            $this->dispatch('notifier', message: "$retenues proposition(s) retenue(s) pour la classe.");
+            $this->dispatch('notifier', message: 'Classe examinée d’après les moyennes. Cliquez sur un élève pour modifier.'
+                .($compte['sans_moyenne'] > 0 ? ' Sans moyenne, donc sans appréciation ni distinction : '.$compte['sans_moyenne'].' élève(s).' : ''));
         }
     }
 
@@ -210,8 +253,16 @@ class SeanceConseil extends Component
 
     // ── Procès-verbal (CC-4) ──────────────────────────────────
 
-    public function soumettrePv(ProcesVerbaux $pv): void
+    public function soumettrePv(ProcesVerbaux $pv, SeancesConseil $seances): void
     {
+        $conseil = $this->conseil();
+        if ($pv->estRedigeable($conseil) && $seances->peutRediger($conseil, $this->auteur()) && trim((string) $conseil->bilan_general) === '') {
+            $this->aller(2, $seances);
+            $this->bilanManquant = true;
+            $this->dispatch('notifier', ton: 'erreur', message: 'Il manque le bilan général de la classe : écrivez-le ici, puis enregistrez.');
+
+            return;
+        }
         if ($this->executer(fn () => $pv->soumettre($this->conseil(), $this->auteur()))) {
             $this->dispatch('notifier', message: 'Procès-verbal soumis au président.');
         }

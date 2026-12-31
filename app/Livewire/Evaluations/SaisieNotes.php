@@ -45,6 +45,9 @@ class SaisieNotes extends Component
     /** Motif d'une correction par le censeur. */
     public string $motif = '';
 
+    /** Motif pour rouvrir des notes déposées (censeur). */
+    public string $motifReouverture = '';
+
     public string $nouveauBareme = '';
 
     /** Élève dont l'historique de la note est ouvert (S1-02). */
@@ -173,7 +176,7 @@ class SaisieNotes extends Component
 
     public function terminer(Evaluations $evaluations): void
     {
-        $dejaTerminee = $this->evaluation()->etat === EtatEvaluation::Terminee;
+        $dejaTerminee = $this->evaluation()->etat !== EtatEvaluation::EnSaisie;
         try {
             $evaluations->terminer($this->evaluation(), $this->auteur());
         } catch (RegleMetierException $erreur) {
@@ -182,7 +185,7 @@ class SaisieNotes extends Component
             return;
         }
         $this->resetErrorBag();
-        $message = 'Saisie terminée : les notes restent modifiables jusqu’au verrouillage de la période.';
+        $message = 'Saisie terminée : les notes restent modifiables jusqu’à leur dépôt.';
         if ($dejaTerminee) {
             $this->dispatch('notifier', message: $message);
 
@@ -199,6 +202,36 @@ class SaisieNotes extends Component
     protected function annulationTerminer(array $donnees): void
     {
         $this->executer(fn () => app(Evaluations::class)->reprendre($this->evaluation(), $this->auteur()), 'Saisie reprise : l’évaluation est de nouveau en cours.');
+    }
+
+    /** « Déposer les notes » : l'enseignant ne les modifie plus ensuite. La grille se recharge en lecture seule. */
+    public function deposer(Evaluations $evaluations): void
+    {
+        $this->resetErrorBag();
+        try {
+            $evaluations->deposer($this->evaluation(), $this->auteur());
+        } catch (RegleMetierException $erreur) {
+            $this->addError('evaluation', $erreur->getMessage());
+
+            return;
+        }
+        session()->flash('succes', 'Notes déposées : elles ne changent plus.');
+        $this->redirectRoute($this->correction() ? 'suivi-notes.correction' : 'notes.saisie', ['evaluation' => $this->evaluationId], navigate: true);
+    }
+
+    public function rouvrir(Evaluations $evaluations): void
+    {
+        $this->authorize('notes.corriger');
+        $this->resetErrorBag();
+        try {
+            $evaluations->rouvrir($this->evaluation(), $this->motifReouverture, $this->auteur());
+        } catch (RegleMetierException $erreur) {
+            $this->addError('motifReouverture', $erreur->getMessage());
+
+            return;
+        }
+        session()->flash('succes', 'Notes rouvertes : l’enseignant peut les corriger, puis les déposer de nouveau.');
+        $this->redirectRoute($this->correction() ? 'suivi-notes.correction' : 'notes.saisie', ['evaluation' => $this->evaluationId], navigate: true);
     }
 
     public function changerBareme(Evaluations $evaluations): void
@@ -264,14 +297,19 @@ class SaisieNotes extends Component
         $notes = Note::query()->where('evaluation_id', $evaluation->id)->get()->keyBy('inscription_id');
         // S2-05 : élèves dispensés de la matière ce jour-là, sans case à remplir.
         $dispenses = app(DispensesMatiere::class)->dispensesLe($eleves->modelKeys(), $evaluation->matiere_id, $evaluation->date_evaluation);
+        $deposee = $evaluation->etat === EtatEvaluation::Deposee;
+        $verrouillee = $verrouillages->estVerrouillee($evaluation->periode, $evaluation->classe);
         $notees = $notes->filter(fn (Note $n) => $n->etat === EtatNote::Notee)->pluck('valeur')->map(fn ($v) => (string) $v);
 
         return view('livewire.evaluations.saisie', [
             'evaluation' => $evaluation,
             'eleves' => $eleves,
             'notes' => $notes,
-            'verrouillee' => $verrouillages->estVerrouillee($evaluation->periode, $evaluation->classe),
-            'correction' => $this->correction(),
+            'verrouillee' => $verrouillee,
+            'deposee' => $deposee,
+            'correction' => $correction = $this->correction(),
+            // Grille en lecture seule ; le censeur corrige encore des notes déposées, avec un motif.
+            'figee' => $verrouillee || ($deposee && ! $correction),
             'absentsJustifies' => count(app(Notes::class)->absentsJustifies($evaluation)),
             'modifiees' => $historique->inscriptionsModifiees($evaluation, $auteur),
             'dispensesMatiere' => $dispenses,

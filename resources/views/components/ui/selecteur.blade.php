@@ -3,7 +3,7 @@
     $erreur = $errors->first($nom);
     $id = 'champ-'.str_replace('.', '-', $nom);
 @endphp
-<div class="flex min-w-0 flex-col gap-1.5">
+<div class="champ-saisie flex min-w-0 flex-col gap-1.5">
     <label for="{{ $id }}" class="text-sm font-semibold text-texte">
         {{ $libelle }} @if ($facultatif)<span class="font-normal text-texte-2">(facultatif)</span>@endif
     </label>

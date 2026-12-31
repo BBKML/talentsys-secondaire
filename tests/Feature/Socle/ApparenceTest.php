@@ -110,6 +110,34 @@ class ApparenceTest extends FeatureTestCase
         $this->assertSame(Apparence::DEFAUT, $apparence->couleur($this->college->id));
     }
 
+    /** 30/12/2026 : titres et onglets prennent la couleur choisie, lisibles avec chaque nuance proposée. */
+    public function test_les_titres_restent_lisibles_avec_chaque_couleur(): void
+    {
+        $css = (string) file_get_contents(resource_path('css/app.css'));
+        $this->assertStringContainsString('--sujet-fond: var(--color-encre-100);', $css);
+        $this->assertStringContainsString('--sujet-encre: var(--color-encre-700);', $css);
+        foreach (collect(Apparence::NUANCIER)->flatten()->merge(Apparence::SIGNATURES) as $couleur) {
+            $palette = Apparence::palette($couleur);
+            $this->assertGreaterThanOrEqual(4.5, Apparence::contraste($palette[700], $palette[100]), "Titre illisible avec $couleur.");
+        }
+    }
+
+    /** 30/12/2026 : la couleur choisie vaut aussi hors des gabarits, et pour le bandeau de tous les formulaires. */
+    public function test_les_pages_a_part_et_les_formulaires_prennent_la_couleur(): void
+    {
+        app(Apparence::class)->definirCouleur($this->college, '#a3302a', $this->admin);
+        $this->connecter($this->admin, $this->college);
+
+        $this->get('/page-qui-n-existe-pas')->assertNotFound()->assertSee('--color-encre-600:#a3302a;', false);
+        foreach (['errors/layout', 'reunions/salle', 'verification'] as $page) {
+            $this->assertStringContainsString("@include('layouts.couleur-campus')", (string) file_get_contents(resource_path("views/$page.blade.php")), $page);
+        }
+        foreach (['finances/recu', 'finances/partiels/impression'] as $page) {
+            $this->assertStringNotContainsString('#2857a4', (string) file_get_contents(resource_path("views/$page.blade.php")), $page);
+        }
+        $this->assertStringContainsString('bg-encre-600 px-6 py-4 text-white', (string) file_get_contents(resource_path('views/components/ui/panneau-lateral.blade.php')));
+    }
+
     public function test_l_ecran_enregistre_la_couleur_et_toute_l_interface_du_campus_la_prend(): void
     {
         $this->connecter($this->admin, $this->college);
@@ -242,9 +270,8 @@ class ApparenceTest extends FeatureTestCase
     }
 
     /**
-     * Demande du client du 20/12/2026 : chaque page de connexion prend la couleur de son espace, sur la
-     * maquette validée (l'établissement en grand, la photo de la page d'accueil chargée sur ordinateur
-     * seulement, pied de page). Le type n'est pas répété quand le nom le contient déjà. La connexion
+     * Demande du client du 20/12/2026 : chaque page de connexion prend la couleur choisie pour son espace ;
+     * maquette du 30/12/2026 : le dessin de l'espace, sans la photo de la page d'accueil. La connexion
      * générale garde la couleur principale et ne nomme aucun espace.
      */
     public function test_chaque_page_de_connexion_prend_la_couleur_de_son_espace(): void
@@ -261,9 +288,9 @@ class ApparenceTest extends FeatureTestCase
             $page = $this->get(route('connexion.espace', $espace))->assertOk()
                 ->assertSee('--color-encre-600:'.$couleur.';', false)
                 ->assertSee(Connexion::ESPACES[$espace])
-                ->assertSee('Collège Les Flamboyants')->assertDontSee('Collège Les Flamboyants – Collège')
+                ->assertSee('Collège Les Flamboyants')
                 ->assertSee('Afficher')->assertSee('Se connecter')->assertSee('Tous droits réservés')
-                ->assertSee('<source media="(min-width: 64rem)" srcset="'.asset(PageAccueil::PHOTO_DEFAUT).'">', false);
+                ->assertDontSee(asset(PageAccueil::PHOTO_DEFAUT), false);
             foreach (array_diff($attendus, [$couleur]) as $autre) {
                 $page->assertDontSee('--color-encre-600:'.$autre.';', false);
             }
@@ -282,7 +309,7 @@ class ApparenceTest extends FeatureTestCase
         $this->connecter($this->admin, $this->college);
         Livewire::test(EcranApparence::class)
             ->call('choisirEspace', 'portail')
-            ->assertSee('Suit la couleur principale')
+            ->assertSee('Couleur d’origine de l’espace')
             ->set('couleur', '#6a3fa0')
             ->call('enregistrer')
             ->assertHasNoErrors();
@@ -290,7 +317,7 @@ class ApparenceTest extends FeatureTestCase
         $this->assertSame(Apparence::DEFAUT, app(Apparence::class)->couleur($this->college->id));
 
         Livewire::withQueryParams(['espace' => 'portail'])->test(EcranApparence::class)
-            ->assertSet('couleur', '#6a3fa0')->assertSee('Reprendre la couleur principale')
+            ->assertSet('couleur', '#6a3fa0')->assertSee('Reprendre la couleur d’origine')
             ->call('retablir');
         $this->assertNull(app(Apparence::class)->propre($this->college->id, 'portail'));
     }

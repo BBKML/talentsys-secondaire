@@ -4,7 +4,7 @@
     @if (! $annee)
         <x-ui.panneau><x-ui.etat-vide titre="Aucune année active" texte="L’appel se fait dans l’année active." /></x-ui.panneau>
     @elseif ($classes->isEmpty())
-        <x-ui.panneau><x-ui.etat-vide titre="Aucune classe" texte="Vos classes apparaissent ici dès que le censeur vous les affecte (Classes › Affectations)." /></x-ui.panneau>
+        <x-ui.panneau><x-ui.etat-vide titre="Aucune classe" texte="Vos classes apparaissent ici dès que le censeur vous les affecte (page « Affectations »)." /></x-ui.panneau>
     @elseif (! $appel)
         @if ($fermeture)
             <x-ui.alerte>{{ $fermeture }} : aucun appel n’est attendu ce jour. Vous pouvez tout de même en faire un.</x-ui.alerte>

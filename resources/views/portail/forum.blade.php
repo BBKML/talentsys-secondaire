@@ -17,7 +17,7 @@
             return $qui.' : '.($dernier->estMasque() ? 'Message masqué' : ($dernier->texte ?: \App\Domaine\Forum\Services\MessagesForum::resumePieces($dernier)));
         };
     @endphp
-    <div class="flex flex-col gap-1">
+    <div class="entete-portail flex flex-col gap-1">
         <h1 class="text-titre leading-8 font-semibold tracking-[-0.01em]">Forum</h1>
         @if ($parent)
             <p class="text-courant text-texte-2">Échangez avec les autres parents de la classe de votre enfant et son professeur principal : une réunion, une sortie, une fourniture, une question pratique. Le professeur principal, l’éducateur et la vie scolaire lisent le groupe.</p>

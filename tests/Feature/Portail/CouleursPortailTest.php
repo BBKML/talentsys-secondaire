@@ -26,9 +26,9 @@ class CouleursPortailTest extends ElevesTestCase
 
         $apparence = app(Apparence::class);
         $apparence->definirCouleur($this->entite, '#0f6e5c', $this->secretaire, 'portail');
-        // Sans couleur propre, le portail des élèves suit la couleur principale (ici celle d'origine).
+        // Sans couleur propre, le portail des élèves garde la sienne (nouveau design du 28/12/2026).
         $this->connecter($eleve, $this->entite);
-        $this->get(route('portail'))->assertOk()->assertDontSee('--color-encre-600:#0f6e5c;', false)->assertDontSee('menu-colore', false);
+        $this->get(route('portail'))->assertOk()->assertDontSee('--color-encre-600:#0f6e5c;', false)->assertSee('--color-encre-600:#0b7c86;', false)->assertSee('menu-colore', false);
 
         $apparence->definirCouleur($this->entite, '#8a1c4a', $this->secretaire, 'eleve');
         $this->get(route('portail'))->assertOk()->assertSee('--color-encre-600:#8a1c4a;', false)->assertSee('menu-colore', false);

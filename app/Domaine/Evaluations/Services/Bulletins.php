@@ -389,6 +389,8 @@ final class Bulletins
             'sanction_conduite' => $sanction($ligne['sanction_conduite'], 'de conduite'),
             'appreciation' => $ligne['appreciation'],
             'assiduite' => $this->assiduite($ligne['assiduite'] ?? null),
+            // Présent seulement si le conseil a changé la moyenne : les autres bulletins gardent leur signature.
+            ...(($ligne['motif_moyenne'] ?? null) === null ? [] : ['moyenne_du_conseil' => true]),
             'colonnes' => [
                 'rang' => (bool) $this->parametres->valeur('bulletins.rang_matiere', $classe->entite_id),
                 'professeurs' => (bool) $this->parametres->valeur('bulletins.professeurs', $classe->entite_id),
@@ -441,7 +443,7 @@ final class Bulletins
      * @param  array<string, mixed>  $ligne
      * @return list<array<string, mixed>>
      */
-    private function groupes(array $resultats, array $ligne, int $entiteId): array
+    public function groupes(array $resultats, array $ligne, int $entiteId): array
     {
         $moteur = $this->resultats->moteur($entiteId)->moyennes();
         $virgule = fn (?string $v) => $v === null ? null : str_replace('.', ',', $v);

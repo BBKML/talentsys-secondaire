@@ -13,12 +13,12 @@ roles: censeur
 
 ## Étapes
 
-1. Dans le menu, cliquez sur **Suivi des notes**.
+1. Dans le menu, cliquez sur **Notes des classes**, onglet **Avancement**.
 2. Dans **Période**, choisissez le trimestre. Pour réduire la liste, choisissez un **Niveau**.
 3. Pour chaque classe, lisez la barre **Notes saisies** de chaque matière. Cliquez sur **Voir** pour ouvrir les évaluations d'une matière.
 4. Si une matière n'est pas complète, cliquez sur **Relancer**.
 
-   ![Écran Suivi des notes](../images/partie-4/4-06-1.png)
+   ![Notes des classes, onglet Avancement](../images/partie-4/4-06-1.png)
 
 ## Résultat
 
@@ -29,6 +29,7 @@ Le message « BAMBA Arnaud est prévenu dans sa cloche. » s'affiche : l'enseign
 ## ⚠️ Attention
 
 - Corriger la note d'un enseignant demande un **Motif de la correction**, inscrit au journal.
+- **Notes déposées** : l'enseignant ne peut plus les modifier. Pour les lui rendre, cliquez sur **Voir**, puis **Ouvrir**, écrivez le **Motif pour rouvrir** et cliquez sur **Rouvrir les notes**. L'enseignant est prévenu dans sa cloche. Vous pouvez aussi corriger une note vous-même, avec un motif, sans rouvrir.
 - **Verrouiller la période** fige toutes les notes de la classe. Faites-le seulement quand la saisie est complète, juste avant le conseil de classe.
 
 ## 💡 Astuce

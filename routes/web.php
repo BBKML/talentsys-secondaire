@@ -21,6 +21,7 @@ use App\Http\Controllers\GuideController;
 use App\Http\Controllers\HeuresEnseignantsController;
 use App\Http\Controllers\ImageEntiteController;
 use App\Http\Controllers\ImageSignatureController;
+use App\Http\Controllers\InscriptionsController;
 use App\Http\Controllers\ListeClasseController;
 use App\Http\Controllers\LogoController;
 use App\Http\Controllers\ModeleImportController;
@@ -32,6 +33,7 @@ use App\Http\Controllers\PhotoAccueilController;
 use App\Http\Controllers\PhotoEleveController;
 use App\Http\Controllers\PieceDepenseController;
 use App\Http\Controllers\PieceDossierController;
+use App\Http\Controllers\PiecePersonnelController;
 use App\Http\Controllers\PortailBibliothequeController;
 use App\Http\Controllers\PortailController;
 use App\Http\Controllers\PortailDocumentsController;
@@ -49,6 +51,7 @@ use App\Http\Controllers\ResultatsController;
 use App\Http\Controllers\ReunionsController;
 use App\Http\Controllers\SalleReunionController;
 use App\Http\Controllers\StockController;
+use App\Http\Controllers\SuiviPaiementsController;
 use App\Http\Controllers\VerificationBulletinController;
 use App\Http\Controllers\VerificationDocumentController;
 use App\Http\Controllers\VerificationRecuController;
@@ -102,9 +105,10 @@ use App\Livewire\Finances\Caisse;
 use App\Livewire\Finances\Depenses;
 use App\Livewire\Finances\EcartsGrille;
 use App\Livewire\Finances\GrillesTarifaires;
-use App\Livewire\Finances\Impayes;
+use App\Livewire\Finances\PaiementsEleves;
 use App\Livewire\Finances\PlansPaiement;
 use App\Livewire\Finances\Rapports;
+use App\Livewire\Finances\Recettes;
 use App\Livewire\Finances\TypesEtModes;
 use App\Livewire\Finances\Validations;
 use App\Livewire\Forum\Forum;
@@ -117,7 +121,9 @@ use App\Livewire\Groupe\ChoixEtablissement;
 use App\Livewire\Groupe\TableauDeBord;
 use App\Livewire\Inscriptions\Import;
 use App\Livewire\Inscriptions\ListeInscriptions;
+use App\Livewire\Inscriptions\ListePreinscriptions;
 use App\Livewire\Inscriptions\NouvelleInscription;
+use App\Livewire\Inscriptions\PreinscriptionEnLigne;
 use App\Livewire\Inscriptions\Reinscriptions;
 use App\Livewire\Parametres\Annees;
 use App\Livewire\Parametres\Apparence as ParametresApparence;
@@ -176,6 +182,9 @@ Route::get('/verification/bulletin/{jeton}', VerificationBulletinController::cla
 // Lien d'activation envoyé par e-mail (POR-03) : sans connexion, débit limité.
 Route::livewire('/activation/{jeton}', Activation::class)->name('activation')
     ->where('jeton', '[A-Za-z0-9]{48}')->middleware('throttle:30,1');
+
+// Préinscription en ligne (30/12/2026) : sans connexion, 404 si aucun établissement ne l'a activée, débit limité.
+Route::livewire('/preinscription', PreinscriptionEnLigne::class)->name('preinscription')->middleware('throttle:30,1');
 
 // Phase 2, module 6 : logo du campus (siège public, sinon réservé aux comptes du campus).
 Route::get('/logo/{entite}', LogoController::class)->name('apparence.logo')->whereNumber('entite')->middleware('throttle:120,1');
@@ -349,7 +358,12 @@ Route::middleware('auth')->group(function () {
             Route::get('/stock/export', [StockController::class, 'export'])->name('stock.export')->middleware(['can:stock.exporter', 'journal-export']);
             Route::get('/stock/mouvements/{mouvement}/piece', [StockController::class, 'piece'])->whereNumber('mouvement')->name('stock.piece')->middleware('can:stock.voir');
             // GES-06, GES-07 : contrats et paie (RG-GES-06 : comptable et directeur).
+            Route::get('/personnel/pieces/{piece}', PiecePersonnelController::class)->whereNumber('piece')->name('personnel.piece')->middleware('can:personnel.dossier');
             Route::livewire('/personnel-paie', PersonnelPaie::class)->name('personnel-paie')->middleware('can:contrats.voir');
+            // 30/12/2026 : une page par sujet, le même écran n'y montre que ses onglets (PersonnelPaie::PAGES).
+            Route::livewire('/personnel-paie/grades', PersonnelPaie::class)->name('personnel-paie.grades')->middleware('can:contrats.voir');
+            Route::livewire('/personnel-paie/conges', PersonnelPaie::class)->name('personnel-paie.conges')->middleware('can:contrats.voir');
+            Route::livewire('/personnel-paie/salaires', PersonnelPaie::class)->name('personnel-paie.salaires')->middleware('can:contrats.voir');
             Route::get('/personnel-paie/cnps.xlsx', [PaieController::class, 'cnpsExcel'])->name('personnel-paie.cnps.excel')->middleware(['can:contrats.exporter', 'journal-export']);
             Route::get('/personnel-paie/cnps.pdf', [PaieController::class, 'cnpsPdf'])->name('personnel-paie.cnps.pdf')->middleware(['can:contrats.exporter', 'journal-export']);
             Route::get('/personnel-paie/contrats/{contrat}/piece', [PaieController::class, 'piece'])->whereNumber('contrat')->name('personnel-paie.piece')->middleware('can:contrats.voir');
@@ -395,7 +409,10 @@ Route::middleware('auth')->group(function () {
             Route::get('/classes/{classe}/export', [ListeClasseController::class, 'excel'])->name('classes.export')->whereNumber('classe')->middleware(['can:eleves.exporter', 'journal-export']);
 
             Route::livewire('/inscriptions', ListeInscriptions::class)->name('inscriptions')->middleware('can:inscriptions.creer');
+            Route::get('/inscriptions/excel', [InscriptionsController::class, 'excel'])->name('inscriptions.excel')->middleware(['can:inscriptions.creer', 'can:eleves.exporter', 'journal-export']);
+            Route::get('/inscriptions/pdf', [InscriptionsController::class, 'pdf'])->name('inscriptions.pdf')->middleware(['can:inscriptions.creer', 'can:eleves.exporter', 'journal-export']);
             Route::livewire('/inscriptions/nouvelle', NouvelleInscription::class)->name('inscriptions.nouvelle')->middleware('can:inscriptions.creer');
+            Route::livewire('/inscriptions/preinscriptions', ListePreinscriptions::class)->name('inscriptions.preinscriptions')->middleware('can:preinscriptions.voir');
             Route::livewire('/inscriptions/reinscriptions', Reinscriptions::class)->name('inscriptions.reinscriptions')->middleware('can:inscriptions.creer');
             Route::livewire('/inscriptions/import', Import::class)->name('inscriptions.import')->middleware('can:inscriptions.creer');
             Route::get('/inscriptions/import/modele', ModeleImportController::class)->name('inscriptions.import.modele')->middleware('can:inscriptions.creer');
@@ -413,6 +430,11 @@ Route::middleware('auth')->group(function () {
             Route::livewire('/suivi-notes', SuiviNotes::class)->name('suivi-notes')->middleware('can:notes.suivre');
             // S2-01 : consultation en lecture seule (direction, censeur), pour trancher les litiges.
             Route::livewire('/consulter-notes', ConsultationNotes::class)->name('notes.consulter')->middleware('can:notes.consulter');
+            // Liste des notes d'une matière pour la classe affichée : droit à part (notes.exporter), inscrit au journal.
+            Route::get('/consulter-notes/{classe}/{matiere}/{periode}/pdf', [ReleveNotesController::class, 'exporterPdf'])->name('notes.export.pdf')
+                ->whereNumber(['classe', 'matiere', 'periode'])->middleware(['can:notes.consulter', 'can:notes.exporter', 'journal-export']);
+            Route::get('/consulter-notes/{classe}/{matiere}/{periode}/excel', [ReleveNotesController::class, 'exporterExcel'])->name('notes.export.excel')
+                ->whereNumber(['classe', 'matiere', 'periode'])->middleware(['can:notes.consulter', 'can:notes.exporter', 'journal-export']);
             Route::livewire('/suivi-notes/evaluations/{evaluation}', SaisieNotes::class)->name('suivi-notes.correction')->whereNumber('evaluation')->middleware('can:notes.corriger');
             // Listes de la classe (alphabétique, appel, notes vierge) : l'enseignant affecté, depuis « Notes ».
             Route::get('/notes/listes/{classe}/{modele}', [ListeClasseController::class, 'pdf'])->name('notes.liste')
@@ -484,11 +506,22 @@ Route::middleware('auth')->group(function () {
                 ->where('periode', '[0-9]+|annee')->middleware('can:resultats.voir');
             Route::get('/resultats/palmares/{periode}', [ResultatsController::class, 'palmares'])->name('resultats.palmares')
                 ->where('periode', '[0-9]+|annee')->middleware('can:resultats.voir');
-            Route::get('/resultats/recapitulatif/{conseil}', [ResultatsController::class, 'recapitulatif'])->name('resultats.recapitulatif')
-                ->whereNumber('conseil')->middleware('can:resultats.voir');
+            // PV de notes d'une classe (28/12/2026) : droit à part (resultats.exporter), inscrit au journal.
+            foreach (['pdf', 'excel'] as $format) {
+                Route::get('/resultats/pv-notes/{classe}/{periode}/'.$format, [ResultatsController::class, 'pvNotes'])->name('resultats.pv.'.$format)
+                    ->whereNumber('classe')->where('periode', '[0-9]+|annee')->defaults('format', $format)->middleware(['can:resultats.exporter', 'journal-export']);
+            }
             Route::livewire('/caisse', Caisse::class)->name('caisse')->middleware('can:caisse.gerer');
-            Route::livewire('/impayes', Impayes::class)->name('impayes')->middleware('can:impayes.voir');
+            // Paiements des élèves (31/12/2026) : échéanciers, retards à relancer et dettes des années passées sur une page.
+            Route::livewire('/impayes', PaiementsEleves::class)->name('impayes')->middleware('can:impayes.voir');
+            foreach (['excel', 'pdf'] as $format) {
+                Route::get('/echeanciers/'.$format, [SuiviPaiementsController::class, 'echeanciers'])->name('echeanciers.'.$format)
+                    ->defaults('format', $format)->middleware(['can:impayes.voir', 'can:exports.finances', 'journal-export']);
+                Route::get('/arrieres/'.$format, [SuiviPaiementsController::class, 'arrieres'])->name('arrieres.'.$format)
+                    ->defaults('format', $format)->middleware(['can:impayes.voir', 'can:exports.finances', 'journal-export']);
+            }
             Route::livewire('/depenses', Depenses::class)->name('depenses')->middleware('can:depenses.voir');
+            Route::livewire('/recettes', Recettes::class)->name('recettes')->middleware('can:recettes.voir');
             Route::livewire('/rapports', Rapports::class)->name('rapports')->middleware('can:rapports.finances');
             Route::livewire('/rapports/ministere', RapportsMinistere::class)->name('rapports.ministere')->middleware('can:rapports.ministere');
             Route::get('/rapports/imprimer', [RapportFinancierController::class, 'imprimer'])->name('rapports.imprimer')->middleware('can:rapports.finances');

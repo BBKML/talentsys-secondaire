@@ -6,12 +6,14 @@
     {{ $attributes->merge(['class' => 'jauge block w-full rounded-full '.$hauteur.' '.match ($fond) {
         'encre' => 'bg-encre-50',
         'blanc' => 'bg-white/80',
+        'voile' => 'bg-white/30',
         default => 'bg-discret',
     }.' '.match ($ton) {
         'ocre' => 'text-ocre-500',
         'succes' => 'text-succes',
+        'blanc' => 'text-white',
         'bleu' => 'text-matiere-bleu-fonce',
-        'corail' => 'text-matiere-corail-fonce',
+        'corail' => 'text-matiere-corail-vif',
         'rose' => 'text-matiere-rose-fonce',
         'turquoise' => 'text-matiere-turquoise-fonce',
         'vert' => 'text-matiere-vert-fonce',

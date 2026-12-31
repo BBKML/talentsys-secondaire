@@ -6,6 +6,7 @@ use App\Domaine\Communication\Notifications\NotificationInterne;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Gestion\Enums\TypeContrat;
 use App\Domaine\Gestion\Modeles\Contrat;
+use App\Domaine\Gestion\Modeles\Grade;
 use App\Domaine\Gestion\Paie\Calcul;
 use App\Domaine\Pedagogie\Modeles\Personnel;
 use App\Domaine\Socle\Documents\Pdf;
@@ -66,7 +67,7 @@ final class Contrats
         if ($contrat !== null && ($contrat->personnel_id !== $personnel->id || $contrat->statut !== Contrat::ACTIF)) {
             throw new RegleMetierException('Seul le contrat en cours se corrige. Pour un nouveau contrat, clôturez d’abord celui-ci.');
         }
-        $valeurs = $this->valider($donnees);
+        $valeurs = $this->valider($donnees, $contrat);
 
         return DB::transaction(function () use ($personnel, $contrat, $valeurs, $auteur, $piece) {
             $entiteId = $this->entite->pourSaisie();
@@ -135,7 +136,7 @@ final class Contrats
         $this->exigerConsultation($utilisateur);
         $recherche = trim($recherche);
 
-        return Contrat::query()->with('personnel')
+        return Contrat::query()->with(['personnel', 'grade'])
             ->when($statut !== '', fn (Builder $q) => $statut === Contrat::ACTIF ? $q->where('statut', Contrat::ACTIF) : $q->where('statut', '!=', Contrat::ACTIF))
             ->when($recherche !== '', fn (Builder $q) => $q->whereHas('personnel', fn (Builder $p) => $p->where(fn (Builder $w) => $w->where('nom', 'like', "%$recherche%")->orWhere('prenoms', 'like', "%$recherche%")->orWhere('matricule', 'like', "%$recherche%"))))
             ->orderByDesc('date_debut')->orderByDesc('id')->get();
@@ -253,7 +254,7 @@ final class Contrats
         $entite = Entite::query()->findOrFail($contrat->entite_id);
 
         return $this->pdf->depuisVue('pdf.gestion.contrat', [
-            'contrat' => $contrat->loadMissing('personnel'),
+            'contrat' => $contrat->loadMissing(['personnel', 'grade']),
             'entite' => $entite,
             'signature' => $this->signatures->pour(DocumentSigne::Contrat, $entite->id),
             'cachet' => $this->signatures->cachet($entite),
@@ -280,7 +281,7 @@ final class Contrats
      * @param  array<string, mixed>  $donnees
      * @return array<string, mixed>
      */
-    private function valider(array $donnees): array
+    private function valider(array $donnees, ?Contrat $contrat): array
     {
         $type = TypeContrat::tryFrom((string) ($donnees['type'] ?? '')) ?? throw new RegleMetierException('Choisissez le type de contrat.');
         $debut = $this->date($donnees['date_debut'] ?? null) ?? throw new RegleMetierException('Indiquez la date de début du contrat.');
@@ -291,8 +292,24 @@ final class Contrats
         if ($fin !== null && $fin->lt($debut)) {
             throw new RegleMetierException('La date de fin doit suivre la date de début.');
         }
-        $montant = $this->montant($donnees[$type->estVacation() ? 'taux_horaire' : 'salaire_base'] ?? null)
-            ?? throw new RegleMetierException($type->estVacation() ? 'Indiquez le taux horaire, en francs CFA.' : 'Indiquez le salaire de base mensuel, en francs CFA.');
+        $grade = null;
+        if (filled($donnees['grade_id'] ?? null)) {
+            $grade = Grade::query()->find((int) $donnees['grade_id']);
+            if ($grade === null || (! $grade->actif && $grade->id !== $contrat?->grade_id)) {
+                throw new RegleMetierException('Choisissez un grade de la liste.');
+            }
+        }
+        $montant = self::montant($donnees[$type->estVacation() ? 'taux_horaire' : 'salaire_base'] ?? null);
+        $montantLycee = $type->estVacation() ? self::montant($donnees['taux_horaire_lycee'] ?? null) : null;
+        // Montant laissé vide : celui du grade.
+        if ($montant === null && $grade !== null) {
+            $tarif = $grade->tarif($type);
+            $montant = $tarif['taux_horaire'] ?? $tarif['salaire_base'] ?? null;
+            $montantLycee ??= $tarif['taux_horaire_lycee'] ?? null;
+        }
+        if ($montant === null) {
+            throw new RegleMetierException($type->estVacation() ? 'Indiquez le taux horaire, en francs CFA.' : 'Indiquez le salaire de base mensuel, en francs CFA.');
+        }
         $numero = trim((string) ($donnees['numero_cnps'] ?? ''));
         $declare = $this->date($donnees['declare_cnps_le'] ?? null);
         if ($declare !== null && $numero === '') {
@@ -315,6 +332,7 @@ final class Contrats
             'parts_fiscales' => $type->estVacation() ? '1' : $parts,
             'type' => $type, 'date_debut' => $debut->toDateString(), 'date_fin' => $fin?->toDateString(),
             'salaire_base' => $type->estVacation() ? null : $montant, 'taux_horaire' => $type->estVacation() ? $montant : null,
+            'taux_horaire_lycee' => $montantLycee, 'grade_id' => $grade?->id,
             'numero_cnps' => $numero === '' ? null : $numero, 'declare_cnps_le' => $declare?->toDateString(),
         ];
     }
@@ -340,13 +358,14 @@ final class Contrats
             if (! in_array($type, [Calcul::IMPOSABLE, Calcul::TRANSPORT], true)) {
                 throw new RegleMetierException("Prime « $libelle » : choisissez « imposable » ou « transport ».");
             }
-            $primes[] = ['libelle' => mb_substr($libelle, 0, 80), 'montant' => $this->montant($saisie) ?? throw new RegleMetierException("Indiquez le montant de la prime « $libelle »."), 'type' => $type];
+            $primes[] = ['libelle' => mb_substr($libelle, 0, 80), 'montant' => self::montant($saisie) ?? throw new RegleMetierException("Indiquez le montant de la prime « $libelle »."), 'type' => $type];
         }
 
         return $primes;
     }
 
-    private function montant(mixed $saisie): ?int
+    /** Montant saisi, null s'il est vide (contrats et grades). */
+    public static function montant(mixed $saisie): ?int
     {
         $texte = str_replace([' ', "\u{202F}", "\u{A0}"], '', (string) $saisie);
         if ($texte === '') {

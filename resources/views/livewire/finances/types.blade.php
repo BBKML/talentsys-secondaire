@@ -1,13 +1,13 @@
 <div class="flex flex-col gap-6">
-    <x-ui.en-tete titre="Frais scolaires" />
+    <x-finances.retour-frais />
 
-    <x-finances.onglets />
+    <x-ui.en-tete titre="Liste des frais et modes de paiement" />
 
-    <x-ui.panneau titre="Types de frais">
+    <x-ui.panneau titre="Liste des frais">
         <x-slot:actions>
-            <x-ui.bouton variante="secondaire" icone="plus" wire:click="editerType">Nouveau type</x-ui.bouton>
+            <x-ui.bouton variante="secondaire" icone="plus" wire:click="editerType">Nouveau frais</x-ui.bouton>
         </x-slot:actions>
-        <p class="px-5 text-sm text-texte-2">Un frais obligatoire doit avoir un tarif pour qu'on puisse inscrire ; un frais facultatif se choisit à l'inscription. L'ordre d'imputation range les paiements : l'inscription d'abord.</p>
+        <p class="px-5 text-sm text-texte-2">Un frais obligatoire doit avoir un prix pour qu'on puisse inscrire ; un frais facultatif se choisit à l'inscription. L'ordre d'imputation range les paiements : l'inscription d'abord.</p>
         <div class="overflow-x-auto">
             <table class="tableau">
                 <thead><tr><th>Libellé</th><th>Nature</th><th>Obligatoire</th><th>Périodicité</th><th class="text-right">Imputation</th><th>État</th><th class="w-px"></th></tr></thead>
@@ -52,7 +52,7 @@
     </x-ui.panneau>
 
     @if ($panneau)
-        <x-ui.panneau-lateral :titre="$panneau === 'type' ? ($editeId ? 'Modifier le type de frais' : 'Nouveau type de frais') : ($editeId ? 'Modifier le mode de paiement' : 'Nouveau mode de paiement')">
+        <x-ui.panneau-lateral :titre="$panneau === 'type' ? ($editeId ? 'Modifier le frais' : 'Nouveau frais') : ($editeId ? 'Modifier le mode de paiement' : 'Nouveau mode de paiement')">
             <form id="form-referentiel" wire:submit="enregistrer" class="flex flex-col gap-5">
                 @error('champs')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
                 <x-ui.champ libelle="Libellé" nom="champs.libelle" wire:model="champs.libelle" />

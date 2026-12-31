@@ -21,7 +21,7 @@ roles: tous
 
 ## Saisies
 
-- **Une note ne se modifie plus** : la période est verrouillée. Adressez-vous au censeur (fiche 4-04).
+- **Une note ne se modifie plus** : les notes sont déposées ou la période est verrouillée. Adressez-vous au censeur (fiche 4-04).
 - **Réunion de parents refusée** : cochez au moins une classe dont les parents sont convoqués (fiche 8-02).
 - **Un reçu est faux** : on ne le modifie pas. Annulez-le avec un motif, puis encaissez de nouveau (fiche 2-09).
 

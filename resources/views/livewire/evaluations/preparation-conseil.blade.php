@@ -1,5 +1,5 @@
 <div class="flex flex-col gap-6">
-    <x-ui.en-tete :titre="'Préparation du conseil · '.$conseil->classe->nom" :sous-titre="$conseil->periode->libelle.($conseil->date_prevue ? ' · séance le '.$conseil->date_prevue->translatedFormat('l j F').' à '.$conseil->date_prevue->format('H\hi').($conseil->lieu ? ', '.$conseil->lieu : '') : '')">
+    <x-ui.en-tete :titre="'Préparation du conseil · '.$conseil->classe->nom" :sous-titre="$conseil->periode->libelle.($conseil->date_prevue ? ' · séance le '.$conseil->date_prevue->translatedFormat('l j F').' '.$conseil->creneau().($conseil->lieu ? ', '.$conseil->lieu : '') : '')">
         <x-slot:actions>
             <x-ui.etiquette :ton="$conseil->statut->ton()">{{ $conseil->statut->libelle() }}</x-ui.etiquette>
             <x-ui.bouton variante="secondaire" :href="route('conseils')" wire:navigate>Tous les conseils</x-ui.bouton>
@@ -122,7 +122,7 @@
     @elseif ($onglet === 'contributions')
         <x-ui.panneau titre="Observations des professeurs et de l’éducateur">
             <x-slot:actions>
-                @if ($peutRelancer && $conseil->statut->value === 'preparation' && collect($suivi)->whereNull('observation')->isNotEmpty())
+                @if ($peutRelancer && $conseil->date_prevue && in_array($conseil->statut->value, ['programme', 'preparation'], true) && collect($suivi)->whereNull('observation')->isNotEmpty())
                     <x-ui.bouton variante="secondaire" wire:click="relancer">Relancer les retardataires</x-ui.bouton>
                 @endif
             </x-slot:actions>

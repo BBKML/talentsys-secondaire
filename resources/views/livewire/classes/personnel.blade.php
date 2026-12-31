@@ -3,7 +3,7 @@
     use App\Domaine\Socle\Support\Nombre;
 @endphp
 <div class="flex flex-col gap-6">
-    <x-ui.en-tete titre="Classes">
+    <x-ui.en-tete titre="Personnel">
         <x-slot:actions>
             @can('personnel.exporter')
                 <x-ui.bouton variante="secondaire" :href="route('personnel.excel', $exportParametres)">Excel</x-ui.bouton>
@@ -73,13 +73,22 @@
                 <option value="{{ $valeur }}">{{ $libelleCompte }}</option>
             @endforeach
         </select>
+        @can('personnel.dossier')
+            <label for="filtre-dossier" class="sr-only">Dossier</label>
+            <select id="filtre-dossier" wire:model.live="filtreDossier" class="h-10 rounded-champ border border-trait-fort bg-white px-3 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+                <option value="">Tous les dossiers</option>
+                @foreach (\App\Domaine\Pedagogie\Services\AnnuairePersonnel::DOSSIERS as $valeur => $libelleDossier)
+                    <option value="{{ $valeur }}">{{ $libelleDossier }}</option>
+                @endforeach
+            </select>
+        @endcan
     </div>
 
     <x-ui.panneau>
         @if ($personnel->isEmpty())
             @if ($recherche !== '')
                 <x-ui.etat-vide titre="Personne ne correspond à « {{ $recherche }} »" texte="Vérifiez l'orthographe, ou cherchez par matricule." />
-            @elseif ($filtreFonction !== '' || $filtreMatiere || $filtreContrat !== '' || $filtreStatut !== 'actifs' || $filtreCompte !== '')
+            @elseif ($filtreFonction !== '' || $filtreMatiere || $filtreContrat !== '' || $filtreStatut !== 'actifs' || $filtreCompte !== '' || $filtreDossier !== '')
                 <x-ui.etat-vide titre="Personne ne correspond à ces filtres" texte="Élargissez la recherche : toutes les fonctions, toutes les matières…" />
             @else
                 <x-ui.etat-vide titre="Aucun membre du personnel" texte="Enregistrez les enseignants avec les matières qu'ils peuvent enseigner : ils pourront ensuite être affectés aux classes.">
@@ -157,6 +166,9 @@
                     <dt class="text-texte-2">Téléphone</dt><dd class="tabular-nums">{{ Telephone::formater($consulte->telephone) ?: '—' }}</dd>
                     <dt class="text-texte-2">E-mail</dt><dd class="break-all">{{ $consulte->email ?? '—' }}</dd>
                     <dt class="text-texte-2">Entrée</dt><dd>{{ $consulte->date_entree?->format('d/m/Y') ?? '—' }}</dd>
+                    @if ($gradeConsulte)
+                        <dt class="text-texte-2">Grade</dt><dd>{{ $gradeConsulte->libelle }}</dd>
+                    @endif
                     <dt class="text-texte-2">Campus</dt><dd>{{ $consulte->entites->map(fn ($e) => $e->nom.($e->estSiege() ? ' (siège)' : ''))->implode(', ') }}</dd>
                     @if ($consulte->charge_statutaire !== null)
                         <dt class="text-texte-2">Heures dues</dt><dd>{{ Nombre::decimal($consulte->charge_statutaire) }} h par semaine</dd>
@@ -181,6 +193,10 @@
                     @endif
                 </section>
             @endif
+
+            @can('personnel.dossier')
+                <livewire:classes.dossier-personnel :personnel-id="$consulte->id" :key="'dossier-'.$consulte->id" />
+            @endcan
 
             <section class="flex flex-col gap-3 border-t border-trait pt-4">
                 <div class="flex items-center justify-between gap-3">

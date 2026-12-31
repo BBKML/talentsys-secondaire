@@ -13,19 +13,22 @@ roles: directeur, censeur
 
 ## Étapes
 
-1. Dans le menu, ouvrez **Aussi** si besoin, puis cliquez sur **Consulter les notes**.
+1. Dans le menu, ouvrez **Aussi** si besoin, puis cliquez sur **Notes des classes**, onglet **Consulter** (le directeur arrive directement sur cet écran).
 2. Dans **Période**, choisissez le trimestre.
-3. Dans **Classe**, choisissez la classe.
-4. Dans **Évaluation**, choisissez l'évaluation (date, matière et type).
+3. Cliquez sur la carte du **niveau**, puis sur la carte de la **matière**.
+4. En haut de la liste, cliquez sur la **classe**. Pour voir une seule évaluation, cliquez sur son nom dans le tableau.
 
-   ![Écran Consulter les notes](../images/partie-4/4-07-1.png)
+   ![Notes des classes, onglet Consulter](../images/partie-4/4-07-1.png)
 
 ## Résultat
 
-La liste des élèves s'affiche avec leur note, l'enseignant, le barème et l'état de la saisie (« saisie en cours » ou terminée).
+La **Liste des notes** affiche chaque élève avec ses notes de la période, sa moyenne et son rang. Une évaluation ouverte seule indique l'enseignant, le barème et l'état de la saisie (en cours, terminée ou notes déposées).
+
+Les boutons **PDF** et **Excel**, en haut, téléchargent toutes les notes de la matière pour la classe affichée. Pour toutes les matières à la fois, prenez le **PV de notes** (fiche 5-08).
 
 ## ⚠️ Attention
 
+- Les boutons **PDF** et **Excel** demandent le droit « Télécharger la liste des notes d'une matière », à cocher dans les droits du rôle (fiche 1-16). Chaque téléchargement est inscrit au journal.
 - Rien ne peut être modifié depuis cet écran. Une erreur se signale à l'enseignant ou au censeur.
 
 ## 💡 Astuce

@@ -116,6 +116,7 @@ final class ResultatsAnnuels
         // Moyenne générale exacte de chaque élève pour chaque période.
         $parPeriode = [];
         $parMatiere = [];
+        $ecarts = [];
         $methodeMatieres = $this->parametres->valeur('evaluations.annuelle.methode', $classe->entite_id) === 'matieres';
         $colonnes = [];
         foreach ($periodes as $periode) {
@@ -144,6 +145,9 @@ final class ResultatsAnnuels
                     'rang' => $bulletin !== null ? ($bulletin->donnees['contenu']['rang'] ?? null) : ($ligne['rang'] ?? null),
                     'reportee' => $depuisReport ? $reportee->etablissement : null,
                 ];
+                if ($methodeMatieres && $ligne !== null && $ligne['motif_moyenne'] !== null) {
+                    $ecarts[$id][$periode->id] = bcsub((string) $ligne['moyenne'], (string) $ligne['moyenne_calculee'], 2);
+                }
                 foreach ($ligne['matieres'] ?? [] as $matiereId => $saMatiere) {
                     $parMatiere[$id][$matiereId][] = ['moyenne' => $saMatiere['exacte'], 'poids' => (string) $periode->poids];
                 }
@@ -171,6 +175,8 @@ final class ResultatsAnnuels
                     }
                 }
                 $exacte = $moteurResultats->moyenneGenerale($pourMoyenne)['exacte'];
+                $exacte = $exacte === null ? null : bcadd($exacte, $this->ecartDuConseil($ecarts[$inscription->id] ?? [], $periodes, $parPeriode[$inscription->id] ?? []), 24);
+                $exacte = $exacte === null ? null : (bccomp($exacte, '20', 24) > 0 ? '20' : (bccomp($exacte, '0', 24) < 0 ? '0' : $exacte));
             } else {
                 $parSesPeriodes = [];
                 foreach ($periodes as $periode) {
@@ -247,5 +253,28 @@ final class ResultatsAnnuels
         }
 
         return $noms;
+    }
+
+    /**
+     * Année calculée par les matières : la moyenne retenue par un conseil ne passe par aucune matière.
+     * Son écart avec la moyenne calculée s'ajoute donc à la moyenne annuelle, au poids de sa période.
+     *
+     * @param  array<int, string>  $ecarts  écart par période
+     * @param  Collection<int, Periode>  $periodes
+     * @param  array<int, array{moyenne: ?string, exacte: ?string, rang: ?string, reportee: ?string}>  $suivies
+     */
+    private function ecartDuConseil(array $ecarts, Collection $periodes, array $suivies): string
+    {
+        $somme = '0';
+        $poids = '0';
+        foreach ($periodes as $periode) {
+            if (($suivies[$periode->id]['exacte'] ?? null) === null) {
+                continue;
+            }
+            $poids = bcadd($poids, (string) $periode->poids, 24);
+            $somme = bcadd($somme, bcmul($ecarts[$periode->id] ?? '0', (string) $periode->poids, 24), 24);
+        }
+
+        return bccomp($poids, '0', 24) > 0 ? bcdiv($somme, $poids, 24) : '0';
     }
 }

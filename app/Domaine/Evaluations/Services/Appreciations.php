@@ -60,10 +60,10 @@ final class Appreciations
             || $auteur->can('notes.corriger');
     }
 
-    /** Appréciation générale : le censeur au conseil, ou le professeur principal de la classe. */
+    /** Appréciation générale : le censeur ou celui qui conduit le conseil, ou le professeur principal de la classe. */
     public function peutApprecierConseil(User $auteur, Classe $classe): bool
     {
-        return $auteur->can('conseils.gerer')
+        return $auteur->can('conseils.gerer') || $auteur->can('conseils.tenir')
             || ($auteur->can('conseils.apprecier') && $auteur->personnel_id !== null && $classe->professeur_principal_id === $auteur->personnel_id);
     }
 

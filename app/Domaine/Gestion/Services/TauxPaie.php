@@ -3,6 +3,7 @@
 namespace App\Domaine\Gestion\Services;
 
 use App\Domaine\Comptes\Modeles\User;
+use App\Domaine\Gestion\Paie\Anciennete;
 use App\Domaine\Gestion\Paie\Calcul;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Services\EntiteCourante;
@@ -43,6 +44,27 @@ final class TauxPaie
             return;
         }
         $this->parametres->definir('paie.taux', $taux, $entiteId);
+        $this->parametres->definir('paie.taux_valides', false, $entiteId);
+    }
+
+    /** @return array{active: bool, apres: int, taux: string, par_an: string, max: string} */
+    public function anciennete(?int $entiteId = null): array
+    {
+        return Anciennete::normaliser((array) $this->parametres->valeur('paie.anciennete', $entiteId ?? $this->entite->pourSaisie()));
+    }
+
+    /** @param  array<string, mixed>  $saisie */
+    public function enregistrerAnciennete(array $saisie, User $auteur): void
+    {
+        if (! $auteur->can('paie.parametrer')) {
+            throw new RegleMetierException('Seul le comptable modifie les taux de la paie.');
+        }
+        $reglage = Anciennete::normaliser($saisie);
+        $entiteId = $this->entite->pourSaisie();
+        if ($reglage === $this->anciennete($entiteId)) {
+            return;
+        }
+        $this->parametres->definir('paie.anciennete', $reglage, $entiteId);
         $this->parametres->definir('paie.taux_valides', false, $entiteId);
     }
 

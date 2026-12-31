@@ -139,6 +139,18 @@
     @if ($mesuresInternes > 0) · {{ \App\Domaine\Socle\Support\Redaction::nombre($mesuresInternes, 'mesure') }} de suivi interne, {{ $mesuresInternes > 1 ? 'non reproduites' : 'non reproduite' }} dans ce document.@endif
 </p>
 
+@if ($moyennesModifiees !== [])
+    <h2>Moyennes modifiées par le conseil</h2>
+    <table class="liste">
+        <thead><tr><th>Nom et prénoms</th><th class="centre" style="width: 60pt;">Moyenne calculée</th><th class="centre" style="width: 60pt;">Moyenne retenue</th><th>Motif</th></tr></thead>
+        <tbody>
+            @foreach ($moyennesModifiees as $eleve)
+                <tr><td>{{ $eleve['nom'] }}</td><td class="centre">{{ $eleve['moyenne_calculee'] }}</td><td class="centre">{{ $eleve['moyenne'] }}</td><td>{{ $eleve['motif_moyenne'] }}</td></tr>
+            @endforeach
+        </tbody>
+    </table>
+@endif
+
 @if ($annuels->isNotEmpty())
     <h2>Décisions de fin d’année</h2>
     <p class="discret" style="margin: 0 0 4pt;">{{ $formuleAnnuelle }}</p>

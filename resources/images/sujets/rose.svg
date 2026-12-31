@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="126" viewBox="0 0 200 126"><ellipse cx="100" cy="116" rx="92" ry="8" fill="#14213d" opacity=".1"/><path d="M52 108L42 118M100 108L110 118" stroke="#8f1d49" stroke-width="7" stroke-linecap="round"/><circle cx="50" cy="38" r="14" fill="#ffd23f"/><circle cx="102" cy="38" r="14" fill="#ffd23f"/><circle cx="76" cy="74" r="42" fill="#d12d68"/><circle cx="76" cy="74" r="33" fill="#fff"/><path d="M76 74V52M76 74L92 82" stroke="#14213d" stroke-width="5" stroke-linecap="round"/><circle cx="76" cy="74" r="4" fill="#14213d"/><g transform="translate(152 118) scale(0.52)"><ellipse cx="0" cy="0" rx="36" ry="6" fill="#10233f" opacity=".16"/>
+<rect x="-32" y="-150" width="64" height="62" rx="18" fill="#ffb703"/>
+<path d="M-9 -60V-10M9 -60V-10" stroke="#8a5535" stroke-width="10"/><path d="M-9 -22V-10M9 -22V-10" stroke="#fff" stroke-width="11"/><path d="M-20 -98L-31 -46H31L20 -98Z" fill="#2456d6"/>
+<path d="M-23 0Q-23 -10 -12 -10H-3V0ZM23 0Q23 -10 12 -10H3V0Z" fill="#26304a"/>
+<path d="M-25 -138L-33 -98" stroke="#8a5535" stroke-width="10" stroke-linecap="round"/><path d="M-24 -142L-29 -120" stroke="#fff" stroke-width="15" stroke-linecap="round"/>
+<path d="M25 -140L42 -178" stroke="#8a5535" stroke-width="10" stroke-linecap="round"/><path d="M24 -142L33 -158" stroke="#fff" stroke-width="15" stroke-linecap="round"/>
+<rect x="-7" y="-164" width="14" height="18" fill="#8a5535"/><path d="M-22 -92L-27 -140Q-27 -152 -12 -153L0 -144L12 -153Q27 -152 27 -140L22 -92Z" fill="#fff"/><path d="M8 -92L14 -152Q27 -151 27 -140L22 -92Z" fill="#10233f" opacity=".08"/>
+<path d="M-15 -151V-108M15 -151V-108" stroke="#ffb703" stroke-width="6"/>
+
+<circle cx="-18" cy="-204" r="11" fill="#1f1a1d"/><circle cx="18" cy="-204" r="11" fill="#1f1a1d"/>
+<circle cx="-20" cy="-181" r="5" fill="#8a5535"/><circle cx="20" cy="-181" r="5" fill="#8a5535"/><ellipse cx="0" cy="-183" rx="20" ry="22" fill="#8a5535"/><path d="M-21 -184Q-23 -209 0 -209Q23 -209 21 -184Q13 -197 0 -197Q-13 -197 -21 -184Z" fill="#1f1a1d"/>
+<circle cx="-7" cy="-182" r="2.4" fill="#1f1a1d"/><circle cx="7" cy="-182" r="2.4" fill="#1f1a1d"/><path d="M-6 -173Q0 -167 6 -173" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/></g></svg>

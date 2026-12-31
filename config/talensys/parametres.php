@@ -131,6 +131,10 @@ return [
         'formation_continue' => '0.6',
     ],
     'paie.taux_valides' => false,
+    // Écoles privées (30/12/2026) : prime d'ancienneté, désactivée par défaut, et jours de congé gagnés par mois.
+    // Valeurs PROPOSÉES ⚠, à faire vérifier par un expert-comptable comme les taux ci-dessus.
+    'paie.anciennete' => ['active' => false, 'apres' => 2, 'taux' => '2', 'par_an' => '1', 'max' => '25'],
+    'paie.conges_par_mois' => '2.2',
     // Phase 2, module 6 : couleur principale du campus (#RRVVBB) ; vide = « Encre », la couleur d'origine.
     'apparence.couleur' => null,
     // Couleur propre à un espace (décision du client du 11/12/2026) ; vide = la couleur principale ci-dessus.

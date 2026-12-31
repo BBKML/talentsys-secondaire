@@ -7,6 +7,7 @@
     <title>Vérification d'un document · TalentSys</title>
     @include('layouts.icone-onglet')
     @vite(['resources/css/app.css'])
+    @include('layouts.couleur-campus')
 </head>
 <body>
 <main class="flex min-h-screen items-start justify-center px-4 py-10 sm:items-center">

@@ -6,7 +6,7 @@
     @endpush
 @endif
 @section('contenu')
-    <div class="flex flex-col gap-2">
+    <div class="entete-portail flex flex-col gap-2">
         <a href="{{ route('portail.bibliotheque') }}" class="inline-flex min-h-10 w-fit items-center gap-1.5 text-courant font-medium text-encre-700 no-underline hover:underline">
             <x-ui.icone nom="chevron-droite" taille="size-4" class="rotate-180" />Bibliothèque
         </a>

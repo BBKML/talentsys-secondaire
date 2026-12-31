@@ -25,10 +25,11 @@ use Illuminate\Support\Str;
  * ordre du jour), bilan général, examen individuel, synthèse, clôture.
  *
  * Règles retenues pour un établissement ivoirien :
- * - la séance s'ouvre en présence du président (chef d'établissement) ou de son adjoint, et du
- *   secrétaire de séance ; chaque membre convoqué est pointé présent ou absent ;
+ * - la séance s'ouvre en présence du président (chef d'établissement) ou de son adjoint ; tout le
+ *   monde est attendu, donc chacun est présent sauf ceux qu'on note absents (demande du 29/12/2026) ;
  * - rien n'est retenu d'office : distinctions et sanctions de travail sont choisies par le conseil,
- *   qui peut retenir la proposition du barème (élève par élève ou pour la classe, action tracée) ;
+ *   qui peut retenir la proposition du barème (élève par élève), ou examiner toute la classe d'un
+ *   coup d'après les moyennes (examinerClasse, action tracée) ;
  * - le conseil de classe ne prononce aucune sanction disciplinaire (exclusions : conseil de discipline) ;
  * - la clôture exige que chaque élève ait été examiné ; elle fige les bulletins et verrouille la période.
  */
@@ -43,10 +44,13 @@ final class SeancesConseil
 
     public const ETAPES = [1 => 'Ouverture', 2 => 'Bilan général', 3 => 'Examen individuel', 4 => 'Synthèse', 5 => 'Clôture'];
 
+    public const LONGUEUR_MAX_MOTIF = 255;
+
     public function __construct(
         private readonly ConseilsClasse $conseils,
         private readonly ProgrammationConseils $programmation,
         private readonly Resultats $resultats,
+        private readonly Appreciations $appreciations,
         private readonly JournalAudit $journal,
     ) {}
 
@@ -95,20 +99,20 @@ final class SeancesConseil
                 default => 'La séance de ce conseil est close.',
             });
         }
-        $membres = $conseil->membres()->get();
-        $nonPointes = $membres->whereNull('present')->count();
-        if ($nonPointes > 0) {
-            throw new RegleMetierException("Pointez d’abord chaque membre présent ou absent ($nonPointes restant(s)).");
-        }
-        $presents = $membres->where('present', true);
-        if (! $presents->contains(fn (MembreConseil $m) => in_array($m->qualite, [QualiteMembre::President, QualiteMembre::Adjoint], true))) {
-            throw new RegleMetierException('Le conseil ne siège qu’en présence du chef d’établissement ou de son adjoint.');
-        }
-        if (! $presents->contains('qualite', QualiteMembre::Secretaire)) {
-            throw new RegleMetierException('Désignez un secrétaire de séance présent (ajoutez-le à la composition) avant d’ouvrir.');
-        }
-        $conseil->update(['statut' => StatutConseil::EnCours, 'etape' => 2, 'seance_ouverte_le' => now(), 'seance_ouverte_par' => $auteur->id]);
-        $this->journal->noter($conseil, 'ouverture_seance', null, ['presents' => $presents->count(), 'absents' => $membres->count() - $presents->count()]);
+        DB::transaction(function () use ($conseil, $auteur) {
+            $this->programmation->inscrireSiVide($conseil, $auteur);
+            $membres = $conseil->membres()->get();
+            $presents = $membres->reject(fn (MembreConseil $m) => $m->present === false);
+            // Direction inscrite mais toute absente : pas de séance. Aucune inscrite (compte sans fiche du
+            // personnel) : celui qui ouvre est lui-même de la direction (conseils.tenir), la séance se tient.
+            $direction = fn (MembreConseil $m) => in_array($m->qualite, [QualiteMembre::President, QualiteMembre::Adjoint], true);
+            if ($membres->contains($direction) && ! $presents->contains($direction)) {
+                throw new RegleMetierException('Le conseil ne siège qu’en présence du chef d’établissement ou de son adjoint.');
+            }
+            $presents->whereNull('present')->each(fn (MembreConseil $m) => $m->update(['present' => true]));
+            $conseil->update(['statut' => StatutConseil::EnCours, 'etape' => 2, 'seance_ouverte_le' => now(), 'seance_ouverte_par' => $auteur->id]);
+            $this->journal->noter($conseil, 'ouverture_seance', null, ['presents' => $presents->count(), 'absents' => $membres->count() - $presents->count()]);
+        });
     }
 
     // ── Navigation et textes ──────────────────────────────────
@@ -177,6 +181,57 @@ final class SeancesConseil
         $this->marquer($conseil, $inscription, $auteur);
     }
 
+    /**
+     * Moyenne générale retenue par le conseil à la place de la moyenne calculée (29/12/2026), avec
+     * un motif. Case vide ou égale à la moyenne calculée : la moyenne calculée s'applique de nouveau.
+     *
+     * @param  array<string, mixed>|null  $ligne  ligne de Resultats::classe(), si elle est déjà calculée
+     */
+    public function retenirMoyenne(ConseilClasse $conseil, Inscription $inscription, string $moyenne, string $motif, User $auteur, ?array $ligne = null): void
+    {
+        $conseil = $this->frais($conseil->id);
+        $this->exigerTenue($auteur);
+        $this->exigerEnCours($conseil);
+        $this->exigerEleve($conseil, $inscription);
+        $valeur = trim($moyenne) === '' ? null : self::lireMoyenne($moyenne);
+        $ligne ??= collect($this->resultats->classe($conseil->classe, $conseil->periode, $conseil)['eleves'])
+            ->first(fn (array $l) => $l['inscription']->id === $inscription->id);
+        $calculee = $ligne['moyenne_calculee'] ?? null;
+        if ($valeur !== null && $calculee === null) {
+            throw new RegleMetierException('Cet élève n’a aucune note sur cette période : il n’a pas de moyenne à modifier.');
+        }
+        if ($valeur !== null && bccomp($valeur, (string) $calculee, 2) === 0) {
+            $valeur = null;
+        }
+        $motif = trim($motif);
+        if ($valeur !== null && (mb_strlen($motif) < 3 || mb_strlen($motif) > self::LONGUEUR_MAX_MOTIF)) {
+            throw new RegleMetierException('Indiquez le motif du changement de moyenne ('.self::LONGUEUR_MAX_MOTIF.' caractères au plus) : il figure au procès-verbal.');
+        }
+        $decision = $this->decision($conseil, $inscription);
+        $avant = $decision->moyenne_retenue;
+        if ($valeur !== null || $avant !== null) {
+            DB::transaction(function () use ($conseil, $inscription, $decision, $valeur, $calculee, $motif, $avant, $auteur) {
+                $decision->fill($valeur === null
+                    ? ['moyenne_retenue' => null, 'moyenne_calculee' => null, 'motif_moyenne' => null, 'moyenne_retenue_par' => null, 'moyenne_retenue_le' => null]
+                    : ['moyenne_retenue' => $valeur, 'moyenne_calculee' => $calculee, 'motif_moyenne' => $motif, 'moyenne_retenue_par' => $auteur->id, 'moyenne_retenue_le' => now()])->save();
+                $this->journal->noter($conseil, 'moyenne_conseil', $valeur === null ? null : $motif,
+                    ['inscription' => $inscription->id, 'calculee' => $calculee, 'avant' => $avant, 'apres' => $valeur]);
+            });
+        }
+        $this->marquer($conseil, $inscription, $auteur);
+    }
+
+    /** Moyenne sur 20, deux décimales au plus : « 10 », « 9,85 ». */
+    public static function lireMoyenne(string $saisie): string
+    {
+        $valeur = str_replace(',', '.', trim($saisie));
+        if (preg_match('/^\d{1,2}(\.\d{1,2})?$/', $valeur) !== 1 || bccomp($valeur, '20', 2) > 0) {
+            throw new RegleMetierException('La moyenne retenue est un nombre de 0 à 20, avec deux décimales au plus, par exemple 10,50.');
+        }
+
+        return bcadd($valeur, '0', 2);
+    }
+
     /** « Rien de plus à signaler » : l'élève est examiné, sans autre décision. */
     public function examiner(ConseilClasse $conseil, Inscription $inscription, User $auteur): void
     {
@@ -223,6 +278,55 @@ final class SeancesConseil
                 ['inscription' => $inscription?->id, 'retenues' => $retenues]);
 
             return $retenues;
+        });
+    }
+
+    /**
+     * « Examiner toute la classe » (demande du 29/12/2026) : d'après la moyenne de chaque élève,
+     * distinction et sanction de travail du barème, appréciation générale de la banque de phrases,
+     * et tous notés « examinés ». Ce qui est déjà décidé ou écrit reste ; tout se modifie ensuite.
+     *
+     * @return array{examines: int, decisions: int, appreciations: int, sans_moyenne: int}
+     */
+    public function examinerClasse(ConseilClasse $conseil, User $auteur): array
+    {
+        $conseil = $this->frais($conseil->id);
+        $this->exigerTenue($auteur);
+        $this->exigerEnCours($conseil);
+
+        return DB::transaction(function () use ($conseil, $auteur) {
+            $lignes = $this->resultats->classe($conseil->classe, $conseil->periode, $conseil)['eleves'];
+            if (! collect($lignes)->contains(fn (array $l) => $l['moyenne'] !== null)) {
+                throw new RegleMetierException('Aucun élève n’a de moyenne pour cette période : saisissez d’abord les notes de la classe.');
+            }
+            $compte = ['examines' => 0, 'decisions' => 0, 'appreciations' => 0, 'sans_moyenne' => 0];
+            foreach ($lignes as $ligne) {
+                $decision = $this->decision($conseil, $ligne['inscription']);
+                if ($ligne['classe'] && $decision->distinction === null) {
+                    $decision->distinction = $ligne['distinction_proposee'];
+                    $compte['decisions']++;
+                }
+                if ($ligne['classe'] && $decision->sanction_travail === null) {
+                    $decision->sanction_travail = $ligne['sanction_travail_proposee'];
+                    $compte['decisions']++;
+                }
+                $phrase = ($ligne['appreciation'] ?? '') === '' ? $this->appreciations->suggestion('conseil', $ligne['moyenne']) : null;
+                if ($phrase !== null) {
+                    $this->appreciations->saisir($conseil->periode, $conseil->classe, $ligne['inscription'], null, $phrase, $auteur);
+                    $compte['appreciations']++;
+                }
+                $compte['sans_moyenne'] += $ligne['moyenne'] === null ? 1 : 0;
+                $compte['examines'] += $decision->examine_le === null ? 1 : 0;
+                if ($decision->isDirty() || $decision->examine_le === null) {
+                    $decision->fill(['examine_le' => $decision->examine_le ?? now(), 'decide_par' => $auteur->id, 'decide_le' => now()])->save();
+                }
+            }
+            if ($compte['examines'] + $compte['decisions'] + $compte['appreciations'] === 0) {
+                throw new RegleMetierException('Toute la classe est déjà examinée. Pour changer une décision, cliquez sur le nom de l’élève.');
+            }
+            $this->journal->noter($conseil, 'propositions', 'Toute la classe examinée d’après les moyennes', $compte);
+
+            return $compte;
         });
     }
 

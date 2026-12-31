@@ -8,7 +8,9 @@
         : Montant::formater($variante['actuel']).' → '.Montant::formater($variante['nouveau']);
 @endphp
 <div class="flex flex-col gap-6">
-    <x-ui.en-tete titre="Frais scolaires">
+    <x-finances.retour-frais :annee="$annee?->id" />
+
+    <x-ui.en-tete titre="Corriger les élèves déjà inscrits">
         <x-slot:actions>
             @if ($annees->isNotEmpty())
                 <label for="annee-ecarts" class="sr-only">Année scolaire</label>
@@ -21,9 +23,7 @@
         </x-slot:actions>
     </x-ui.en-tete>
 
-    <x-finances.onglets :annee="$annee?->id" />
-
-    <p class="max-w-3xl text-courant text-texte-2">Une grille modifiée s'applique aux inscriptions suivantes. Pour les élèves déjà inscrits, rien ne change sans votre accord : voici les écarts. Ce qui est déjà réglé ne bouge jamais ; la différence se répartit sur les échéances restantes.</p>
+    <p class="max-w-3xl text-courant text-texte-2">Un prix modifié s'applique aux inscriptions suivantes. Pour les élèves déjà inscrits, rien ne change sans votre accord : voici les écarts. Ce qui est déjà réglé ne bouge jamais ; la différence se répartit sur les échéances restantes.</p>
 
     @if ($bilan !== [])
         <x-ui.alerte ton="succes">
@@ -37,14 +37,14 @@
 
     @if ($sansTarif->isNotEmpty())
         <x-ui.alerte>
-            <p><span class="font-semibold">Frais obligatoires sans tarif dans la grille :</span> ces élèves ne peuvent pas les recevoir, ils sont laissés de côté.</p>
+            <p><span class="font-semibold">Frais obligatoires sans prix :</span> ces élèves ne peuvent pas les recevoir, ils sont laissés de côté.</p>
             <ul class="mt-1 flex flex-col gap-0.5">
                 @foreach ($sansTarif as $libelleFrais => $manque)
                     <li wire:key="sans-tarif-{{ $loop->index }}"><span class="font-semibold">{{ $libelleFrais }}</span> : {{ $manque['classes']->take(6)->implode(', ') }}{{ $manque['classes']->count() > 6 ? ' et '.($manque['classes']->count() - 6).' autres classes' : '' }} ({{ $manque['eleves'] }} élève{{ $manque['eleves'] > 1 ? 's' : '' }})</li>
                 @endforeach
             </ul>
             @can('tarifs.modifier')
-                <a href="{{ route('frais', ['annee' => $annee?->id]) }}" wire:navigate class="mt-1 inline-block font-semibold underline underline-offset-2">Compléter la grille tarifaire</a>
+                <a href="{{ route('frais', ['annee' => $annee?->id]) }}" wire:navigate class="mt-1 inline-block font-semibold underline underline-offset-2">Saisir les prix manquants</a>
             @endcan
         </x-ui.alerte>
     @endif
@@ -60,9 +60,9 @@
     @if ($ecarts->isEmpty())
         <x-ui.panneau>
             @if ($bilan !== [])
-                <x-ui.etat-vide titre="La grille est appliquée à tous les élèves inscrits" texte="Ils doivent maintenant exactement ce que prévoit la grille. Si vous la modifiez de nouveau, les changements à appliquer apparaîtront ici." />
+                <x-ui.etat-vide titre="Tous les élèves inscrits ont les bons prix" texte="Ils doivent maintenant exactement les prix de Frais de scolarité. Si vous les changez de nouveau, les changements à appliquer apparaîtront ici." />
             @else
-                <x-ui.etat-vide titre="Aucun écart" texte="Tous les élèves inscrits doivent exactement ce que prévoit la grille actuelle. Si vous la modifiez, les changements à appliquer apparaîtront ici." />
+                <x-ui.etat-vide titre="Aucun écart" texte="Tous les élèves inscrits doivent exactement les prix de Frais de scolarité. Si vous les changez, les changements à appliquer apparaîtront ici." />
             @endif
         </x-ui.panneau>
     @elseif ($nombreEleves > 0)
@@ -71,7 +71,7 @@
             @if ($applicables > 0 && $modifiable)
                 @can('obligations.modifier')
                     <x-slot:actions>
-                        <x-ui.confirmation titre="Appliquer la grille aux élèves inscrits ?" confirmer="Appliquer" action="appliquer">
+                        <x-ui.confirmation titre="Appliquer les prix aux élèves inscrits ?" confirmer="Appliquer" action="appliquer">
                             <x-slot:declencheur><x-ui.bouton>Appliquer {{ $applicables }} changement{{ $applicables > 1 ? 's' : '' }}</x-ui.bouton></x-slot:declencheur>
                             Les montants dus changent pour les élèves concernés. Les élèves à vérifier et les frais sans tarif sont laissés de côté.
                         </x-ui.confirmation>
@@ -158,7 +158,7 @@
             @else
                 <div class="overflow-x-auto transition-opacity duration-150" wire:loading.class="opacity-60" wire:target="recherche, classe, frais, aVerifier, filtrer, previousPage, nextPage, gotoPage">
                     <table class="tableau">
-                        <thead><tr><th>Élève</th><th>Classe</th><th>Frais</th><th class="text-right">Actuel</th><th class="text-right">Selon la grille</th><th class="text-right">Écart</th><th><span class="sr-only">Détail</span></th></tr></thead>
+                        <thead><tr><th>Élève</th><th>Classe</th><th>Frais</th><th class="text-right">Actuel</th><th class="text-right">Nouveau prix</th><th class="text-right">Écart</th><th><span class="sr-only">Détail</span></th></tr></thead>
                         @foreach ($eleves as $eleve)
                             @php
                                 $inscription = $eleve['inscription'];

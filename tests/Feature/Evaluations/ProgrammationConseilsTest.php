@@ -10,6 +10,7 @@ use App\Domaine\Evaluations\Modeles\MembreConseil;
 use App\Domaine\Evaluations\Services\ProgrammationConseils;
 use App\Domaine\Evaluations\Services\Verrouillages;
 use App\Domaine\Pedagogie\Modeles\Personnel;
+use App\Domaine\Pedagogie\Services\Classes;
 use App\Domaine\Pedagogie\Services\Personnels;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\Periode;
@@ -124,7 +125,6 @@ class ProgrammationConseilsTest extends EvaluationsTestCase
     {
         $conseil = $this->programmer();
         $this->service->composerParDefaut($conseil, $this->censeur);
-        $this->refus(fn () => $this->service->convoquer($conseil, $this->censeur), 'secrétaire de séance');
         $this->refus(fn () => $this->service->lancerPreparation($conseil, $this->censeur), 'Convoquez d’abord');
         $this->service->ajouterMembre($conseil, ['qualite' => 'secretaire', 'personnel_id' => $this->secretaireSeance->id], $this->censeur);
 
@@ -154,6 +154,52 @@ class ProgrammationConseilsTest extends EvaluationsTestCase
         $this->refus(fn () => $this->service->convoquer($conseil->fresh(), $this->censeur), 'date du conseil est passée');
     }
 
+    /** Demande du 29/12/2026 : date, début et fin suffisent ; tout le monde est attendu et prévenu d'office. */
+    public function test_planifier_ne_demande_que_la_date_le_debut_et_la_fin(): void
+    {
+        $lignes = fn (string $debut, string $fin) => [$this->sixieme1->id => ['debut' => $debut, 'fin' => $fin]];
+        $this->refus(fn () => $this->service->planifier($this->trimestre, '2026-12-10', [], $this->censeur), 'heure de début et l’heure de fin');
+        $this->refus(fn () => $this->service->planifier($this->trimestre, '2026-12-10', $lignes('15:00', ''), $this->censeur), 'heure de fin');
+        $this->refus(fn () => $this->service->planifier($this->trimestre, '2026-12-10', $lignes('15:00', '15:00'), $this->censeur), 'après l’heure de début');
+        $this->refus(fn () => $this->service->planifier($this->trimestre, '2026-12-10', $lignes('15:00', '16:00'), $this->professeur), 'Votre rôle');
+        $this->assertSame(0, ConseilClasse::query()->count());
+
+        $resultat = $this->service->planifier($this->trimestre, '2026-12-10', $lignes('15:00', '16:30'), $this->censeur);
+        $this->assertSame(['conseils' => 1, 'prevenus' => 2, 'chevauchements' => []], $resultat);
+        $conseil = ConseilClasse::query()->sole();
+        $this->assertSame([StatutConseil::Programme, 'de 15h00 à 16h30'], [$conseil->statut, $conseil->creneau()]);
+        $this->assertCount(3, $this->qualites($conseil));
+        $this->assertStringContainsString('de 15h00 à 16h30', $this->professeur->notifications()->sole()->data['texte']);
+
+        // Même horaire : personne n'est prévenu deux fois. Nouvel horaire : tout le monde l'est.
+        $this->assertSame(0, $this->service->planifier($this->trimestre, '2026-12-10', $lignes('15:00', '16:30'), $this->censeur)['prevenus']);
+        $this->assertSame(2, $this->service->planifier($this->trimestre, '2026-12-10', $lignes('15:00', '17:00'), $this->censeur)['prevenus']);
+        $conseil->update(['statut' => StatutConseil::EnCours]);
+        $this->refus(fn () => $this->service->planifier($this->trimestre, '2026-12-10', $lignes('08:00', '09:00'), $this->censeur), 'séance est ouverte');
+    }
+
+    public function test_plusieurs_classes_le_meme_jour_et_conseils_en_meme_temps(): void
+    {
+        $autre = app(Classes::class)->creerGroupe($this->annee, $this->sixieme1->niveau, null, 1, 60)->first();
+        // Une ligne refusée : aucune classe n'est programmée.
+        $this->refus(fn () => $this->service->planifier($this->trimestre, '2026-12-10', [
+            $this->sixieme1->id => ['debut' => '15:00', 'fin' => '16:00'], $autre->id => ['debut' => '17:00', 'fin' => '16:00'],
+        ], $this->censeur), $autre->nom);
+        $this->assertSame(0, ConseilClasse::query()->count());
+
+        $this->connecter($this->censeur, $this->entite);
+        $ecran = Livewire::test(Conseils::class)->assertSee('Programmer plusieurs classes')->call('ouvrirProgrammationGroupee')
+            ->set('programme.date', '2026-12-10')->set("programme.lignes.{$this->sixieme1->id}", ['debut' => '15:00', 'fin' => '16:00'])
+            ->set("programme.lignes.{$autre->id}", ['debut' => '16:00', 'fin' => '17:00'])
+            ->call('programmer')->assertHasNoErrors()->assertSee('de 16h00 à 17h00');
+        $this->assertSame(2, ConseilClasse::query()->where('statut', StatutConseil::Programme)->count());
+        $ecran->assertViewHas('compteurs', fn (array $c) => $c['programme'] === 2 && $c['a_programmer'] === 2)->set('statut', 'a_programmer')->assertDontSee('de 15h00 à 16h00');
+
+        $resultat = $this->service->planifier($this->trimestre, '2026-12-10', [$autre->id => ['debut' => '15:30', 'fin' => '16:30']], $this->censeur);
+        $this->assertCount(1, $resultat['chevauchements']);
+        $this->assertStringContainsString($autre->nom, $resultat['chevauchements'][0]);
+    }
+
     public function test_un_conseil_termine_est_fige_et_verrouille_la_periode(): void
     {
         $conseil = $this->programmer();
@@ -174,21 +220,23 @@ class ProgrammationConseilsTest extends EvaluationsTestCase
         $this->get(route('conseils'))->assertOk()->assertSee('6e 1')->assertSee('À programmer');
         Livewire::test(Conseils::class)
             ->call('ouvrirProgrammation', $this->sixieme1->id)->assertSet('panneau', 'programmation')
-            ->set('programme.date', '2026-12-10')->set('programme.heure', '15:00')->set('programme.lieu', 'Salle B4')
-            ->call('programmer')->assertHasNoErrors()
-            ->assertSet('panneau', 'composition')->assertSee('YAO Konan')->assertSee('Président (chef d’établissement)')
+            ->set('programme.date', '2026-12-10')->set("programme.lignes.{$this->sixieme1->id}", ['debut' => '16:00', 'fin' => '15:00'])
+            ->call('programmer')->assertHasErrors('programme')->assertSee('vient après l’heure de début')
+            ->set("programme.lignes.{$this->sixieme1->id}", ['debut' => '15:00', 'fin' => '16:30'])
+            ->call('programmer')->assertHasNoErrors()->assertSet('panneau', null)->assertSee('de 15h00 à 16h30')
+            // Ajuster les membres reste possible, sans être demandé.
+            ->call('ouvrirComposition', $this->sixieme1->id)->assertSee('YAO Konan')->assertSee('Président (chef d’établissement)')
             ->set('membre.qualite', 'secretaire')->set('membre.personne', (string) $this->secretaireSeance->id)
-            ->call('ajouterMembre')->assertHasNoErrors()->assertSee('DIALLO Fanta')
-            ->call('convoquer')->assertSee('Convoquer de nouveau');
+            ->call('ajouterMembre')->assertHasNoErrors()->assertSee('DIALLO Fanta');
         $this->assertSame(StatutConseil::Programme, ConseilClasse::query()->sole()->statut);
-        $this->get(route('conseils'))->assertOk()->assertSee('Salle B4')->assertSee('Programmé');
+        $this->get(route('conseils'))->assertOk()->assertSee('Programmé')->assertSee('Tenir la séance');
 
         // Le chef d'établissement voit et programme ; le surveillant général consulte seulement.
         $this->connecter($this->directeur, $this->entite);
-        $this->get(route('conseils'))->assertOk()->assertSee('Programmation');
+        $this->get(route('conseils'))->assertOk()->assertSee('Modifier');
         $surveillant = $this->creerUtilisateur($this->entite, 'surveillant', ['doit_changer_mdp' => false]);
         $this->connecter($surveillant, $this->entite);
-        $this->get(route('conseils'))->assertOk()->assertSee('Membres (4)')->assertDontSee('Programmation');
+        $this->get(route('conseils'))->assertOk()->assertSee('Consulter')->assertDontSee('Tenir la séance')->assertDontSee('Modifier');
         Livewire::test(Conseils::class)->call('ouvrirProgrammation', $this->sixieme1->id)->assertForbidden();
 
         // Un enseignant n'accède pas au tableau des conseils de toutes les classes.

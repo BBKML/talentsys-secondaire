@@ -100,6 +100,21 @@ final class Eleves
      */
     public function enregistrerPhoto(Eleve $eleve, string $contenu): void
     {
+        $jpeg = $this->photoRecadree($contenu);
+
+        $chemin = 'photos/eleves/'.Str::uuid().'.jpg';
+        Storage::disk('local')->put($chemin, $jpeg);
+
+        $ancien = $eleve->photo_chemin;
+        $eleve->update(['photo_chemin' => $chemin]);
+        if ($ancien) {
+            Storage::disk('local')->delete($ancien);
+        }
+    }
+
+    /** Photo vérifiée, recadrée au centre et réencodée en JPEG (au format de la carte, ou réduite pour un aperçu). */
+    public function photoRecadree(string $contenu, int $largeurFinale = self::PHOTO_LARGEUR, int $hauteurFinale = self::PHOTO_HAUTEUR): string
+    {
         if (strlen($contenu) > 8 * 1024 * 1024) {
             throw new RegleMetierException('Photo trop lourde : 8 Mo au plus.');
         }
@@ -118,21 +133,13 @@ final class Eleves
         [$largeur, $hauteur] = [imagesx($source), imagesy($source)];
         $ratio = self::PHOTO_LARGEUR / self::PHOTO_HAUTEUR;
         [$l, $h] = $largeur / $hauteur > $ratio ? [(int) round($hauteur * $ratio), $hauteur] : [$largeur, (int) round($largeur / $ratio)];
-        $photo = imagecreatetruecolor(self::PHOTO_LARGEUR, self::PHOTO_HAUTEUR);
-        imagecopyresampled($photo, $source, 0, 0, (int) (($largeur - $l) / 2), (int) (($hauteur - $h) / 2), self::PHOTO_LARGEUR, self::PHOTO_HAUTEUR, $l, $h);
+        $photo = imagecreatetruecolor($largeurFinale, $hauteurFinale);
+        imagecopyresampled($photo, $source, 0, 0, (int) (($largeur - $l) / 2), (int) (($hauteur - $h) / 2), $largeurFinale, $hauteurFinale, $l, $h);
 
         ob_start();
         imagejpeg($photo, null, 85);
-        $jpeg = (string) ob_get_clean();
 
-        $chemin = 'photos/eleves/'.Str::uuid().'.jpg';
-        Storage::disk('local')->put($chemin, $jpeg);
-
-        $ancien = $eleve->photo_chemin;
-        $eleve->update(['photo_chemin' => $chemin]);
-        if ($ancien) {
-            Storage::disk('local')->delete($ancien);
-        }
+        return (string) ob_get_clean();
     }
 
     /**

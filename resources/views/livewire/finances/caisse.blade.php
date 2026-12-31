@@ -3,153 +3,153 @@
     $modeSelectionne = $modes->firstWhere('id', (int) $modePaiementId);
 @endphp
 <div class="flex flex-col gap-6">
-    <x-ui.en-tete titre="Caisse" aide="caisse" sous-titre="Encaissements du jour et suivi de votre session." />
-    @can('depenses.voir')
-        <div class="-mt-4 flex justify-end"><a class="text-sm font-semibold text-encre-700" href="{{ route('depenses') }}" wire:navigate>Consulter les dépenses</a></div>
-    @endcan
+    <x-ui.en-tete titre="Caisse" aide="caisse">
+        <x-slot:actions>
+            @if ($session)
+                <span class="text-courant text-texte-2">Ouverte depuis {{ $session->ouverte_le->isToday() ? $session->ouverte_le->format('H:i') : 'le '.$session->ouverte_le->translatedFormat('j F à H:i') }}</span>
+                <x-ui.bouton variante="secondaire" icone="cadenas" wire:click="ouvrirCloture">Fermer la caisse</x-ui.bouton>
+            @endif
+        </x-slot:actions>
+    </x-ui.en-tete>
 
-    @if ($session)
-        <div class="flex flex-wrap items-center justify-between gap-4 rounded-panneau border border-succes/40 bg-white px-5 py-4 shadow-pose">
-            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-courant">
-                <x-ui.etiquette ton="succes">Caisse ouverte</x-ui.etiquette>
-                <span>Fond initial : <strong class="tabular-nums">{{ Montant::formater($session->fond_initial) }}</strong></span>
-                <span class="text-texte-2">Espèces attendues : <strong class="tabular-nums">{{ Montant::formater($especesAttendu) }}</strong></span>
-            </div>
-            <x-ui.bouton variante="secondaire" wire:click="ouvrirCloture">Clôturer la caisse</x-ui.bouton>
-        </div>
-    @else
-        @if ($derniereSession)
-            @can('rapports.finances')
-                <div class="flex flex-wrap items-center justify-between gap-3 rounded-panneau border border-trait bg-white px-5 py-3 text-courant shadow-pose">
-                    <span>Dernière caisse clôturée le {{ $derniereSession->cloturee_le->format('d/m/Y à H:i') }} · écart {{ Montant::formater((int) $derniereSession->ecart) }}</span>
-                    <a class="text-sm font-semibold text-encre-700" href="{{ route('rapports.imprimer', ['rapport' => 'journal', 'session' => $derniereSession->id]) }}" target="_blank">Imprimer le rapport de caisse</a>
-                </div>
-            @endcan
-        @endif
-        {{-- Caisse fermée : une seule étape, l'ouvrir (lot 3 du design). Encaisser demande une caisse ouverte. --}}
+    @if (! $session)
+        {{-- Caisse fermée : une seule étape, l'ouvrir. Encaisser demande une caisse ouverte. --}}
         <x-ui.panneau titre="Ouvrir votre caisse" class="border-encre-200">
             {{-- Bouton à hauteur de la saisie (libellé de 20 px + écart de 6 px), même avec l'aide ou l'erreur dessous. --}}
-            <form wire:submit="ouvrirCaisse" class="flex flex-wrap items-start gap-x-3 gap-y-4 px-5 pb-5">
+            <form wire:submit="ouvrirCaisse" class="flex flex-wrap items-start gap-x-3 gap-y-4 px-5 pt-4 pb-5">
                 <div class="w-full max-w-xs">
-                    <x-ui.champ libelle="Fond de caisse" nom="fondInitial" inputmode="numeric" wire:model="fondInitial" aide="Montant en FCFA, entier. Saisissez 0 si vous n'avez pas de fond." />
+                    <x-ui.champ libelle="Combien y a-t-il déjà dans le tiroir ?" nom="fondInitial" inputmode="numeric" wire:model="fondInitial" aide="En F CFA. Écrivez 0 si le tiroir est vide." />
                 </div>
                 <x-ui.bouton type="submit" chargement="ouvrirCaisse" class="sm:mt-6.5">Ouvrir la caisse</x-ui.bouton>
             </form>
         </x-ui.panneau>
+        @if ($derniereSession)
+            @can('rapports.finances')
+                <div class="flex flex-wrap items-center justify-between gap-3 rounded-panneau border border-trait bg-white px-5 py-3 text-courant shadow-pose">
+                    <span>Dernière caisse fermée le {{ $derniereSession->cloturee_le->format('d/m/Y à H:i') }} · écart {{ Montant::formater((int) $derniereSession->ecart) }}</span>
+                    <a class="font-semibold text-encre-700 hover:underline" href="{{ route('rapports.imprimer', ['rapport' => 'journal', 'session' => $derniereSession->id]) }}" target="_blank">Imprimer le rapport de caisse</a>
+                </div>
+            @endcan
+        @endif
     @endif
 
+    {{-- Un parent est au guichet : d'abord trouver l'élève (31/12/2026). --}}
     @if ($session)
-        <x-ui.panneau titre="Encaisser un élève" class="border-encre-200">
-            <div class="px-5 pb-4">
-                <x-ui.champ libelle="Rechercher un élève" nom="recherche" wire:model.live.debounce.300ms="recherche" placeholder="Nom, matricule ou téléphone du parent" />
+        <section aria-labelledby="caisse-qui" class="flex flex-col gap-4 rounded-panneau border border-trait bg-white p-5 shadow-pose">
+            <label id="caisse-qui" for="caisse-recherche" class="text-fenetre font-semibold">Qui vient payer ?</label>
+            <div class="relative">
+                <x-ui.icone nom="recherche" taille="size-6" class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-texte-2" />
+                <input id="caisse-recherche" type="search" autocomplete="off" wire:model.live.debounce.300ms="recherche" placeholder="Nom de l’élève, matricule ou téléphone du parent"
+                    class="h-14 w-full rounded-champ border border-trait-fort bg-white pr-4 pl-13 text-intertitre placeholder:text-texte-2 focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
             </div>
-            @if (mb_strlen(trim($recherche)) < 2)
-                <p class="px-5 pb-5 text-sm text-texte-2">Saisissez au moins deux caractères pour rechercher un élève inscrit cette année.</p>
-            @elseif ($resultats->isEmpty())
+            @if (mb_strlen(trim($recherche)) >= 2 && $resultats->isEmpty())
                 <x-ui.etat-vide titre="Aucun élève trouvé" texte="Vérifiez l'orthographe, le matricule ou le téléphone du responsable." />
-            @else
+            @elseif ($resultats->isNotEmpty())
                 @if ($resultats->every(fn ($resultat) => $resultat['suggestion']))
-                    <p class="px-5 pb-2 text-sm text-texte-2">Aucun élève ne s'écrit exactement « {{ trim($recherche) }} ».</p>
+                    <p class="text-sm text-texte-2">Aucun élève ne s'écrit exactement « {{ trim($recherche) }} ».</p>
                 @endif
-                <div class="overflow-x-auto">
-                    <table class="tableau tableau-adaptatif">
-                        <thead><tr><th>Élève</th><th>Classe</th><th class="text-right">Échu</th><th class="w-px"></th></tr></thead>
-                        <tbody>
-                            @foreach ($resultats as $resultat)
-                                @php
-                                    $candidat = $resultat['inscription'];
-                                @endphp
-                                @if ($resultat['suggestion'] && ($loop->first || ! $resultats[$loop->index - 1]['suggestion']))
-                                    <tr wire:key="caisse-suggestions"><td colspan="4" class="font-semibold text-texte-2">Vous cherchiez peut-être :</td></tr>
+                <ul class="flex flex-col divide-y divide-trait">
+                    @foreach ($resultats as $resultat)
+                        @php
+                            $candidat = $resultat['inscription'];
+                        @endphp
+                        @if ($resultat['suggestion'] && ($loop->first || ! $resultats[$loop->index - 1]['suggestion']))
+                            <li wire:key="caisse-suggestions" class="py-2 text-sm font-semibold text-texte-2">Vous cherchiez peut-être :</li>
+                        @endif
+                        <li wire:key="caisse-eleve-{{ $candidat->id }}" class="flex flex-wrap items-center gap-x-5 gap-y-2 py-3 text-courant">
+                            <span class="min-w-0 flex-1 basis-56">
+                                <span class="block font-semibold">{{ $candidat->eleve->nomComplet() }}</span>
+                                <span class="block text-sm text-texte-2">{{ $candidat->classe->nom }} · {{ $candidat->eleve->matricule }}</span>
+                                @if ($resultat['ancien'])<span class="block text-sm text-attention">{{ $candidat->etat->value === 'partie' ? 'Parti' : 'Non réinscrit' }} · {{ $candidat->anneeScolaire->libelle }}</span>@endif
+                            </span>
+                            <span class="text-right">
+                                @if ($resultat['sansFrais'])
+                                    <span class="text-texte-2" title="Aucun frais enregistré : voir Frais de scolarité › Corriger les élèves déjà inscrits.">Aucun frais</span>
+                                @elseif ($resultat['reste'] === 0)
+                                    <span class="font-semibold text-succes">Tout est payé</span>
+                                @else
+                                    <span class="block font-semibold whitespace-nowrap tabular-nums">Doit {{ Montant::formater($resultat['reste']) }}</span>
+                                    @if ($resultat['echu'] > 0)<span class="block text-sm whitespace-nowrap text-attention tabular-nums">{{ $resultat['echu'] < $resultat['reste'] ? 'dont '.Montant::formater($resultat['echu']).' à payer maintenant' : 'à payer maintenant' }}</span>@endif
                                 @endif
-                                <tr wire:key="caisse-eleve-{{ $candidat->id }}">
-                                    <td class="principale font-medium">{{ $candidat->eleve->nomComplet() }}<span class="block text-sm font-normal text-texte-2">{{ $candidat->eleve->matricule }}</span></td>
-                                    <td data-libelle="Classe">{{ $candidat->classe->nom }}</td>
-                                    <td data-libelle="Échu" class="nombre">
-                                        @if ($resultat['sansFrais'])
-                                            <span class="text-texte-3" title="Aucun frais enregistré : réappliquez la grille tarifaire (Frais scolaires).">Aucun frais</span>
-                                        @else
-                                            {{ Montant::formater($resultat['echu']) }}
-                                        @endif
-                                    </td>
-                                    <td class="actions text-right"><x-ui.bouton variante="secondaire" class="h-9" wire:click="selectionner({{ $candidat->id }})">Encaisser</x-ui.bouton></td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
+                            </span>
+                            <x-ui.bouton wire:click="selectionner({{ $candidat->id }})">Encaisser</x-ui.bouton>
+                        </li>
+                    @endforeach
+                </ul>
             @endif
-        </x-ui.panneau>
+        </section>
     @endif
 
     {{-- Chiffres du jour et reçus : caisse fermée, seulement s'il y a déjà eu des encaissements aujourd'hui. --}}
     @if ($session || $recus->isNotEmpty())
-        <div class="grid grid-cols-3 gap-3 max-lg:grid-cols-1">
-            <div class="rounded-panneau border border-trait bg-white px-5 py-4 shadow-pose">
-                <p class="text-sm text-texte-2">Encaissé aujourd'hui</p>
-                <p class="mt-1 text-chiffre leading-8 font-semibold tabular-nums">{{ Montant::formater($totalJour) }}</p>
-            </div>
-            <div class="rounded-panneau border border-trait bg-white px-5 py-4 shadow-pose">
-                <p class="text-sm text-texte-2">Espèces encaissées</p>
-                <p class="mt-1 text-chiffre leading-8 font-semibold tabular-nums">{{ Montant::formater($especesJour) }}</p>
-                @if ($session)<p class="mt-1 text-sm text-texte-2">Fond compris : {{ Montant::formater($especesAttendu) }}</p>@endif
-            </div>
-            <div class="rounded-panneau border border-trait bg-white px-5 py-4 shadow-pose">
-                <p class="text-sm text-texte-2">Mobile Money et virements</p>
-                <p class="mt-1 text-chiffre leading-8 font-semibold tabular-nums">{{ Montant::formater($horsEspecesJour) }}</p>
-            </div>
-        </div>
+        <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+            <section aria-labelledby="caisse-jour" class="flex flex-col gap-3 rounded-panneau border border-trait bg-white p-5 shadow-pose">
+                <h2 id="caisse-jour" class="text-intertitre font-semibold">Reçu aujourd’hui</h2>
+                <p class="text-chiffre font-semibold whitespace-nowrap tabular-nums">{{ Montant::formater($totalJour) }}</p>
+                <dl class="divide-y divide-trait text-courant">
+                    <div class="flex justify-between gap-4 py-2.5"><dt>Espèces</dt><dd class="font-semibold whitespace-nowrap tabular-nums">{{ Montant::formater($especesJour) }}</dd></div>
+                    <div class="flex justify-between gap-4 py-2.5"><dt>Mobile Money et banque</dt><dd class="font-semibold whitespace-nowrap tabular-nums">{{ Montant::formater($horsEspecesJour) }}</dd></div>
+                    @if ($session)
+                        <div class="flex justify-between gap-4 py-2.5"><dt>Dans le tiroir<span class="block text-sm text-texte-2">avec les {{ Montant::formater($session->fond_initial) }} du départ</span></dt><dd class="font-semibold whitespace-nowrap tabular-nums">{{ Montant::formater($especesAttendu) }}</dd></div>
+                    @endif
+                </dl>
+            </section>
 
-        <x-ui.panneau titre="Derniers reçus">
-            @if ($recus->isEmpty())
-                <x-ui.etat-vide titre="Aucun reçu aujourd'hui" texte="Les encaissements validés apparaîtront ici." />
-            @else
-                <div class="overflow-x-auto">
-                    <table class="tableau">
-                        <thead><tr><th>Reçu</th><th>Heure</th><th>Élève</th><th>Mode</th><th class="text-right">Montant</th><th></th></tr></thead>
-                        <tbody>
-                            @foreach ($recus as $recu)
-                                <tr wire:key="recu-{{ $recu->id }}" @class(['text-texte-3' => $recu->statut === \App\Domaine\Finances\Enums\StatutEncaissement::Annule])>
-                                    <td class="font-medium">{{ $recu->numero_recu }} @if ($recu->statut === \App\Domaine\Finances\Enums\StatutEncaissement::Annule)<x-ui.etiquette ton="erreur">Annulé</x-ui.etiquette>@endif</td>
-                                    <td class="tabular-nums">{{ $recu->encaisse_le->format('H:i') }}</td>
-                                    <td>{{ $recu->inscription->eleve->nomComplet() }} · {{ $recu->inscription->classe->nom }}</td>
-                                    <td>{{ $recu->modePaiement->libelle }}</td>
-                                    <td class="text-right tabular-nums {{ $recu->statut === \App\Domaine\Finances\Enums\StatutEncaissement::Annule ? 'line-through' : '' }}">{{ Montant::formater($recu->montant) }}</td>
-                                    <td class="whitespace-nowrap text-right">
-                                        <a class="text-sm font-semibold text-encre-700" href="{{ route('encaissements.recu', $recu->id) }}" target="_blank">Reçu A5</a>
-                                        · <a class="text-sm font-semibold text-encre-700" href="{{ route('encaissements.recu', ['encaissement' => $recu->id, 'format' => 'ticket']) }}" target="_blank">Ticket</a>
-                                        @if ($recu->statut === \App\Domaine\Finances\Enums\StatutEncaissement::Valide)
-                                            · <x-ui.bouton-whatsapp cas="paiement" :id="$recu->id" compact />
-                                        @endif
+            <x-ui.panneau titre="Derniers reçus">
+                @if ($recus->isEmpty())
+                    <x-ui.etat-vide titre="Aucun reçu aujourd'hui" texte="Les paiements enregistrés apparaîtront ici." />
+                @else
+                    <ul class="flex flex-col divide-y divide-trait px-5">
+                        @foreach ($recus as $recu)
+                            @php
+                                $annule = $recu->statut === \App\Domaine\Finances\Enums\StatutEncaissement::Annule;
+                            @endphp
+                            <li wire:key="recu-{{ $recu->id }}" class="flex flex-wrap items-center gap-x-4 gap-y-1 py-3 text-courant">
+                                <span class="min-w-0 flex-1 basis-56">
+                                    <span class="block font-semibold {{ $annule ? 'text-texte-2' : '' }}">{{ $recu->inscription->eleve->nomComplet() }} @if ($annule)<x-ui.etiquette ton="erreur">Annulé</x-ui.etiquette>@endif</span>
+                                    <span class="block text-sm text-texte-2">{{ $recu->inscription->classe->nom }} · {{ $recu->encaisse_le->format('H:i') }} · {{ $recu->modePaiement->libelle }} · {{ $recu->numero_recu }}</span>
+                                </span>
+                                <span class="font-semibold whitespace-nowrap tabular-nums {{ $annule ? 'text-texte-2 line-through' : '' }}">{{ Montant::formater($recu->montant) }}</span>
+                                <x-ui.menu libelle="Reçu">
+                                    <x-ui.menu-lien :href="route('encaissements.recu', $recu->id)" target="_blank">Imprimer (feuille A5)</x-ui.menu-lien>
+                                    <x-ui.menu-lien :href="route('encaissements.recu', ['encaissement' => $recu->id, 'format' => 'ticket'])" target="_blank">Imprimer (ticket)</x-ui.menu-lien>
+                                    @if (! $annule)
+                                        <x-ui.bouton-whatsapp cas="paiement" :id="$recu->id" />
                                         @can('encaissements.annuler')
-                                            @if ($recu->statut === \App\Domaine\Finances\Enums\StatutEncaissement::Valide)
-                                                · <button type="button" class="text-sm font-semibold text-erreur" wire:click="demanderAnnulation({{ $recu->id }})">Annuler</button>
-                                            @endif
+                                            <button type="button" role="menuitem" class="rounded-champ px-3 py-2 text-left text-courant font-semibold text-erreur hover:bg-erreur-fond" wire:click="demanderAnnulation({{ $recu->id }})">Annuler ce reçu</button>
                                         @endcan
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            @endif
-        </x-ui.panneau>
+                                    @endif
+                                </x-ui.menu>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </x-ui.panneau>
+        </div>
     @endif
+
+    @can('depenses.voir')
+        <a class="inline-flex min-h-11 items-center gap-1 self-start text-courant font-semibold text-encre-700 hover:underline" href="{{ route('depenses') }}" wire:navigate>Voir les dépenses<x-ui.icone nom="chevron-droite" taille="size-4" /></a>
+    @endcan
 
     @if ($inscription)
         <x-ui.panneau-lateral titre="Encaisser" fermer="fermerEncaissement">
             <div class="flex flex-col gap-5">
                 @error('paiement')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
                 @if ($echeances->isEmpty() && ! $recuCree)
-                    <x-ui.alerte>Rien à encaisser pour cet élève : soit tout est réglé, soit aucun frais n’est enregistré. S’il a été inscrit avant la saisie des tarifs, réappliquez la grille dans Frais scolaires.</x-ui.alerte>
+                    <x-ui.alerte>Rien à encaisser pour cet élève : soit tout est réglé, soit aucun frais n’est enregistré. S’il a été inscrit avant la saisie des prix : Frais de scolarité › Corriger les élèves déjà inscrits.</x-ui.alerte>
                 @endif
                 <div class="flex items-start justify-between gap-3">
-                    <div><p class="font-semibold">{{ $inscription->eleve->nomComplet() }}</p><p class="text-sm text-texte-2">{{ $inscription->classe->nom }} · {{ $inscription->eleve->matricule }}</p></div>
+                    <div><p class="font-semibold">{{ $inscription->eleve->nomComplet() }}</p><p class="text-sm text-texte-2">{{ $inscription->classe->nom }} · {{ $inscription->eleve->matricule }}</p>@if ($ancien)<p class="text-sm text-attention">{{ $inscription->etat->value === 'partie' ? 'Élève parti' : 'Élève non réinscrit' }}, dernière inscription en {{ $inscription->anneeScolaire->libelle }}.</p>@endif</div>
                     <a class="text-sm font-semibold text-encre-700" href="{{ route('eleves.fiche', $inscription->eleve_id) }}" wire:navigate>Fiche</a>
                 </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div class="rounded-champ bg-fond px-4 py-3"><span class="block text-sm text-texte-2">Reste à payer</span><strong class="tabular-nums">{{ Montant::formater($echeances->sum(fn ($e) => $e->reste())) }}</strong></div>
-                    <div class="rounded-champ bg-attention-fond px-4 py-3"><span class="block text-sm text-attention">Échu à ce jour</span><strong class="tabular-nums text-attention">{{ Montant::formater($echeances->filter(fn ($e) => $e->estEchue())->sum(fn ($e) => $e->reste())) }}</strong></div>
+                @php
+                    $resteTotal = (int) $echeances->sum(fn ($e) => $e->reste());
+                    $resteEchu = (int) $echeances->filter(fn ($e) => $e->estEchue())->sum(fn ($e) => $e->reste());
+                @endphp
+                <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 rounded-champ bg-fond px-4 py-3">
+                    <span class="text-courant">Doit encore <strong class="text-valeur whitespace-nowrap tabular-nums">{{ Montant::formater($resteTotal) }}</strong></span>
+                    @if ($resteEchu > 0)<span class="text-courant text-attention">@if ($resteEchu < $resteTotal)dont <strong class="whitespace-nowrap tabular-nums">{{ Montant::formater($resteEchu) }}</strong> @endif à payer maintenant</span>@endif
                 </div>
                 @if ($recuCree)
                     <x-ui.alerte ton="succes">
@@ -163,46 +163,56 @@
                         <p class="mb-1.5 text-sm font-semibold">Frères et sœurs inscrits</p>
                         @foreach ($fratrie as $soeur)
                             <div wire:key="fratrie-{{ $soeur['inscription']->id }}" class="flex items-center justify-between gap-3 py-1 text-courant">
-                                <span>{{ $soeur['inscription']->eleve->prenoms }} · {{ $soeur['inscription']->classe->nom }} · échu {{ Montant::formater($soeur['echu']) }}</span>
+                                <span>{{ $soeur['inscription']->eleve->prenoms }} · {{ $soeur['inscription']->classe->nom }} · {{ $soeur['echu'] > 0 ? 'doit '.Montant::formater($soeur['echu']).' maintenant' : 'rien à payer maintenant' }}</span>
                                 <button type="button" class="text-sm font-semibold text-encre-700" wire:click="selectionner({{ $soeur['inscription']->id }})">Encaisser</button>
                             </div>
                         @endforeach
                     </div>
                 @endif
                 <form id="form-encaissement" wire:submit="encaisser" class="flex flex-col gap-5">
-                    <div>
-                        <x-ui.champ libelle="Montant" nom="montant" inputmode="numeric" wire:model.live.debounce.400ms="montant" aide="Montant entier en FCFA. Le maximum est le reste à payer." />
-                        @error('montant')<p class="mt-1 text-sm text-erreur">{{ $message }}</p>@enderror
-                    </div>
-                    <x-ui.selecteur libelle="Mode de paiement" nom="modePaiementId" wire:model.live="modePaiementId">
-                        @foreach ($modes as $mode)
-                            <option value="{{ $mode->id }}">{{ $mode->libelle }}</option>
-                        @endforeach
-                    </x-ui.selecteur>
-                    @error('modePaiementId')<p class="text-sm text-erreur">{{ $message }}</p>@enderror
+                    <x-ui.champ libelle="Combien donne la famille ?" nom="montant" grand inputmode="numeric" autocomplete="off" wire:model.live.debounce.400ms="montant" aide="En F CFA." />
+                    <fieldset class="flex flex-col gap-2">
+                        <legend class="mb-1 text-sm font-semibold">Comment ?</legend>
+                        <div class="flex flex-wrap gap-2">
+                            @foreach ($modes as $mode)
+                                <button type="button" wire:key="mode-{{ $mode->id }}" wire:click="$set('modePaiementId', '{{ $mode->id }}')" aria-pressed="{{ (int) $modePaiementId === $mode->id ? 'true' : 'false' }}"
+                                    class="inline-flex h-10 items-center rounded-full border px-4 text-courant font-semibold {{ (int) $modePaiementId === $mode->id ? 'border-encre-600 bg-encre-600 text-white' : 'border-trait-fort bg-white text-texte hover:border-texte-3 hover:bg-survol' }}">{{ $mode->libelle }}</button>
+                            @endforeach
+                        </div>
+                        @error('modePaiementId')<p class="text-sm text-erreur">{{ $message }}</p>@enderror
+                    </fieldset>
                     @if ($modeSelectionne && $modeSelectionne->reference_obligatoire)
-                        <x-ui.champ libelle="Référence" nom="reference" wire:model="reference" />
+                        <x-ui.champ libelle="Référence du paiement" nom="reference" wire:model="reference" />
                     @endif
                     @if ($modeSelectionne && $modeSelectionne->banque_obligatoire)
                         <x-ui.champ libelle="Banque" nom="banque" wire:model="banque" />
                         <x-ui.champ libelle="Date de valeur" nom="dateValeur" type="date" wire:model="dateValeur" />
                     @endif
-                    <x-ui.champ libelle="Payé par (facultatif)" nom="payePar" wire:model="payePar" />
+                    <x-ui.champ libelle="Qui paie ?" facultatif nom="payePar" wire:model="payePar" />
                 </form>
-                <div>
-                    <div class="mb-2 flex items-center justify-between">
-                        <h3 class="text-sm font-semibold">Répartition du paiement</h3>
+                @php
+                    $donne = (int) Montant::lire($montant);
+                @endphp
+                @if ($donne > 0 && $donne <= $resteTotal)
+                    <p role="status" class="rounded-champ bg-encre-50 px-4 py-3 text-courant font-semibold text-encre-700">{{ $donne === $resteTotal ? 'Après ce paiement, tout sera payé.' : 'Après ce paiement, il restera '.Montant::formater($resteTotal - $donne).'.' }}</p>
+                @elseif ($donne > $resteTotal && $resteTotal > 0)
+                    <p role="status" class="rounded-champ bg-attention-fond px-4 py-3 text-courant font-semibold text-attention">C’est plus que ce que l’élève doit.</p>
+                @endif
+                <details wire:ignore.self class="group rounded-champ border border-trait" @if ($repartitionManuelle) open @endif>
+                    <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 text-courant font-semibold [&::-webkit-details-marker]:hidden">Ce que ce paiement règle<x-ui.icone nom="chevron-bas" taille="size-4" class="text-texte-2 transition-transform group-open:rotate-180" /></summary>
+                    <div class="px-4 pb-4">
+                    <div class="mb-1 flex justify-end">
                         @if ($repartitionManuelle)
                             <button type="button" class="text-sm font-semibold text-encre-700" wire:click="repartitionAutomatique">Revenir à l’automatique</button>
                         @elseif ($apercu !== [])
-                            <button type="button" class="text-sm font-semibold text-encre-700" wire:click="modifierRepartition">Modifier</button>
+                            <button type="button" class="text-sm font-semibold text-encre-700" wire:click="modifierRepartition">Répartir autrement</button>
                         @endif
                     </div>
                     @if ($repartitionManuelle)
                         <ul class="flex flex-col divide-y divide-trait">
                             @foreach ($echeances as $echeance)
                                 <li wire:key="repartition-{{ $echeance->id }}" class="flex items-center justify-between gap-3 py-2 text-sm">
-                                    <span>{{ $echeance->obligation->typeFrais->libelle }} · {{ $echeance->libelle }}<span class="block text-texte-2">reste {{ Montant::formater($echeance->reste(), false) }} · le {{ $echeance->date_limite->format('d/m/Y') }}</span></span>
+                                    <span>{{ $echeance->obligation->typeFrais->libelle }} · {{ $echeance->libelle }}@if ($echeance->obligation->inscription_id !== $inscription->id) · {{ $echeance->obligation->inscription->anneeScolaire->libelle }}@endif<span class="block text-texte-2">reste {{ Montant::formater($echeance->reste(), false) }} · le {{ $echeance->date_limite->format('d/m/Y') }}</span></span>
                                     <input type="text" inputmode="numeric" wire:model.live.debounce.400ms="repartition.{{ $echeance->id }}" aria-label="Part pour {{ $echeance->libelle }}"
                                         class="h-9 w-28 rounded-champ border border-trait-fort bg-white px-2 text-right tabular-nums">
                                 </li>
@@ -210,7 +220,7 @@
                         </ul>
                         <p class="mt-2 text-sm {{ $totalManuel === (int) Montant::lire($montant) ? 'text-succes' : 'text-attention' }}">Réparti : {{ Montant::formater($totalManuel) }} sur {{ Montant::formater((int) Montant::lire($montant)) }}</p>
                     @elseif ($apercu === [])
-                        <p class="text-sm text-texte-2">Saisissez un montant (au plus le reste à payer) : sa répartition s'affiche ici.</p>
+                        <p class="text-sm text-texte-2">Écrivez d’abord le montant.</p>
                     @else
                         <ul class="flex flex-col divide-y divide-trait">
                             @foreach ($apercu as $ligne)
@@ -221,7 +231,8 @@
                             @endforeach
                         </ul>
                     @endif
-                </div>
+                    </div>
+                </details>
             </div>
             <x-slot:pied>
                 <x-ui.bouton variante="secondaire" wire:click="fermerEncaissement">Fermer</x-ui.bouton>
@@ -245,17 +256,17 @@
     @endif
 
     @if ($clotureOuverte && $session)
-        <x-ui.panneau-lateral titre="Clôturer la caisse" fermer="fermerCloture">
+        <x-ui.panneau-lateral titre="Fermer la caisse" fermer="fermerCloture">
             <form id="form-cloture" wire:submit="cloturer" class="flex flex-col gap-5">
                 @error('cloture')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
-                <dl class="flex justify-between rounded-champ bg-fond px-4 py-3 text-courant"><dt>Espèces attendues</dt><dd class="font-semibold tabular-nums">{{ Montant::formater($especesAttendu) }}</dd></dl>
-                <x-ui.champ libelle="Espèces comptées" nom="especesComptees" inputmode="numeric" wire:model="especesComptees" />
-                <x-ui.champ libelle="Commentaire sur l'écart (si nécessaire)" nom="commentaireEcart" wire:model="commentaireEcart" />
-                <p class="text-sm text-texte-2">Tout écart non nul exige un commentaire au réglage actuel. La direction en sera informée.</p>
+                <dl class="flex justify-between rounded-champ bg-fond px-4 py-3 text-courant"><dt>Il doit y avoir dans le tiroir</dt><dd class="font-semibold tabular-nums">{{ Montant::formater($especesAttendu) }}</dd></dl>
+                <x-ui.champ libelle="Combien avez-vous compté ?" nom="especesComptees" inputmode="numeric" wire:model="especesComptees" />
+                <x-ui.champ libelle="Pourquoi cette différence ?" facultatif nom="commentaireEcart" wire:model="commentaireEcart" />
+                <p class="text-sm text-texte-2">S’il y a une différence, expliquez-la : la direction en sera informée.</p>
             </form>
             <x-slot:pied>
                 <x-ui.bouton variante="secondaire" wire:click="fermerCloture">Annuler</x-ui.bouton>
-                <x-ui.bouton type="submit" form="form-cloture" variante="principal" chargement="cloturer">Valider la clôture</x-ui.bouton>
+                <x-ui.bouton type="submit" form="form-cloture" variante="principal" chargement="cloturer">Fermer la caisse</x-ui.bouton>
             </x-slot:pied>
         </x-ui.panneau-lateral>
     @endif

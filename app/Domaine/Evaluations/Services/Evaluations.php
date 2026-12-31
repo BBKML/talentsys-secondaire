@@ -2,6 +2,7 @@
 
 namespace App\Domaine\Evaluations\Services;
 
+use App\Domaine\Communication\Notifications\NotificationInterne;
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Comptes\Services\Comptes;
 use App\Domaine\Eleves\Modeles\Inscription;
@@ -19,6 +20,7 @@ use App\Domaine\Pedagogie\Modeles\Serie;
 use App\Domaine\Socle\Exceptions\RegleMetierException;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
 use App\Domaine\Socle\Modeles\Periode;
+use App\Domaine\Socle\Services\JournalAudit;
 use App\Domaine\Socle\Support\Nombre;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
@@ -36,6 +38,7 @@ final class Evaluations
     public function __construct(
         private readonly Verrouillages $verrouillages,
         private readonly Comptes $comptes,
+        private readonly JournalAudit $journal,
     ) {}
 
     /** La période de l'entité qui contient cette date. */
@@ -183,7 +186,7 @@ final class Evaluations
             $personnelId = (int) $auteur->personnel_id;
         } elseif ($auteur->can('notes.corriger')) {
             $personnelId = $this->affectation($classe, $matiere->id, $date)->personnel_id
-                ?? throw new RegleMetierException("Aucun enseignant n’est affecté en {$matiere->libelle} dans la {$classe->nom} : faites d’abord l’affectation (Classes › Affectations).");
+                ?? throw new RegleMetierException("Aucun enseignant n’est affecté en {$matiere->libelle} dans la {$classe->nom} : faites d’abord l’affectation (page « Affectations »).");
         } else {
             throw new RegleMetierException("Vous n’enseignez pas {$matiere->libelle} dans la {$classe->nom} à cette date : seules vos affectations peuvent être évaluées (RG-EVA-02).");
         }
@@ -260,7 +263,7 @@ final class Evaluations
         $evaluation->update(['bareme' => $bareme]);
     }
 
-    /** « Terminer » (P-ENS-1) : la saisie est finie ; elle reste modifiable jusqu'au verrouillage, avec trace. */
+    /** « Terminer » (P-ENS-1) : la saisie est finie ; elle reste modifiable jusqu'au dépôt ou au verrouillage, avec trace. */
     public function terminer(Evaluation $evaluation, User $auteur): void
     {
         $this->exigerDroit($evaluation, $auteur);
@@ -276,6 +279,49 @@ final class Evaluations
         $evaluation->update(['etat' => EtatEvaluation::EnSaisie, 'terminee_le' => null]);
     }
 
+    /**
+     * « Déposer les notes » (décision du client, 28/12/2026) : l'enseignant remet ses notes, il ne peut
+     * plus les modifier. Les familles les voient comme après « Terminer ».
+     */
+    public function deposer(Evaluation $evaluation, User $auteur): void
+    {
+        $this->exigerDroit($evaluation, $auteur);
+        if (! $evaluation->notes()->exists()) {
+            throw new RegleMetierException('Aucune note n’est saisie : saisissez les notes avant de les déposer.');
+        }
+        DB::transaction(function () use ($evaluation, $auteur) {
+            $evaluation->update(['etat' => EtatEvaluation::Deposee, 'terminee_le' => now()]);
+            $this->journal->noter($evaluation, 'depot_notes', null, ['par' => $auteur->id]);
+        });
+    }
+
+    /** Rouvrir des notes déposées : le censeur seul, avec un motif ; l'enseignant est prévenu dans sa cloche. */
+    public function rouvrir(Evaluation $evaluation, string $motif, User $auteur): void
+    {
+        if (! $auteur->can('notes.corriger')) {
+            throw new RegleMetierException('Seul le censeur rouvre des notes déposées : adressez-lui votre demande.');
+        }
+        $evaluation->loadMissing(['periode', 'classe', 'matiere']);
+        $this->verrouillages->exigerOuverte($evaluation->periode, $evaluation->classe);
+        if ($evaluation->etat !== EtatEvaluation::Deposee) {
+            throw new RegleMetierException('Ces notes ne sont pas déposées : l’enseignant peut déjà les modifier.');
+        }
+        if (mb_strlen(trim($motif)) < 3) {
+            throw new RegleMetierException('Indiquez le motif de la réouverture : il est inscrit au journal.');
+        }
+        DB::transaction(function () use ($evaluation, $motif, $auteur) {
+            $evaluation->update(['etat' => EtatEvaluation::Terminee]);
+            $this->journal->noter($evaluation, 'reouverture_notes', trim($motif), ['par' => $auteur->id]);
+        });
+        User::query()->where('personnel_id', $evaluation->personnel_id)->where('actif', true)->whereKeyNot($auteur->id)->first()?->notify(new NotificationInterne(
+            'Notes rouvertes : '.$evaluation->matiere->libelle.' en '.$evaluation->classe->nom,
+            'Vous pouvez corriger les notes du '.$evaluation->date_evaluation->format('d/m/Y').', puis les déposer de nouveau. Motif : '.trim($motif),
+            'notes.saisie',
+            'attention',
+            ['evaluation' => $evaluation->id],
+        ));
+    }
+
     /** Une évaluation créée par erreur, tant qu'aucune note n'y est saisie. */
     public function supprimer(Evaluation $evaluation, User $auteur): void
     {
@@ -286,11 +332,19 @@ final class Evaluations
         $evaluation->delete();
     }
 
+    public function exigerNonDeposee(Evaluation $evaluation): void
+    {
+        if ($evaluation->etat === EtatEvaluation::Deposee) {
+            throw new RegleMetierException('Ces notes sont déposées : elles ne changent plus. Pour une correction, demandez au censeur de rouvrir l’évaluation (menu Suivi des notes).');
+        }
+    }
+
     /** Droit d'agir sur une évaluation : son enseignant ou le censeur, période ouverte. */
     public function exigerDroit(Evaluation $evaluation, User $auteur): void
     {
         $evaluation->loadMissing(['periode', 'classe']);
         $this->verrouillages->exigerOuverte($evaluation->periode, $evaluation->classe);
+        $this->exigerNonDeposee($evaluation);
         if (! $this->enseigne($auteur, $evaluation->classe, $evaluation->matiere_id, $evaluation->date_evaluation) && ! $auteur->can('notes.corriger')) {
             throw new RegleMetierException('Vous n’enseignez pas cette matière dans cette classe : seules vos évaluations peuvent être modifiées (RG-EVA-02).');
         }

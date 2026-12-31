@@ -27,7 +27,10 @@ final class ApparenceComposer
 
         $version = $entite?->logo_chemin ? substr(md5($entite->logo_chemin), 0, 8) : null;
         $vue->with([
-            'apparenceCss' => $this->apparence->css($entite?->id, $this->espace($vue, $entiteId)),
+            // Pages de connexion par espace (30/12/2026) : même couleur que l'espace qui s'ouvre ensuite.
+            'apparenceCss' => in_array($vue->name(), ['layouts.app', 'layouts::app', 'layouts.portail'], true) || isset($vue->getData()['connexion'])
+                ? $this->apparence->cssInterieur($entite?->id, $this->espace($vue, $entiteId))
+                : $this->apparence->css($entite?->id, $this->espace($vue, $entiteId)),
             'apparenceLogo' => $version ? route('apparence.logo', ['entite' => $entite->id, 'v' => $version]) : null,
             // Onglet du navigateur : le logo du campus mis au carré (layouts/icone-onglet).
             'apparenceIcone' => $version ? route('apparence.icone', ['entite' => $entite->id, 'v' => $version]) : null,

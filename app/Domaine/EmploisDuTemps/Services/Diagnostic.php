@@ -281,7 +281,7 @@ final class Diagnostic
             $charges[$s['affectation']->personnel_id] = ($charges[$s['affectation']->personnel_id] ?? 0) + (float) $s['volume'];
         }
         if ($sans !== []) {
-            $this->ajouter('Affectations', self::BLOQUANT, 'Matière sans enseignant : '.$this->liste($sans).'. Faites l’affectation (Classes › Affectations).');
+            $this->ajouter('Affectations', self::BLOQUANT, 'Matière sans enseignant : '.$this->liste($sans).'. Faites l’affectation (page « Affectations »).');
         }
         $depassees = [];
         foreach ($charges as $personnelId => $heures) {

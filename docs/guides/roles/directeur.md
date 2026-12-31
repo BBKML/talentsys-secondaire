@@ -47,6 +47,7 @@ Résultats, Vie scolaire, Rapports. Vos autres écrans sont dans « Aussi ».
 ## Chaque trimestre
 
 - **Conseils de classe** : vous les présidez ou les déléguez au censeur ; vous validez les décisions.
-- **Résultats** : moyennes et taux de réussite par classe et par niveau.
+- **Résultats** : moyennes et taux de réussite par classe et par niveau ; **PV de notes** de chaque
+  classe (PDF, Excel), par trimestre et pour l'année.
 - **Dispenses** : comme le censeur, vous pouvez dispenser un élève d'une matière, ou lever sa
   dispense, depuis sa fiche › « Dispenses ».

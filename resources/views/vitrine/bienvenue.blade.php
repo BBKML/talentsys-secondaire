@@ -59,6 +59,10 @@
                     </div>
                 </div>
             </div>
+            @if ($preinscription)
+                {{-- Affiché seulement si l'école a activé la préinscription en ligne (30/12/2026). --}}
+                <a href="{{ route('preinscription') }}" class="inline-flex min-h-11 items-center text-intertitre font-semibold text-white underline underline-offset-4 hover:no-underline focus-visible:outline-2 focus-visible:outline-white">Préinscrire un enfant</a>
+            @endif
         </div>
     </main>
 

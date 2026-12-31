@@ -4,7 +4,7 @@
     <a href="{{ route('portail.forum') }}" class="inline-flex min-h-10 w-fit items-center gap-1.5 text-courant font-medium text-encre-700 no-underline hover:underline">
         <x-ui.icone nom="chevron-gauche" taille="size-4" />Forum
     </a>
-    <div class="flex items-center gap-3">
+    <div class="entete-portail flex items-center gap-3">
         <span class="flex size-11 shrink-0 items-center justify-center rounded-full bg-encre-50 text-encre-700"><x-ui.icone :nom="$groupe->icone()" /></span>
         <div class="flex min-w-0 flex-1 flex-col">
             <h1 class="truncate text-titre leading-8 font-semibold tracking-[-0.01em]">{{ $groupe->titre() }}</h1>

@@ -14,13 +14,13 @@
             $reste = $carte['finances'] ? $carte['finances']['reste'] + $carte['finances']['arrieres'] : null;
         @endphp
         <a href="{{ route('portail.enfant', $eleve->id) }}" class="group flex flex-col overflow-hidden rounded-panneau border border-trait bg-white text-texte no-underline shadow-pose transition-[border-color,box-shadow] duration-150 hover:border-encre-200 hover:shadow-[0_4px_14px_rgb(23_28_38/0.07)]">
-            <span class="flex items-center gap-3 px-4 pt-4 pb-3">
+            <span class="mb-4 flex items-center gap-3 bg-sujet px-4 py-4 text-white">
                 <x-ui.photo-eleve :eleve="$eleve" :portail="true" taille="size-11" texte="text-courant" />
                 <span class="flex min-w-0 flex-1 flex-col">
                     <span class="truncate text-intertitre font-semibold">{{ $eleve->prenoms }} {{ $eleve->nom }}</span>
-                    <span class="text-sm text-texte-2">{{ $enfant['inscription']->classe->nom }}</span>
+                    <span class="text-courant font-semibold">{{ $enfant['inscription']->classe->nom }}</span>
                 </span>
-                <span class="flex items-center gap-1 text-sm font-semibold text-encre-700">Tout voir<x-ui.icone nom="chevron-droite" taille="size-4" class="transition-transform group-hover:translate-x-0.5" /></span>
+                <span class="flex items-center gap-1 text-sm font-semibold">Tout voir<x-ui.icone nom="chevron-droite" taille="size-4" class="transition-transform group-hover:translate-x-0.5" /></span>
             </span>
             <div class="px-4 pb-4">@include('portail.partiels.aujourdhui', ['aujourdhui' => $carte['aujourdhui'], 'avecFinances' => $carte['finances'] !== null])</div>
             @php

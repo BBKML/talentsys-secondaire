@@ -4,8 +4,8 @@ namespace App\Livewire\Evaluations;
 
 use App\Domaine\Comptes\Modeles\User;
 use App\Domaine\Eleves\Modeles\Inscription;
+use App\Domaine\Evaluations\Enums\AvancementConseil;
 use App\Domaine\Evaluations\Enums\QualiteMembre;
-use App\Domaine\Evaluations\Enums\StatutConseil;
 use App\Domaine\Evaluations\Modeles\ConseilClasse;
 use App\Domaine\Evaluations\Modeles\MembreConseil;
 use App\Domaine\Evaluations\Services\ProgrammationConseils;
@@ -27,7 +27,7 @@ use Livewire\Component;
 
 /**
  * Conseils de classe : tableau de bord (où en est chaque classe, résultats des conseils tenus) et
- * programmation (date, lieu, ordre du jour, composition, convocation) — CC-1.
+ * programmation (date, heure de début, heure de fin ; membres inscrits et prévenus d'office) — CC-1.
  */
 #[Title('Conseils de classe')]
 class Conseils extends Component
@@ -50,7 +50,7 @@ class Conseils extends Component
     #[Locked]
     public ?int $classeId = null;
 
-    /** @var array<string, string> */
+    /** @var array{date?: string, lignes?: array<int, array{debut?: string, fin?: string}>} */
     public array $programme = [];
 
     /** @var array<string, string> */
@@ -68,13 +68,23 @@ class Conseils extends Component
         $this->resetErrorBag();
         $this->classeId = $classeId;
         $conseil = $this->conseilDe($classeId);
-        $periode = Periode::query()->findOrFail($this->periode);
         $this->programme = [
-            'date' => $conseil?->date_prevue?->toDateString() ?? $periode->date_fin->toDateString(),
-            'heure' => $conseil?->date_prevue?->format('H:i') ?? '15:00',
-            'lieu' => $conseil->lieu ?? '',
-            'ordre_du_jour' => $conseil->ordre_du_jour ?? ProgrammationConseils::ORDRE_DU_JOUR,
+            'date' => $conseil?->date_prevue?->toDateString() ?? $this->dateProposee(),
+            'lignes' => [$classeId => [
+                'debut' => $conseil?->date_prevue?->format('H:i') ?? '15:00',
+                'fin' => $conseil?->horaire?->fin_prevue->format('H:i') ?? ($conseil?->date_prevue?->addHour()->format('H:i') ?? '16:00'),
+            ]],
         ];
+        $this->panneau = 'programmation';
+    }
+
+    /** Plusieurs classes le même jour : une ligne d'heures par classe à programmer. */
+    public function ouvrirProgrammationGroupee(): void
+    {
+        $this->authorize('conseils.programmer');
+        $this->resetErrorBag();
+        $this->classeId = null;
+        $this->programme = ['date' => $this->dateProposee(), 'lignes' => []];
         $this->panneau = 'programmation';
     }
 
@@ -82,21 +92,27 @@ class Conseils extends Component
     {
         $this->authorize('conseils.programmer');
         $this->resetErrorBag();
-        $classe = Classe::query()->findOrFail($this->classeId);
-        $nouveau = $this->conseilDe($classe->id) === null;
         try {
-            $resultat = $service->programmer(Periode::query()->findOrFail($this->periode), $classe, $this->programme, $this->auteur());
-            // Premier passage : la composition habituelle est proposée d'office.
-            $ajouts = $nouveau ? $service->composerParDefaut($resultat['conseil'], $this->auteur()) : 0;
+            $resultat = $service->planifier(Periode::query()->findOrFail($this->periode), $this->programme['date'] ?? null, $this->programme['lignes'] ?? [], $this->auteur());
         } catch (RegleMetierException $erreur) {
             $this->addError('programme', $erreur->getMessage());
 
             return;
         }
-        $this->dispatch('notifier', message: $resultat['reconvoquer']
-            ? 'Programmation modifiée : convoquez de nouveau les membres pour les prévenir.'
-            : ($nouveau ? "Conseil programmé ; {$ajouts} membre(s) proposé(s) d’après les affectations et les rôles." : 'Programmation enregistrée.'));
-        $this->ouvrirComposition($classe->id);
+        $this->fermerPanneau();
+        $message = ($resultat['conseils'] > 1 ? $resultat['conseils'].' conseils programmés' : 'Conseil programmé')." ; {$resultat['prevenus']} personne(s) prévenue(s) dans TalentSys.";
+        if ($resultat['chevauchements'] !== []) {
+            $this->dispatch('notifier', ton: 'attention', message: $message.' Attention, en même temps : '.implode(', ', $resultat['chevauchements']).'.');
+
+            return;
+        }
+        $this->dispatch('notifier', message: $message);
+    }
+
+    /** Dernier jour de la période, ou aujourd'hui s'il est passé. */
+    private function dateProposee(): string
+    {
+        return CarbonImmutable::today()->max(Periode::query()->findOrFail($this->periode)->date_fin)->toDateString();
     }
 
     public function ouvrirComposition(int $classeId): void
@@ -145,20 +161,6 @@ class Conseils extends Component
     {
         $this->authorize('conseils.programmer');
         $this->executer(fn () => $service->retirerMembre(MembreConseil::query()->findOrFail($id), $this->auteur()), fn () => 'Membre retiré.');
-    }
-
-    public function convoquer(ProgrammationConseils $service): void
-    {
-        $this->authorize('conseils.programmer');
-        $this->executer(fn () => $service->convoquer($this->conseilExige(), $this->auteur()),
-            fn (array $r) => "{$r['membres']} membre(s) convoqué(s) ; {$r['notifies']} prévenu(s) dans TalentSys. Les autres reçoivent la convocation imprimée.");
-    }
-
-    public function lancerPreparation(ProgrammationConseils $service): void
-    {
-        $this->authorize('conseils.programmer');
-        $this->executer(fn () => $service->lancerPreparation($this->conseilExige(), $this->auteur()),
-            fn (int $n) => "Préparation lancée : $n professeur(s) et éducateur(s) prévenu(s).");
     }
 
     public function fermerPanneau(): void
@@ -214,14 +216,16 @@ class Conseils extends Component
             ->when($annee->id === AnneeScolaire::active()?->id, fn ($q) => $q->where('archivee', false))
             ->when($this->niveau, fn ($q) => $q->where('niveau_id', $this->niveau))->get()
             ->sortBy(fn (Classe $c) => [$c->niveau->ordre, $c->nom])->values() : collect();
-        $conseils = ConseilClasse::query()->with(['membres.personnel'])->where('periode_id', $this->periode)->get()->keyBy('classe_id');
+        $conseils = ConseilClasse::query()->with(['membres.personnel', 'horaire'])->where('periode_id', $this->periode)->get()->keyBy('classe_id');
         // Procès-verbaux de la période en un seul PDF, dès qu'une séance des classes du niveau choisi est close.
         $utilisateur = $this->auteur();
         $recueil = ($utilisateur->can('conseils.voir') || $utilisateur->can('conseils.gerer'))
             && $conseils->whereIn('classe_id', $classes->pluck('id'))->contains(fn (ConseilClasse $c) => ! $c->statut->estModifiable())
             ? route('conseils.pv.periode', array_filter(['periode' => $this->periode, 'niveau' => $this->niveau])) : null;
-        if ($this->statut !== '') {
-            $classes = $classes->filter(fn (Classe $c) => ($conseils->get($c->id)?->statut->value ?? 'a_programmer') === $this->statut)->values();
+        $parAvancement = $classes->groupBy(fn (Classe $c) => AvancementConseil::de($conseils->get($c->id))->value);
+        $classesAProgrammer = $parAvancement->get(AvancementConseil::AProgrammer->value, collect());
+        if (AvancementConseil::tryFrom($this->statut) !== null) {
+            $classes = $parAvancement->get($this->statut, collect());
         }
 
         // Résultats des conseils tenus : bulletins figés de la période (même moteur que les bulletins).
@@ -236,7 +240,6 @@ class Conseils extends Component
         // 19/12/2026 : « À venir » montrait les seuls conseils programmés, 0 quand aucun ne l'était).
         $nombreClasses = $annee ? Classe::query()->where('annee_scolaire_id', $annee->id)
             ->when($annee->id === AnneeScolaire::active()?->id, fn ($q) => $q->where('archivee', false))->count() : 0;
-        $compte = fn (array $statuts, $liste = null) => ($liste ?? $conseils)->filter(fn (ConseilClasse $c) => in_array($c->statut, $statuts, true))->count();
         $conseilOuvert = $this->classeId && $this->panneau ? $conseils->get($this->classeId) : null;
         $qualite = QualiteMembre::tryFrom($this->membre['qualite'] ?? '') ?? QualiteMembre::Enseignant;
 
@@ -250,25 +253,20 @@ class Conseils extends Component
             'recueil' => $recueil,
             'effectifs' => $annee ? Inscription::query()->actives()->where('annee_scolaire_id', $annee->id)
                 ->selectRaw('classe_id, COUNT(*) AS n')->groupBy('classe_id')->pluck('n', 'classe_id') : collect(),
-            'compteurs' => [
-                'programmes' => $compte([StatutConseil::Brouillon, StatutConseil::Programme]),
-                'preparation' => $compte([StatutConseil::Preparation, StatutConseil::EnCours]),
-                'attente' => $compte([StatutConseil::Termine]),
-                'valides' => $compte([StatutConseil::Valide, StatutConseil::Publie, StatutConseil::Archive]),
-                // whereIn et non only() : sur une collection Eloquent, only() filtre par identifiant du conseil, pas par classe.
-                'sans' => max(0, $classes->count() - $conseils->whereIn('classe_id', $classes->pluck('id'))->count()),
-            ],
+            'compteurs' => collect(AvancementConseil::cases())->mapWithKeys(fn (AvancementConseil $a) => [$a->value => $parAvancement->get($a->value, collect())->count()])->all(),
+            'classesAProgrammer' => $classesAProgrammer,
+            'aProgrammer' => $classesAProgrammer->count(),
             'resultats' => $resultats,
             'global' => $global,
             'parPeriode' => $periodes->map(fn (Periode $p) => [
                 'periode' => $p,
                 'tenus' => $tous->where('periode_id', $p->id)->filter(fn (ConseilClasse $c) => ! $c->statut->estModifiable())->count(),
-                'programmes' => $tous->where('periode_id', $p->id)->filter(fn (ConseilClasse $c) => $c->statut->estModifiable())->count(),
-                'a_programmer' => max(0, $nombreClasses - $tous->where('periode_id', $p->id)->count()),
+                'programmes' => $tous->where('periode_id', $p->id)->filter(fn (ConseilClasse $c) => in_array(AvancementConseil::de($c), [AvancementConseil::Programme, AvancementConseil::EnCours], true))->count(),
+                'a_programmer' => max(0, $nombreClasses - $tous->where('periode_id', $p->id)->reject(fn (ConseilClasse $c) => AvancementConseil::de($c) === AvancementConseil::AProgrammer)->count()),
             ]),
-            'parNiveau' => $tous->where('periode_id', $this->periode)->groupBy(fn (ConseilClasse $c) => $c->classe->niveau->libelle)
+            'parNiveau' => $tous->where('periode_id', $this->periode)->reject(fn (ConseilClasse $c) => AvancementConseil::de($c) === AvancementConseil::AProgrammer)->groupBy(fn (ConseilClasse $c) => $c->classe->niveau->libelle)
                 ->map(fn ($liste) => ['tenus' => $liste->filter(fn (ConseilClasse $c) => ! $c->statut->estModifiable())->count(), 'total' => $liste->count()]),
-            'statuts' => StatutConseil::cases(),
+            'statuts' => AvancementConseil::cases(),
             'conseilOuvert' => $conseilOuvert,
             'classeOuverte' => $this->classeId ? $classes->firstWhere('id', $this->classeId) ?? Classe::query()->find($this->classeId) : null,
             'membres' => $conseilOuvert ? $conseilOuvert->membres()->with(['personnel.compte', 'inscription.eleve', 'tuteur', 'matiere'])->get()

@@ -7,16 +7,21 @@
         @case('utilisateurs')<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4"/><path d="M18.5 14.8c1.6.8 2.6 2.6 3 5.2"/>@break
         @case('journal')<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h6M10 17h6"/>@break
         @case('recherche')<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>@break
+        @case('agrandir')<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>@break
+        @case('reduire')<path d="M13 5v6h6M20 4l-7 7M11 19v-6H5M4 20l7-7"/>@break
         @case('fermer')<path d="M6 6l12 12M18 6 6 18"/>@break
         @case('plus')<path d="M12 5v14M5 12h14"/>@break
         @case('valider')<path d="m5 12.5 4.5 4.5L19 7.5"/>@break
+        @case('echeancier')<path d="m3.5 6.5 1.5 1.5 2.5-3M3.5 13l1.5 1.5 2.5-3"/><circle cx="5.5" cy="19" r="1.3"/><path d="M11 6.5h9.5M11 13h9.5M11 19h9.5"/>@break
         @case('alerte')<path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5"/><path d="M12 17.2v.3"/>@break
         @case('chevron-bas')<path d="m6 9 6 6 6-6"/>@break
         @case('chevron-haut')<path d="m6 15 6-6 6 6"/>@break
         @case('eleves')<circle cx="12" cy="7.5" r="3.5"/><path d="M5 20c1-3.8 3.7-6 7-6s6 2.2 7 6"/>@break
         @case('inscription')<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M13 12v6M10 15h6"/>@break
+        @case('preinscription')<path d="M3 13v6h18v-6h-5l-1.5 2.5h-5L8 13z"/><path d="M6 13V4h12v9"/><path d="M9.5 8h5"/>@break
         @case('classes')<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M7 9h6M7 12h4"/><path d="M8 20h8M12 16v4"/>@break
         @case('frais')<rect x="2.5" y="6" width="19" height="12" rx="1.5"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9.5v5M18 9.5v5"/>@break
+        @case('recettes')<path d="M12 3v11"/><path d="m7.5 9.5 4.5 4.5 4.5-4.5"/><path d="M3.5 14v5.5h17V14"/>@break
         @case('depenses')<path d="M12 3v18"/><path d="M16.5 7H10a3 3 0 0 0 0 6h4a3 3 0 0 1 0 6H7"/>@break
         @case('rapports')<path d="M4 20V11M10 20V5M16 20v-6M2.5 20h19"/>@break
         @case('chevron-gauche')<path d="m15 6-6 6 6 6"/>@break
@@ -82,6 +87,13 @@
         @case('historique')<path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4.5v4h4"/><path d="M12 8v4.2l2.8 1.8"/>@break
         @case('grille')<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M3.5 9.5h17M3.5 14.5h17M9 9.5v10M14.5 9.5v10"/>@break
         @case('ma-classe')<rect x="3" y="4" width="18" height="12" rx="1.5"/><circle cx="12" cy="8.3" r="1.8"/><path d="M8.8 13c.6-1.4 1.8-2.2 3.2-2.2s2.6.8 3.2 2.2"/><path d="M8 20h8M12 16v4"/>@break
+        @case('parents')<circle cx="8" cy="7.5" r="3.2"/><circle cx="16.5" cy="8.5" r="2.6"/><path d="M2.5 20c.5-4 2.6-6 5.5-6s5 2 5.5 6"/><path d="M15 14.2c3.4-.5 5.9 1.5 6.5 5.8"/>@break
+        @case('personnel')<rect x="4" y="5" width="16" height="15.5" rx="1.5"/><path d="M9.5 5V3h5v2"/><circle cx="12" cy="11" r="2.3"/><path d="M8 17.5c.6-2.2 2-3.2 4-3.2s3.4 1 4 3.2"/>@break
+        @case('affectation')<circle cx="7" cy="7" r="3"/><path d="M2.5 16c.4-3 2-4.5 4.5-4.5"/><path d="M11 17h9.5M17 13.5l3.5 3.5-3.5 3.5"/><path d="M13.5 6h7"/>@break
+        @case('programme')<path d="M4 4.5h16v15H4z"/><path d="M4 9.5h16M10 4.5v15"/><path d="M13 13h4M13 16h4"/>@break
+        @case('contrat')<path d="M6 3h8l4 4v5M6 3v18h5"/><path d="M14 3v4h4M9 11h5M9 14.5h3"/><path d="m14 20.5.6-2.6 4.6-4.6 2 2-4.6 4.6z"/>@break
+        @case('grade')<path d="m5 9.5 7-4 7 4M5 14l7-4 7 4M5 18.5l7-4 7 4"/>@break
+        @case('conge')<path d="M3 20.5h18M12 20.5V9"/><path d="M4 11.5a8.2 8.2 0 0 1 16 0z"/><path d="M12 3.2V5"/>@break
         @case('portefeuille')<path d="M17 6.5V4.8a1 1 0 0 0-1.3-1L5 6.5"/><rect x="3.5" y="6.5" width="17" height="13" rx="1.5"/><path d="M20.5 11H17a2 2 0 0 0 0 4h3.5"/>@break
         @case('cahier')<rect x="6" y="3.5" width="13.5" height="17" rx="1.5"/><path d="M4 7.5h4M4 12h4M4 16.5h4"/><path d="M11 8.5h5.5M11 12h5.5"/>@break
         @case('cahier-vise')<rect x="6" y="3.5" width="13.5" height="17" rx="1.5"/><path d="M4 7.5h4M4 12h4M4 16.5h4"/><path d="m10.5 12 2.2 2.2 4-4.2"/>@break

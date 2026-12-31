@@ -23,7 +23,7 @@ return [
     ],
     'caissier' => [
         ['libelle' => 'Encaisser un paiement', 'route' => 'caisse', 'icone' => 'caisse', 'permission' => 'caisse.gerer'],
-        ['libelle' => 'Voir les impayés', 'route' => 'impayes', 'icone' => 'alerte', 'permission' => 'impayes.voir'],
+        ['libelle' => 'Voir qui n’a pas payé', 'route' => 'impayes', 'icone' => 'echeancier', 'permission' => 'impayes.voir'],
         ['libelle' => 'Clôturer la caisse du jour', 'route' => 'caisse', 'parametres' => ['cloturer' => 1], 'icone' => 'cadenas', 'permission' => 'caisse.gerer'],
     ],
     'enseignant' => $enseignant,

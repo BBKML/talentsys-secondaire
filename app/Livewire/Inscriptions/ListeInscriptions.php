@@ -4,7 +4,7 @@ namespace App\Livewire\Inscriptions;
 
 use App\Domaine\Eleves\Modeles\Inscription;
 use App\Domaine\Eleves\Services\Inscriptions;
-use App\Domaine\Eleves\Services\RechercheEleves;
+use App\Domaine\Eleves\Services\RegistreInscriptions;
 use App\Domaine\Finances\Services\ComptesEleves;
 use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Livewire\Concerns\ChoisitUneAnnee;
@@ -42,24 +42,21 @@ class ListeInscriptions extends Component
         }
     }
 
-    public function render(RechercheEleves $recherche, ComptesEleves $comptes)
+    public function render(RegistreInscriptions $registre, ComptesEleves $comptes)
     {
         $annee = $this->annee();
         $base = Inscription::query()->where('annee_scolaire_id', $annee->id ?? 0);
 
-        $inscriptions = (clone $base)
-            ->with(['eleve', 'classe'])
-            ->when($this->classe, fn ($q) => $q->where('classe_id', $this->classe))
-            ->when($this->incomplets, fn ($q) => $q->where('dossier_complet', false))
-            ->when($this->nonConfirmees, fn ($q) => $q->nonConfirmees())
-            ->when(trim($this->recherche) !== '', fn ($q) => $q->whereHas('eleve', fn ($e) => $recherche->filtrer($e, $this->recherche)))
-            ->orderByDesc('id')
-            ->paginate(50);
+        $inscriptions = $registre->requete($annee, ['recherche' => $this->recherche, 'classe' => $this->classe,
+            'incomplets' => $this->incomplets, 'nonConfirmees' => $this->nonConfirmees])->orderByDesc('id')->paginate(50);
 
         return view('livewire.inscriptions.liste', [
             'annee' => $annee,
             'annees' => $this->anneesProposees(),
             'inscriptions' => $inscriptions,
+            // Les fichiers reprennent l'année et les filtres de l'écran.
+            'exportParametres' => array_filter(['annee' => $annee?->id, 'q' => trim($this->recherche), 'classe' => $this->classe,
+                'incomplets' => (int) $this->incomplets, 'nonConfirmees' => (int) $this->nonConfirmees]),
             'manquantes' => app(Inscriptions::class)->piecesManquantes($inscriptions->items()),
             'fraisInscription' => $comptes->restesFraisInscription(array_map(fn (Inscription $i) => $i->id, $inscriptions->items())),
             'classes' => Classe::query()->where('annee_scolaire_id', $annee->id ?? 0)->orderBy('nom')->get(['id', 'nom']),

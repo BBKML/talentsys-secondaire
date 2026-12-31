@@ -1,12 +1,15 @@
 <div class="flex flex-col gap-6">
-    <x-ui.en-tete titre="Conseils de classe" aide="bulletins" sous-titre="Programmer, composer et convoquer chaque conseil, puis le tenir : les bulletins sont figés à sa clôture.">
-        @if ($peutTenir || $recueil)
+    <x-ui.en-tete titre="Conseils de classe" aide="bulletins" sous-titre="Donnez la date et l’heure : les professeurs et la direction sont prévenus d’office. Les bulletins sont figés à la fin du conseil.">
+        @if ($peutTenir || $recueil || $aProgrammer > 1)
             <x-slot:actions>
                 @if ($recueil)
                     <x-ui.bouton variante="secondaire" :href="$recueil" target="_blank">Procès-verbaux de la période (PDF)</x-ui.bouton>
                 @endif
                 @if ($peutTenir)
                     <x-ui.bouton variante="secondaire" :href="route('conseils.examens')" wire:navigate>Résultats d’examen</x-ui.bouton>
+                @endif
+                @if ($peutProgrammer && $aProgrammer > 1)
+                    <x-ui.bouton wire:click="ouvrirProgrammationGroupee">Programmer plusieurs classes</x-ui.bouton>
                 @endif
             </x-slot:actions>
         @endif
@@ -35,14 +38,13 @@
             <div class="w-48">
                 <x-ui.selecteur libelle="Statut" nom="statut" wire:model.live="statut">
                     <option value="">Tous</option>
-                    <option value="a_programmer">À programmer</option>
                     @foreach ($statuts as $choixStatut)<option value="{{ $choixStatut->value }}">{{ $choixStatut->libelle() }}</option>@endforeach
                 </x-ui.selecteur>
             </div>
         </div>
 
         <section aria-label="Tableau de bord" class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-            @foreach ([['À programmer', $compteurs['sans']], ['Programmés', $compteurs['programmes']], ['En préparation ou en cours', $compteurs['preparation']], ['En attente de validation', $compteurs['attente']], ['Validés', $compteurs['valides']]] as [$libelle, $nombre])
+            @foreach ([['À programmer', $compteurs['a_programmer']], ['Programmés', $compteurs['programme']], ['En cours', $compteurs['en_cours']], ['Tenus', $compteurs['tenu']], ['Publiés', $compteurs['publie']]] as [$libelle, $nombre])
                 {{-- Le chiffre en bas de la tuile : alignés d'une tuile à l'autre même quand le libellé tient sur deux lignes. --}}
                 <div class="flex flex-col gap-1 rounded-panneau border border-trait bg-white px-4 py-3">
                     <span class="text-sm text-texte-2">{{ $libelle }}</span>
@@ -70,44 +72,50 @@
                         <tbody>
                             @foreach ($classes as $classe)
                                 @php($conseil = $conseils->get($classe->id))
+                                @php($avancement = \App\Domaine\Evaluations\Enums\AvancementConseil::de($conseil))
                                 <tr wire:key="conseil-{{ $classe->id }}">
-                                    <td class="font-medium">{{ $classe->nom }}</td>
+                                    <td class="font-medium">
+                                        @if ($peutTenir)
+                                            <a href="{{ route('conseils.classe', [$periode, $classe->id]) }}" wire:navigate title="Notes, contrôles et bulletins de la classe" class="text-encre-700 hover:underline">{{ $classe->nom }}</a>
+                                        @else
+                                            {{ $classe->nom }}
+                                        @endif
+                                    </td>
                                     <td class="text-right tabular-nums">{{ $effectifs->get($classe->id, 0) }}</td>
                                     <td class="text-sm">
                                         @if ($conseil?->date_prevue)
-                                            {{ ucfirst($conseil->date_prevue->translatedFormat('D j M')) }} à {{ $conseil->date_prevue->format('H\hi') }}@if ($conseil->lieu)<span class="block text-texte-2">{{ $conseil->lieu }}</span>@endif
+                                            {{ ucfirst($conseil->date_prevue->translatedFormat('D j M')) }} {{ $conseil->creneau() }}@if ($conseil->lieu)<span class="block text-texte-2">{{ $conseil->lieu }}</span>@endif
                                         @else
                                             <span class="text-texte-2">—</span>
                                         @endif
                                     </td>
                                     <td class="text-sm">{{ $conseil?->membres->first(fn ($m) => $m->qualite->value === 'president')?->personnel?->nomComplet() ?? '—' }}</td>
                                     <td>
-                                        @if ($conseil === null)
-                                            <x-ui.etiquette>À programmer</x-ui.etiquette>
-                                        @else
-                                            <x-ui.etiquette :ton="$conseil->statut->ton()">{{ $conseil->statut->libelle() }}</x-ui.etiquette>
-                                            @if ($conseil->statut->value === 'termine')<x-ui.etiquette ton="info">{{ $conseil->pv_soumis_le ? 'PV à valider' : 'PV en rédaction' }}</x-ui.etiquette>@endif
-                                        @endif
+                                        <x-ui.etiquette :ton="$avancement->ton()">{{ $avancement->libelle() }}</x-ui.etiquette>
+                                        @if ($conseil?->statut->value === 'termine')<x-ui.etiquette ton="info">{{ $conseil->pv_soumis_le ? 'Procès-verbal à valider' : 'Procès-verbal à rédiger' }}</x-ui.etiquette>@endif
+                                        @if ($conseil?->statut->value === 'valide')<x-ui.etiquette ton="info">Bulletins à publier</x-ui.etiquette>@endif
                                     </td>
                                     <td class="text-right text-sm tabular-nums">
                                         @php($r = $conseil ? $resultats->get($conseil->id) : null)
                                         {{ $r ? \App\Domaine\Socle\Support\Nombre::virgule($r['moyenne']).' · '.\App\Domaine\Socle\Support\Nombre::pourcentage($r['taux']) : '—' }}
                                     </td>
                                     <td class="whitespace-nowrap text-right">
-                                        @if ($peutProgrammer && ($conseil === null || $conseil->statut->estModifiable()))
-                                            <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="ouvrirProgrammation({{ $classe->id }})">{{ $conseil?->date_prevue ? 'Programmation' : 'Programmer' }}</x-ui.bouton>
-                                        @endif
-                                        @if ($conseil)
-                                            <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="ouvrirComposition({{ $classe->id }})">Membres ({{ $conseil->membres->count() }})</x-ui.bouton>
-                                        @endif
-                                        @if ($conseil && $conseil->statut->value !== 'brouillon')
-                                            <x-ui.bouton variante="discret" class="h-8 px-2.5" :href="route('conseils.preparation', $conseil->id)" wire:navigate>Préparation</x-ui.bouton>
-                                            @if ($peutSieger)
-                                                <x-ui.bouton variante="discret" class="h-8 px-2.5" :href="route('conseils.seance', $conseil->id)" wire:navigate>Séance</x-ui.bouton>
+                                        {{-- Un seul bouton par classe : l'étape qui vient (demande du 29/12/2026). --}}
+                                        @if ($avancement->value === 'a_programmer')
+                                            @if ($peutProgrammer)
+                                                <x-ui.bouton variante="secondaire" class="h-8 px-2.5" wire:click="ouvrirProgrammation({{ $classe->id }})">Programmer</x-ui.bouton>
                                             @endif
-                                        @endif
-                                        @if ($peutTenir)
-                                            <x-ui.bouton variante="discret" class="h-8 px-2.5" :href="route('conseils.classe', [$periode, $classe->id])" wire:navigate>{{ $conseil === null || $conseil->statut->estModifiable() ? 'Préparer' : 'Ouvrir' }}</x-ui.bouton>
+                                        @else
+                                            @if ($avancement->value === 'programme' && $peutProgrammer)
+                                                <x-ui.bouton variante="discret" class="h-8 px-2.5" wire:click="ouvrirProgrammation({{ $classe->id }})">Modifier</x-ui.bouton>
+                                            @endif
+                                            @if ($peutTenir && in_array($conseil->statut->value, ['valide', 'publie', 'archive'], true))
+                                                <x-ui.bouton variante="secondaire" class="h-8 px-2.5" :href="route('conseils.classe', [$periode, $classe->id])" wire:navigate>{{ $conseil->statut->value === 'valide' ? 'Publier les bulletins' : 'Ouvrir' }}</x-ui.bouton>
+                                            @elseif ($peutSieger)
+                                                <x-ui.bouton variante="secondaire" class="h-8 px-2.5" :href="route('conseils.seance', $conseil->id)" wire:navigate>{{ match ($conseil->statut->value) { 'en_cours' => 'Reprendre la séance', 'termine' => 'Procès-verbal', 'valide', 'publie', 'archive' => 'Ouvrir', default => 'Tenir la séance' } }}</x-ui.bouton>
+                                            @else
+                                                <x-ui.bouton variante="discret" class="h-8 px-2.5" :href="route('conseils.preparation', $conseil->id)" wire:navigate>Consulter</x-ui.bouton>
+                                            @endif
                                         @endif
                                     </td>
                                 </tr>
@@ -150,22 +158,33 @@
         </div>
     @endif
 
-    @if ($panneau === 'programmation' && $classeOuverte)
-        <x-ui.panneau-lateral :titre="'Programmer le conseil de la '.$classeOuverte->nom">
+    @if ($panneau === 'programmation')
+        <x-ui.panneau-lateral :titre="$classeOuverte ? 'Programmer le conseil de la '.$classeOuverte->nom : 'Programmer les conseils de classe'">
             <form id="form-programmation" wire:submit="programmer" class="flex flex-col gap-5">
                 @error('programme')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
-                <div class="grid grid-cols-2 gap-4">
-                    <x-ui.champ libelle="Date" nom="programme.date" type="date" wire:model="programme.date" />
-                    <x-ui.champ libelle="Heure" nom="programme.heure" type="time" wire:model="programme.heure" />
-                </div>
-                <x-ui.champ libelle="Lieu" nom="programme.lieu" wire:model="programme.lieu" maxlength="100" placeholder="Ex. : Salle des professeurs" facultatif />
-                <div class="flex flex-col gap-1.5">
-                    <label for="champ-programme-ordre" class="text-sm font-semibold">Ordre du jour</label>
-                    <textarea id="champ-programme-ordre" wire:model="programme.ordre_du_jour" rows="6" class="w-full rounded-champ border border-trait-fort bg-white px-3 py-2 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none"></textarea>
-                </div>
-                @unless ($conseilOuvert)
-                    <p class="text-sm text-texte-2">À l’enregistrement, la composition habituelle est proposée : chef d’établissement, censeur, professeur principal, professeurs de la classe et éducateur de niveau. Vous l’ajustez ensuite.</p>
-                @endunless
+                <x-ui.champ libelle="Date" nom="programme.date" type="date" wire:model="programme.date" />
+                @if ($classeOuverte)
+                    <div class="grid grid-cols-2 gap-4">
+                        <x-ui.champ libelle="Heure de début" :nom="'programme.lignes.'.$classeOuverte->id.'.debut'" type="time" wire:model="programme.lignes.{{ $classeOuverte->id }}.debut" />
+                        <x-ui.champ libelle="Heure de fin" :nom="'programme.lignes.'.$classeOuverte->id.'.fin'" type="time" wire:model="programme.lignes.{{ $classeOuverte->id }}.fin" />
+                    </div>
+                @else
+                    <p class="text-sm text-texte-2">Remplissez les heures des classes qui passent ce jour-là. Laissez les autres vides.</p>
+                    <ul class="flex flex-col divide-y divide-trait-doux">
+                        @foreach ($classesAProgrammer as $c)
+                            <li wire:key="ligne-{{ $c->id }}" class="grid grid-cols-[1fr_auto_auto_auto] items-center gap-2 py-2">
+                                <span class="font-semibold">{{ $c->nom }}</span>
+                                <input type="time" wire:model="programme.lignes.{{ $c->id }}.debut" aria-label="Heure de début, {{ $c->nom }}" class="h-10 rounded-champ border border-trait-fort bg-white px-2 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+                                <span class="text-sm text-texte-2">à</span>
+                                <input type="time" wire:model="programme.lignes.{{ $c->id }}.fin" aria-label="Heure de fin, {{ $c->nom }}" class="h-10 rounded-champ border border-trait-fort bg-white px-2 text-courant focus:border-encre-600 focus:ring-3 focus:ring-encre-100 focus:outline-none">
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+                <p class="text-sm text-texte-2">La direction, le professeur principal, les professeurs de la classe et l’éducateur sont attendus d’office. Ceux qui ont un compte sont prévenus dès l’enregistrement.</p>
+                @if ($classeOuverte && $conseilOuvert?->convoque_le)
+                    <div><x-ui.bouton variante="discret" wire:click="ouvrirComposition({{ $classeOuverte->id }})">Voir les membres ({{ $conseilOuvert->membres->count() }})</x-ui.bouton></div>
+                @endif
             </form>
             <x-slot:pied>
                 <x-ui.bouton variante="secondaire" wire:click="fermerPanneau">Revenir</x-ui.bouton>
@@ -177,8 +196,8 @@
             <div class="flex flex-col gap-5">
                 @if ($conseilOuvert)
                     <p class="text-courant">
-                        <x-ui.etiquette :ton="$conseilOuvert->statut->ton()">{{ $conseilOuvert->statut->libelle() }}</x-ui.etiquette>
-                        @if ($conseilOuvert->date_prevue) {{ ucfirst($conseilOuvert->date_prevue->translatedFormat('l j F')) }} à {{ $conseilOuvert->date_prevue->format('H\hi') }}{{ $conseilOuvert->lieu ? ' · '.$conseilOuvert->lieu : '' }}@endif
+                        <x-ui.etiquette :ton="$conseilOuvert->statut->ton()">{{ \App\Domaine\Evaluations\Enums\AvancementConseil::de($conseilOuvert)->libelle() }}</x-ui.etiquette>
+                        @if ($conseilOuvert->date_prevue) {{ ucfirst($conseilOuvert->date_prevue->translatedFormat('l j F')) }} {{ $conseilOuvert->creneau() }}{{ $conseilOuvert->lieu ? ' · '.$conseilOuvert->lieu : '' }}@endif
                         @if ($conseilOuvert->convoque_le)<span class="block text-sm text-texte-2">Convoqué le {{ $conseilOuvert->convoque_le->format('d/m/Y à H\hi') }}</span>@endif
                     </p>
                     @if ($membres->isEmpty())
@@ -201,7 +220,7 @@
 
                     @if ($peutProgrammer && $conseilOuvert->statut->estModifiable())
                         <form wire:submit="ajouterMembre" class="flex flex-col gap-4 border-t border-trait pt-4">
-                            <h3 class="text-sm font-semibold">Ajouter un membre</h3>
+                            <h3 class="text-sm font-semibold">Ajouter un membre <span class="font-normal text-texte-2">(facultatif)</span></h3>
                             @error('membre')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
                             <x-ui.selecteur libelle="Qualité" nom="membre.qualite" wire:model.live="membre.qualite">
                                 @foreach ($qualites as $q)<option value="{{ $q->value }}">{{ $q->libelle() }}</option>@endforeach
@@ -227,12 +246,6 @@
             </div>
             <x-slot:pied>
                 <x-ui.bouton variante="secondaire" wire:click="fermerPanneau">Revenir</x-ui.bouton>
-                @if ($peutProgrammer && $conseilOuvert?->statut->estModifiable())
-                    @if ($conseilOuvert->statut->value === 'programme')
-                        <x-ui.bouton variante="secondaire" wire:click="lancerPreparation" chargement="lancerPreparation">Lancer la préparation</x-ui.bouton>
-                    @endif
-                    <x-ui.bouton wire:click="convoquer" chargement="convoquer">{{ $conseilOuvert->convoque_le ? 'Convoquer de nouveau' : 'Convoquer les membres' }}</x-ui.bouton>
-                @endif
             </x-slot:pied>
         </x-ui.panneau-lateral>
     @endif

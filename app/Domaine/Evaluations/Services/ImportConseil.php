@@ -36,7 +36,8 @@ final class ImportConseil
 {
     /** Colonnes du modèle ; les champs de décision sont ceux de SeancesConseil::decider. */
     public const COLONNES = [
-        'matricule' => 'Matricule', 'eleve' => 'Nom et prénoms', 'moyenne' => 'Moyenne', 'rang' => 'Rang', 'proposition' => 'Proposition du barème',
+        'matricule' => 'Matricule', 'eleve' => 'Nom et prénoms', 'moyenne' => 'Moyenne calculée',
+        'moyenne_retenue' => 'Moyenne retenue', 'motif_moyenne' => 'Motif du changement', 'rang' => 'Rang', 'proposition' => 'Proposition du barème',
         'distinction' => 'Distinction', 'sanction_travail' => 'Sanction de travail', 'sanction_conduite' => 'Sanction de conduite',
         'note_conduite' => 'Note de conduite', 'appreciation' => 'Appréciation générale', 'observation_conseil' => 'Observation (confidentielle)',
     ];
@@ -63,7 +64,8 @@ final class ImportConseil
         $feuille = $classeur->getActiveSheet();
         $feuille->setTitle('Conseil');
         $feuille->setCellValue('A1', 'Conseil de classe · '.$conseil->classe->nom.' · '.$conseil->periode->libelle);
-        $feuille->setCellValue('A2', 'Distinction : aucune, TH, TH + Enc., TH + Fél. · Sanctions : aucune, avertissement, blâme · Note de conduite sur 20. Une case vide ne change rien.');
+        $feuille->setCellValue('A2', 'Distinction : aucune, TH (tableau d’honneur), TH + Enc. (avec encouragements), TH + Fél. (avec félicitations) · Sanctions : aucune, avertissement, blâme · Note de conduite sur 20. Une case vide ne change rien.');
+        $feuille->setCellValue('A3', 'Pour changer une moyenne : écrivez la nouvelle dans « Moyenne retenue », avec le motif. La colonne « Moyenne calculée » ne se modifie pas.');
         $feuille->fromArray(array_values(self::COLONNES), null, 'A4');
         $ligneExcel = 5;
         foreach ($lignes as $ligne) {
@@ -73,7 +75,7 @@ final class ImportConseil
             $ligneExcel++;
         }
         $derniere = max(5, $ligneExcel - 1);
-        $listes = ['F' => '"aucune,TH,TH + Enc.,TH + Fél."', 'G' => '"aucune,avertissement,blâme"', 'H' => '"aucune,avertissement,blâme"'];
+        $listes = ['H' => '"aucune,TH,TH + Enc.,TH + Fél."', 'I' => '"aucune,avertissement,blâme"', 'J' => '"aucune,avertissement,blâme"'];
         foreach ($listes as $colonne => $liste) {
             $validation = $feuille->getCell($colonne.'5')->getDataValidation();
             $validation->setType(DataValidation::TYPE_LIST)->setAllowBlank(true)->setShowDropDown(true)->setFormula1($liste)
@@ -81,14 +83,16 @@ final class ImportConseil
         }
         $feuille->getStyle('A1')->getFont()->setBold(true)->setSize(13);
         // Intitulés comme les autres exports (Classeur::presenter), sans toucher aux cases relues à l'import.
-        $intitules = $feuille->getStyle('A4:K4');
+        $intitules = $feuille->getStyle('A4:M4');
         $intitules->getFont()->setBold(true);
         $intitules->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('E9EDF3');
         $intitules->getAlignment()->setWrapText(true)->setVertical(Alignment::VERTICAL_CENTER);
         $feuille->freezePane('A5');
-        $feuille->getStyle('A4:K'.$derniere)->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
-        $feuille->getStyle('J5:K'.$derniere)->getAlignment()->setWrapText(true);
-        foreach (['A' => 14, 'B' => 30, 'C' => 9, 'D' => 6, 'E' => 18, 'F' => 13, 'G' => 13, 'H' => 13, 'I' => 9, 'J' => 40, 'K' => 30] as $colonne => $largeur) {
+        $feuille->getStyle('A4:M'.$derniere)->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
+        $feuille->getStyle('L5:M'.$derniere)->getAlignment()->setWrapText(true);
+        $feuille->getStyle('E5:E'.$derniere)->getAlignment()->setWrapText(true);
+        $feuille->getStyle('C5:C'.$derniere)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('F1F1F1');
+        foreach (['A' => 14, 'B' => 30, 'C' => 10, 'D' => 10, 'E' => 24, 'F' => 6, 'G' => 18, 'H' => 13, 'I' => 13, 'J' => 13, 'K' => 9, 'L' => 36, 'M' => 28] as $colonne => $largeur) {
             $feuille->getColumnDimension($colonne)->setWidth($largeur);
         }
         $mise = $feuille->getPageSetup();
@@ -169,6 +173,9 @@ final class ImportConseil
 
         return DB::transaction(function () use ($conseil, $aEnregistrer, $auteur) {
             $inscriptions = Inscription::query()->whereIn('id', array_column($aEnregistrer, 'inscription_id'))->get()->keyBy('id');
+            // Moyennes calculées, lues une seule fois pour toute la fiche.
+            $resultats = collect($aEnregistrer)->contains(fn (array $l) => isset($l['valeurs']['moyenne_retenue']))
+                ? collect($this->resultats->classe($conseil->classe, $conseil->periode, $conseil)['eleves'])->keyBy(fn (array $l) => $l['inscription']->id) : null;
             foreach ($aEnregistrer as $ligne) {
                 $inscription = $inscriptions[$ligne['inscription_id']];
                 if ($ligne['valeurs'] === []) {
@@ -176,7 +183,11 @@ final class ImportConseil
 
                     continue;
                 }
-                foreach ($ligne['valeurs'] as $champ => $valeur) {
+                $valeurs = $ligne['valeurs'];
+                if (isset($valeurs['moyenne_retenue'])) {
+                    $this->seances->retenirMoyenne($conseil, $inscription, $valeurs['moyenne_retenue'], $valeurs['motif_moyenne'] ?? '', $auteur, $resultats?->get($inscription->id));
+                }
+                foreach (array_diff_key($valeurs, ['moyenne_retenue' => true, 'motif_moyenne' => true]) as $champ => $valeur) {
                     $this->seances->decider($conseil, $inscription, $champ, $valeur, $auteur);
                 }
             }
@@ -198,7 +209,9 @@ final class ImportConseil
         return [
             (string) $eleve->matricule,
             mb_strtoupper($eleve->nom).' '.$eleve->prenoms,
-            $ligne['moyenne'] === null ? '' : str_replace('.', ',', (string) $ligne['moyenne']),
+            $ligne['moyenne_calculee'] === null ? '' : str_replace('.', ',', (string) $ligne['moyenne_calculee']),
+            $ligne['motif_moyenne'] === null ? '' : str_replace('.', ',', (string) $ligne['moyenne']),
+            (string) $ligne['motif_moyenne'],
             $ligne['classe'] ? (string) $ligne['rang'] : 'NC',
             // Le barème ne propose rien pour un élève non classé (SeancesConseil::retenirPropositions).
             $ligne['classe'] ? $ligne['distinction_proposee']->court().' · '.$ligne['sanction_travail_proposee']->court() : '',
@@ -269,6 +282,14 @@ final class ImportConseil
                 $libelles[] = self::COLONNES[$champ].' : '.$this->libelle($champ, $valeur);
             }
         }
+        try {
+            $moyenne = $this->moyenneRetenue($cases, $ligne);
+            $remplie = $remplie || $cases['moyenne_retenue'] !== '';
+            $valeurs = $moyenne['valeurs'] + $valeurs;
+            $libelles = [...$moyenne['libelles'], ...$libelles];
+        } catch (RegleMetierException $e) {
+            $erreurs[] = self::COLONNES['moyenne_retenue'].' : '.$e->getMessage();
+        }
         if ($erreurs !== []) {
             return ['valeurs' => [], 'libelles' => [], 'erreurs' => $erreurs, 'examiner' => false];
         }
@@ -278,6 +299,50 @@ final class ImportConseil
         }
 
         return ['valeurs' => $valeurs, 'libelles' => $libelles, 'erreurs' => [], 'examiner' => $examiner];
+    }
+
+    /**
+     * Cases « Moyenne retenue » et « Motif du changement », lues ensemble.
+     *
+     * @param  array<string, string>  $cases
+     * @param  array<string, mixed>  $ligne
+     * @return array{valeurs: array<string, string>, libelles: list<string>}
+     */
+    private function moyenneRetenue(array $cases, array $ligne): array
+    {
+        $rien = ['valeurs' => [], 'libelles' => []];
+        $virgule = fn (?string $v) => str_replace('.', ',', (string) $v);
+        $calculee = $ligne['moyenne_calculee'];
+        $actuelle = $ligne['motif_moyenne'] === null ? null : (string) $ligne['moyenne'];
+        if ($cases['moyenne_retenue'] === '') {
+            if ($cases['motif_moyenne'] !== '' && $cases['motif_moyenne'] !== $ligne['motif_moyenne']) {
+                throw new RegleMetierException('un motif est écrit sans moyenne : indiquez la moyenne retenue.');
+            }
+            // Le chiffre changé dans la mauvaise colonne ne passe pas sous silence.
+            $lue = str_replace(',', '.', $cases['moyenne']);
+
+            return $calculee !== null && is_numeric($lue) && bccomp(bcadd($lue, '0', 2), $calculee, 2) !== 0
+                ? ['valeurs' => [], 'libelles' => ['Attention : « Moyenne calculée » vaut '.$virgule($lue).' dans le fichier et '.$virgule($calculee).' dans TalentSys. Ce chiffre n’est pas repris : pour changer la moyenne, remplissez « Moyenne retenue » et le motif.']]
+                : $rien;
+        }
+        $valeur = SeancesConseil::lireMoyenne($cases['moyenne_retenue']);
+        if ($calculee === null) {
+            throw new RegleMetierException('cet élève n’a aucune note sur cette période, il n’a pas de moyenne à modifier.');
+        }
+        if (bccomp($valeur, $calculee, 2) === 0) {
+            return $actuelle === null ? $rien
+                : ['valeurs' => ['moyenne_retenue' => $valeur, 'motif_moyenne' => ''], 'libelles' => ['Moyenne : retour à la moyenne calculée, '.$virgule($calculee)]];
+        }
+        $motif = $cases['motif_moyenne'];
+        if (mb_strlen($motif) < 3 || mb_strlen($motif) > SeancesConseil::LONGUEUR_MAX_MOTIF) {
+            throw new RegleMetierException('écrivez le motif du changement ('.SeancesConseil::LONGUEUR_MAX_MOTIF.' caractères au plus).');
+        }
+        if ($actuelle !== null && bccomp($valeur, $actuelle, 2) === 0 && $motif === $ligne['motif_moyenne']) {
+            return $rien;
+        }
+
+        return ['valeurs' => ['moyenne_retenue' => $valeur, 'motif_moyenne' => $motif],
+            'libelles' => ['Moyenne : '.$virgule($actuelle ?? $calculee).' → '.$virgule($valeur).' ('.$motif.')']];
     }
 
     /** Valeur enregistrable d'une case (valeur d'énumération, note « 15.00 », texte). */

@@ -27,13 +27,13 @@ class DecorPortailTest extends ElevesTestCase
         $this->connecter($eleve->fresh(), $this->entite);
         $this->get(route('portail'))->assertOk()
             ->assertSee('fond-cahier', false)->assertSee('bande-crayons', false)
-            ->assertSee('images/decor/eleve/haut-gauche.svg', false)->assertSee('images/decor/eleve/bas-droit.svg', false)
-            ->assertSee('images/decor/eleve/bas-de-page.svg', false)->assertSee('images/decor/eleve/marge-haut.svg', false)
+            ->assertSee('images/decor/eleve/scene.svg', false)->assertSee('sujet-turquoise', false)
+            ->assertSee('images/decor/eleve/bas-de-page.svg', false)
             ->assertDontSee('images/decor/famille/', false)
             ->assertSee('Bonjour, Awa')->assertSee('Votre scolarité en un coup d’œil, sur votre portail d’apprentissage.');
         // Les autres pages gardent le fond, la bande et les fournitures du bas, sans le bandeau.
         $this->get(route('portail.profil'))->assertOk()->assertSee('fond-cahier', false)
-            ->assertSee('images/decor/eleve/bas-de-page.svg', false)->assertDontSee('images/decor/eleve/haut-gauche.svg', false);
+            ->assertSee('images/decor/eleve/bas-de-page.svg', false)->assertDontSee('images/decor/eleve/scene.svg', false);
 
         $responsabilite = Responsabilite::query()->where('eleve_id', $inscription->eleve_id)->firstOrFail();
         $parent = app(AccesPortail::class)->ouvrir($responsabilite, $this->secretaire)['compte'];
@@ -41,10 +41,10 @@ class DecorPortailTest extends ElevesTestCase
         $this->connecter($parent->fresh(), $this->entite);
         $this->get(route('portail'))->assertOk()
             ->assertSee('fond-famille', false)->assertSee('bande-pagne', false)
-            ->assertSee('images/decor/famille/haut-gauche.svg', false)->assertSee('images/decor/famille/bas-de-page.svg', false)
+            ->assertSee('images/decor/famille/scene.svg', false)->assertSee('images/decor/famille/bas-de-page.svg', false)
             ->assertDontSee('fond-cahier', false)->assertDontSee('bande-crayons', false)->assertDontSee('images/decor/eleve/', false)
             ->assertSee('Le suivi de votre enfant en un coup d’œil.');
         $this->get(route('portail.profil'))->assertOk()->assertSee('fond-famille', false)
-            ->assertSee('images/decor/famille/bas-de-page.svg', false)->assertDontSee('images/decor/famille/haut-gauche.svg', false);
+            ->assertSee('images/decor/famille/bas-de-page.svg', false)->assertDontSee('images/decor/famille/scene.svg', false);
     }
 }

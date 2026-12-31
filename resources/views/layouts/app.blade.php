@@ -18,9 +18,9 @@
     $menuGroupe = count($menuCoquille) > 1;
 @endphp
 {{-- « coquille » : sur smartphone, la barre d'onglets du bas réserve sa hauteur (--barre-mobile).
-     Fond du thème de l'espace (25/12/2026, App\View\Decor) : copie à lignes pour l'enseignant ; l'administration
-     garde le sien. --}}
-<body class="coquille {{ \App\View\Decor::fond($espaceCoquille ?? 'administration') }}" data-espace="{{ $espaceCoquille ?? 'administration' }}">
+     « habillage » : couleurs des écrans intérieurs (28/12/2026) ; « sujet-… » : dessin du sujet de l'écran
+     (App\View\CodeCouleur). Fond scolaire de l'espace (App\View\Decor). --}}
+<body class="coquille habillage sujet-{{ \App\View\CodeCouleur::pourRoute((string) request()->route()?->getName()) }} {{ \App\View\Decor::fond($espaceCoquille ?? 'administration') }}" data-espace="{{ $espaceCoquille ?? 'administration' }}">
 <div x-data="{ plus: false }" class="min-h-screen md:grid md:grid-cols-[264px_minmax(0,1fr)]">
     {{-- Trois espaces (refonte UX) : Administration et Enseignant partagent le menu latéral sur ordinateur
          (choix du client) et se distinguent par leur accueil ; Élève et parent ont layouts/portail. --}}

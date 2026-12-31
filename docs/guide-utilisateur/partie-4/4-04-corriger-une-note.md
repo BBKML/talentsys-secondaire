@@ -5,7 +5,7 @@ roles: enseignant, censeur
 
 # 4-04 Corriger une note déjà enregistrée
 
-**Qui peut le faire :** l'enseignant, jusqu'au verrouillage de la période. Après, le censeur corrige avec un motif.
+**Qui peut le faire :** l'enseignant, tant qu'il n'a pas déposé ses notes et que la période n'est pas verrouillée. Après, le censeur corrige avec un motif.
 
 ## Avant de commencer
 
@@ -29,8 +29,9 @@ Le panneau **Historique de la note** indique la date, l'heure, l'auteur et le ch
 ## ⚠️ Attention
 
 - L'historique ne peut être ni modifié ni supprimé. Chaque correction est visible par la direction.
+- Notes déposées : la case ne se modifie plus. Demandez au censeur de les rouvrir (fiche 4-06) ; vous êtes prévenu dans votre cloche.
 - Quand le conseil de classe a validé la période, les notes sont verrouillées : l'écran l'indique et la case ne se modifie plus. Adressez-vous au censeur (fiche 4-06).
 
 ## 💡 Astuce
 
-La direction retrouve toutes les notes changées après la fin d'une évaluation dans **Consulter les notes**, case **Notes modifiées après la fin de l'évaluation** (fiche 4-07).
+La direction retrouve toutes les notes changées après la fin d'une évaluation dans **Notes des classes**, onglet **Consulter**, case **Notes modifiées après la fin de l'évaluation** (fiche 4-07).
