@@ -14,18 +14,26 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 use Livewire\WithPagination;
 
-#[Title('Dépenses')]
+#[Title('Dépenses et recettes')]
 class Depenses extends Component
 {
     use WithFileUploads;
     use WithPagination;
 
     public bool $panneau = false;
+
+    #[Url(as: 'q', except: '')]
+    public string $recherche = '';
+
+    /** Valeur de StatutDepense, ou vide pour toutes. */
+    #[Url(except: '')]
+    public string $statut = '';
 
     public string $nouvelleCategorie = '';
 
@@ -46,6 +54,13 @@ class Depenses extends Component
         $this->authorize('depenses.voir');
     }
 
+    public function updated(string $propriete): void
+    {
+        if (in_array($propriete, ['recherche', 'statut'], true)) {
+            $this->resetPage();
+        }
+    }
+
     public function creerCategorie(): void
     {
         $this->authorize('depenses.creer');
@@ -53,7 +68,7 @@ class Depenses extends Component
         $this->nouvelleCategorie = $libelle;
         $this->validate(['nouvelleCategorie' => ['required', 'string', 'max:80']]);
         if (CategorieDepense::query()->where('libelle', $libelle)->exists()) {
-            $this->addError('nouvelleCategorie', 'Cette catégorie existe déjà. Choisissez-la dans la liste.');
+            $this->addError('nouvelleCategorie', 'Elle existe déjà. Choisissez-la dans la liste.');
 
             return;
         }
@@ -61,7 +76,7 @@ class Depenses extends Component
         $categorie = CategorieDepense::query()->create(['libelle' => $libelle, 'actif' => true]);
         $this->categorieId = $categorie->id;
         $this->nouvelleCategorie = '';
-        $this->dispatch('notifier', message: 'Catégorie créée.');
+        $this->dispatch('notifier', message: 'Sorte de dépense ajoutée.');
     }
 
     public function ouvrirCreation(): void
@@ -86,9 +101,9 @@ class Depenses extends Component
             'beneficiaire' => ['required', 'string', 'max:150'],
             'piece' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
         ], [
-            'categorieId.required' => 'Choisissez une catégorie de dépense.',
+            'categorieId.required' => 'Choisissez la sorte de dépense.',
             'piece.mimes' => 'Joignez une photo JPG, PNG ou un document PDF.',
-            'piece.max' => 'La pièce justificative ne doit pas dépasser 5 Mo.',
+            'piece.max' => 'La facture ne doit pas dépasser 5 Mo.',
         ]);
         $montant = Montant::lire($this->montant);
         if ($montant === null || $montant < 1) {
@@ -99,7 +114,7 @@ class Depenses extends Component
 
         $chemin = $this->piece?->store('finances/depenses', 'local');
         if ($this->piece && ! \is_string($chemin)) {
-            $this->addError('piece', 'La pièce justificative n’a pas pu être enregistrée. Réessayez ou choisissez un autre fichier.');
+            $this->addError('piece', 'La facture n’a pas pu être enregistrée. Réessayez ou choisissez un autre fichier.');
 
             return;
         }
@@ -125,8 +140,8 @@ class Depenses extends Component
         $this->panneau = false;
         $this->reset('libelle', 'beneficiaire', 'montant', 'mode', 'piece');
         $this->dispatch('notifier', message: $depense->statut === StatutDepense::EnAttente
-            ? 'Dépense soumise à la direction pour validation.'
-            : 'Dépense enregistrée et réglée.');
+            ? 'Dépense envoyée à la direction, qui doit donner son accord.'
+            : 'Dépense enregistrée et payée.');
     }
 
     public function payer(int $id, ServiceDepenses $depenses): void
@@ -141,14 +156,20 @@ class Depenses extends Component
             return;
         }
 
-        $this->dispatch('notifier', message: 'Dépense réglée.');
+        $this->dispatch('notifier', message: 'Dépense payée.');
     }
 
     public function render()
     {
+        $statut = StatutDepense::tryFrom($this->statut);
+        $recherche = addcslashes(mb_substr(trim($this->recherche), 0, 100), '%_\\');
+
         return view('livewire.finances.depenses', [
             'categories' => CategorieDepense::query()->where('actif', true)->orderBy('libelle')->get(),
+            'compteurs' => Depense::query()->toBase()->selectRaw('statut, COUNT(*) AS nombre')->groupBy('statut')->pluck('nombre', 'statut')->all(),
             'depenses' => Depense::query()->with(['categorie', 'auteur', 'valideur'])
+                ->when($statut, fn ($q) => $q->where('statut', $statut))
+                ->when($recherche !== '', fn ($q) => $q->where(fn ($ou) => $ou->where('libelle', 'like', "%$recherche%")->orWhere('beneficiaire', 'like', "%$recherche%")))
                 ->orderByDesc('date_depense')->orderByDesc('id')->paginate(20),
             'modes' => ModeReglement::cases(),
         ]);

@@ -154,7 +154,7 @@ class DroitsEtMenusTest extends FeatureTestCase
         $this->connecter($directeur, $entite);
         $attendu = ['accueil', 'validations', 'eleves', 'impayes', 'resultats', 'vie-scolaire', 'rapports'];
         $this->assertSame(array_values(array_filter($attendu, fn (string $cle) => Routes::has(collect(config('talensys.menus'))->firstWhere('cle', $cle)['route'] ?? ''))), array_column(Menu::pour($directeur), 'cle'));
-        $this->assertSame(['groupe', 'bourses', 'personnel', 'affectations', 'heures-enseignants', 'contrats', 'grades', 'conges', 'salaires', 'classes', 'programme', 'emplois-du-temps', 'cahiers-textes', 'elearning-suivi', 'consulter-notes', 'conseils-classe', 'discipline', 'infirmerie', 'clubs', 'annonces', 'reunions', 'calendrier', 'forum', 'recettes', 'coges', 'stock', 'prets', 'bibliotheque', 'utilisateurs', 'parametres', 'audit', 'rapports-ministere'], array_column(Menu::secondaires($directeur), 'cle'), 'Rubrique « Aussi ».');
+        $this->assertSame(['groupe', 'bourses', 'personnel', 'affectations', 'heures-enseignants', 'contrats', 'grades', 'conges', 'salaires', 'classes', 'programme', 'emplois-du-temps', 'cahiers-textes', 'elearning-suivi', 'consulter-notes', 'conseils-classe', 'discipline', 'infirmerie', 'clubs', 'annonces', 'reunions', 'calendrier', 'forum', 'depenses', 'stock', 'prets', 'bibliotheque', 'utilisateurs', 'parametres', 'audit', 'rapports-ministere'], array_column(Menu::secondaires($directeur), 'cle'), 'Rubrique « Aussi ».');
         $this->get(route('accueil'))->assertOk()->assertSee('Aussi')->assertSee('Journal d');
 
         // Censeur (cahier des charges §3, sans les lots à venir) : la vie scolaire, la discipline et les annonces passent dans « Aussi ».
@@ -182,7 +182,7 @@ class DroitsEtMenusTest extends FeatureTestCase
         $this->get(route('utilisateurs'))->assertOk()->assertSee('aria-label="Comptes et rôles"', false)->assertSee('Invitations');
         // Tout le menu, sauf les écrans propres à une fiche du personnel qu'il n'a pas : un seul
         // « Cahiers de textes » (le suivi), pas le cahier vide de l'enseignant à côté.
-        $sansFiche = collect(config('talensys.menus'))->reject(fn (array $entree) => ($entree['personnel'] ?? false) || isset($entree['concerne']));
+        $sansFiche = collect(config('talensys.menus'))->reject(fn (array $entree) => ($entree['personnel'] ?? false) || isset($entree['concerne']) || isset($entree['reuni_dans']));
         $this->assertSame(array_column($sansFiche->unique('route')->unique('libelle')->values()->all(), 'cle'), array_column(Menu::pour($superAdministrateur), 'cle'));
         $this->assertNotContains('cahier-textes', array_column(Menu::pour($superAdministrateur), 'cle'));
         $this->assertContains('cahiers-textes', array_column(Menu::pour($superAdministrateur), 'cle'));

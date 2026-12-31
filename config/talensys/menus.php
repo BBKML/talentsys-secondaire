@@ -11,6 +11,8 @@
 | l'élève ensemble, tout le personnel ensemble.
 | « dans » => clé : écran qui est aussi un onglet de l'entrée citée. Un menu court (rôle à menu fixé ou
 | personnalisé) qui montre déjà celle-ci ne le répète pas ; un long menu le montre à sa place.
+| « reuni_dans » => clés : page ouverte par les boutons d'une de ces entrées, jamais répétée dans le menu.
+| « couvre » => route(s) : autres écrans qui marquent l'entrée comme ouverte.
 | « libelle_rubrique » : nom court sous le titre d'une rubrique (« Vie scolaire » › « Absences »).
 */
 
@@ -104,13 +106,12 @@ return [
     // 31/12/2026 : qui a payé, qui est en retard, qui doit encore des années passées ; une seule page.
     ['cle' => 'impayes', 'libelle' => 'Paiements des élèves', 'route' => 'impayes', 'icone' => 'echeancier', 'section' => 'finances', 'permission' => 'impayes.voir'],
     ['cle' => 'frais', 'libelle' => 'Frais de scolarité', 'route' => 'frais', 'icone' => 'tarif', 'section' => 'finances', 'permission' => 'tarifs.modifier'],
-    // Entrée de ceux qui saisissent les dépenses ; la direction les valide depuis « À valider ».
-    ['cle' => 'depenses', 'libelle' => 'Dépenses', 'route' => 'depenses', 'icone' => 'depenses', 'section' => 'finances', 'permission' => 'depenses.creer'],
-    // Écoles privées (30/12/2026) : recettes hors frais des élèves et dû par l'État.
-    ['cle' => 'recettes', 'libelle' => 'Recettes', 'route' => 'recettes', 'icone' => 'recettes', 'section' => 'finances', 'permission' => 'recettes.voir'],
+    // 31/12/2026 : dépenses, autres recettes, dû par l'État et COGES, réunis. La seconde ligne sert au compte qui n'a que les recettes.
+    ['cle' => 'depenses', 'libelle' => 'Dépenses et recettes', 'route' => 'depenses', 'couvre' => ['recettes', 'coges'], 'icone' => 'depenses', 'section' => 'finances', 'permission' => 'depenses.voir'],
+    ['cle' => 'recettes', 'libelle' => 'Dépenses et recettes', 'couvre' => 'coges', 'route' => 'recettes', 'icone' => 'recettes', 'section' => 'finances', 'permission' => 'recettes.voir'],
     ['cle' => 'rapports', 'libelle' => 'Rapports', 'route' => 'rapports', 'icone' => 'rapports', 'section' => 'finances', 'permission' => 'rapports.finances'],
     // ETB-01 : COGES (trésorier ; comptable et direction en lecture, visa du directeur).
-    ['cle' => 'coges', 'libelle' => 'COGES', 'route' => 'coges', 'icone' => 'balance', 'section' => 'finances', 'permission' => 'coges.voir'],
+    ['cle' => 'coges', 'libelle' => 'COGES', 'route' => 'coges', 'icone' => 'balance', 'section' => 'finances', 'permission' => 'coges.voir', 'reuni_dans' => ['depenses', 'recettes']],
 
     // --- Matériel ---
     // GES-01 à GES-05 : stock et inventaires.

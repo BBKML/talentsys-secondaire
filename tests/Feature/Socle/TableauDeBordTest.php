@@ -32,7 +32,7 @@ class TableauDeBordTest extends FeatureTestCase
     public function test_les_chiffres_passent_avant_les_acces_rapides(): void
     {
         Livewire::test(Accueil::class)
-            ->assertSeeInOrder(['Bonjour', 'Encaissé ce mois', 'Résultat du mois', 'Accès rapides', 'Rapports', 'Recettes', 'Contrats', 'Salaires', 'Utilisateurs', 'Paramètres'])
+            ->assertSeeInOrder(['Bonjour', 'Encaissé ce mois', 'Résultat du mois', 'Accès rapides', 'Rapports', 'Dépenses et recettes', 'Contrats', 'Salaires', 'Utilisateurs', 'Paramètres'])
             ->assertSee(route('rapports', ['rapport' => 'resultat']), false)
             ->assertDontSee('Dépenses payées ce mois')
             ->assertDontSee('Livres prêtés')

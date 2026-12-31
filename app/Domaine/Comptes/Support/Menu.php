@@ -94,7 +94,7 @@ final class Menu
         $precision = 0;
         foreach ($entrees as $entree) {
             // « couvre » : autre écran de la même entrée, ouvert par un onglet (« Notes des classes »).
-            foreach (array_filter([$entree['route'], $entree['couvre'] ?? null]) as $route) {
+            foreach ([$entree['route'], ...(array) ($entree['couvre'] ?? [])] as $route) {
                 $convient = $routeCourante === $route || str_starts_with($routeCourante, $route.'.');
                 if ($convient && strlen($route) > $precision) {
                     $retenue = $entree['route'];
@@ -143,6 +143,9 @@ final class Menu
                 $libelles[$entree['libelle']] = true;
             }
         }
+
+        // « reuni_dans » : page ouverte par les boutons d'une entrée présente (COGES dans « Dépenses et recettes »).
+        $permises = array_filter($permises, fn (array $entree) => array_intersect_key($permises, array_flip($entree['reuni_dans'] ?? [])) === []);
 
         $ordre = self::ordreFixe($utilisateur);
         if ($ordre === null) {

@@ -17,6 +17,8 @@
         </x-slot:actions>
     </x-ui.en-tete>
 
+    <x-finances.depenses-recettes actif="coges" />
+
     @unless ($actif)
         <x-ui.alerte ton="attention">
             Le COGES n’est pas activé pour cet établissement. Il concerne les établissements publics : une fois activé, le trésorier du COGES y tient les comptes.

@@ -1,10 +1,9 @@
 @php
     use App\Domaine\Finances\Enums\ModeReglement;
     use App\Domaine\Socle\Support\Montant;
-    $onglets = ['recettes' => 'Toutes les recettes', 'etat' => 'Dû par l’État'];
 @endphp
 <div class="flex flex-col gap-6">
-    <x-ui.en-tete titre="Recettes" sous-titre="L’argent reçu en dehors des frais des élèves : versements de l’État, locations, dons, ventes. Les frais des élèves passent par la caisse.">
+    <x-ui.en-tete titre="Dépenses et recettes" sous-titre="L’argent qui sort et l’argent qui entre.">
         <x-slot:actions>
             @if ($onglet === 'etat')
                 @can('tarifs.modifier')
@@ -17,12 +16,7 @@
         </x-slot:actions>
     </x-ui.en-tete>
 
-    <nav aria-label="Sections des recettes" class="-mx-4 flex gap-1 overflow-x-auto border-b border-trait px-4 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0">
-        @foreach ($onglets as $cle => $libelle)
-            <button type="button" wire:click="$set('onglet', '{{ $cle }}')" @if ($onglet === $cle) aria-current="page" @endif
-                class="-mb-px shrink-0 border-b-2 px-3 py-2.5 text-courant whitespace-nowrap {{ $onglet === $cle ? 'border-encre-600 font-semibold text-encre-700' : 'border-transparent font-medium text-texte-2 hover:text-texte' }}">{{ $libelle }}</button>
-        @endforeach
-    </nav>
+    <x-finances.depenses-recettes :actif="$onglet === 'etat' ? 'etat' : 'recettes'" :resume="$onglet !== 'etat'" />
 
     @if ($onglet === 'etat')
         <div class="w-56">
@@ -63,9 +57,9 @@
         @endif
     @endif
 
-    <x-ui.panneau :titre="$onglet === 'etat' ? 'Versements reçus' : 'Recettes enregistrées'" class="overflow-hidden">
+    <x-ui.panneau :titre="$onglet === 'etat' ? 'Versements reçus' : 'Recettes, en dehors des frais des élèves'" class="overflow-hidden">
         @if ($recettes->isEmpty())
-            <x-ui.etat-vide :titre="$onglet === 'etat' ? 'Aucun versement reçu pour cette année' : 'Aucune recette enregistrée'" texte="Notez ici chaque somme reçue : elle compte dans le rapport « Recettes et dépenses »." />
+            <x-ui.etat-vide :titre="$onglet === 'etat' ? 'Aucun versement reçu pour cette année' : 'Aucune recette enregistrée'" texte="Notez ici chaque somme reçue : versement de l’État, location, don, vente. Les frais des élèves passent par la caisse." />
         @else
             <div class="overflow-x-auto">
                 <table class="tableau tableau-adaptatif">
@@ -100,7 +94,7 @@
         <x-ui.panneau-lateral titre="Noter une recette">
             <form id="form-recette" wire:submit="enregistrer" class="flex flex-col gap-5">
                 @error('panneau')<x-ui.alerte ton="erreur">{{ $message }}</x-ui.alerte>@enderror
-                <x-ui.selecteur libelle="Type de recette" nom="recette.categorie" wire:model.live="recette.categorie">
+                <x-ui.selecteur libelle="Quelle sorte de recette ?" nom="recette.categorie" wire:model.live="recette.categorie">
                     <option value="">Choisissez…</option>
                     @foreach ($categories as $categorie)<option value="{{ $categorie->value }}">{{ $categorie->libelle() }}</option>@endforeach
                 </x-ui.selecteur>
@@ -109,10 +103,10 @@
                         @foreach ($this->anneesProposees() as $choix)<option value="{{ $choix->id }}">{{ $choix->libelle }}</option>@endforeach
                     </x-ui.selecteur>
                 @else
-                    <x-ui.champ libelle="Motif" nom="recette.libelle" wire:model="recette.libelle" aide="Par exemple : location de la salle des fêtes." />
-                    <x-ui.champ libelle="Payé par" nom="recette.payeur" wire:model="recette.payeur" />
+                    <x-ui.champ libelle="Pour quoi ?" nom="recette.libelle" wire:model="recette.libelle" aide="Par exemple : location de la salle des fêtes." />
+                    <x-ui.champ libelle="Qui a payé ?" nom="recette.payeur" wire:model="recette.payeur" />
                 @endif
-                <x-ui.champ libelle="Montant (FCFA)" nom="recette.montant" inputmode="numeric" wire:model="recette.montant" />
+                <x-ui.champ libelle="Combien ?" aide="En F CFA." nom="recette.montant" inputmode="numeric" wire:model="recette.montant" />
                 <x-ui.selecteur libelle="Argent reçu en" nom="recette.mode" wire:model.live="recette.mode">
                     @foreach ($modes as $mode)<option value="{{ $mode->value }}">{{ $mode->libelle() }}</option>@endforeach
                 </x-ui.selecteur>
@@ -125,7 +119,7 @@
             </form>
             <x-slot:pied>
                 <x-ui.bouton variante="secondaire" wire:click="fermerPanneau">Fermer</x-ui.bouton>
-                <x-ui.bouton type="submit" form="form-recette" chargement="enregistrer">Enregistrer la recette</x-ui.bouton>
+                <x-ui.bouton type="submit" form="form-recette" chargement="enregistrer">Enregistrer</x-ui.bouton>
             </x-slot:pied>
         </x-ui.panneau-lateral>
     @endif

@@ -8,7 +8,7 @@
     $frequents = ['eleves', 'inscriptions', 'caisse', 'notes', 'appel', 'classes', 'conseils', 'conseils-classe', 'suivi-notes', 'vie-scolaire', 'emplois-du-temps', 'mon-emploi-du-temps', 'impayes', 'documents', 'rapports', 'utilisateurs', 'parametres'];
     if ($superAdministrateur) {
         // 30/12/2026 : il pilote ; les mêmes écrans que ses chiffres et ses alertes appellent, pas la caisse ni l'appel.
-        $frequents = ['rapports', 'recettes', 'contrats', 'salaires', 'utilisateurs', 'parametres'];
+        $frequents = ['rapports', 'depenses', 'contrats', 'salaires', 'utilisateurs', 'parametres'];
     }
     $horsMenu = \App\Domaine\Comptes\Support\Menu::secondaires($utilisateur);
     $sourceAcces = $horsMenu === [] ? \App\Domaine\Comptes\Support\Menu::pour($utilisateur) : $horsMenu;

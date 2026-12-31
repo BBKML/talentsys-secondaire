@@ -18,7 +18,7 @@ use Livewire\Component;
 use Livewire\WithPagination;
 
 /** Recettes hors frais des élèves, et ce que l'État doit pour les élèves affectés (30/12/2026). */
-#[Title('Recettes')]
+#[Title('Dépenses et recettes')]
 class Recettes extends Component
 {
     use ChoisitUneAnnee;
