@@ -6,16 +6,18 @@ use App\Domaine\Finances\Modeles\TypeFrais;
 use App\Domaine\Finances\Services\RapportsFinanciers;
 use App\Domaine\Pedagogie\Modeles\Classe;
 use App\Domaine\Socle\Modeles\AnneeScolaire;
+use Carbon\CarbonImmutable;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /** Rapports financiers (FIN-13) : à l'écran, imprimables, exportables en Excel (FIN-14). */
-#[Title('Rapports financiers')]
+#[Title('Rapports')]
 class Rapports extends Component
 {
-    #[Url(except: 'encaissements')]
-    public string $rapport = 'encaissements';
+    /** Vide : la page demande « Que voulez-vous savoir ? ». */
+    #[Url(except: '')]
+    public string $rapport = '';
 
     #[Url(except: '')]
     public string $du = '';
@@ -44,11 +46,30 @@ class Rapports extends Component
     public function mount(): void
     {
         $this->authorize('rapports.finances');
-        if (! array_key_exists($this->rapport, RapportsFinanciers::RAPPORTS)) {
-            $this->rapport = 'encaissements';
-        }
         $this->du = $this->du ?: now()->startOfMonth()->toDateString();
         $this->au = $this->au ?: now()->toDateString();
+    }
+
+    /** @return array<string, array{string, CarbonImmutable, CarbonImmutable}> clé => libellé, début, fin */
+    private function periodes(): array
+    {
+        $jour = CarbonImmutable::today();
+        $annee = AnneeScolaire::active();
+
+        return array_filter([
+            'jour' => ['Aujourd’hui', $jour, $jour],
+            'mois' => ['Ce mois', $jour->startOfMonth(), $jour],
+            'mois-dernier' => ['Le mois dernier', $jour->startOfMonth()->subMonth(), $jour->startOfMonth()->subDay()],
+            'annee' => $annee && $annee->date_debut <= $jour ? ['Cette année scolaire', $annee->date_debut, $jour] : null,
+        ]);
+    }
+
+    public function choisirPeriode(string $cle): void
+    {
+        if ($periode = $this->periodes()[$cle] ?? null) {
+            $this->du = $periode[1]->toDateString();
+            $this->au = $periode[2]->toDateString();
+        }
     }
 
     /** @return array<string, int|string|null> */
@@ -67,7 +88,9 @@ class Rapports extends Component
     public function render(RapportsFinanciers $rapports)
     {
         if (! array_key_exists($this->rapport, RapportsFinanciers::RAPPORTS)) {
-            $this->rapport = 'encaissements';
+            $this->rapport = '';
+
+            return view('livewire.finances.rapports', ['resultat' => null]);
         }
         $sessions = $this->rapport === 'journal' ? $rapports->sessionsRecentes() : collect();
         if ($this->rapport === 'journal' && $this->session === null) {
@@ -75,13 +98,13 @@ class Rapports extends Component
         }
 
         return view('livewire.finances.rapports', [
-            'rapports' => RapportsFinanciers::RAPPORTS,
             'resultat' => $rapports->rapport($this->rapport, ['du' => $this->du, 'au' => $this->au, 'session' => $this->session, 'jours' => $this->jours,
                 'classe' => $this->classe, 'dette' => $this->dette, 'frais' => $this->frais], AnneeScolaire::active()),
             'types' => $this->rapport === 'debiteurs' ? TypeFrais::query()->actifs()->get() : collect(),
             'classes' => $this->rapport === 'debiteurs' && ($annee = AnneeScolaire::active())
                 ? Classe::query()->where('annee_scolaire_id', $annee->id)->where('archivee', false)->get()->sortBy('nom', SORT_NATURAL)->values() : collect(),
             'sessions' => $sessions,
+            'periodes' => $this->periodes(),
             'parametres' => $this->parametres(),
         ]);
     }

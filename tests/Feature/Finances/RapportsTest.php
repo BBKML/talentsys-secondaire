@@ -111,6 +111,27 @@ class RapportsTest extends ElevesTestCase
     }
 
     /** D-32 : le taux s'écrit avec la virgule à l'écran et sur la page imprimée ; Excel garde le nombre. */
+    /** 31/12/2026 : la page demande d'abord ce que l'on veut savoir ; tous les rapports y sont, chacun une fois. */
+    public function test_la_page_demande_d_abord_ce_que_l_on_veut_savoir(): void
+    {
+        $questions = array_merge(...array_values(RapportsFinanciers::QUESTIONS));
+        $this->assertEqualsCanonicalizing(array_keys(RapportsFinanciers::RAPPORTS), array_keys($questions));
+        $this->assertSame(count($questions), array_sum(array_map('count', RapportsFinanciers::QUESTIONS)));
+
+        [$a] = $this->troisEleves();
+        $this->payer($a, 50000);
+        $this->get(route('rapports'))->assertOk()->assertSee('Que voulez-vous savoir ?')->assertDontSee('Imprimer');
+        $this->get(route('rapports', ['rapport' => 'inconnu']))->assertOk()->assertSee('Que voulez-vous savoir ?');
+        foreach ($questions as $cle => [$question]) {
+            $this->get(route('rapports', ['rapport' => $cle]))->assertOk()->assertSee($question)->assertSee('Imprimer');
+        }
+        Livewire::test(Rapports::class)->set('rapport', 'encaissements')->assertSee(Montant::formater(50000))
+            ->call('choisirPeriode', 'mois-dernier')
+            ->assertSet('du', now()->startOfMonth()->subMonth()->toDateString())->assertSet('au', now()->startOfMonth()->subDay()->toDateString())
+            ->assertSee('Aucune opération sur cette période')
+            ->call('choisirPeriode', 'jour')->assertSet('du', now()->toDateString())->assertSee(Montant::formater(50000));
+    }
+
     public function test_le_taux_de_recouvrement_s_ecrit_avec_une_virgule(): void
     {
         [$a, $b] = $this->troisEleves();

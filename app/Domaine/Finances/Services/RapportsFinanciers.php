@@ -48,6 +48,61 @@ final class RapportsFinanciers
         'etat' => 'Dû par l’État',
     ];
 
+    /**
+     * Page Rapports (31/12/2026) : « Que voulez-vous savoir ? ». Chaque rapport répond à une question ; les
+     * documents imprimés et les fichiers Excel gardent le titre de RAPPORTS.
+     */
+    public const QUESTIONS = [
+        'Les élèves' => [
+            'debiteurs' => ['Qui doit de l’argent ?', 'Les élèves en retard, classe par classe, avec le téléphone du responsable.'],
+            'recouvrement' => ['Combien chaque classe a-t-elle payé ?', 'Ce qui était prévu, ce qui est payé et ce qui reste, par classe.'],
+            'echeances' => ['Qui doit bientôt payer ?', 'Les paiements attendus dans les prochains jours.'],
+        ],
+        'L’argent reçu' => [
+            'encaissements' => ['Combien les élèves ont-ils payé ?', 'Par frais, par mode de paiement et par caissier, avec chaque reçu.'],
+            'journal' => ['Qu’est-ce qui est passé dans une caisse ?', 'Chaque opération d’un caissier, et l’argent compté à la fermeture.'],
+            'etat' => ['Combien l’État nous doit-il ?', 'Pour les élèves affectés : prévu, reçu et reste.'],
+        ],
+        'Les comptes de l’école' => [
+            'resultat' => ['Combien l’école a-t-elle gagné ?', 'Tout ce qui est entré moins tout ce qui est sorti, mois par mois.'],
+            'depenses' => ['Où est parti l’argent ?', 'Les dépenses payées, par sorte, avec le détail.'],
+        ],
+    ];
+
+    public static function question(string $cle): string
+    {
+        return array_merge(...array_values(self::QUESTIONS))[$cle][0];
+    }
+
+    /**
+     * Chiffres qui répondent à la question, écrits en grand : le total du premier tableau, ou le dernier
+     * tableau quand il fait le point (caisse, État).
+     *
+     * @param  array{tableaux: list<array<string, mixed>>}  $resultat
+     * @return list<array{string, int}>
+     */
+    public static function reponse(string $cle, array $resultat): array
+    {
+        $tableaux = $resultat['tableaux'];
+        if ($tableaux === []) {
+            return [];
+        }
+        if (in_array($cle, ['journal', 'etat'], true)) {
+            return array_map(fn (array $ligne) => [(string) $ligne[0], (int) $ligne[1]], end($tableaux)['lignes']);
+        }
+        $mots = ['Montant' => 'Total', 'Montant dû' => 'À payer', 'Reste à payer' => 'À payer', 'Attendu' => 'Prévu', 'Encaissé' => 'Payé', 'Reste' => 'Reste à payer',
+            'Recettes' => 'Entré', 'Dépenses' => 'Sorti', 'Résultat' => 'Gagné'];
+        $chiffres = [];
+        foreach ($tableaux[0]['colonnes'] as $i => $colonne) {
+            if (($colonne['montant'] ?? false) && isset($tableaux[0]['total'][$i])) {
+                $valeur = (int) $tableaux[0]['total'][$i];
+                $chiffres[] = [$colonne['libelle'] === 'Résultat' && $valeur < 0 ? 'Perdu' : ($mots[$colonne['libelle']] ?? $colonne['libelle']), $valeur];
+            }
+        }
+
+        return $chiffres;
+    }
+
     public function __construct(
         private readonly ComptesEleves $comptes,
         private readonly CreancesEtat $creances,
@@ -223,6 +278,7 @@ final class RapportsFinanciers
             $synthese('Par caissier', 'Caissier', $recus->groupBy(fn ($r) => $r->caissier->nomComplet())->map(fn ($g) => ['nombre' => $g->count(), 'montant' => (int) $g->sum('montant')])),
             [
                 'titre' => 'Détail des reçus',
+                'detail' => true,
                 'colonnes' => [['libelle' => 'Date'], ['libelle' => 'Reçu'], ['libelle' => 'Élève'], ['libelle' => 'Classe'], ['libelle' => 'Mode'], ['libelle' => 'Caissier'], ['libelle' => 'Montant', 'montant' => true]],
                 'lignes' => $recus->map(fn ($r) => [
                     $r->encaisse_le->format('d/m/Y H:i'), $r->numero_recu, $r->inscription->eleve->nomComplet(), $r->inscription->classe->nom,
@@ -397,8 +453,8 @@ final class RapportsFinanciers
             ->sortBy(fn ($lignes) => sprintf('%05d', $lignes->first()['inscription']->classe->niveau->ordre).' '.$lignes->first()['inscription']->classe->nom, SORT_NATURAL);
 
         $effectifs = $inscrits()->selectRaw('classe_id, COUNT(*) AS n')->groupBy('classe_id')->pluck('n', 'classe_id');
-        $sousTitre = ($toutLeReste ? 'Tout ce qui reste à payer pour l’année '.$annee->libelle : 'Montants échus au '.$aujourdhui->format('d/m/Y').', année '.$annee->libelle)
-            .', arriérés des années précédentes compris'.($frais ? '. Frais : '.$frais->libelle : '');
+        $sousTitre = ($toutLeReste ? 'Tout ce qui reste à payer pour l’année '.$annee->libelle : 'En retard au '.$aujourdhui->format('d/m/Y').', année '.$annee->libelle)
+            .', dettes des années passées comprises'.($frais ? '. Frais : '.$frais->libelle : '');
         if ($debiteurs->isEmpty()) {
             return ['titre' => $titre, 'sous_titre' => $sousTitre.'. Aucun élève ne doit.', 'tableaux' => []];
         }
@@ -415,6 +471,8 @@ final class RapportsFinanciers
                 'titre' => $lignes->first()['inscription']->classe->nom,
                 // À l'impression, une page par classe pour le contrôle en salle.
                 'saut_de_page' => $debiteurs->count() > 1,
+                // À l'écran, chaque classe se déplie.
+                'detail' => $debiteurs->count() > 1,
                 'colonnes' => [['libelle' => 'N°'], ['libelle' => 'Élève'], ['libelle' => 'Matricule'], ['libelle' => 'Téléphone du responsable'],
                     ['libelle' => 'Frais impayés'], ['libelle' => 'Montant dû', 'montant' => true], ['libelle' => 'Depuis le'],
                     // Colonne vide, large à l'impression, pour noter pendant le contrôle (reçu montré, renvoyé…).
@@ -444,6 +502,7 @@ final class RapportsFinanciers
             ],
             [
                 'titre' => 'Détail des dépenses payées',
+                'detail' => true,
                 'colonnes' => [['libelle' => 'Date'], ['libelle' => 'Catégorie'], ['libelle' => 'Objet'], ['libelle' => 'Bénéficiaire'], ['libelle' => 'Règlement'], ['libelle' => 'Montant', 'montant' => true]],
                 'lignes' => $depenses->map(fn ($d) => [$d->date_depense->format('d/m/Y'), $d->categorie->libelle, $d->libelle, $d->beneficiaire, $d->mode_reglement->libelle(), $d->montant])->all(),
                 'total' => ['Total', null, null, null, null, $total],
